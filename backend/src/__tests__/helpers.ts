@@ -33,6 +33,8 @@ export async function resetAndSeedTestDb() {
   });
 
   // Clean in dependency order (test DB only).
+  await prisma.orderItem.deleteMany();
+  await prisma.order.deleteMany();
   await prisma.productVariant.deleteMany();
   await prisma.productImage.deleteMany();
   await prisma.product.deleteMany();

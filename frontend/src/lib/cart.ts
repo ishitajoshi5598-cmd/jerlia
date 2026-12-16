@@ -1,4 +1,4 @@
-﻿export type CartItem = {
+export type CartItem = {
   variantId: number;
   quantity: number;
 };
@@ -53,4 +53,31 @@ export function addToCart(variantId: number, quantity: number, maxStock: number)
     : [...items, { variantId, quantity: nextQty }];
   writeCart(next);
   return next;
+}
+
+export function setCartItemQuantity(variantId: number, quantity: number, maxStock?: number): CartItem[] {
+  const items = readCart();
+  const capped = Math.max(0, Math.floor(quantity));
+  const nextQty = typeof maxStock === "number" ? Math.min(capped, maxStock) : capped;
+  let next: CartItem[];
+  if (nextQty <= 0) {
+    next = items.filter((i) => i.variantId !== variantId);
+  } else if (items.some((i) => i.variantId === variantId)) {
+    next = items.map((i) => (i.variantId === variantId ? { ...i, quantity: nextQty } : i));
+  } else {
+    next = [...items, { variantId, quantity: nextQty }];
+  }
+  writeCart(next);
+  return next;
+}
+
+export function removeCartItem(variantId: number): CartItem[] {
+  const next = readCart().filter((i) => i.variantId !== variantId);
+  writeCart(next);
+  return next;
+}
+
+export function clearCart(): CartItem[] {
+  writeCart([]);
+  return [];
 }

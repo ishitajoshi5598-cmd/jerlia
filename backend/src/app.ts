@@ -1,7 +1,9 @@
-import express from "express";
+﻿import express from "express";
 import cors from "cors";
 import { healthRouter } from "./routes/health";
 import { productsRouter } from "./routes/products";
+import { cartRouter } from "./routes/cart";
+import { ordersRouter } from "./routes/orders";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
 
 export function createApp() {
@@ -13,6 +15,8 @@ export function createApp() {
 
   app.use("/api", healthRouter);
   app.use("/api/products", productsRouter);
+  app.use("/api/cart", cartRouter);
+  app.use("/api/orders", ordersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

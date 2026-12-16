@@ -1,12 +1,19 @@
-﻿import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { CART_UPDATED_EVENT, cartCount, readCart } from "../lib/cart";
+import { CART_UPDATED_EVENT, cartCount, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
+import { fetchCartQuote, mergeCartWithQuote, type CartLine } from "../lib/cartApi";
+import { CartDrawer } from "./CartDrawer";
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [count, setCount] = useState(() => cartCount(readCart()));
+  const [cartOpen, setCartOpen] = useState(false);
+  const [lines, setLines] = useState<CartLine[]>([]);
+  const [cartLoading, setCartLoading] = useState(false);
+  const [cartError, setCartError] = useState<string | null>(null);
+  const cartButtonRef = useRef<HTMLButtonElement | null>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -16,16 +23,57 @@ export function Header() {
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
 
-  useEffect(() => {
-    const sync = () => setCount(cartCount(readCart()));
-    sync();
-    window.addEventListener("storage", sync);
-    window.addEventListener(CART_UPDATED_EVENT, sync);
-    return () => {
-      window.removeEventListener("storage", sync);
-      window.removeEventListener(CART_UPDATED_EVENT, sync);
-    };
+  const syncCount = useCallback(() => {
+    setCount(cartCount(readCart()));
   }, []);
+
+  useEffect(() => {
+    syncCount();
+    window.addEventListener("storage", syncCount);
+    window.addEventListener(CART_UPDATED_EVENT, syncCount);
+    return () => {
+      window.removeEventListener("storage", syncCount);
+      window.removeEventListener(CART_UPDATED_EVENT, syncCount);
+    };
+  }, [syncCount]);
+
+  const loadCart = useCallback(async () => {
+    const cart = readCart();
+    setCount(cartCount(cart));
+    if (cart.length === 0) {
+      setLines([]);
+      setCartError(null);
+      setCartLoading(false);
+      return;
+    }
+    setCartLoading(true);
+    setCartError(null);
+    try {
+      const quotes = await fetchCartQuote(cart.map((c) => c.variantId));
+      setLines(mergeCartWithQuote(cart, quotes));
+    } catch (e) {
+      setCartError(e instanceof Error ? e.message : "Unable to load cart.");
+      setLines(cart.map((c) => ({ variantId: c.variantId, quantity: c.quantity, quote: null })));
+    } finally {
+      setCartLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (cartOpen) void loadCart();
+  }, [cartOpen, loadCart]);
+
+  // Keep drawer in sync when cart changes while it's open
+  useEffect(() => {
+    if (!cartOpen) return;
+    const onUpdate = () => { void loadCart(); };
+    window.addEventListener(CART_UPDATED_EVENT, onUpdate);
+    window.addEventListener("storage", onUpdate);
+    return () => {
+      window.removeEventListener(CART_UPDATED_EVENT, onUpdate);
+      window.removeEventListener("storage", onUpdate);
+    };
+  }, [cartOpen, loadCart]);
 
   function onSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -33,6 +81,14 @@ export function Header() {
     navigate(q ? `/rings?search=${encodeURIComponent(q)}` : "/rings");
     setSearchOpen(false);
     setMenuOpen(false);
+  }
+
+  function handleChangeQty(variantId: number, quantity: number, maxStock?: number) {
+    setCartItemQuantity(variantId, quantity, maxStock);
+  }
+
+  function handleRemove(variantId: number) {
+    removeCartItem(variantId);
   }
 
   const navLink = (to: string, label: string) => (
@@ -85,12 +141,21 @@ export function Header() {
                 <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
               </svg>
             </button>
-            <Link to="/cart" className="p-2 text-ink-900 hover:text-emerald-800 inline-flex items-center gap-2" aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
+            <button
+              ref={cartButtonRef}
+              type="button"
+              className="p-2 text-ink-900 hover:text-emerald-800 inline-flex items-center gap-2"
+              aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}
+              aria-haspopup="dialog"
+              aria-expanded={cartOpen}
+              aria-controls="cart-drawer"
+              onClick={() => setCartOpen(true)}
+            >
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path d="M6 8V6a6 6 0 1 1 12 0v2" /><path d="M3 8h18l-1 13H4L3 8Z" />
               </svg>
               <span className="text-sm tabular-nums" aria-hidden="true">{count}</span>
-            </Link>
+            </button>
           </div>
         </div>
 
@@ -124,6 +189,18 @@ export function Header() {
           </nav>
         )}
       </div>
+
+      <CartDrawer
+        open={cartOpen}
+        onClose={() => setCartOpen(false)}
+        returnFocusRef={cartButtonRef}
+        lines={lines}
+        loading={cartLoading}
+        error={cartError}
+        onRetry={() => { void loadCart(); }}
+        onChangeQty={handleChangeQty}
+        onRemove={handleRemove}
+      />
     </header>
   );
 }
