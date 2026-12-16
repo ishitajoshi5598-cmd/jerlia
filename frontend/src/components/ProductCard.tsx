@@ -33,7 +33,12 @@ export function ProductCard({ product }: Props) {
         </div>
         <div className="pt-4">
           <p className="text-xs tracking-wideish uppercase text-ink-500">
-            {formatLabel(product.metal)} <span aria-hidden="true">/</span> {formatLabel(product.stone)}
+            {formatLabel(product.metal)}
+            {product.stone !== "NONE" && (
+              <>
+                {" "}<span aria-hidden="true">/</span> {formatLabel(product.stone)}
+              </>
+            )}
           </p>
           <h3 className="mt-2 font-serif text-2xl leading-tight text-ink-900">{product.name}</h3>
           <p className="mt-2 text-sm text-ink-700">{formatPriceCents(product.basePrice)}</p>
@@ -42,3 +47,4 @@ export function ProductCard({ product }: Props) {
     </article>
   );
 }
+

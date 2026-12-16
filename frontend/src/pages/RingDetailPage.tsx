@@ -137,6 +137,8 @@ export function RingDetailPage() {
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const sizeGuideBtnRef = useRef<HTMLButtonElement | null>(null);
+  const mainImageButtonRef = useRef<HTMLButtonElement | null>(null);
+  const zoomWasOpen = useRef(false);
   const touchStartX = useRef<number | null>(null);
 
   const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
@@ -264,6 +266,14 @@ export function RingDetailPage() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [zoomOpen, product]);
+
+  // Return focus to the image button when the zoom view closes.
+  useEffect(() => {
+    if (!zoomOpen && zoomWasOpen.current) {
+      mainImageButtonRef.current?.focus();
+    }
+    zoomWasOpen.current = zoomOpen;
+  }, [zoomOpen]);
 
   if (loading) {
     return (
@@ -403,7 +413,12 @@ export function RingDetailPage() {
           {/* Details */}
           <div className="lg:col-span-5">
             <p className="text-xs tracking-wideish uppercase text-ink-500">
-              {formatMetal(product.metal)} <span aria-hidden="true">/</span> {formatStone(product.stone)}
+              {formatMetal(product.metal)}
+              {product.stone !== "NONE" && (
+                <>
+                  {" "}<span aria-hidden="true">/</span> {formatStone(product.stone)}
+                </>
+              )}
             </p>
             <h1 className="mt-3 font-serif text-4xl md:text-5xl text-ink-900 leading-tight">{product.name}</h1>
             <p className="mt-4 text-lg text-ink-900" aria-live="polite">
@@ -467,7 +482,7 @@ export function RingDetailPage() {
                         selected
                           ? "border-emerald-800 bg-emerald-800 text-ivory-50"
                           : out
-                            ? "border-line text-ink-400 line-through cursor-not-allowed bg-ivory-100"
+                            ? "border-line bg-ivory-100 text-ink-500 line-through decoration-ink-500 opacity-60 cursor-not-allowed"
                             : "border-line text-ink-900 hover:border-ink-900 bg-ivory-50"
                       }`}
                       aria-label={`Size ${v.ringSize}${out ? ", out of stock" : ""}`}
@@ -619,4 +634,10 @@ export function RingDetailPage() {
     </Layout>
   );
 }
+
+
+
+
+
+
 

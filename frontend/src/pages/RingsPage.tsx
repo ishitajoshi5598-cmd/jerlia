@@ -1,4 +1,4 @@
-﻿import { useCallback, useEffect, useMemo, useState } from "react";
+﻿import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { ProductCard } from "../components/ProductCard";
@@ -60,6 +60,9 @@ export function RingsPage() {
   useDocumentTitle("Rings | Jerlia");
   const [params, setParams] = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const filtersButtonRef = useRef<HTMLButtonElement | null>(null);
+  const closeDrawerRef = useRef<HTMLButtonElement | null>(null);
+  const drawerWasOpen = useRef(false);
 
   // Read & validate URL state (invalid values are ignored, not crashing)
   const metalRaw = params.get("metal") || "";
@@ -148,10 +151,54 @@ export function RingsPage() {
     void load();
   }, [load]);
 
-  // close drawer on Escape
+  // If the requested page is beyond the last valid page, move to the last page and correct the URL.
+  useEffect(() => {
+    if (!data || loading) return;
+    const last = Math.max(1, data.totalPages);
+    if (page > last) {
+      const next = new URLSearchParams(params);
+      if (last === 1) next.delete("page");
+      else next.set("page", String(last));
+      setParams(next, { replace: true });
+    }
+  }, [data, loading, page, params, setParams]);
+
+  // Mobile filters drawer: focus on open, trap focus while open, restore focus on close.
+  useEffect(() => {
+    if (drawerOpen) {
+      requestAnimationFrame(() => closeDrawerRef.current?.focus());
+    } else if (drawerWasOpen.current) {
+      filtersButtonRef.current?.focus();
+    }
+    drawerWasOpen.current = drawerOpen;
+  }, [drawerOpen]);
+
   useEffect(() => {
     if (!drawerOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setDrawerOpen(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setDrawerOpen(false);
+        return;
+      }
+      if (e.key === "Tab") {
+        const root = document.getElementById("mobile-filters");
+        if (!root) return;
+        const focusables = Array.from(
+          root.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")
+        ).filter((el) => !el.hasAttribute("disabled"));
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
+      }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [drawerOpen]);
@@ -273,6 +320,8 @@ export function RingsPage() {
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const items = data?.items ?? [];
+  const displayPage = Math.min(page, totalPages);
+  const pageOutOfRange = !!data && !loading && page > totalPages;
 
   return (
     <Layout>
@@ -375,14 +424,14 @@ export function RingsPage() {
                 <ErrorState message={error} onRetry={load} />
               )}
 
-              {!loading && !error && items.length === 0 && (
+              {!loading && !error && !pageOutOfRange && items.length === 0 && (
                 <EmptyState
                   title="No rings found"
                   message="Try adjusting your filters or search to see more pieces."
                 />
               )}
 
-              {!loading && !error && items.length > 0 && (
+              {!loading && !error && !pageOutOfRange && items.length > 0 && (
                 <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
                   {items.map((product) => <ProductCard key={product.id} product={product} />)}
                 </div>
@@ -390,23 +439,23 @@ export function RingsPage() {
             </div>
 
             {/* Pagination */}
-            {!loading && !error && totalPages > 1 && (
+            {!loading && !error && !pageOutOfRange && totalPages > 1 && (
               <nav className="mt-14 flex items-center justify-center gap-3" aria-label="Pagination">
                 <button
                   type="button"
-                  onClick={() => updateParams({ page: String(page - 1) }, false)}
-                  disabled={page <= 1}
+                  onClick={() => updateParams({ page: String(displayPage - 1) }, false)}
+                  disabled={displayPage <= 1}
                   className="px-4 py-3 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Previous
                 </button>
                 <p className="text-sm text-ink-700 px-2">
-                  Page <span className="text-ink-900">{page}</span> of <span className="text-ink-900">{totalPages}</span>
+                  Page <span className="text-ink-900">{displayPage}</span> of <span className="text-ink-900">{totalPages}</span>
                 </p>
                 <button
                   type="button"
-                  onClick={() => updateParams({ page: String(page + 1) }, false)}
-                  disabled={page >= totalPages}
+                  onClick={() => updateParams({ page: String(displayPage + 1) }, false)}
+                  disabled={displayPage >= totalPages}
                   className="px-4 py-3 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Next
@@ -465,6 +514,12 @@ export function RingsPage() {
     </Layout>
   );
 }
+
+
+
+
+
+
 
 
 
