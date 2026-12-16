@@ -7,12 +7,80 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
-// Skeleton schema: domain models will be added in later prompts.
-// Prices, when added, must be stored as integer cents (USD) — never floats.
+// Prices are stored as integer cents (USD). Never use floats for money.
 
-model AppMetadata {
-  id        Int      @id @default(autoincrement())
-  key       String   @unique
-  value     String
-  createdAt DateTime @default(now())
+enum Metal {
+  YELLOW_GOLD
+  WHITE_GOLD
+  ROSE_GOLD
+  PLATINUM
+  SILVER
+}
+
+enum Stone {
+  DIAMOND
+  RUBY
+  EMERALD
+  SAPPHIRE
+  NONE
+}
+
+enum Style {
+  SOLITAIRE
+  HALO
+  BAND
+  VINTAGE
+  STACKABLE
+}
+
+model Category {
+  id       Int       @id @default(autoincrement())
+  name     String
+  slug     String    @unique
+  products Product[]
+}
+
+model Product {
+  id          Int              @id @default(autoincrement())
+  name        String
+  slug        String           @unique
+  description String
+  basePrice   Int
+  metal       Metal
+  purity      String
+  stone       Stone
+  style       Style
+  weightGrams Decimal          @db.Decimal(6, 2)
+  isFeatured  Boolean          @default(false)
+  isActive    Boolean          @default(true)
+  categoryId  Int
+  category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  images      ProductImage[]
+  variants    ProductVariant[]
+  createdAt   DateTime         @default(now())
+
+  @@index([categoryId])
+}
+
+model ProductImage {
+  id        Int     @id @default(autoincrement())
+  url       String
+  altText   String
+  sortOrder Int
+  productId Int
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, sortOrder])
+}
+
+model ProductVariant {
+  id              Int     @id @default(autoincrement())
+  ringSize        String
+  stock           Int
+  sku             String  @unique
+  priceAdjustment Int?
+  productId       Int
+  product         Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  @@unique([productId, ringSize])
 }

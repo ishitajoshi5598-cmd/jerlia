@@ -77,18 +77,24 @@ A minimal jewellery e-commerce skeleton (brand: **Jerlia**, currency: **USD**). 
    - Frontend: http://localhost:5173
    - Backend health (includes DB check): http://localhost:4000/api/health
 
-The backend container runs `prisma generate` and `prisma db push` on startup (see `docker-compose.yml`), so the schema is applied automatically for this skeleton.
+The backend container runs `prisma generate` and `prisma migrate deploy` on startup (see `docker-compose.yml`), so committed migrations are applied automatically.
 
-## Migrations and seed data (when they exist)
-Once Prisma migrations and a seed script are added to the project, run them from a fresh clone with:
+## Migrations and seed data
+Run migrations and seed from a fresh clone (after `docker compose up --build -d`):
 ```bash
-# apply migrations
+# apply migrations (also runs automatically on backend startup)
 docker compose exec backend npx prisma migrate deploy
 
-# seed sample data
-docker compose exec backend npm run seed
+# seed sample data (idempotent - safe to run multiple times)
+docker compose exec backend npm run prisma:seed
 ```
-Commit Prisma migrations, seed files, and any sample images to the repository. Do not commit database data, backups, or admin-uploaded images.
+
+To create a new migration during development (after changing `prisma/schema.prisma`):
+```bash
+docker compose exec backend npx prisma migrate dev --name <migration_name>
+```
+
+Commit Prisma migrations, seed files, and sample images to the repository. Do not commit database data, backups, or admin-uploaded images.
 
 ## Useful commands
 ```bash

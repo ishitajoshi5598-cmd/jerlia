@@ -1,4 +1,4 @@
-# Dependencies
+﻿# Dependencies
 node_modules/
 
 # Build output
@@ -29,6 +29,7 @@ db_data/
 backups/
 *.sql
 *.dump
+!backend/prisma/migrations/**/*.sql
 
 # Admin-uploaded images / runtime uploads
 uploads/
