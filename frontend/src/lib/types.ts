@@ -1,5 +1,5 @@
 ﻿export type ProductImage = { url: string; altText: string; sortOrder: number };
-export type ProductVariant = { ringSize: string; stock: number; sku: string; priceAdjustment: number | null };
+export type ProductVariant = { id: number; ringSize: string; stock: number; sku: string; priceAdjustment: number | null };
 export type Product = {
   id: number;
   name: string;
@@ -17,3 +17,4 @@ export type Product = {
   images: ProductImage[];
   variants: ProductVariant[];
 };
+

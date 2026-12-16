@@ -1,4 +1,4 @@
-import { Router } from "express";
+﻿import { Router } from "express";
 import { Prisma, Style } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
@@ -25,7 +25,7 @@ const listSelect = {
     orderBy: { sortOrder: "asc" as const },
   },
   variants: {
-    select: { ringSize: true, stock: true, sku: true, priceAdjustment: true },
+    select: { id: true, ringSize: true, stock: true, sku: true, priceAdjustment: true },
     orderBy: { ringSize: "asc" as const },
   },
 } satisfies Prisma.ProductSelect;
@@ -133,3 +133,4 @@ productsRouter.get("/:slug", async (req, res, next) => {
     next(err);
   }
 });
+

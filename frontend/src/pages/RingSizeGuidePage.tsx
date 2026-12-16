@@ -1,6 +1,8 @@
-﻿import { InfoPage } from "../components/InfoPage";
+﻿import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { InfoPage } from "../components/InfoPage";
 
 export function RingSizeGuidePage() {
+  useDocumentTitle("Ring size guide | Jerlia");
   return (
     <InfoPage
       title="Ring size guide"

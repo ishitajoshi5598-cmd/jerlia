@@ -1,10 +1,12 @@
 ﻿import { useEffect, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
+import { CART_UPDATED_EVENT, cartCount, readCart } from "../lib/cart";
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [count, setCount] = useState(() => cartCount(readCart()));
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -13,6 +15,17 @@ export function Header() {
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [menuOpen]);
+
+  useEffect(() => {
+    const sync = () => setCount(cartCount(readCart()));
+    sync();
+    window.addEventListener("storage", sync);
+    window.addEventListener(CART_UPDATED_EVENT, sync);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener(CART_UPDATED_EVENT, sync);
+    };
+  }, []);
 
   function onSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -72,11 +85,11 @@ export function Header() {
                 <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
               </svg>
             </button>
-            <Link to="/cart" className="p-2 text-ink-900 hover:text-emerald-800 inline-flex items-center gap-2" aria-label="Cart, 0 items">
+            <Link to="/cart" className="p-2 text-ink-900 hover:text-emerald-800 inline-flex items-center gap-2" aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}>
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                 <path d="M6 8V6a6 6 0 1 1 12 0v2" /><path d="M3 8h18l-1 13H4L3 8Z" />
               </svg>
-              <span className="text-sm tabular-nums" aria-hidden="true">0</span>
+              <span className="text-sm tabular-nums" aria-hidden="true">{count}</span>
             </Link>
           </div>
         </div>

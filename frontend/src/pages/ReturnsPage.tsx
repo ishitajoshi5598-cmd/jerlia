@@ -1,6 +1,8 @@
-﻿import { InfoPage } from "../components/InfoPage";
+﻿import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { InfoPage } from "../components/InfoPage";
 
 export function ReturnsPage() {
+  useDocumentTitle("Returns | Jerlia");
   return (
     <InfoPage
       title="Returns"

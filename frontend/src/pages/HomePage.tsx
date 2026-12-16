@@ -7,6 +7,7 @@ import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import type { Product } from "../lib/types";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 const METALS = [
   { value: "YELLOW_GOLD", label: "Yellow gold", note: "Warm and classic" },
@@ -27,6 +28,7 @@ const STYLES = [
 type FeaturedResponse = { items: Product[] };
 
 export function HomePage() {
+  useDocumentTitle("Jerlia | Fine rings");
   const [featured, setFeatured] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
