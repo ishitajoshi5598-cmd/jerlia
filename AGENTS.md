@@ -53,3 +53,6 @@
 - **Use small reusable components and no unused dependencies.**
 - **Build only what each prompt asks for.** Do not add features, pages, or infrastructure beyond the current request.
 - **After each completed prompt:** run the build and tests, check that no secrets are staged, commit with a clear message, and push to GitHub if a remote exists. Never force push.
+
+## Frontend change verification
+- A passing build is not enough. After every frontend change, restart the frontend container if a config file changed, then check that http://localhost:5173 and /src/index.css return 200, that every image path used in the code exists, and that the latest frontend logs have no errors.

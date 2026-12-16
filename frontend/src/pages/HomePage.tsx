@@ -58,7 +58,7 @@ export function HomePage() {
         {/* Hero */}
         <section className="border-b border-line">
           <div className="container-page py-12 md:py-16 lg:py-20">
-            <div className="grid gap-10 lg:grid-cols-12 lg:items-end">
+            <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
               <div className="lg:col-span-5">
                 <p className="text-xs tracking-wideish uppercase text-ink-500">Fine rings, made to keep</p>
                 <h1 className="mt-5 font-serif text-5xl leading-[1.05] md:text-6xl text-ink-900">
@@ -74,12 +74,11 @@ export function HomePage() {
                 </div>
               </div>
               <div className="lg:col-span-7">
-                <div className="border border-line bg-ivory-100 aspect-[4/5] sm:aspect-[5/4] lg:aspect-[4/5] overflow-hidden">
+                <div className="border border-line bg-ivory-100 aspect-[4/5] sm:aspect-[5/4] lg:aspect-auto lg:h-[min(70vh,620px)] overflow-hidden">
                   <img
                     src="/images/rings/aurora-solitaire-diamond-ring-1.svg"
                     alt="Aurora solitaire diamond ring in yellow gold, front view"
                     className="h-full w-full object-cover"
-                    fetchPriority="high"
                     decoding="async"
                   />
                 </div>
@@ -95,7 +94,7 @@ export function HomePage() {
               <p className="text-xs tracking-wideish uppercase text-ink-500">The collection</p>
               <h2 id="featured-heading" className="mt-3 font-serif text-4xl md:text-5xl text-ink-900">Featured rings</h2>
               <p className="mt-4 max-w-xl text-base leading-8 text-ink-700">
-                A small selection of our most loved pieces, chosen for their balance of character and simplicity.
+                A small selection of pieces we admire for their balance of character and simplicity.
               </p>
             </div>
             <Link to="/rings" className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700 self-start md:self-auto">
@@ -203,8 +202,8 @@ export function HomePage() {
               <div className="lg:col-span-6">
                 <div className="border border-line bg-ivory-50 aspect-[5/4] overflow-hidden">
                   <img
-                    src="/images/rings/luna-emerald-halo-ring-1.svg"
-                    alt="Luna emerald halo ring in white gold, front view"
+                    src="/images/rings/luna-halo-diamond-ring-1.svg"
+                    alt="Luna halo diamond ring in white gold, front view"
                     loading="lazy"
                     className="h-full w-full object-cover"
                   />
