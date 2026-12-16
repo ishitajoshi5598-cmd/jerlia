@@ -357,6 +357,7 @@ export function RingDetailPage() {
               onTouchEnd={onTouchEnd}
             >
               <button
+                ref={mainImageButtonRef}
                 type="button"
                 className="w-full h-full cursor-zoom-in"
                 onClick={() => openZoom(Math.min(selectedImage, images.length - 1))}
@@ -634,6 +635,7 @@ export function RingDetailPage() {
     </Layout>
   );
 }
+
 
 
 

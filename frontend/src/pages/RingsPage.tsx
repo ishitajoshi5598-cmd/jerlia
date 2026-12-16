@@ -362,6 +362,7 @@ export function RingsPage() {
               </div>
               <div className="flex items-center gap-3">
                 <button
+                  ref={filtersButtonRef}
                   type="button"
                   className="lg:hidden inline-flex items-center gap-2 border border-ink-900 px-4 py-3 text-sm text-ink-900 hover:bg-ivory-100"
                   onClick={() => setDrawerOpen(true)}
@@ -471,13 +472,15 @@ export function RingsPage() {
             <button
               type="button"
               className="absolute inset-0 bg-ink-900/30"
-              aria-label="Close filters"
+              aria-hidden="true"
+              tabIndex={-1}
               onClick={() => setDrawerOpen(false)}
             />
             <div id="mobile-filters" className="absolute inset-y-0 left-0 w-full max-w-sm bg-ivory-50 border-r border-line overflow-y-auto">
               <div className="flex items-center justify-between px-5 py-5 border-b border-line">
                 <h2 className="font-serif text-2xl text-ink-900">Filters</h2>
                 <button
+                  ref={closeDrawerRef}
                   type="button"
                   className="p-2 -mr-2 text-ink-900"
                   onClick={() => setDrawerOpen(false)}
@@ -514,6 +517,8 @@ export function RingsPage() {
     </Layout>
   );
 }
+
+
 
 
 
