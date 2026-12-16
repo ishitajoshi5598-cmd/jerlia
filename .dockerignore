@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/build
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+README.md
+AGENTS.md
+Dockerfile
+docker-compose.yml
+**/*.log
+.vscode
+.idea
+.DS_Store
+Thumbs.db
