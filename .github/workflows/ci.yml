@@ -4,8 +4,31 @@ on:
   push:
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: jerlia
+          POSTGRES_PASSWORD: jerlia_test_password
+          POSTGRES_DB: jerlia_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U jerlia -d jerlia_test"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
+
+    env:
+      DATABASE_URL: postgresql://jerlia:jerlia_test_password@localhost:5432/jerlia_test?schema=public
+      TEST_DATABASE_URL: postgresql://jerlia:jerlia_test_password@localhost:5432/jerlia_test?schema=public
+      DEV_DATABASE_URL: postgresql://jerlia:jerlia_test_password@localhost:5432/jerlia_test?schema=public
+      FRONTEND_URL: http://localhost:5173
+      PORT: 4000
+      NODE_ENV: test
 
     steps:
       - name: Checkout
@@ -36,14 +59,18 @@ jobs:
         working-directory: backend
         run: npx prisma generate
 
+      - name: Apply migrations (test database)
+        working-directory: backend
+        run: npx prisma migrate deploy
+
       - name: Build backend
         working-directory: backend
         run: npm run build
 
+      - name: Run backend tests
+        working-directory: backend
+        run: npm run test
+
       - name: Run frontend tests (if present)
         working-directory: frontend
-        run: npm run test --if-present
-
-      - name: Run backend tests (if present)
-        working-directory: backend
         run: npm run test --if-present
