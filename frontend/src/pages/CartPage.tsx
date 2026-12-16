@@ -1,0 +1,24 @@
+﻿import { Layout } from "../components/Layout";
+import { Link } from "react-router-dom";
+
+export function CartPage() {
+  return (
+    <Layout>
+      <main className="container-page py-14 md:py-20">
+        <p className="text-xs tracking-wideish uppercase text-ink-500">Your selection</p>
+        <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">Cart</h1>
+        <p className="mt-5 max-w-2xl text-base leading-8 text-ink-700">
+          Your cart is empty. Shopping and checkout will be available in a future update.
+        </p>
+        <div className="mt-8 border border-line bg-ivory-100 p-6 max-w-2xl">
+          <p className="text-sm text-ink-700">Item count: <span className="text-ink-900">0</span></p>
+        </div>
+        <div className="mt-10">
+          <Link to="/rings" className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700">
+            Browse rings
+          </Link>
+        </div>
+      </main>
+    </Layout>
+  );
+}
