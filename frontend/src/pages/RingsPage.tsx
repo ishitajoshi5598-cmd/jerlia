@@ -216,6 +216,8 @@ export function RingsPage() {
     // normalize: only accept valid dollar inputs
     const min = parseDollarInput(minPriceInput);
     const max = parseDollarInput(maxPriceInput);
+    // Avoid updating the URL (and resetting page / adding history) when nothing changed.
+    if (min === minPriceRaw && max === maxPriceRaw) return;
     updateParams({ minPrice: min || null, maxPrice: max || null });
   }
 
