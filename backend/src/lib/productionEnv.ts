@@ -88,6 +88,15 @@ export function getProductionEnvErrors(env: NodeJS.ProcessEnv = process.env): st
     }
   }
 
+  // Payment providers: razorpay is the default and the only production
+  // option. The development-only fake provider must never be enabled here.
+  const paymentProvider = env.PAYMENT_PROVIDER?.trim().toLowerCase() ?? "";
+  if (paymentProvider === "fake") {
+    errors.push("PAYMENT_PROVIDER=fake is not allowed in production");
+  } else if (paymentProvider && paymentProvider !== "razorpay") {
+    errors.push("PAYMENT_PROVIDER must be razorpay in production");
+  }
+
   // Razorpay is optional (checkout refuses orders while keys are missing), but
   // Part B is test-mode only: if keys are supplied they must be a complete test
   // pair. Error messages never include secret values.

@@ -61,6 +61,29 @@ describe("production environment validation", () => {
     expect(errors.some((e) => e.includes("FRONTEND_URL"))).toBe(true);
   });
 
+  it("refuses the development-only fake payment provider in production", () => {
+    const fakeErrors = getProductionEnvErrors({
+      ...validEnv,
+      PAYMENT_PROVIDER: "fake",
+    } as NodeJS.ProcessEnv);
+    expect(fakeErrors).toContain("PAYMENT_PROVIDER=fake is not allowed in production");
+    expect(() =>
+      assertProductionEnv({ ...validEnv, PAYMENT_PROVIDER: "fake" } as NodeJS.ProcessEnv)
+    ).toThrow(ProductionEnvError);
+
+    // Case/whitespace variants are refused too.
+    expect(
+      getProductionEnvErrors({ ...validEnv, PAYMENT_PROVIDER: " FAKE " } as NodeJS.ProcessEnv)
+    ).toContain("PAYMENT_PROVIDER=fake is not allowed in production");
+
+    expect(
+      getProductionEnvErrors({ ...validEnv, PAYMENT_PROVIDER: "razorpay" } as NodeJS.ProcessEnv)
+    ).toEqual([]);
+    expect(
+      getProductionEnvErrors({ ...validEnv, PAYMENT_PROVIDER: "unknown" } as NodeJS.ProcessEnv)
+    ).toContain("PAYMENT_PROVIDER must be razorpay in production");
+  });
+
   it("accepts optional Razorpay test keys and rejects live or incomplete keys without leaking values", () => {
     expect(
       getProductionEnvErrors({

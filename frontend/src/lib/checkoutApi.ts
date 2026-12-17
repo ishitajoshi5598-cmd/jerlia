@@ -1,5 +1,7 @@
 import { API_BASE } from "./apiBase";
 
+export type PaymentProvider = "razorpay" | "fake";
+
 export type StoreSettings = {
   configured: boolean;
   shippingFeeCents: number;
@@ -7,6 +9,7 @@ export type StoreSettings = {
   importDutyRateBps: number;
   importDutyPercent: string;
   onlinePaymentAvailable: boolean;
+  paymentProvider: PaymentProvider;
   stockReservationMinutes: number;
 };
 

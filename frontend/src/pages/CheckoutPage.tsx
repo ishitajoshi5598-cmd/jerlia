@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Layout } from "../components/Layout";
+import { FakePaymentScreen } from "../components/FakePaymentScreen";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { readCart, clearCart } from "../lib/cart";
@@ -86,7 +87,7 @@ function clearIdempotencyKey() {
   sessionStorage.removeItem(IDEMPOTENCY_STORAGE_KEY);
 }
 
-type PaymentSession = {
+type RazorpayPaymentSession = {
   provider: "razorpay";
   keyId: string;
   razorpayOrderId: string;
@@ -94,6 +95,16 @@ type PaymentSession = {
   currency: string;
   stockReservationExpiresAt: string | null;
 };
+
+type FakePaymentSession = {
+  provider: "fake";
+  fakeOrderId: string;
+  amountCents: number;
+  currency: string;
+  stockReservationExpiresAt: string | null;
+};
+
+type PaymentSession = RazorpayPaymentSession | FakePaymentSession;
 
 type CreateOrderResponse = {
   order: {
@@ -132,6 +143,10 @@ export function CheckoutPage() {
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState<string | null>(null);
+  const [fakePayment, setFakePayment] = useState<{
+    orderNumber: string;
+    session: FakePaymentSession;
+  } | null>(null);
 
   const loadCart = useCallback(async () => {
     const cart = readCart();
@@ -244,6 +259,17 @@ export function CheckoutPage() {
     return body as CreateOrderResponse;
   }
 
+  function goToConfirmation(orderNumber: string) {
+    // Clear the cart and checkout key only after verified payment.
+    clearCart();
+    clearIdempotencyKey();
+    setFakePayment(null);
+    navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, {
+      replace: true,
+      state: { fromCheckout: true },
+    });
+  }
+
   async function verifyPayment(orderNumber: string, response: RazorpaySuccessResponse) {
     try {
       const res = await fetch(
@@ -266,13 +292,7 @@ export function CheckoutPage() {
         throw new Error("Your payment has not been confirmed yet.");
       }
 
-      // Clear the cart and checkout key only after verified payment.
-      clearCart();
-      clearIdempotencyKey();
-      navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, {
-        replace: true,
-        state: { fromCheckout: true },
-      });
+      goToConfirmation(orderNumber);
     } catch (e) {
       setSubmitting(false);
       const message = e instanceof Error ? e.message : "We couldn't verify your payment.";
@@ -280,6 +300,70 @@ export function CheckoutPage() {
         form: `${message} Your order number is ${orderNumber}. If money was deducted, our payment provider will still confirm it — check the order confirmation page before trying again.`,
       });
     }
+  }
+
+  async function verifyFakePayment(orderNumber: string, session: FakePaymentSession) {
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/orders/${encodeURIComponent(orderNumber)}/payment/fake/verify`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fake_order_id: session.fakeOrderId }),
+        }
+      );
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(body?.error || "We couldn't verify your test payment.");
+      }
+      if (body?.order?.paymentStatus !== "PAID") {
+        throw new Error("Your test payment has not been confirmed yet.");
+      }
+
+      goToConfirmation(orderNumber);
+    } catch (e) {
+      setFakePayment(null);
+      setSubmitting(false);
+      const message = e instanceof Error ? e.message : "We couldn't verify your test payment.";
+      setErrors({
+        form: `${message} Your order number is ${orderNumber}. Check the order confirmation page before trying again.`,
+      });
+    }
+  }
+
+  async function failFakePayment(orderNumber: string, session: FakePaymentSession) {
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/orders/${encodeURIComponent(orderNumber)}/payment/fake/fail`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fake_order_id: session.fakeOrderId }),
+        }
+      );
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(body?.error || "We couldn't record the failed test payment.");
+      }
+      setFakePayment(null);
+      setSubmitting(false);
+      setErrors({
+        form: "Test payment failed. Your items are reserved for 30 minutes — you can try again.",
+      });
+    } catch (e) {
+      setFakePayment(null);
+      setSubmitting(false);
+      const message = e instanceof Error ? e.message : "We couldn't record the failed test payment.";
+      setErrors({ form: `${message} Your order number is ${orderNumber}.` });
+    }
+  }
+
+  function closeFakePayment() {
+    setFakePayment(null);
+    setSubmitting(false);
+    setErrors({
+      form: "Payment was not completed. Your items are reserved for 30 minutes — you can try again.",
+    });
   }
 
   async function onSubmit(e: React.FormEvent) {
@@ -344,18 +428,19 @@ export function CheckoutPage() {
       // A repeated idempotent request can return an order that is already paid.
       if (!body.payment) {
         if (body.order.paymentStatus === "PAID") {
-          clearCart();
-          clearIdempotencyKey();
-          navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, {
-            replace: true,
-            state: { fromCheckout: true },
-          });
+          goToConfirmation(orderNumber);
           return;
         }
         throw new Error("Unable to start online payment. Please try again.");
       }
 
       const payment = body.payment;
+      if (payment.provider === "fake") {
+        setFakePayment({ orderNumber, session: payment });
+        modalOpened = true;
+        return;
+      }
+
       await loadRazorpayCheckout();
       const RazorpayCtor = window.Razorpay;
       if (!RazorpayCtor) {
@@ -467,7 +552,11 @@ export function CheckoutPage() {
         <p className="text-xs tracking-wideish uppercase text-ink-500">Secure checkout</p>
         <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">Checkout</h1>
         <p className="mt-4 text-base text-ink-700">
-          Payment method: <span className="text-ink-900">Pay online with Razorpay</span>. Your order is confirmed only after payment is verified.
+          Payment method:{" "}
+          <span className="text-ink-900">
+            {settings?.paymentProvider === "fake" ? "Test payment (no real money)" : "Pay online with Razorpay"}
+          </span>
+          . Your order is confirmed only after payment is verified.
         </p>
 
         {!settingsLoading && settingsError && (
@@ -569,12 +658,20 @@ export function CheckoutPage() {
 
                 <fieldset className="space-y-3 border-t border-line pt-8">
                   <legend className="font-serif text-2xl text-ink-900">Payment</legend>
-                  <p className="text-sm text-ink-700">
-                    After you continue, Razorpay&apos;s secure checkout opens to complete payment. Payment is verified on our server before your order is confirmed.
-                  </p>
-                  <p className="text-xs text-ink-500">
-                    Billing details entered in Razorpay may be international. Shipping addresses must be in the United States.
-                  </p>
+                  {settings?.paymentProvider === "fake" ? (
+                    <p className="text-sm text-ink-700">
+                      After you continue, a test payment screen opens where you can simulate success, failure, or closing without paying. No real money is charged, and payment is still verified on our server before your order is confirmed.
+                    </p>
+                  ) : (
+                    <>
+                      <p className="text-sm text-ink-700">
+                        After you continue, Razorpay&apos;s secure checkout opens to complete payment. Payment is verified on our server before your order is confirmed.
+                      </p>
+                      <p className="text-xs text-ink-500">
+                        Billing details entered in Razorpay may be international. Shipping addresses must be in the United States.
+                      </p>
+                    </>
+                  )}
                 </fieldset>
 
                 {hasIssues && (
@@ -597,10 +694,16 @@ export function CheckoutPage() {
                   className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submitting
-                    ? "Starting secure payment..."
+                    ? settings?.paymentProvider === "fake"
+                      ? "Starting test payment..."
+                      : "Starting secure payment..."
                     : settings && settings.configured && settings.onlinePaymentAvailable
-                      ? `Pay ${formatPriceCents(totalCents)} with Razorpay`
-                      : "Pay with Razorpay"}
+                      ? settings.paymentProvider === "fake"
+                        ? `Pay ${formatPriceCents(totalCents)} with test payment`
+                        : `Pay ${formatPriceCents(totalCents)} with Razorpay`
+                      : settings?.paymentProvider === "fake"
+                        ? "Pay with test payment"
+                        : "Pay with Razorpay"}
                 </button>
                 <p className="text-xs text-ink-500">
                   Cash on delivery is no longer available. Prices, shipping and import duty are calculated on the server.
@@ -665,6 +768,16 @@ export function CheckoutPage() {
           </div>
         )}
       </main>
+      {fakePayment && (
+        <FakePaymentScreen
+          orderNumber={fakePayment.orderNumber}
+          amountCents={fakePayment.session.amountCents}
+          currency={fakePayment.session.currency}
+          onPay={() => verifyFakePayment(fakePayment.orderNumber, fakePayment.session)}
+          onFail={() => failFakePayment(fakePayment.orderNumber, fakePayment.session)}
+          onClose={closeFakePayment}
+        />
+      )}
     </Layout>
   );
 }

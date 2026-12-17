@@ -6,6 +6,7 @@ import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { getRazorpayWebhookSecret, verifyWebhookSignature } from "../lib/razorpay";
 import { markOrderPaidInTx } from "../lib/orderPayments";
+import { isFakePaymentOrderId } from "../lib/paymentProvider";
 
 const paymentEntitySchema = z.looseObject({
   id: z.string().min(1),
@@ -62,6 +63,9 @@ async function processWebhookEvent(tx: Prisma.TransactionClient, event: WebhookB
     const payload = orderPaidPayloadSchema.parse(event.payload);
     const orderEntity = payload.order.entity;
     const paymentEntity = payload.payment?.entity;
+    // Never let a Razorpay webhook touch an order created by the
+    // development-only fake provider, even if Razorpay keys are also present.
+    if (isFakePaymentOrderId(orderEntity.id)) return { ignored: true };
     const local = await tx.order.findUnique({
       where: { razorpayOrderId: orderEntity.id },
       select: { id: true, totalCents: true, paymentStatus: true },
@@ -82,6 +86,7 @@ async function processWebhookEvent(tx: Prisma.TransactionClient, event: WebhookB
   if (event.event === "payment.captured") {
     const payload = paymentEventPayloadSchema.parse(event.payload);
     const payment = payload.payment.entity;
+    if (isFakePaymentOrderId(payment.order_id)) return { ignored: true };
     const local = await tx.order.findUnique({
       where: { razorpayOrderId: payment.order_id },
       select: { id: true, totalCents: true, paymentStatus: true },
@@ -96,6 +101,7 @@ async function processWebhookEvent(tx: Prisma.TransactionClient, event: WebhookB
   if (event.event === "payment.failed") {
     const payload = paymentEventPayloadSchema.parse(event.payload);
     const payment = payload.payment.entity;
+    if (isFakePaymentOrderId(payment.order_id)) return { ignored: true };
     const local = await tx.order.findUnique({
       where: { razorpayOrderId: payment.order_id },
       select: { id: true, totalCents: true, paymentStatus: true },

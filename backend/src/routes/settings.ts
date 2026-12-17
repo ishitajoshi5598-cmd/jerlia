@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getStoreSettings, serializeStoreSettings } from "../lib/storeSettings";
-import { isOnlinePaymentAvailable } from "../lib/razorpay";
+import { isOnlinePaymentAvailable, getPaymentProviderName } from "../lib/paymentProvider";
 import { STOCK_RESERVATION_MINUTES } from "../lib/stockReservations";
 
 export const settingsRouter = Router();
@@ -14,6 +14,7 @@ settingsRouter.get("/", async (_req, res, next) => {
       settings: {
         ...serializeStoreSettings(settings),
         onlinePaymentAvailable: isOnlinePaymentAvailable(),
+        paymentProvider: getPaymentProviderName(),
         stockReservationMinutes: STOCK_RESERVATION_MINUTES,
       },
     });

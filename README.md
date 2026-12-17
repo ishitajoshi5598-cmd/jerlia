@@ -102,6 +102,23 @@ RAZORPAY_WEBHOOK_SECRET=...
 - Order states: payment status is `AWAITING_PAYMENT`, `PAID`, or `PAYMENT_FAILED`; fulfilment status remains `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` allowed from `PENDING`/`CONFIRMED`. Unpaid orders cannot move into fulfilment. Cancelling a paid order requires recording a refund decision (`REFUND` or `NO_REFUND`, with optional note) in the admin panel; refunds themselves are processed in the Razorpay dashboard.
 - Billing details are collected by Razorpay and may be international; the shipping address form on Jerlia accepts US addresses only (US state dropdown and US ZIP code validation).
 
+### Development-only test payment provider (`PAYMENT_PROVIDER=fake`)
+
+To test checkout locally without Razorpay keys, set this in `.env` and recreate the backend:
+
+```bash
+PAYMENT_PROVIDER=fake
+```
+
+```bash
+docker compose up -d backend
+```
+
+- Razorpay remains the default and is used when `PAYMENT_PROVIDER` is unset or `razorpay`. With `fake`, no Razorpay keys are needed; leave them empty.
+- The fake checkout screen is clearly labelled **`TEST PAYMENT - no real money`** and offers three buttons: **`Pay successfully`**, **`Fail payment`**, and **`Close without paying`**.
+- Only the payment screen and signature step are replaced. Orders still use the same server-side price/shipping/duty calculation, idempotency key, stock reservation, 30-minute expiry and release, payment verification endpoint, and order states as Razorpay. Successful fake payments are verified against the server-stored fake order id and stored as paid; failed or closed payments keep the stock reservation until it expires or a later retry succeeds.
+- Fake payment routes and the fake provider module are unreachable when `NODE_ENV=production`. Production startup refuses `PAYMENT_PROVIDER=fake` (a startup validation error) and only `razorpay` is allowed there.
+
 ### Shipping fee & import duty settings
 
 Before checkout can accept orders, an admin must save **Admin → Settings** (`/admin/settings`):
@@ -117,7 +134,7 @@ Admins can download an HTML invoice for each **paid** order from the order detai
 
 ### Payment-related tests
 
-Backend tests run against the dedicated `jerlia_test` database only and mock all Razorpay HTTP calls (no real network or keys needed). They cover tampered client prices/amounts, invalid payment signatures, invalid webhook signatures, duplicate webhook deliveries, a payment that never completes (30-minute stock release exactly once), COD rejection, US-only address validation, unconfigured checkout refusal, admin settings, refund decisions, legacy COD readability, and invoice exports:
+Backend tests run against the dedicated `jerlia_test` database only and mock all Razorpay HTTP calls (no real network or keys needed). They cover tampered client prices/amounts, invalid payment signatures, invalid webhook signatures, duplicate webhook deliveries, a payment that never completes (30-minute stock release exactly once), COD rejection, US-only address validation, unconfigured checkout refusal, admin settings, refund decisions, legacy COD readability, invoice exports, the development-only fake provider (success, failure, close/idempotency and stock release), and production refusal of `PAYMENT_PROVIDER=fake`:
 
 ```bash
 docker compose exec backend npm test
@@ -167,6 +184,7 @@ Edit `.env.production`:
 - `FRONTEND_URL`: the public site URL (`https://shop.example.com`). For a local HTTP test use `http://localhost:8080`.
 - `SITE_URL`: optional; used for canonical URLs in `sitemap.xml` and `robots.txt` (defaults to `FRONTEND_URL`).
 - Leave `ADMIN_EMAIL` and `ADMIN_PASSWORD` empty unless you are creating an admin (next steps).
+- Keep `PAYMENT_PROVIDER=razorpay` (or unset). Production refuses `PAYMENT_PROVIDER=fake` at startup and never enables the fake provider.
 - Optional Razorpay test-mode keys: `RAZORPAY_KEY_ID` (must start with `rzp_test_`), `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Leave them empty to disable online checkout, or set all three to accept test payments. Live keys are rejected at startup. Never commit these values.
 
 `.env.production` is ignored by Git. The backend refuses to start if required values are missing, still contain placeholders, use the development password, or if the `DATABASE_URL` password does not match `POSTGRES_PASSWORD`.

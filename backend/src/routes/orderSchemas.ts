@@ -100,3 +100,7 @@ export const paymentVerifySchema = z.object({
 });
 
 export type PaymentVerifyInput = z.infer<typeof paymentVerifySchema>;
+
+export const fakePaymentActionSchema = z.object({
+  fake_order_id: z.string().trim().min(3, "Test payment order id is required").max(120),
+});

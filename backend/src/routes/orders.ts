@@ -4,16 +4,24 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { orderRateLimiter } from "../lib/orderRateLimit";
 import { ApiError } from "../middleware/errorHandler";
-import { createOrderSchema, orderNumberParamSchema, paymentVerifySchema } from "./orderSchemas";
+import {
+  createOrderSchema,
+  fakePaymentActionSchema,
+  orderNumberParamSchema,
+  paymentVerifySchema,
+} from "./orderSchemas";
 import {
   calculateImportDutyCents,
   getStoreSettings,
 } from "../lib/storeSettings";
+import { getRazorpayKeys, verifyPaymentSignature } from "../lib/razorpay";
 import {
-  createRazorpayOrder,
-  getRazorpayKeys,
-  verifyPaymentSignature,
-} from "../lib/razorpay";
+  buildPaymentSession,
+  createProviderOrder,
+  isFakePaymentOrderId,
+  isFakePaymentProvider,
+  isOnlinePaymentAvailable,
+} from "../lib/paymentProvider";
 import {
   markOrderPaidByOrderNumber,
 } from "../lib/orderPayments";
@@ -70,20 +78,6 @@ function toPublicOrder(raw: InternalOrder) {
   return order;
 }
 
-function buildPaymentSession(order: InternalOrder, keys: { keyId: string; keySecret: string }) {
-  if (!order.razorpayOrderId) return null;
-  if (order.paymentStatus !== "AWAITING_PAYMENT" && order.paymentStatus !== "PAYMENT_FAILED") return null;
-  if (order.stockReleasedAt !== null) return null;
-  return {
-    provider: "razorpay" as const,
-    keyId: keys.keyId,
-    razorpayOrderId: order.razorpayOrderId,
-    amountCents: order.totalCents,
-    currency: order.currency,
-    stockReservationExpiresAt: order.stockReleaseAt?.toISOString() ?? null,
-  };
-}
-
 async function findOrderByIdempotencyKey(idempotencyKey: string) {
   return prisma.order.findUnique({
     where: { idempotencyKey },
@@ -115,7 +109,7 @@ async function respondWithExistingOrder(
   }
 
   if (isStillReserved && !order.razorpayOrderId) {
-    // A concurrent duplicate request is still creating the Razorpay order.
+    // A concurrent duplicate request is still creating the provider order.
     // Wait briefly for it so both responses share the same payment session.
     const deadline = Date.now() + 1500;
     while (!order.razorpayOrderId && Date.now() < deadline) {
@@ -131,14 +125,14 @@ async function respondWithExistingOrder(
     }
   }
 
-  const keys = getRazorpayKeys();
-  if (isStillReserved && !keys) {
+  const session = isStillReserved ? buildPaymentSession(order, getRazorpayKeys()?.keyId ?? null) : null;
+  if (isStillReserved && !session) {
     throw new ApiError(503, "Online payment is not configured", { reason: "PAYMENT_NOT_CONFIGURED" });
   }
 
   return res.status(200).json({
     order: toPublicOrder(order),
-    payment: isStillReserved && keys ? buildPaymentSession(order, keys) : null,
+    payment: session,
     idempotent,
   });
 }
@@ -191,7 +185,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
     await releaseExpiredReservations();
 
     // Fast path: idempotent retry returns the original order (and the same
-    // Razorpay order session while it is still payable).
+    // payment session while it is still payable).
     const existing = await findOrderByIdempotencyKey(input.idempotencyKey);
     if (existing) {
       return await respondWithExistingOrder(res, existing, input.idempotencyKey, true);
@@ -206,8 +200,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
       );
     }
 
-    const keys = getRazorpayKeys();
-    if (!keys) {
+    if (!isOnlinePaymentAvailable()) {
       throw new ApiError(503, "Online payment is not configured", { reason: "PAYMENT_NOT_CONFIGURED" });
     }
 
@@ -359,35 +352,45 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
 
     const createdId = result.orderId;
 
-    // Create the Razorpay order server-side with the server-calculated total.
+    // Create the provider order server-side with the server-calculated total.
+    // Razorpay is the default; the development-only fake provider is loaded
+    // lazily and never in production.
     try {
-      const razorpayOrder = await createRazorpayOrder({
+      const providerOrder = await createProviderOrder({
         amountCents: totalCents,
         currency: "USD",
         receipt: orderNumber,
         notes: { orderNumber },
       });
 
+      const payment = buildPaymentSession(
+        {
+          razorpayOrderId: providerOrder.id,
+          totalCents,
+          currency: "USD",
+          stockReleaseAt,
+        },
+        getRazorpayKeys()?.keyId ?? null
+      );
+      if (!payment) {
+        throw new ApiError(502, "Unable to start online payment. Please try again.", {
+          reason: "PAYMENT_PROVIDER_ERROR",
+        });
+      }
+
       const updated = await prisma.order.update({
         where: { id: createdId },
-        data: { razorpayOrderId: razorpayOrder.id },
+        data: { razorpayOrderId: providerOrder.id },
         select: orderInternalSelect,
       });
 
       return res.status(201).json({
         order: toPublicOrder(updated),
-        payment: {
-          provider: "razorpay",
-          keyId: keys.keyId,
-          razorpayOrderId: razorpayOrder.id,
-          amountCents: totalCents,
-          currency: "USD",
-          stockReservationExpiresAt: stockReleaseAt.toISOString(),
-        },
+        payment,
         idempotent: false,
       });
     } catch (err) {
-      // Razorpay order creation failed: undo the reservation/order so the
+      // Provider order creation failed: undo the reservation/order so the
       // customer can retry cleanly and stock is not held.
       await rollbackReservedOrder(createdId);
       throw err;
@@ -432,6 +435,9 @@ ordersRouter.post("/:orderNumber/payment/verify", async (req, res, next) => {
     if (!current.razorpayOrderId) {
       throw new ApiError(400, "Order is not awaiting online payment");
     }
+    if (isFakePaymentOrderId(current.razorpayOrderId)) {
+      throw new ApiError(400, "Order is awaiting test payment");
+    }
 
     // Always verify against the server-stored Razorpay order id, never the
     // browser-supplied order id.
@@ -466,6 +472,93 @@ ordersRouter.post("/:orderNumber/payment/verify", async (req, res, next) => {
       select: orderPublicSelect,
     });
     return res.json({ order, verified: true, alreadyVerified: !result.changed });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Development-only fake payment verification (signature step replaced by a
+// server-side check of the stored fake order id). Never available in
+// production: isFakePaymentProvider() is always false when NODE_ENV=production.
+ordersRouter.post("/:orderNumber/payment/fake/verify", async (req, res, next) => {
+  try {
+    if (!isFakePaymentProvider()) {
+      next();
+      return;
+    }
+    const { orderNumber } = orderNumberParamSchema.parse(req.params);
+    const input = fakePaymentActionSchema.parse(req.body);
+
+    const current = await prisma.order.findUnique({
+      where: { orderNumber },
+      select: { id: true, razorpayOrderId: true, paymentStatus: true },
+    });
+    if (!current) throw new ApiError(404, "Order not found");
+    if (!current.razorpayOrderId || !isFakePaymentOrderId(current.razorpayOrderId)) {
+      throw new ApiError(400, "Order is not awaiting test payment");
+    }
+    if (input.fake_order_id !== current.razorpayOrderId) {
+      throw new ApiError(400, "Payment does not match this order");
+    }
+
+    if (current.paymentStatus === "PAID") {
+      const order = await prisma.order.findUniqueOrThrow({
+        where: { orderNumber },
+        select: orderPublicSelect,
+      });
+      return res.json({ order, verified: true, alreadyVerified: true });
+    }
+
+    const fakeProvider = await import("../lib/fakePaymentProvider");
+    const result = await markOrderPaidByOrderNumber(orderNumber, fakeProvider.createFakePaymentId());
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { orderNumber },
+      select: orderPublicSelect,
+    });
+    return res.json({ order, verified: true, alreadyVerified: !result.changed });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Development-only fake "payment.failed" event: keeps the 30-minute stock
+// reservation (same as Razorpay) and never downgrades an already-paid order.
+ordersRouter.post("/:orderNumber/payment/fake/fail", async (req, res, next) => {
+  try {
+    if (!isFakePaymentProvider()) {
+      next();
+      return;
+    }
+    const { orderNumber } = orderNumberParamSchema.parse(req.params);
+    const input = fakePaymentActionSchema.parse(req.body);
+
+    const current = await prisma.order.findUnique({
+      where: { orderNumber },
+      select: { id: true, razorpayOrderId: true, paymentStatus: true },
+    });
+    if (!current) throw new ApiError(404, "Order not found");
+    if (!current.razorpayOrderId || !isFakePaymentOrderId(current.razorpayOrderId)) {
+      throw new ApiError(400, "Order is not awaiting test payment");
+    }
+    if (input.fake_order_id !== current.razorpayOrderId) {
+      throw new ApiError(400, "Payment does not match this order");
+    }
+
+    if (current.paymentStatus !== "PAID") {
+      await prisma.order.updateMany({
+        where: {
+          id: current.id,
+          paymentStatus: { in: ["AWAITING_PAYMENT", "PAYMENT_FAILED"] },
+        },
+        data: { paymentStatus: "PAYMENT_FAILED" },
+      });
+    }
+
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { orderNumber },
+      select: orderPublicSelect,
+    });
+    return res.json({ order, failed: order.paymentStatus === "PAYMENT_FAILED" });
   } catch (err) {
     next(err);
   }
