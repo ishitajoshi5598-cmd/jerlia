@@ -229,6 +229,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
             id: true,
             name: true,
             basePrice: true,
+            hsCode: true,
             isActive: true,
           },
         },
@@ -261,6 +262,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         variantId: v.id,
         productName: v.product.name,
         ringSize: v.ringSize,
+        hsCode: v.product.hsCode,
         unitPriceCents,
         quantity: item.quantity,
         lineTotalCents,
@@ -575,8 +577,13 @@ ordersRouter.get("/:orderNumber", async (req, res, next) => {
     if (!order) {
       throw new ApiError(404, "Order not found");
     }
+    // Only reveal whether the receipt email was actually sent, never email content.
+    const receipt = await prisma.orderEmail.findFirst({
+      where: { order: { orderNumber }, type: "ORDER_RECEIPT", status: "SENT" },
+      select: { id: true },
+    });
     // Only return safe order fields (no customer PII).
-    res.json({ order });
+    res.json({ order: { ...order, receiptEmailSent: receipt !== null } });
   } catch (err) {
     next(err);
   }

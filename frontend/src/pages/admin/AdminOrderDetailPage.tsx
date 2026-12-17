@@ -5,9 +5,12 @@ import { useAdminAuth } from "../../lib/adminAuth";
 import {
   adminDownloadOrderInvoice,
   adminRequest,
+  adminRetryOrderEmail,
   type AdminOrderDetail,
+  type AdminOrderEmail,
   type AdminOrderStatus,
   type AdminRefundDecision,
+  type AdminStoreSettings,
 } from "../../lib/adminApi";
 import { formatEnumLabel } from "../../lib/catalog";
 import { formatPriceCents } from "../../lib/format";
@@ -32,6 +35,32 @@ function formatDateOnly(iso: string): string {
   });
 }
 
+const EMAIL_TYPE_LABELS: Record<AdminOrderEmail["type"], string> = {
+  ORDER_RECEIPT: "Customer receipt",
+  ADMIN_PAID_ALERT: "Admin paid-order alert",
+  ORDER_SHIPPED: "Customer shipped notification",
+};
+
+const EMAIL_STATUS_LABELS: Record<AdminOrderEmail["status"], string> = {
+  PENDING: "Pending",
+  SENDING: "Sending",
+  SENT: "Sent",
+  FAILED: "Failed",
+};
+
+function emailStatusClass(status: AdminOrderEmail["status"]): string {
+  switch (status) {
+    case "SENT":
+      return "bg-emerald-50 text-emerald-900 border border-emerald-200";
+    case "FAILED":
+      return "bg-red-50 text-red-900 border border-red-200";
+    case "SENDING":
+      return "bg-amber-50 text-amber-900 border border-amber-300";
+    case "PENDING":
+      return "bg-ivory-100 text-ink-700 border border-line";
+  }
+}
+
 export function AdminOrderDetailPage() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const { csrfToken } = useAdminAuth();
@@ -48,16 +77,25 @@ export function AdminOrderDetailPage() {
   const [refundNote, setRefundNote] = useState("");
   const [invoiceError, setInvoiceError] = useState<string | null>(null);
   const [downloadingInvoice, setDownloadingInvoice] = useState(false);
+  const [sellerDetailsComplete, setSellerDetailsComplete] = useState<boolean | null>(null);
+  const [trackingNumber, setTrackingNumber] = useState("");
+  const [carrier, setCarrier] = useState("");
+  const [retryingEmailId, setRetryingEmailId] = useState<number | null>(null);
+  const [emailActionError, setEmailActionError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!orderNumber) return;
     setLoading(true);
     setError(null);
     try {
-      const res = await adminRequest<{ order: AdminOrderDetail }>(
-        `/api/admin/orders/${encodeURIComponent(orderNumber)}`
-      );
+      const [res, settingsRes] = await Promise.all([
+        adminRequest<{ order: AdminOrderDetail }>(
+          `/api/admin/orders/${encodeURIComponent(orderNumber)}`
+        ),
+        adminRequest<{ settings: AdminStoreSettings }>("/api/admin/settings").catch(() => null),
+      ]);
       setOrder(res.order);
+      setSellerDetailsComplete(settingsRes?.settings.sellerDetailsComplete ?? null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load order.");
       setOrder(null);
@@ -81,11 +119,19 @@ export function AdminOrderDetailPage() {
         return;
       }
     }
+    if (nextStatus === "SHIPPED" && (!trackingNumber.trim() || !carrier.trim())) {
+      setActionError("Enter both a tracking number and carrier before marking this order shipped.");
+      return;
+    }
     updatingRef.current = true;
     setUpdating(nextStatus);
     setActionError(null);
     try {
       const body: Record<string, unknown> = { status: nextStatus };
+      if (nextStatus === "SHIPPED") {
+        body.trackingNumber = trackingNumber.trim();
+        body.carrier = carrier.trim();
+      }
       if (nextStatus === "CANCELLED" && order?.paymentStatus === "PAID") {
         body.refundDecision = refundDecision;
         if (refundNote.trim()) body.refundNote = refundNote.trim();
@@ -98,12 +144,35 @@ export function AdminOrderDetailPage() {
       setCancelOpen(false);
       setRefundDecision("");
       setRefundNote("");
+      if (nextStatus === "SHIPPED") {
+        setTrackingNumber("");
+        setCarrier("");
+      }
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Unable to update order status.");
       await load();
     } finally {
       updatingRef.current = false;
       setUpdating(null);
+    }
+  }
+
+  async function retryEmail(email: AdminOrderEmail) {
+    if (!order || !csrfToken || retryingEmailId !== null) return;
+    setEmailActionError(null);
+    setRetryingEmailId(email.id);
+    try {
+      const updated = await adminRetryOrderEmail(order.orderNumber, email.id, csrfToken);
+      setOrder((prev) =>
+        prev
+          ? { ...prev, emails: prev.emails.map((e) => (e.id === updated.id ? updated : e)) }
+          : prev
+      );
+    } catch (err) {
+      setEmailActionError(err instanceof Error ? err.message : "Unable to retry this email.");
+      await load();
+    } finally {
+      setRetryingEmailId(null);
     }
   }
 
@@ -172,11 +241,27 @@ export function AdminOrderDetailPage() {
         </div>
         {isPaid && (
           <div className="text-right">
+            <p className="text-xs text-ink-500">Invoice number</p>
+            <p className="text-sm text-ink-900">
+              {order.invoiceNumber ?? "Not assigned yet"}
+            </p>
+            {sellerDetailsComplete === false && (
+              <p className="mt-2 max-w-xs text-xs text-amber-900">
+                Invoice download is blocked until seller details are complete.{" "}
+                <Link to="/admin/settings" className="underline underline-offset-4">
+                  Complete seller settings
+                </Link>
+                .
+              </p>
+            )}
+            {order.invoiceNumber && (
+              <p className="mt-1 text-xs text-ink-500">Indian export invoice · USD</p>
+            )}
             <button
               type="button"
               onClick={() => void downloadInvoice()}
-              disabled={downloadingInvoice}
-              className="inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide border border-ink-900 text-ink-900 hover:bg-ivory-100 disabled:opacity-50 disabled:cursor-not-allowed"
+              disabled={downloadingInvoice || sellerDetailsComplete === false}
+              className="mt-3 inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide border border-ink-900 text-ink-900 hover:bg-ivory-100 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {downloadingInvoice ? "Preparing invoice..." : "Download invoice"}
             </button>
@@ -199,6 +284,43 @@ export function AdminOrderDetailPage() {
               <p className="mt-3 text-sm text-amber-900">
                 Payment is not confirmed yet. This order can only be cancelled until payment is verified.
               </p>
+            )}
+            {forwardStatuses.includes("SHIPPED") && (
+              <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="shipping-tracking-number" className="block text-sm text-ink-900">
+                    Tracking number <span className="text-red-800">*</span>
+                  </label>
+                  <input
+                    id="shipping-tracking-number"
+                    type="text"
+                    value={trackingNumber}
+                    onChange={(e) => setTrackingNumber(e.target.value)}
+                    disabled={updating !== null}
+                    maxLength={100}
+                    placeholder="e.g. 9400111899223344556677"
+                    className="mt-2 w-full border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900 disabled:opacity-60"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="shipping-carrier" className="block text-sm text-ink-900">
+                    Carrier <span className="text-red-800">*</span>
+                  </label>
+                  <input
+                    id="shipping-carrier"
+                    type="text"
+                    value={carrier}
+                    onChange={(e) => setCarrier(e.target.value)}
+                    disabled={updating !== null}
+                    maxLength={100}
+                    placeholder="e.g. USPS, UPS, FedEx"
+                    className="mt-2 w-full border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900 disabled:opacity-60"
+                  />
+                </div>
+                <p className="sm:col-span-2 text-xs text-ink-500">
+                  Both are required before marking the order shipped. The customer shipping email uses them.
+                </p>
+              </div>
             )}
             <div className="mt-4 flex flex-wrap gap-3" aria-busy={updating !== null}>
               {forwardStatuses.map((next) => (
@@ -305,6 +427,57 @@ export function AdminOrderDetailPage() {
 
         {actionError && (
           <p className="mt-4 text-sm text-red-800" role="alert">{actionError}</p>
+        )}
+      </section>
+
+      <section className="mt-8 border border-line bg-ivory-50 p-6" aria-labelledby="order-emails-heading">
+        <h2 id="order-emails-heading" className="font-serif text-2xl text-ink-900">Emails</h2>
+        <p className="mt-2 text-sm leading-7 text-ink-700">
+          Each email is sent at most once per order event. Failed deliveries stay visible here with a
+          safe error code so they can be retried; email contents and customer details are never
+          written to server logs.
+        </p>
+        {emailActionError && (
+          <p className="mt-3 text-sm text-red-800" role="alert">{emailActionError}</p>
+        )}
+        {order.emails.length === 0 ? (
+          <p className="mt-4 text-sm text-ink-500">No emails are queued for this order yet.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-line border border-line bg-ivory-50">
+            {order.emails.map((email) => {
+              const retryable = email.status === "PENDING" || email.status === "FAILED";
+              return (
+                <li key={email.id} className="p-4 flex flex-wrap items-start justify-between gap-4">
+                  <div className="min-w-0">
+                    <p className="text-sm text-ink-900">
+                      {EMAIL_TYPE_LABELS[email.type]}{" "}
+                      <span className={`ml-2 inline-block px-2 py-0.5 text-xs ${emailStatusClass(email.status)}`}>
+                        {EMAIL_STATUS_LABELS[email.status]}
+                      </span>
+                    </p>
+                    <p className="mt-1 text-xs text-ink-500">
+                      Attempts: {email.attempts}
+                      {email.lastAttemptAt ? ` · Last attempt ${formatDateTime(email.lastAttemptAt)}` : ""}
+                      {email.sentAt ? ` · Sent ${formatDateTime(email.sentAt)}` : ""}
+                    </p>
+                    {email.lastError && (
+                      <p className="mt-1 text-xs text-red-800 break-words">Last error: {email.lastError}</p>
+                    )}
+                  </div>
+                  {retryable && (
+                    <button
+                      type="button"
+                      disabled={retryingEmailId !== null || !csrfToken}
+                      onClick={() => void retryEmail(email)}
+                      className="inline-flex items-center justify-center px-4 py-2 text-sm tracking-wide border border-ink-900 text-ink-900 hover:bg-ivory-100 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {retryingEmailId === email.id ? "Retrying..." : "Retry email"}
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
         )}
       </section>
 
@@ -423,6 +596,14 @@ export function AdminOrderDetailPage() {
                   <dd className="mt-1 text-ink-900">{formatDateTime(order.stockReleasedAt)}</dd>
                 </div>
               )}
+              {order.expiryCancelledAt && (
+                <div>
+                  <dt className="text-ink-500">Automatic expiry cancellation</dt>
+                  <dd className="mt-1 text-ink-900">
+                    {formatDateTime(order.expiryCancelledAt)} · 30-minute payment hold expired
+                  </dd>
+                </div>
+              )}
               {order.refundDecision && (
                 <div>
                   <dt className="text-ink-500">Refund decision</dt>
@@ -437,6 +618,32 @@ export function AdminOrderDetailPage() {
               )}
             </dl>
           </div>
+
+          {(order.trackingNumber || order.carrier || order.shippedAt) && (
+            <div className="border border-line bg-ivory-50 p-6">
+              <h2 className="font-serif text-2xl text-ink-900">Shipping</h2>
+              <dl className="mt-4 space-y-3 text-sm">
+                {order.carrier && (
+                  <div>
+                    <dt className="text-ink-500">Carrier</dt>
+                    <dd className="mt-1 text-ink-900">{order.carrier}</dd>
+                  </div>
+                )}
+                {order.trackingNumber && (
+                  <div>
+                    <dt className="text-ink-500">Tracking number</dt>
+                    <dd className="mt-1 text-ink-900 break-all">{order.trackingNumber}</dd>
+                  </div>
+                )}
+                {order.shippedAt && (
+                  <div>
+                    <dt className="text-ink-500">Shipped at</dt>
+                    <dd className="mt-1 text-ink-900">{formatDateTime(order.shippedAt)}</dd>
+                  </div>
+                )}
+              </dl>
+            </div>
+          )}
 
           <div className="border border-line bg-ivory-50 p-6">
             <h2 className="font-serif text-2xl text-ink-900">Customer</h2>

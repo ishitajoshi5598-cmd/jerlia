@@ -98,6 +98,11 @@ const variantsSchema = z
     message: "Ring sizes must be unique",
   });
 
+const hsCodeSchema = z
+  .string()
+  .trim()
+  .regex(/^\d{4,10}$/, "HS code must be 4 to 10 digits");
+
 const productFields = {
   name: z.string().trim().min(1, "Name is required").max(200),
   slug: slugSchema,
@@ -108,6 +113,7 @@ const productFields = {
   stone: z.enum(Stone),
   style: z.enum(Style),
   weightGrams: weightSchema,
+  hsCode: hsCodeSchema,
   isFeatured: z.boolean(),
   isActive: z.boolean(),
 };
@@ -122,6 +128,7 @@ export const createProductSchema = z.object({
   stone: productFields.stone,
   style: productFields.style,
   weightGrams: productFields.weightGrams,
+  hsCode: productFields.hsCode.optional().default("7113"),
   isFeatured: productFields.isFeatured.optional().default(false),
   isActive: productFields.isActive.optional().default(true),
   images: z.array(productImageSchema).max(10).optional().default([]),
@@ -139,6 +146,7 @@ export const updateProductSchema = z
     stone: productFields.stone.optional(),
     style: productFields.style.optional(),
     weightGrams: productFields.weightGrams.optional(),
+    hsCode: productFields.hsCode.optional(),
     isFeatured: productFields.isFeatured.optional(),
     isActive: productFields.isActive.optional(),
     images: z.array(productImageSchema).max(10).optional(),
@@ -181,6 +189,15 @@ export const adminOrderStatusSchema = z.object({
   status: z.enum(OrderStatus),
   refundDecision: z.enum(RefundDecision).optional(),
   refundNote: z.preprocess(emptyToUndefined, z.string().trim().max(500).optional()),
+  trackingNumber: z.preprocess(
+    emptyToUndefined,
+    z.string().trim().min(1, "Tracking number is required").max(100).optional()
+  ),
+  carrier: z.preprocess(emptyToUndefined, z.string().trim().min(1, "Carrier is required").max(100).optional()),
+});
+
+export const adminOrderEmailParamsSchema = adminOrderParamsSchema.extend({
+  emailId: z.coerce.number().int().positive(),
 });
 
 function parsePercentageToBps(value: string | number): number | null {
@@ -232,9 +249,27 @@ const shippingFeeDollarsSchema = z
     return cents;
   });
 
+const optionalNullableText = (label: string, max: number) =>
+  z
+    .union([z.string(), z.null()])
+    .transform((value) => {
+      const trimmed = value === null ? "" : value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    })
+    .refine((value) => value === null || value.length <= max, {
+      message: `${label} must be ${max} characters or fewer`,
+    })
+    .optional();
+
 export const updateStoreSettingsSchema = z.object({
   shippingFeeDollars: shippingFeeDollarsSchema,
   importDutyPercent: importDutyPercentSchema,
+  sellerLegalName: optionalNullableText("Legal name", 200),
+  sellerAddress: optionalNullableText("Address", 500),
+  sellerGstin: optionalNullableText("GSTIN", 50),
+  sellerIec: optionalNullableText("IEC", 50),
+  sellerLutReference: optionalNullableText("LUT reference", 100),
+  sellerCountryOfOrigin: z.string().trim().min(1, "Country of origin is required").max(100).optional(),
 });
 
 export const adminLoginSchema = z.object({

@@ -5,6 +5,8 @@ import { RingDetailPage } from "./pages/RingDetailPage";
 import { ContactPage } from "./pages/ContactPage";
 import { ShippingPage } from "./pages/ShippingPage";
 import { ReturnsPage } from "./pages/ReturnsPage";
+import { TermsPage } from "./pages/TermsPage";
+import { PrivacyPage } from "./pages/PrivacyPage";
 import { RingSizeGuidePage } from "./pages/RingSizeGuidePage";
 import { CartPage } from "./pages/CartPage";
 import { CheckoutPage } from "./pages/CheckoutPage";
@@ -18,6 +20,8 @@ import { AdminProductFormPage } from "./pages/admin/AdminProductFormPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
 import { AdminOrderDetailPage } from "./pages/admin/AdminOrderDetailPage";
 import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
+import { AdminPoliciesPage } from "./pages/admin/AdminPoliciesPage";
+import { AdminPolicyEditPage } from "./pages/admin/AdminPolicyEditPage";
 
 export default function App() {
   return (
@@ -31,6 +35,8 @@ export default function App() {
       <Route path="/contact" element={<ContactPage />} />
       <Route path="/shipping" element={<ShippingPage />} />
       <Route path="/returns" element={<ReturnsPage />} />
+      <Route path="/terms" element={<TermsPage />} />
+      <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/ring-size-guide" element={<RingSizeGuidePage />} />
 
       <Route
@@ -50,6 +56,8 @@ export default function App() {
           <Route path="orders" element={<AdminOrdersPage />} />
           <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
+          <Route path="policies" element={<AdminPoliciesPage />} />
+          <Route path="policies/:slug" element={<AdminPolicyEditPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/products" replace />} />
       </Route>

@@ -313,8 +313,11 @@ describe("Development-only fake payment provider", () => {
 
     const res = await request(app).get(`/api/orders/${created.orderNumber}`).expect(200);
     expect(res.body.order.paymentStatus).toBe("PAYMENT_FAILED");
+    expect(res.body.order.status).toBe("CANCELLED");
 
     const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: created.orderNumber } });
+    expect(stored.status).toBe("CANCELLED");
+    expect(stored.expiryCancelledAt).not.toBeNull();
     expect(stored.stockReleasedAt).not.toBeNull();
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: created.variant.id } })).stock).toBe(2);
 
@@ -352,6 +355,8 @@ describe("Development-only fake payment provider", () => {
     const paid = await verifyFake(created.orderNumber, created.fakeOrderId).expect(200);
     expect(paid.body.order.paymentStatus).toBe("PAID");
     const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: created.orderNumber } });
+    expect(stored.status).toBe("PENDING");
+    expect(stored.expiryCancelledAt).toBeNull();
     expect(stored.paymentStatus).toBe("PAID");
     expect(stored.stockReleasedAt).toBeNull();
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: created.variant.id } })).stock).toBe(1);

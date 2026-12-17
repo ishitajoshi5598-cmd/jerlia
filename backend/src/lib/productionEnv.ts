@@ -132,6 +132,35 @@ export function getProductionEnvErrors(env: NodeJS.ProcessEnv = process.env): st
     }
   }
 
+  // SMTP is optional (failed order emails are recorded for admin retry), but
+  // when any SMTP value is supplied the required host/port/from must be valid.
+  const smtpHost = env.SMTP_HOST?.trim() ?? "";
+  const smtpPortRaw = env.SMTP_PORT?.trim() ?? "";
+  const smtpUser = env.SMTP_USER?.trim() ?? "";
+  const smtpPassword = env.SMTP_PASSWORD?.trim() ?? "";
+  const mailFrom = env.MAIL_FROM?.trim() ?? "";
+  const hasAnySmtp = Boolean(smtpHost || smtpPortRaw || smtpUser || smtpPassword || mailFrom);
+  if (hasAnySmtp) {
+    if (!smtpHost) errors.push("SMTP_HOST is required when SMTP settings are set");
+    if (!smtpPortRaw) {
+      errors.push("SMTP_PORT is required when SMTP settings are set");
+    } else {
+      const port = Number(smtpPortRaw);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        errors.push("SMTP_PORT must be a whole number between 1 and 65535");
+      }
+    }
+    if (!mailFrom) errors.push("MAIL_FROM is required when SMTP settings are set");
+  }
+  if (smtpUser || smtpPassword) {
+    if (!smtpUser) errors.push("SMTP_USER is required when SMTP_PASSWORD is set");
+    if (!smtpPassword) errors.push("SMTP_PASSWORD is required when SMTP_USER is set");
+  }
+  const alertEmail = env.STORE_ALERT_EMAIL?.trim() ?? "";
+  if (alertEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(alertEmail)) {
+    errors.push("STORE_ALERT_EMAIL must be a valid email address");
+  }
+
   return errors;
 }
 

@@ -92,6 +92,12 @@ describe("Cart, settings & Orders API", () => {
     const serialized = JSON.stringify(res.body);
     expect(serialized).not.toContain(TEST_RAZORPAY_KEY_ID);
     expect(serialized).not.toContain(TEST_RAZORPAY_KEY_SECRET);
+    expect(res.body.settings).not.toHaveProperty("sellerLegalName");
+    expect(res.body.settings).not.toHaveProperty("sellerAddress");
+    expect(res.body.settings).not.toHaveProperty("sellerGstin");
+    expect(res.body.settings).not.toHaveProperty("sellerIec");
+    expect(res.body.settings).not.toHaveProperty("sellerLutReference");
+    expect(res.body.settings).not.toHaveProperty("sellerDetailsComplete");
   });
 
   it("creates an awaiting-payment order, snapshots totals, reserves stock, and creates the Razorpay order for the server amount", async () => {
@@ -151,8 +157,9 @@ describe("Cart, settings & Orders API", () => {
     // Stock reserved (decremented) in DB with a 30-minute release time.
     const refreshed = await prisma.productVariant.findUnique({ where: { id: variant.id } });
     expect(refreshed?.stock).toBe(0);
-    const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } });
+    const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber }, include: { items: true } });
     expect(stored.razorpayOrderId).toBe("order_test_00000001");
+    expect(stored.items[0].hsCode).toBe("7113"); // snapshotted from the product
     expect(stored.stockReleaseAt).not.toBeNull();
     expect(stored.stockReleaseAt!.getTime()).toBeGreaterThan(before + 29 * 60 * 1000);
     expect(stored.stockReleaseAt!.getTime()).toBeLessThan(after + 31 * 60 * 1000);

@@ -7,6 +7,7 @@ import { ApiError } from "../middleware/errorHandler";
 import { getRazorpayWebhookSecret, verifyWebhookSignature } from "../lib/razorpay";
 import { markOrderPaidInTx } from "../lib/orderPayments";
 import { isFakePaymentOrderId } from "../lib/paymentProvider";
+import { dispatchNewOrderEmails, PAID_ORDER_EMAIL_TYPES } from "../lib/orderEmails";
 
 const paymentEntitySchema = z.looseObject({
   id: z.string().min(1),
@@ -58,7 +59,10 @@ function validatePaidAmount(amount: number | undefined, currency: string | undef
   }
 }
 
-async function processWebhookEvent(tx: Prisma.TransactionClient, event: WebhookBody): Promise<{ ignored?: boolean }> {
+async function processWebhookEvent(
+  tx: Prisma.TransactionClient,
+  event: WebhookBody
+): Promise<{ ignored?: boolean; paidOrderId?: number }> {
   if (event.event === "order.paid") {
     const payload = orderPaidPayloadSchema.parse(event.payload);
     const orderEntity = payload.order.entity;
@@ -79,8 +83,8 @@ async function processWebhookEvent(tx: Prisma.TransactionClient, event: WebhookB
         throw new ApiError(400, "Payment does not match order");
       }
     }
-    await markOrderPaidInTx(tx, { razorpayOrderId: orderEntity.id }, paymentEntity?.id ?? null);
-    return {};
+    const paid = await markOrderPaidInTx(tx, { razorpayOrderId: orderEntity.id }, paymentEntity?.id ?? null);
+    return paid.changed && paid.orderId ? { paidOrderId: paid.orderId } : {};
   }
 
   if (event.event === "payment.captured") {
@@ -94,8 +98,8 @@ async function processWebhookEvent(tx: Prisma.TransactionClient, event: WebhookB
     if (!local) return { ignored: true };
 
     validatePaidAmount(payment.amount, payment.currency, local.totalCents);
-    await markOrderPaidInTx(tx, { razorpayOrderId: payment.order_id }, payment.id);
-    return {};
+    const paid = await markOrderPaidInTx(tx, { razorpayOrderId: payment.order_id }, payment.id);
+    return paid.changed && paid.orderId ? { paidOrderId: paid.orderId } : {};
   }
 
   if (event.event === "payment.failed") {
@@ -167,6 +171,12 @@ export async function razorpayWebhookHandler(req: Request, res: Response, next: 
         });
         return processWebhookEvent(tx, event);
       });
+
+      // Dispatch queued emails after the payment transaction commits. Failures
+      // are recorded on the email outbox and never undo or block the payment.
+      if (outcome.paidOrderId) {
+        await dispatchNewOrderEmails(outcome.paidOrderId, PAID_ORDER_EMAIL_TYPES);
+      }
 
       return res.status(200).json({ received: true, ...(outcome.ignored ? { ignored: true } : {}) });
     } catch (err) {

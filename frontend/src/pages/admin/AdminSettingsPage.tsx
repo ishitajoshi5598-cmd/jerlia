@@ -7,33 +7,49 @@ const DOLLARS_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 const PERCENT_PATTERN = /^\d{1,3}(?:\.\d{1,2})?$/;
 
 export function AdminSettingsPage() {
-  useDocumentTitle("Checkout settings | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Store settings | Jerlia Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
 
   const [settings, setSettings] = useState<AdminStoreSettings | null>(null);
   const [shippingFeeDollars, setShippingFeeDollars] = useState("");
   const [importDutyPercent, setImportDutyPercent] = useState("");
+  const [sellerLegalName, setSellerLegalName] = useState("");
+  const [sellerAddress, setSellerAddress] = useState("");
+  const [sellerGstin, setSellerGstin] = useState("");
+  const [sellerIec, setSellerIec] = useState("");
+  const [sellerLutReference, setSellerLutReference] = useState("");
+  const [sellerCountryOfOrigin, setSellerCountryOfOrigin] = useState("India");
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
 
+  const applyLoadedSettings = useCallback((loaded: AdminStoreSettings) => {
+    setSettings(loaded);
+    setShippingFeeDollars(loaded.shippingFeeDollars);
+    setImportDutyPercent(loaded.importDutyPercent);
+    setSellerLegalName(loaded.sellerLegalName ?? "");
+    setSellerAddress(loaded.sellerAddress ?? "");
+    setSellerGstin(loaded.sellerGstin ?? "");
+    setSellerIec(loaded.sellerIec ?? "");
+    setSellerLutReference(loaded.sellerLutReference ?? "");
+    setSellerCountryOfOrigin(loaded.sellerCountryOfOrigin || "India");
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setLoadError(null);
     try {
       const res = await adminRequest<{ settings: AdminStoreSettings }>("/api/admin/settings");
-      setSettings(res.settings);
-      setShippingFeeDollars(res.settings.shippingFeeDollars);
-      setImportDutyPercent(res.settings.importDutyPercent);
+      applyLoadedSettings(res.settings);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Unable to load checkout settings.");
       setSettings(null);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [applyLoadedSettings]);
 
   useEffect(() => {
     void load();
@@ -55,18 +71,30 @@ export function AdminSettingsPage() {
       setSaveError("Import duty must be a percentage between 0 and 100 with up to 2 decimals.");
       return;
     }
+    const origin = sellerCountryOfOrigin.trim();
+    if (!origin) {
+      setSaveError("Country of origin is required for export invoices.");
+      return;
+    }
 
     setSaving(true);
     try {
       const res = await adminRequest<{ settings: AdminStoreSettings }>("/api/admin/settings", {
         method: "PATCH",
         csrfToken,
-        body: { shippingFeeDollars: shipping, importDutyPercent: duty },
+        body: {
+          shippingFeeDollars: shipping,
+          importDutyPercent: duty,
+          sellerLegalName: sellerLegalName.trim(),
+          sellerAddress: sellerAddress.trim(),
+          sellerGstin: sellerGstin.trim(),
+          sellerIec: sellerIec.trim(),
+          sellerLutReference: sellerLutReference.trim(),
+          sellerCountryOfOrigin: origin,
+        },
       });
-      setSettings(res.settings);
-      setShippingFeeDollars(res.settings.shippingFeeDollars);
-      setImportDutyPercent(res.settings.importDutyPercent);
-      setSavedMessage("Checkout settings saved. New orders will use these amounts.");
+      applyLoadedSettings(res.settings);
+      setSavedMessage("Checkout and seller settings saved. New orders will use these amounts.");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save checkout settings.");
     } finally {
@@ -77,11 +105,12 @@ export function AdminSettingsPage() {
   return (
     <div className="max-w-3xl">
       <p className="text-xs tracking-wideish uppercase text-ink-500">Store</p>
-      <h1 className="mt-2 font-serif text-4xl text-ink-900">Checkout settings</h1>
+      <h1 className="mt-2 font-serif text-4xl text-ink-900">Store settings</h1>
       <p className="mt-4 text-sm leading-7 text-ink-700">
-        Set the flat shipping fee for US addresses and the import duty percentage included in every order.
-        These amounts are stored on each order when the customer checks out, and the server calculates the
-        Razorpay amount from them.
+        Set the flat shipping fee for US addresses, the import duty percentage included in every
+        order, and the seller details printed on Indian export invoices. Checkout amounts are stored
+        on each order when the customer checks out, and the server calculates the Razorpay amount
+        from them.
       </p>
 
       {loading && <p className="mt-8 text-sm text-ink-700">Loading checkout settings...</p>}
@@ -149,6 +178,120 @@ export function AdminSettingsPage() {
               <p className="mt-2 text-xs text-ink-500">
                 Up to 2 decimals, 0 to 100. Shown to customers as &ldquo;US import duties included&rdquo;.
               </p>
+            </div>
+
+            <div className="border-t border-line pt-6">
+              <h2 className="font-serif text-2xl text-ink-900">Seller details for export invoices</h2>
+              <p className="mt-2 text-sm leading-7 text-ink-700">
+                Printed as the exporter on each paid order&apos;s Indian export invoice. Invoice
+                download stays blocked until every field below is saved. This is not tax advice —
+                check with your CA before using these invoices.
+              </p>
+              {settings && (
+                <p
+                  className={`mt-3 text-sm ${
+                    settings.sellerDetailsComplete ? "text-emerald-800" : "text-amber-900"
+                  }`}
+                  role="status"
+                >
+                  {settings.sellerDetailsComplete
+                    ? "Seller details are complete — export invoices can be downloaded."
+                    : "Seller details are incomplete — export invoice downloads are blocked."}
+                </p>
+              )}
+            </div>
+
+            <div>
+              <label htmlFor="settings-seller-legal-name" className="block text-sm text-ink-900">
+                Legal name
+              </label>
+              <input
+                id="settings-seller-legal-name"
+                name="sellerLegalName"
+                type="text"
+                autoComplete="organization"
+                value={sellerLegalName}
+                onChange={(e) => setSellerLegalName(e.target.value)}
+                maxLength={200}
+                className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+              />
+            </div>
+
+            <div>
+              <label htmlFor="settings-seller-address" className="block text-sm text-ink-900">
+                Business address
+              </label>
+              <textarea
+                id="settings-seller-address"
+                name="sellerAddress"
+                rows={3}
+                value={sellerAddress}
+                onChange={(e) => setSellerAddress(e.target.value)}
+                maxLength={500}
+                className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+              />
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label htmlFor="settings-seller-gstin" className="block text-sm text-ink-900">
+                  GSTIN
+                </label>
+                <input
+                  id="settings-seller-gstin"
+                  name="sellerGstin"
+                  type="text"
+                  value={sellerGstin}
+                  onChange={(e) => setSellerGstin(e.target.value)}
+                  maxLength={50}
+                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                />
+              </div>
+              <div>
+                <label htmlFor="settings-seller-iec" className="block text-sm text-ink-900">
+                  IEC
+                </label>
+                <input
+                  id="settings-seller-iec"
+                  name="sellerIec"
+                  type="text"
+                  value={sellerIec}
+                  onChange={(e) => setSellerIec(e.target.value)}
+                  maxLength={50}
+                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label htmlFor="settings-seller-lut" className="block text-sm text-ink-900">
+                  LUT reference
+                </label>
+                <input
+                  id="settings-seller-lut"
+                  name="sellerLutReference"
+                  type="text"
+                  value={sellerLutReference}
+                  onChange={(e) => setSellerLutReference(e.target.value)}
+                  maxLength={100}
+                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                />
+              </div>
+              <div>
+                <label htmlFor="settings-seller-origin" className="block text-sm text-ink-900">
+                  Country of origin
+                </label>
+                <input
+                  id="settings-seller-origin"
+                  name="sellerCountryOfOrigin"
+                  type="text"
+                  value={sellerCountryOfOrigin}
+                  onChange={(e) => setSellerCountryOfOrigin(e.target.value)}
+                  maxLength={100}
+                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                />
+              </div>
             </div>
 
             {saveError && (

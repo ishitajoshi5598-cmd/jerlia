@@ -11,6 +11,7 @@ import { adminAuthRouter } from "./routes/adminAuth";
 import { adminProductsRouter } from "./routes/adminProducts";
 import { adminOrdersRouter } from "./routes/adminOrders";
 import { adminSettingsRouter } from "./routes/adminSettings";
+import { adminPoliciesRouter, policiesRouter } from "./routes/policies";
 import { adminUploadsRouter } from "./routes/adminUploads";
 import { seoRouter } from "./routes/seo";
 import { requireAdmin } from "./lib/adminAuth";
@@ -55,12 +56,14 @@ export function createApp() {
   app.use("/api/products", productsRouter);
   app.use("/api/cart", cartRouter);
   app.use("/api/settings", settingsRouter);
+  app.use("/api/policies", policiesRouter);
   app.use("/api/orders", ordersRouter);
 
   app.use("/api/admin/auth", adminAuthRouter);
   app.use("/api/admin/products", requireAdmin, adminProductsRouter);
   app.use("/api/admin/orders", requireAdmin, adminOrdersRouter);
   app.use("/api/admin/settings", requireAdmin, adminSettingsRouter);
+  app.use("/api/admin/policies", requireAdmin, adminPoliciesRouter);
   app.use("/api/admin/uploads", requireAdmin, adminUploadsRouter);
 
   app.use(notFoundHandler);

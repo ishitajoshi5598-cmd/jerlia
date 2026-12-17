@@ -9,9 +9,11 @@ export function reservationExpiry(now: Date = new Date()): Date {
 }
 
 /**
- * Releases stock held by unpaid orders whose 30-minute reservation has expired.
- * Each order is released at most once (guarded by stockReleasedAt), so repeated
- * sweeps or races with payment verification cannot double-restore stock.
+ * Releases stock held by unpaid orders whose 30-minute reservation has expired
+ * and cancels those orders automatically, so they no longer stay Pending with
+ * a failed payment. Each order is released at most once (guarded by
+ * stockReleasedAt), so repeated sweeps or races with payment verification
+ * cannot double-restore stock.
  */
 export async function releaseExpiredReservations(now: Date = new Date()): Promise<number> {
   let releasedCount = 0;
@@ -22,6 +24,7 @@ export async function releaseExpiredReservations(now: Date = new Date()): Promis
       where: {
         stockReleaseAt: { lte: now },
         stockReleasedAt: null,
+        status: "PENDING",
         paymentStatus: { in: UNPAID_STATUSES },
       },
       select: { id: true },
@@ -37,12 +40,15 @@ export async function releaseExpiredReservations(now: Date = new Date()): Promis
           where: {
             id,
             stockReleasedAt: null,
+            status: "PENDING",
             stockReleaseAt: { lte: now },
             paymentStatus: { in: UNPAID_STATUSES },
           },
           data: {
+            status: "CANCELLED",
             paymentStatus: "PAYMENT_FAILED",
             stockReleasedAt: now,
+            expiryCancelledAt: now,
           },
         });
         if (updated.count !== 1) return false;

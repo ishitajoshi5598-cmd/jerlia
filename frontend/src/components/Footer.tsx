@@ -17,6 +17,8 @@ export function Footer() {
               <li><Link className="text-ink-900 hover:text-emerald-800" to="/contact">Contact</Link></li>
               <li><Link className="text-ink-900 hover:text-emerald-800" to="/shipping">Shipping</Link></li>
               <li><Link className="text-ink-900 hover:text-emerald-800" to="/returns">Returns</Link></li>
+              <li><Link className="text-ink-900 hover:text-emerald-800" to="/terms">Terms and Conditions</Link></li>
+              <li><Link className="text-ink-900 hover:text-emerald-800" to="/privacy">Privacy Policy</Link></li>
               <li><Link className="text-ink-900 hover:text-emerald-800" to="/ring-size-guide">Ring size guide</Link></li>
             </ul>
           </div>

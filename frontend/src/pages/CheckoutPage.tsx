@@ -708,6 +708,16 @@ export function CheckoutPage() {
                 <p className="text-xs text-ink-500">
                   Cash on delivery is no longer available. Prices, shipping and import duty are calculated on the server.
                 </p>
+                <nav aria-label="Store policies" className="text-xs leading-6 text-ink-600">
+                  Before placing your order, review our{" "}
+                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/shipping">Shipping</Link>,{" "}
+                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/returns">Returns</Link>,{" "}
+                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/contact">Contact</Link>,{" "}
+                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/terms">Terms and Conditions</Link>{" "}
+                  and{" "}
+                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/privacy">Privacy Policy</Link>{" "}
+                  pages.
+                </nav>
               </form>
             </section>
 

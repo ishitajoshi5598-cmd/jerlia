@@ -3,8 +3,28 @@ import { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { requireCsrf } from "../lib/adminAuth";
-import { adminOrderListQuerySchema, adminOrderParamsSchema, adminOrderStatusSchema } from "./adminSchemas";
+import {
+  adminOrderEmailParamsSchema,
+  adminOrderListQuerySchema,
+  adminOrderParamsSchema,
+  adminOrderStatusSchema,
+} from "./adminSchemas";
 import { releaseExpiredReservations } from "../lib/stockReservations";
+import {
+  getStoreSettings,
+  isSellerDetailsComplete,
+  missingSellerDetailLabels,
+  type StoreSettingsRecord,
+} from "../lib/storeSettings";
+import { ensureInvoiceNumberForOrder } from "../lib/invoiceNumbering";
+import {
+  dispatchNewOrderEmails,
+  findOrderEmail,
+  orderEmailSelect,
+  queueOrderEmailsInTx,
+  retryOrderEmail,
+  SHIPPED_ORDER_EMAIL_TYPE,
+} from "../lib/orderEmails";
 
 export const adminOrdersRouter = Router();
 
@@ -46,6 +66,7 @@ const orderListSelect = {
 } satisfies Prisma.OrderSelect;
 
 const orderDetailSelect = {
+  id: true,
   orderNumber: true,
   status: true,
   paymentStatus: true,
@@ -55,6 +76,12 @@ const orderDetailSelect = {
   paidAt: true,
   stockReleaseAt: true,
   stockReleasedAt: true,
+  expiryCancelledAt: true,
+  trackingNumber: true,
+  carrier: true,
+  shippedAt: true,
+  invoiceNumber: true,
+  invoiceFinancialYear: true,
   refundDecision: true,
   refundNote: true,
   refundDecidedAt: true,
@@ -79,11 +106,16 @@ const orderDetailSelect = {
   items: {
     select: {
       productName: true,
+      hsCode: true,
       ringSize: true,
       unitPriceCents: true,
       quantity: true,
       lineTotalCents: true,
     },
+  },
+  emails: {
+    select: orderEmailSelect,
+    orderBy: { id: "asc" as const },
   },
 } satisfies Prisma.OrderSelect;
 
@@ -162,12 +194,26 @@ function formatDate(date: Date | null): string {
   return date.toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 }
 
-function renderInvoiceHtml(order: Prisma.OrderGetPayload<{ select: typeof invoiceOrderSelect }>): string {
+function formatMultiline(text: string | null): string {
+  if (!text) return "";
+  return escapeHtml(text)
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0)
+    .join("<br />");
+}
+
+function renderInvoiceHtml(
+  order: Prisma.OrderGetPayload<{ select: typeof invoiceOrderSelect }>,
+  seller: StoreSettingsRecord,
+  invoiceNumber: string
+): string {
   const rows = order.items
     .map(
       (item) => `
           <tr>
             <td>${escapeHtml(item.productName)}</td>
+            <td>${escapeHtml(item.hsCode)}</td>
             <td>${escapeHtml(item.ringSize)}</td>
             <td class="num">${item.quantity}</td>
             <td class="num">${formatCents(item.unitPriceCents)}</td>
@@ -194,30 +240,36 @@ function renderInvoiceHtml(order: Prisma.OrderGetPayload<{ select: typeof invoic
         order.refundDecidedAt ? ` (${formatDate(order.refundDecidedAt)})` : ""
       }</p>`
     : "";
+  const invoiceDate = order.paidAt ?? order.createdAt;
+  const origin = seller.sellerCountryOfOrigin?.trim() || "India";
 
   return `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Jerlia Invoice ${escapeHtml(order.orderNumber)}</title>
+  <title>Jerlia Export Invoice ${escapeHtml(invoiceNumber)}</title>
   <style>
     body { font-family: Georgia, "Times New Roman", serif; color: #1c1a17; margin: 0; padding: 40px; background: #fcfaf6; }
-    .invoice { max-width: 760px; margin: 0 auto; background: #ffffff; border: 1px solid #ddd6c9; padding: 40px; }
+    .invoice { max-width: 820px; margin: 0 auto; background: #ffffff; border: 1px solid #ddd6c9; padding: 40px; }
     h1 { margin: 0; font-size: 30px; letter-spacing: 0.06em; }
-    h2 { font-size: 18px; margin: 28px 0 10px; }
+    h2 { font-size: 16px; margin: 24px 0 8px; }
     .muted { color: #6b6358; }
     .header { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; border-bottom: 1px solid #ddd6c9; padding-bottom: 20px; }
     .meta p { margin: 4px 0; font-size: 14px; }
-    .parties { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 24px; font-size: 14px; line-height: 1.6; }
+    .parties { display: flex; gap: 40px; flex-wrap: wrap; margin-top: 12px; font-size: 14px; line-height: 1.6; }
+    .parties > div { flex: 1 1 300px; }
+    .parties p { margin: 3px 0; }
     table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
     th, td { padding: 10px 8px; border-bottom: 1px solid #e7e1d6; text-align: left; }
     th { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: #6b6358; }
     .num { text-align: right; white-space: nowrap; }
-    .totals { margin-left: auto; width: 300px; margin-top: 20px; font-size: 14px; }
+    .totals { margin-left: auto; width: 320px; margin-top: 20px; font-size: 14px; }
     .totals div { display: flex; justify-content: space-between; padding: 5px 0; }
     .totals .grand { border-top: 1px solid #1c1a17; margin-top: 6px; padding-top: 10px; font-weight: bold; }
-    .footer { margin-top: 36px; font-size: 12px; color: #6b6358; border-top: 1px solid #ddd6c9; padding-top: 16px; }
+    .declaration { margin-top: 28px; border: 1px solid #ddd6c9; background: #fcfaf6; padding: 14px 16px; font-size: 14px; line-height: 1.6; }
+    .declaration p { margin: 3px 0; }
+    .footer { margin-top: 32px; font-size: 12px; color: #6b6358; border-top: 1px solid #ddd6c9; padding-top: 16px; }
     @media print { body { background: #ffffff; padding: 0; } .invoice { border: 0; padding: 0; } }
   </style>
 </head>
@@ -226,27 +278,33 @@ function renderInvoiceHtml(order: Prisma.OrderGetPayload<{ select: typeof invoic
     <div class="header">
       <div>
         <h1>JERLIA</h1>
-        <p class="muted">Fine rings · Prices in USD</p>
+        <p class="muted">Export invoice · Prices in USD</p>
       </div>
       <div class="meta">
-        <p><strong>Invoice:</strong> ${escapeHtml(order.orderNumber)}</p>
+        <p><strong>Invoice number:</strong> ${escapeHtml(invoiceNumber)}</p>
+        <p><strong>Invoice date:</strong> ${formatDate(invoiceDate)}</p>
+        <p><strong>Order number:</strong> ${escapeHtml(order.orderNumber)}</p>
         <p><strong>Order date:</strong> ${formatDate(order.createdAt)}</p>
-        <p><strong>Paid:</strong> ${formatDate(order.paidAt)}</p>
         <p><strong>Payment status:</strong> PAID</p>
-        ${order.razorpayPaymentId ? `<p><strong>Payment reference:</strong> ${escapeHtml(order.razorpayPaymentId)}</p>` : ""}
+        <p><strong>Payment reference:</strong> ${order.razorpayPaymentId ? escapeHtml(order.razorpayPaymentId) : "—"}</p>
       </div>
     </div>
 
     <div class="parties">
       <div>
-        <h2>Billed to</h2>
-        ${escapeHtml(order.customerName)}<br />
-        ${escapeHtml(order.email)}<br />
-        ${escapeHtml(order.phone)}
+        <h2>Exporter (Seller)</h2>
+        <strong>${escapeHtml(seller.sellerLegalName ?? "")}</strong><br />
+        ${formatMultiline(seller.sellerAddress)}
+        <p>GSTIN: ${escapeHtml(seller.sellerGstin ?? "")}</p>
+        <p>IEC: ${escapeHtml(seller.sellerIec ?? "")}</p>
+        <p>LUT reference: ${escapeHtml(seller.sellerLutReference ?? "")}</p>
+        <p>Country of origin: ${escapeHtml(origin)}</p>
       </div>
       <div>
-        <h2>Ship to</h2>
-        ${escapeHtml(order.customerName)}<br />
+        <h2>Buyer / Consignee</h2>
+        <strong>${escapeHtml(order.customerName)}</strong><br />
+        ${escapeHtml(order.email)}<br />
+        ${escapeHtml(order.phone)}<br />
         ${escapeHtml(order.addressLine1)}<br />
         ${order.addressLine2 ? `${escapeHtml(order.addressLine2)}<br />` : ""}
         ${escapeHtml(order.city)}${order.state ? `, ${escapeHtml(order.state)}` : ""} ${escapeHtml(order.postalCode)}<br />
@@ -259,10 +317,11 @@ function renderInvoiceHtml(order: Prisma.OrderGetPayload<{ select: typeof invoic
       <thead>
         <tr>
           <th>Product</th>
+          <th>HS code</th>
           <th>Size</th>
           <th class="num">Qty</th>
-          <th class="num">Unit price</th>
-          <th class="num">Line total</th>
+          <th class="num">Unit price (USD)</th>
+          <th class="num">Line total (USD)</th>
         </tr>
       </thead>
       <tbody>${rows}
@@ -276,11 +335,16 @@ function renderInvoiceHtml(order: Prisma.OrderGetPayload<{ select: typeof invoic
       <div class="grand"><span>Total paid (${escapeHtml(order.currency)})</span><span>${formatCents(order.totalCents)}</span></div>
     </div>
 
+    <div class="declaration">
+      <p><strong>Supply meant for export under LUT without payment of IGST</strong></p>
+      <p>Country of origin: ${escapeHtml(origin)}</p>
+    </div>
+
     <div class="footer">
       <p><strong>Order status:</strong> ${escapeHtml(order.status)}</p>
       ${refundLine}
       <p>Payment method: Online payment via Razorpay${order.razorpayOrderId ? ` (${escapeHtml(order.razorpayOrderId)})` : ""}.</p>
-      <p>Thank you for shopping with Jerlia.</p>
+      <p>Payment reference: ${order.razorpayPaymentId ? escapeHtml(order.razorpayPaymentId) : "—"}</p>
     </div>
   </div>
 </body>
@@ -300,11 +364,26 @@ adminOrdersRouter.get("/:orderNumber/invoice", async (req, res, next) => {
       throw new ApiError(409, "Invoices are available only for paid orders");
     }
 
+    const seller = await getStoreSettings();
+    if (!isSellerDetailsComplete(seller)) {
+      const missing = missingSellerDetailLabels(seller);
+      throw new ApiError(
+        409,
+        `Invoice download is blocked until seller details are complete in Settings (missing: ${missing.join(", ")}).`
+      );
+    }
+
+    const invoiceNumber = order.invoiceNumber ?? (await ensureInvoiceNumberForOrder(order.id));
+    if (!invoiceNumber) {
+      throw new ApiError(409, "Invoices are available only for paid orders");
+    }
+
+    const filename = `invoice-${invoiceNumber.replace(/[^A-Za-z0-9-]+/g, "-")}.html`;
     res.setHeader("Content-Type", "text/html; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="invoice-${order.orderNumber}.html"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
     res.setHeader("Cache-Control", "no-store");
     res.setHeader("Content-Security-Policy", "default-src 'none'; style-src 'unsafe-inline'");
-    res.send(renderInvoiceHtml(order));
+    res.send(renderInvoiceHtml(order, seller, invoiceNumber));
   } catch (err) {
     next(err);
   }
@@ -320,7 +399,8 @@ adminOrdersRouter.get("/:orderNumber", async (req, res, next) => {
     });
     if (!order) throw new ApiError(404, "Order not found");
 
-    res.json({ order: { ...order, allowedNextStatuses: allowedNextStatuses(order) } });
+    const { id: _id, ...orderResponse } = order;
+    res.json({ order: { ...orderResponse, allowedNextStatuses: allowedNextStatuses(order) } });
   } catch (err) {
     next(err);
   }
@@ -331,8 +411,17 @@ adminOrdersRouter.patch("/:orderNumber/status", requireCsrf, async (req, res, ne
     const { orderNumber } = adminOrderParamsSchema.parse(req.params);
     const input = adminOrderStatusSchema.parse(req.body);
     const nextStatus = input.status;
+    const hasTrackingInput = input.trackingNumber !== undefined || input.carrier !== undefined;
 
-    const order = await prisma.$transaction(async (tx) => {
+    if (nextStatus === "SHIPPED") {
+      if (!input.trackingNumber || !input.carrier) {
+        throw new ApiError(400, "Tracking number and carrier are required when marking an order shipped");
+      }
+    } else if (hasTrackingInput) {
+      throw new ApiError(400, "Tracking number and carrier can only be added when marking an order shipped");
+    }
+
+    const result = await prisma.$transaction(async (tx) => {
       const current = await tx.order.findUnique({
         where: { orderNumber },
         select: {
@@ -363,6 +452,11 @@ adminOrdersRouter.patch("/:orderNumber/status", requireCsrf, async (req, res, ne
       const now = new Date();
       const updateData: Prisma.OrderUpdateManyMutationInput = { status: nextStatus };
       let restoreStock = false;
+      if (nextStatus === "SHIPPED") {
+        updateData.trackingNumber = input.trackingNumber;
+        updateData.carrier = input.carrier;
+        updateData.shippedAt = now;
+      }
       if (nextStatus === "CANCELLED") {
         if (isPaid) {
           updateData.refundDecision = input.refundDecision;
@@ -396,10 +490,39 @@ adminOrdersRouter.patch("/:orderNumber/status", requireCsrf, async (req, res, ne
         }
       }
 
-      return tx.order.findUniqueOrThrow({ where: { id: current.id }, select: orderDetailSelect });
+      if (nextStatus === "SHIPPED") {
+        // Unique (orderId, type) means the shipped email is queued once per order.
+        await queueOrderEmailsInTx(tx, current.id, [SHIPPED_ORDER_EMAIL_TYPE]);
+      }
+
+      const order = await tx.order.findUniqueOrThrow({ where: { id: current.id }, select: orderDetailSelect });
+      return { order, shippedOrderId: nextStatus === "SHIPPED" ? current.id : null };
     });
 
-    res.json({ order: { ...order, allowedNextStatuses: allowedNextStatuses(order) } });
+    if (result.shippedOrderId !== null) {
+      await dispatchNewOrderEmails(result.shippedOrderId, [SHIPPED_ORDER_EMAIL_TYPE]);
+    }
+
+    const { id: _id, ...orderResponse } = result.order;
+    res.json({ order: { ...orderResponse, allowedNextStatuses: allowedNextStatuses(result.order) } });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminOrdersRouter.post("/:orderNumber/emails/:emailId/retry", requireCsrf, async (req, res, next) => {
+  try {
+    const { orderNumber, emailId } = adminOrderEmailParamsSchema.parse(req.params);
+    const order = await prisma.order.findUnique({ where: { orderNumber }, select: { id: true } });
+    if (!order) throw new ApiError(404, "Order not found");
+
+    const existing = await findOrderEmail(emailId, order.id);
+    if (!existing) throw new ApiError(404, "Email record not found");
+    if (existing.status === "SENT") throw new ApiError(409, "Email has already been sent");
+    if (existing.status === "SENDING") throw new ApiError(409, "Email is already being sent");
+
+    const email = await retryOrderEmail(order.id, emailId);
+    res.json({ email: email ?? existing });
   } catch (err) {
     next(err);
   }

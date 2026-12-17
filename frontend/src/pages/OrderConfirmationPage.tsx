@@ -29,6 +29,7 @@ type Order = {
   currency: string;
   createdAt: string;
   paidAt: string | null;
+  receiptEmailSent?: boolean;
   items: OrderItem[];
 };
 
@@ -146,7 +147,10 @@ export function OrderConfirmationPage() {
           <div className="mt-8 max-w-3xl">
             {isPaid && (
               <p className="text-base leading-8 text-ink-700">
-                Thank you — your payment is confirmed and your order is placed. We&apos;ll keep you updated about shipping and delivery by email.
+                Thank you — your payment is confirmed and your order is placed.
+                {order.receiptEmailSent
+                  ? " A receipt has been sent to the email address provided with this order."
+                  : ""}
               </p>
             )}
             {isAwaitingPayment && (

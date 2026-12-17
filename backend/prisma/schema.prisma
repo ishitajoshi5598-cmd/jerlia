@@ -75,6 +75,7 @@ model Product {
   stone       Stone
   style       Style
   weightGrams Decimal          @db.Decimal(6, 2)
+  hsCode      String           @default("7113")
   isFeatured  Boolean          @default(false)
   isActive    Boolean          @default(true)
   categoryId  Int
@@ -135,14 +136,21 @@ model Order {
   currency          String          @default("USD")
   idempotencyKey    String          @unique
   razorpayOrderId   String?         @unique
-  razorpayPaymentId String?
-  paidAt            DateTime?
-  stockReleaseAt    DateTime?
-  stockReleasedAt   DateTime?
+  razorpayPaymentId   String?
+  paidAt              DateTime?
+  stockReleaseAt      DateTime?
+  stockReleasedAt     DateTime?
+  expiryCancelledAt   DateTime?
+  trackingNumber      String?
+  carrier             String?
+  shippedAt           DateTime?
+  invoiceNumber       String?         @unique
+  invoiceFinancialYear String?
   refundDecision    RefundDecision?
   refundNote        String?
   refundDecidedAt   DateTime?
   items             OrderItem[]
+  emails            OrderEmail[]
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
@@ -154,12 +162,63 @@ model Order {
 // Singleton row (id = 1). Rates start at zero and remain unconfigured until an
 // admin explicitly saves them; checkout refuses orders while configured is false.
 model StoreSettings {
-  id                Int      @id @default(1)
-  shippingFeeCents  Int      @default(0)
-  importDutyRateBps Int      @default(0)
-  configured        Boolean  @default(false)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
+  id                       Int      @id @default(1)
+  shippingFeeCents         Int      @default(0)
+  importDutyRateBps        Int      @default(0)
+  configured               Boolean  @default(false)
+  sellerLegalName          String?
+  sellerAddress            String?
+  sellerGstin              String?
+  sellerIec                String?
+  sellerLutReference       String?
+  sellerCountryOfOrigin    String   @default("India")
+  createdAt                DateTime @default(now())
+  updatedAt                DateTime @updatedAt
+}
+
+enum OrderEmailType {
+  ORDER_RECEIPT
+  ADMIN_PAID_ALERT
+  ORDER_SHIPPED
+}
+
+enum OrderEmailStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+model OrderEmail {
+  id            Int              @id @default(autoincrement())
+  orderId       Int
+  order         Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type          OrderEmailType
+  status        OrderEmailStatus @default(PENDING)
+  attempts      Int              @default(0)
+  lastAttemptAt DateTime?
+  sentAt        DateTime?
+  lastError     String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@unique([orderId, type])
+  @@index([orderId])
+}
+
+model InvoiceSequence {
+  financialYear String @id
+  lastNumber    Int
+}
+
+model PolicyPage {
+  id          Int      @id @default(autoincrement())
+  slug        String   @unique
+  title       String
+  description String?
+  content     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
 }
 
 model PaymentWebhookEvent {
@@ -200,6 +259,7 @@ model OrderItem {
   variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
   productName     String
   ringSize        String
+  hsCode          String         @default("7113")
   unitPriceCents  Int
   quantity        Int
   lineTotalCents  Int

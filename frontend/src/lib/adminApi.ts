@@ -93,6 +93,7 @@ export type AdminProduct = {
   stone: string;
   style: string;
   weightGrams: string;
+  hsCode: string;
   isFeatured: boolean;
   isActive: boolean;
   createdAt: string;
@@ -129,6 +130,17 @@ export type AdminOrderListItem = {
   itemCount: number;
 };
 
+export type AdminOrderEmail = {
+  id: number;
+  type: "ORDER_RECEIPT" | "ADMIN_PAID_ALERT" | "ORDER_SHIPPED";
+  status: "PENDING" | "SENDING" | "SENT" | "FAILED";
+  attempts: number;
+  lastAttemptAt: string | null;
+  sentAt: string | null;
+  lastError: string | null;
+  createdAt: string;
+};
+
 export type AdminOrderDetail = {
   orderNumber: string;
   status: AdminOrderStatus;
@@ -139,6 +151,12 @@ export type AdminOrderDetail = {
   paidAt: string | null;
   stockReleaseAt: string | null;
   stockReleasedAt: string | null;
+  expiryCancelledAt: string | null;
+  trackingNumber: string | null;
+  carrier: string | null;
+  shippedAt: string | null;
+  invoiceNumber: string | null;
+  invoiceFinancialYear: string | null;
   refundDecision: AdminRefundDecision | null;
   refundNote: string | null;
   refundDecidedAt: string | null;
@@ -162,11 +180,13 @@ export type AdminOrderDetail = {
   updatedAt: string;
   items: {
     productName: string;
+    hsCode: string;
     ringSize: string;
     unitPriceCents: number;
     quantity: number;
     lineTotalCents: number;
   }[];
+  emails: AdminOrderEmail[];
   allowedNextStatuses: AdminOrderStatus[];
 };
 
@@ -176,8 +196,66 @@ export type AdminStoreSettings = {
   shippingFeeDollars: string;
   importDutyRateBps: number;
   importDutyPercent: string;
+  sellerLegalName: string | null;
+  sellerAddress: string | null;
+  sellerGstin: string | null;
+  sellerIec: string | null;
+  sellerLutReference: string | null;
+  sellerCountryOfOrigin: string;
+  sellerDetailsComplete: boolean;
   updatedAt: string;
 };
+
+export type AdminPolicyPage = {
+  slug: string;
+  title: string;
+  description: string | null;
+  content: string;
+  updatedAt: string;
+};
+
+export type AdminPolicyUpdateInput = {
+  title?: string;
+  description?: string | null;
+  content?: string;
+};
+
+export async function adminListPolicies(): Promise<AdminPolicyPage[]> {
+  const data = await adminRequest<{ pages: AdminPolicyPage[] }>("/api/admin/policies");
+  return data.pages;
+}
+
+export async function adminGetPolicy(slug: string): Promise<AdminPolicyPage> {
+  const data = await adminRequest<{ page: AdminPolicyPage }>(
+    `/api/admin/policies/${encodeURIComponent(slug)}`
+  );
+  return data.page;
+}
+
+export async function adminUpdatePolicy(
+  slug: string,
+  input: AdminPolicyUpdateInput,
+  csrfToken: string
+): Promise<AdminPolicyPage> {
+  const data = await adminRequest<{ page: AdminPolicyPage }>(
+    `/api/admin/policies/${encodeURIComponent(slug)}`,
+    { method: "PATCH", csrfToken, body: input }
+  );
+  return data.page;
+}
+
+/** Retries a failed or pending order email and returns the updated record. */
+export async function adminRetryOrderEmail(
+  orderNumber: string,
+  emailId: number,
+  csrfToken: string
+): Promise<AdminOrderEmail> {
+  const data = await adminRequest<{ email: AdminOrderEmail }>(
+    `/api/admin/orders/${encodeURIComponent(orderNumber)}/emails/${emailId}/retry`,
+    { method: "POST", csrfToken }
+  );
+  return data.email;
+}
 
 /** Downloads a paid order's invoice using the authenticated admin cookie. */
 export async function adminDownloadOrderInvoice(orderNumber: string): Promise<void> {

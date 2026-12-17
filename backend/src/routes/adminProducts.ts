@@ -23,6 +23,7 @@ const adminProductSelect = {
   stone: true,
   style: true,
   weightGrams: true,
+  hsCode: true,
   isFeatured: true,
   isActive: true,
   createdAt: true,
@@ -145,6 +146,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         stone: input.stone,
         style: input.style,
         weightGrams: input.weightGrams,
+        hsCode: input.hsCode,
         isFeatured: input.isFeatured,
         isActive: input.isActive,
         categoryId: category.id,
@@ -196,6 +198,7 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     if (input.stone !== undefined) updateData.stone = input.stone;
     if (input.style !== undefined) updateData.style = input.style;
     if (input.weightGrams !== undefined) updateData.weightGrams = input.weightGrams;
+    if (input.hsCode !== undefined) updateData.hsCode = input.hsCode;
     if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;
     if (input.isActive !== undefined) updateData.isActive = input.isActive;
 

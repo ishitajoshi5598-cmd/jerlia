@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { execSync } from "child_process";
+import { POLICY_PAGE_SEEDS } from "../lib/policyDrafts";
 
 const TEST_DATABASE_URL = process.env.TEST_DATABASE_URL;
 const DEV_DATABASE_URL =
@@ -17,6 +18,37 @@ if (DEV_DATABASE_URL === TEST_DATABASE_URL) {
 
 // Point Prisma to the isolated test database ONLY for this test process.
 process.env.DATABASE_URL = TEST_DATABASE_URL;
+
+// Never send real email from the test suite, even when the test container has
+// development SMTP defaults pointing at Mailpit. Tests that exercise email
+// configure SMTP explicitly and restore it afterwards.
+export const TEST_MAIL_ENV_KEYS = [
+  "SMTP_HOST",
+  "SMTP_PORT",
+  "SMTP_USER",
+  "SMTP_PASSWORD",
+  "MAIL_FROM",
+  "STORE_ALERT_EMAIL",
+] as const;
+
+export function clearTestMailEnv() {
+  for (const key of TEST_MAIL_ENV_KEYS) delete process.env[key];
+}
+
+clearTestMailEnv();
+
+// Make tests deterministic regardless of the developer's local .env (for
+// example PAYMENT_PROVIDER=fake used for manual testing). The fake provider
+// test sets PAYMENT_PROVIDER explicitly and restores it afterwards.
+process.env.NODE_ENV = "test";
+for (const key of [
+  "PAYMENT_PROVIDER",
+  "RAZORPAY_KEY_ID",
+  "RAZORPAY_KEY_SECRET",
+  "RAZORPAY_WEBHOOK_SECRET",
+] as const) {
+  delete process.env[key];
+}
 
 export function getDevDbUrl() {
   return DEV_DATABASE_URL;
@@ -36,13 +68,26 @@ export async function resetAndSeedTestDb() {
   await prisma.adminSession.deleteMany();
   await prisma.adminUser.deleteMany();
   await prisma.paymentWebhookEvent.deleteMany();
+  await prisma.orderEmail.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
+  await prisma.invoiceSequence.deleteMany();
+  await prisma.policyPage.deleteMany();
   await prisma.storeSettings.deleteMany();
   await prisma.productVariant.deleteMany();
   await prisma.productImage.deleteMany();
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
+
+  // Re-seed the editable policy draft pages that the migration creates.
+  await prisma.policyPage.createMany({
+    data: POLICY_PAGE_SEEDS.map((seed) => ({
+      slug: seed.slug,
+      title: seed.title,
+      description: seed.description,
+      content: seed.content,
+    })),
+  });
 
   // Configured test rates at zero by default so existing totals stay simple;
   // tests that exercise "not configured" flip configured to false explicitly.

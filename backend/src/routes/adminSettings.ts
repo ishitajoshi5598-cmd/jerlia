@@ -20,6 +20,12 @@ adminSettingsRouter.patch("/", requireCsrf, async (req, res, next) => {
     const settings = await updateStoreSettings({
       shippingFeeCents: input.shippingFeeDollars,
       importDutyRateBps: input.importDutyPercent,
+      sellerLegalName: input.sellerLegalName,
+      sellerAddress: input.sellerAddress,
+      sellerGstin: input.sellerGstin,
+      sellerIec: input.sellerIec,
+      sellerLutReference: input.sellerLutReference,
+      sellerCountryOfOrigin: input.sellerCountryOfOrigin,
     });
     res.json({ settings: serializeStoreSettings(settings) });
   } catch (err) {

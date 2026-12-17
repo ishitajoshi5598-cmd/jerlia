@@ -1,4 +1,11 @@
 services:
+  mailpit:
+    image: axllent/mailpit:v1.27
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+
   db:
     image: postgres:16-alpine
     restart: unless-stopped
@@ -37,6 +44,14 @@ services:
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-razorpay}
+      # Order emails. Development captures all mail in Mailpit (http://localhost:8025)
+      # instead of sending it. Leave SMTP_USER/SMTP_PASSWORD empty for Mailpit.
+      SMTP_HOST: "${SMTP_HOST:-mailpit}"
+      SMTP_PORT: "${SMTP_PORT:-1025}"
+      SMTP_USER: "${SMTP_USER:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      MAIL_FROM: "${MAIL_FROM:-Jerlia <orders@jerlia.local>}"
+      STORE_ALERT_EMAIL: "${STORE_ALERT_EMAIL:-}"
     ports:
       - "4000:4000"
     volumes:
@@ -46,6 +61,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     command: sh -c "npx prisma generate && npx prisma migrate deploy && npm run dev"
 
   frontend:

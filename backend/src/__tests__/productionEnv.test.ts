@@ -117,6 +117,80 @@ describe("production environment validation", () => {
     expect(missingSecret).toContain("RAZORPAY_KEY_SECRET is required when RAZORPAY_KEY_ID is set");
   });
 
+  it("accepts optional SMTP settings and validates them when present", () => {
+    // SMTP is optional: empty values are allowed and emails fail safely later.
+    expect(getProductionEnvErrors({ ...validEnv } as NodeJS.ProcessEnv)).toEqual([]);
+
+    expect(
+      getProductionEnvErrors({
+        ...validEnv,
+        SMTP_HOST: "smtp.example.test",
+        SMTP_PORT: "587",
+        SMTP_USER: "mailer@example.test",
+        SMTP_PASSWORD: "smtp-secret-value-123",
+        MAIL_FROM: "Jerlia <orders@example.test>",
+        STORE_ALERT_EMAIL: "alerts@example.test",
+      } as NodeJS.ProcessEnv)
+    ).toEqual([]);
+
+    // Username/password are optional together (for example a local relay),
+    // as is the admin alert recipient.
+    expect(
+      getProductionEnvErrors({
+        ...validEnv,
+        SMTP_HOST: "smtp.example.test",
+        SMTP_PORT: "25",
+        MAIL_FROM: "orders@example.test",
+      } as NodeJS.ProcessEnv)
+    ).toEqual([]);
+  });
+
+  it("rejects incomplete or invalid SMTP and alert settings without leaking secrets", () => {
+    const hostOnly = getProductionEnvErrors({
+      ...validEnv,
+      SMTP_HOST: "smtp.example.test",
+    } as NodeJS.ProcessEnv);
+    expect(hostOnly).toContain("SMTP_PORT is required when SMTP settings are set");
+    expect(hostOnly).toContain("MAIL_FROM is required when SMTP settings are set");
+
+    const badPorts = ["0", "65536", "not-a-port", "587.5"];
+    for (const SMTP_PORT of badPorts) {
+      const errors = getProductionEnvErrors({
+        ...validEnv,
+        SMTP_HOST: "smtp.example.test",
+        SMTP_PORT,
+        MAIL_FROM: "orders@example.test",
+      } as NodeJS.ProcessEnv);
+      expect(errors).toContain("SMTP_PORT must be a whole number between 1 and 65535");
+    }
+
+    const secret = "smtp-secret-should-not-leak-123";
+    const passwordOnly = getProductionEnvErrors({
+      ...validEnv,
+      SMTP_PASSWORD: secret,
+    } as NodeJS.ProcessEnv);
+    expect(passwordOnly).toContain("SMTP_HOST is required when SMTP settings are set");
+    expect(passwordOnly).toContain("SMTP_PORT is required when SMTP settings are set");
+    expect(passwordOnly).toContain("MAIL_FROM is required when SMTP settings are set");
+    expect(passwordOnly).toContain("SMTP_USER is required when SMTP_PASSWORD is set");
+    expect(passwordOnly.join("\n")).not.toContain(secret);
+
+    const userOnly = getProductionEnvErrors({
+      ...validEnv,
+      SMTP_HOST: "smtp.example.test",
+      SMTP_PORT: "587",
+      MAIL_FROM: "orders@example.test",
+      SMTP_USER: "mailer@example.test",
+    } as NodeJS.ProcessEnv);
+    expect(userOnly).toContain("SMTP_PASSWORD is required when SMTP_USER is set");
+
+    const badAlert = getProductionEnvErrors({
+      ...validEnv,
+      STORE_ALERT_EMAIL: "not-an-email",
+    } as NodeJS.ProcessEnv);
+    expect(badAlert).toContain("STORE_ALERT_EMAIL must be a valid email address");
+  });
+
   it("throws a sanitized error that never includes secret values", () => {
     const secret = "super-secret-value-should-not-leak";
     let message = "";

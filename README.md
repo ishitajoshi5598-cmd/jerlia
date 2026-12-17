@@ -7,7 +7,7 @@ Jerlia is a fine-ring e-commerce store. Prices are stored as integer cents (USD)
 - **Frontend:** React + Vite + TypeScript + Tailwind CSS + React Router (`frontend/`)
 - **Backend:** Node.js + Express + TypeScript + Prisma (`backend/`)
 - **Database:** PostgreSQL 16
-- **Development:** Docker Compose with hot reload (`docker-compose.yml`, project `website`, frontend on `http://localhost:5173`, API on `http://localhost:4000`)
+- **Development:** Docker Compose with hot reload (`docker-compose.yml`, project `website`, frontend on `http://localhost:5173`, API on `http://localhost:4000`, Mailpit email inbox on `http://localhost:8025`)
 - **Production:** multi-stage Docker images, Nginx serving the built app and proxying the API (`docker-compose.prod.yml`, project `jerlia-prod`, app on port `8080`)
 
 ## Project structure
@@ -50,6 +50,7 @@ Prerequisites: Docker Desktop (or Docker Engine + Compose plugin) and Git.
 3. Check it is running:
    - Storefront: http://localhost:5173
    - Backend health (includes a DB check): http://localhost:4000/api/health
+   - Development email inbox (Mailpit): http://localhost:8025
 
 The development backend runs committed migrations on startup. To add sample catalog data to the **development** database only:
 
@@ -98,7 +99,7 @@ RAZORPAY_WEBHOOK_SECRET=...
 - After payment, the browser's payment details are verified on the server with the Razorpay signature. The order is marked paid only after successful verification, and the cart is cleared only then.
 - For payments completed while the customer closes the tab, configure a Razorpay webhook pointing to `https://<your-public-site>/api/payments/razorpay/webhook` with events `payment.captured`, `order.paid`, and `payment.failed`, using the same `RAZORPAY_WEBHOOK_SECRET`. The webhook verifies the raw request body signature, checks that the paid amount and currency match the stored order, and records each event ID so duplicate deliveries and retries are safe (a payment is marked paid at most once).
 - Local development needs a public HTTPS tunnel to the backend (for example the API on port `4000`) for Razorpay to reach the webhook; browser verification still confirms payments during local testing.
-- New orders reserve stock for 30 minutes while awaiting payment. If payment is not completed in time, the reservation expires, the order becomes `PAYMENT_FAILED`, and the stock is released exactly once (a background sweep runs every minute and also runs on order/admin reads). A verified payment arriving later still marks the order paid and re-reserves stock when available.
+- New orders reserve stock for 30 minutes while awaiting payment. If payment is not completed in time, the reservation expires and the unpaid order is automatically cancelled (`CANCELLED` with `expiryCancelledAt` recorded and payment status `PAYMENT_FAILED`) instead of staying pending, and the stock is released exactly once (a background sweep runs every minute and also runs on order/admin reads). If a verified payment arrives after expiry, the order is revived to `PENDING`, marked `PAID`, and stock is reserved again when available.
 - Order states: payment status is `AWAITING_PAYMENT`, `PAID`, or `PAYMENT_FAILED`; fulfilment status remains `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` allowed from `PENDING`/`CONFIRMED`. Unpaid orders cannot move into fulfilment. Cancelling a paid order requires recording a refund decision (`REFUND` or `NO_REFUND`, with optional note) in the admin panel; refunds themselves are processed in the Razorpay dashboard.
 - Billing details are collected by Razorpay and may be international; the shipping address form on Jerlia accepts US addresses only (US state dropdown and US ZIP code validation).
 
@@ -128,19 +129,49 @@ Before checkout can accept orders, an admin must save **Admin → Settings** (`/
 
 Both values start at zero and are marked "configured" only when an admin saves the form for the first time (saving zero values is allowed). Until then, the storefront shows a notice and the API refuses new orders. Checkout displays the shipping fee, the calculated duty line labelled **"US import duties included"**, and the total. The shipping fee and duty rate/amount are stored on each order, and the server uses the same stored rates to calculate the Razorpay amount. Duty is computed with integer cents math and rounded to the nearest cent.
 
-### Invoices
+### Order emails
 
-Admins can download an HTML invoice for each **paid** order from the order detail page (or `GET /api/admin/orders/:orderNumber/invoice`, admin session required). Unpaid and legacy COD orders do not have invoices. Invoices are generated server-side with escaped customer details and an attachment header.
+Order emails are sent over SMTP using these backend environment variables (see `.env.example` and `.env.production.example`; never commit real credentials):
 
-### Payment-related tests
+```bash
+SMTP_HOST=...
+SMTP_PORT=587
+SMTP_USER=...
+SMTP_PASSWORD=...
+MAIL_FROM=Jerlia <orders@your-domain.example>
+STORE_ALERT_EMAIL=orders@your-domain.example
+```
 
-Backend tests run against the dedicated `jerlia_test` database only and mock all Razorpay HTTP calls (no real network or keys needed). They cover tampered client prices/amounts, invalid payment signatures, invalid webhook signatures, duplicate webhook deliveries, a payment that never completes (30-minute stock release exactly once), COD rejection, US-only address validation, unconfigured checkout refusal, admin settings, refund decisions, legacy COD readability, invoice exports, the development-only fake provider (success, failure, close/idempotency and stock release), and production refusal of `PAYMENT_PROVIDER=fake`:
+- In development, `docker-compose.yml` runs **Mailpit** and defaults the backend to `SMTP_HOST=mailpit` and `SMTP_PORT=1025`, with `MAIL_FROM=Jerlia <orders@jerlia.local>`. Every development email is captured in the Mailpit web inbox at **http://localhost:8025**; nothing is actually delivered to customers.
+- Emails are queued in an outbox per order event: a customer receipt when payment is verified, an admin alert for each paid order to `STORE_ALERT_EMAIL`, and a customer shipped email when an admin marks an order shipped.
+- Marking an order shipped requires both a tracking number and a carrier; the shipped email includes them.
+- Each email is sent at most once per order/event, even when Razorpay retries a webhook or the customer reloads the confirmation page. A failed or unconfigured email is recorded on the order in the admin panel with a short safe error reason, and the admin can retry it from the order detail page. Already-sent emails cannot be resent.
+- Email failures never undo or block a verified payment, order confirmation, or shipment status update. Email contents, raw SMTP errors, and customer details are never written to logs.
+- The order confirmation page only mentions the receipt email when it was actually sent.
+
+### Invoices (Indian export)
+
+Admins can download an HTML invoice for each **paid** order from the order detail page (or `GET /api/admin/orders/:orderNumber/invoice`, admin session required). Unpaid and legacy COD orders do not have invoices.
+
+- Complete the seller details in **Admin → Settings** first: legal name, address, GSTIN, IEC, and LUT reference (country of origin defaults to `India`). Invoice download is blocked with a clear message listing any missing fields until all of these are saved.
+- Each product has an HS code (default `7113`, editable in the admin product form). The HS code is snapshotted onto the order item when the order is placed, so later product edits do not change past invoices.
+- Every paid order gets its own sequential invoice number per Indian financial year (April 1–March 31, evaluated in IST), formatted like `JER/2026-27/0001`. The number is allocated once inside the payment transaction and is never reused, even if the order is later cancelled. Paid orders created before numbering existed are backfilled once.
+- The invoice shows exporter/seller and buyer/consignee details, invoice number and date, order number, HS code, quantity, unit price and line totals in USD, shipping and US import duty lines, total paid, the declaration **"Supply meant for export under LUT without payment of IGST"**, and the payment reference.
+- The invoice is a practical export document template, not a guarantee of legal or tax completeness. **Check with your CA** to confirm it meets your GST/export requirements before relying on it.
+
+### Policy pages
+
+Shipping, Returns, Contact, Terms and Conditions, and Privacy Policy are stored in the database and editable in **Admin → Policies**. Each page is seeded with a clearly marked `[DRAFT - REVIEW WITH LAWYER]` outline only — not finished legal wording — and every page should be reviewed by a lawyer and replaced with your own policy before publishing. All five pages are linked in the storefront footer and at checkout.
+
+### Backend tests
+
+Backend tests run against the dedicated `jerlia_test` database only and mock all Razorpay HTTP calls and email sending (no real network, keys, or mail needed; tests clear SMTP settings so nothing is sent). They cover tampered client prices/amounts, invalid payment signatures, invalid webhook signatures, duplicate webhook deliveries, automatic cancellation of expired unpaid orders (30-minute hold, stock released exactly once, late-payment revival), COD rejection, US-only address validation, unconfigured checkout refusal, admin settings, refund decisions, legacy COD readability, invoice numbering per Indian financial year, HS code snapshots and seller-detail gating, invoice exports, order email outbox idempotency/failure/retry and shipped emails, editable policy drafts, the development-only fake provider (success, failure, close/idempotency and stock release), and production environment validation including refusal of `PAYMENT_PROVIDER=fake`:
 
 ```bash
 docker compose exec backend npm test
 ```
 
-A live Razorpay test-mode payment in the browser can only be run after you add your own `RAZORPAY_*` test keys to `.env` and recreate the backend.
+A live Razorpay test-mode payment in the browser can only be run after you add your own `RAZORPAY_*` test keys to `.env` and recreate the backend. Real email delivery requires your own SMTP credentials; in development, check captured messages in Mailpit instead.
 
 ## Production deployment
 
@@ -186,6 +217,7 @@ Edit `.env.production`:
 - Leave `ADMIN_EMAIL` and `ADMIN_PASSWORD` empty unless you are creating an admin (next steps).
 - Keep `PAYMENT_PROVIDER=razorpay` (or unset). Production refuses `PAYMENT_PROVIDER=fake` at startup and never enables the fake provider.
 - Optional Razorpay test-mode keys: `RAZORPAY_KEY_ID` (must start with `rzp_test_`), `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Leave them empty to disable online checkout, or set all three to accept test payments. Live keys are rejected at startup. Never commit these values.
+- Optional order email settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, and `STORE_ALERT_EMAIL`. Leave them empty to keep email delivery disabled (failed/queued emails remain visible in the admin order view for retry). If any SMTP value is set, `SMTP_HOST`, `SMTP_PORT`, and `MAIL_FROM` are required and `SMTP_USER`/`SMTP_PASSWORD` must be supplied as a pair. Never commit credentials.
 
 `.env.production` is ignored by Git. The backend refuses to start if required values are missing, still contain placeholders, use the development password, or if the `DATABASE_URL` password does not match `POSTGRES_PASSWORD`.
 
@@ -202,7 +234,7 @@ docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs -f backend
 ```
 
-Open `http://<server>:8080` (or your HTTPS URL once configured below). The production database starts empty and contains only the required "Rings" category — do **not** run the development seed against it. Add your rings through the admin panel, then save the shipping fee and import duty in **Admin → Settings** before checkout can accept orders.
+Open `http://<server>:8080` (or your HTTPS URL once configured below). The production database starts empty and contains only the required "Rings" category and the five draft policy pages created by migrations — do **not** run the development seed against it. Add your rings through the admin panel, then save the shipping fee and import duty (and the seller legal/tax details required for export invoices) in **Admin → Settings** before checkout can accept orders, and review the `[DRAFT - REVIEW WITH LAWYER]` policy pages in **Admin → Policies** before publishing.
 
 ### 5. Create the admin account
 

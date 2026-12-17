@@ -387,19 +387,26 @@ describe("Razorpay payment verification, webhooks & stock reservations", () => {
       data: { stockReleaseAt: new Date(Date.now() - 1000) },
     });
 
-    // A read (or the background sweep) releases the expired reservation.
+    // A read (or the background sweep) releases the expired reservation and
+    // automatically cancels the unpaid order instead of leaving it pending.
     const res = await request(app).get(`/api/orders/${orderNumber}`).expect(200);
     expect(res.body.order.paymentStatus).toBe("PAYMENT_FAILED");
+    expect(res.body.order.status).toBe("CANCELLED");
 
     const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber } });
+    expect(stored.status).toBe("CANCELLED");
     expect(stored.paymentStatus).toBe("PAYMENT_FAILED");
     expect(stored.paidAt).toBeNull();
     expect(stored.stockReleasedAt).not.toBeNull();
+    expect(stored.expiryCancelledAt).not.toBeNull();
+    expect(stored.expiryCancelledAt!.getTime()).toBe(stored.stockReleasedAt!.getTime());
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
 
     // Repeated sweeps never restore the stock twice.
     expect(await releaseExpiredReservations()).toBe(0);
     await request(app).get(`/api/orders/${orderNumber}`).expect(200);
+    const cancelledAfterRepeat = await prisma.order.findUniqueOrThrow({ where: { orderNumber } });
+    expect(cancelledAfterRepeat.expiryCancelledAt!.getTime()).toBe(stored.expiryCancelledAt!.getTime());
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
 
     // The expired checkout cannot be reused with its old idempotency key...
@@ -450,6 +457,9 @@ describe("Razorpay payment verification, webhooks & stock reservations", () => {
     });
     await releaseExpiredReservations();
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
+    const expired = await prisma.order.findUniqueOrThrow({ where: { orderNumber } });
+    expect(expired.status).toBe("CANCELLED");
+    expect(expired.expiryCancelledAt).not.toBeNull();
 
     const paymentId = "pay_test_late_pay";
     await verifyRequest(orderNumber, {
@@ -459,6 +469,8 @@ describe("Razorpay payment verification, webhooks & stock reservations", () => {
     }).expect(200);
 
     const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber } });
+    expect(stored.status).toBe("PENDING"); // expiry cancellation revived
+    expect(stored.expiryCancelledAt).toBeNull();
     expect(stored.paymentStatus).toBe("PAID");
     expect(stored.stockReleasedAt).toBeNull();
     expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(1);

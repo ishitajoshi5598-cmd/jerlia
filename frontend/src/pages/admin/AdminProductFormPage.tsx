@@ -49,6 +49,7 @@ export function AdminProductFormPage() {
   const [stone, setStone] = useState<string>(STONE_OPTIONS[0].value);
   const [style, setStyle] = useState<string>(STYLE_OPTIONS[0].value);
   const [weightGrams, setWeightGrams] = useState("");
+  const [hsCode, setHsCode] = useState("7113");
   const [isFeatured, setIsFeatured] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [images, setImages] = useState<ImageForm[]>([]);
@@ -80,6 +81,7 @@ export function AdminProductFormPage() {
         setStone(p.stone);
         setStyle(p.style);
         setWeightGrams(p.weightGrams);
+        setHsCode(p.hsCode);
         setIsFeatured(p.isFeatured);
         setIsActive(p.isActive);
         setImages(p.images.map((img) => ({ url: img.url, altText: img.altText })));
@@ -155,6 +157,9 @@ export function AdminProductFormPage() {
     if (!/^\d+(\.\d{1,2})?$/.test(basePrice.trim())) {
       return "Base price must be a dollar amount, e.g. 1250.00.";
     }
+    if (!/^\d{4,10}$/.test(hsCode.trim())) {
+      return "HS code must be 4 to 10 digits (default 7113 for jewellery).";
+    }
     if (!purity.trim()) return "Purity is required.";
     if (!/^\d{1,4}(\.\d{1,2})?$/.test(weightGrams.trim()) || Number(weightGrams) <= 0) {
       return "Weight must be a positive number with up to 2 decimals.";
@@ -208,6 +213,7 @@ export function AdminProductFormPage() {
         stone,
         style,
         weightGrams: weightGrams.trim(),
+        hsCode: hsCode.trim(),
         isFeatured,
         isActive,
         images: images.map((img) => ({
@@ -297,6 +303,21 @@ export function AdminProductFormPage() {
               />
               <p className="mt-1 text-xs text-ink-500">Enter dollars; stored as integer cents.</p>
             </div>
+          </div>
+          <div className="sm:max-w-xs">
+            <label htmlFor="product-hs-code" className={labelClass}>HS code</label>
+            <input
+              id="product-hs-code"
+              type="text"
+              inputMode="numeric"
+              value={hsCode}
+              onChange={(e) => setHsCode(e.target.value)}
+              placeholder="7113"
+              className={inputClass}
+            />
+            <p className="mt-1 text-xs text-ink-500">
+              4 to 10 digits, default 7113 for jewellery. Printed on export invoices; country of origin is India.
+            </p>
           </div>
           <div>
             <label htmlFor="product-description" className={labelClass}>Description</label>

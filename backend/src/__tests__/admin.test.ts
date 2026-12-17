@@ -8,6 +8,7 @@ import path from "path";
 import { resetAndSeedTestDb, disconnectTestDb, prisma } from "./helpers";
 import { resetLoginRateLimit } from "../lib/loginRateLimit";
 import { resetOrderRateLimit } from "../lib/orderRateLimit";
+import { financialYearLabel } from "../lib/invoiceNumbering";
 import {
   clearTestPaymentEnv,
   installMockRazorpayFetch,
@@ -196,8 +197,11 @@ describe("Admin panel API", () => {
         request(app).get(`/api/admin/orders/${orderNumber}`),
         request(app).get(`/api/admin/orders/${orderNumber}/invoice`),
         request(app).patch(`/api/admin/orders/${orderNumber}/status`).send({ status: "CONFIRMED" }),
+        request(app).post(`/api/admin/orders/${orderNumber}/emails/1/retry`),
         request(app).get("/api/admin/settings"),
         request(app).patch("/api/admin/settings").send({ shippingFeeDollars: "10.00", importDutyPercent: "5" }),
+        request(app).get("/api/admin/policies"),
+        request(app).patch("/api/admin/policies/shipping").send({ title: "Shipping policy" }),
         request(app).post("/api/admin/uploads"),
       ];
 
@@ -440,6 +444,7 @@ describe("Admin panel API", () => {
 
       const product = res.body.product;
       expect(product.basePrice).toBe(125050);
+      expect(product.hsCode).toBe("7113");
       expect(Number(product.weightGrams)).toBe(3.25);
       expect(product.variants).toHaveLength(2);
       const size5 = product.variants.find((v: any) => v.ringSize === "5");
@@ -499,6 +504,8 @@ describe("Admin panel API", () => {
       expect(negativeTotal.body.error).toMatch(/cannot be negative/i);
 
       await post(productPayload({ slug: "Bad Slug" })).expect(400);
+      await post(productPayload({ hsCode: "12" })).expect(400);
+      await post(productPayload({ hsCode: "7113ABC" })).expect(400);
       await post(
         productPayload({
           variants: [
@@ -531,6 +538,7 @@ describe("Admin panel API", () => {
         .send({
           name: "Admin Test Ring Updated",
           basePriceDollars: "1300.00",
+          hsCode: "71131910",
           variants: [
             { id: v5.id, ringSize: "5", stock: 9, sku: "ADMIN-TEST-5B", priceAdjustmentDollars: "12.34" },
             { id: v6.id, ringSize: "6", stock: 2, sku: "ADMIN-TEST-6", priceAdjustmentDollars: "0" },
@@ -542,6 +550,7 @@ describe("Admin panel API", () => {
       const updated = res.body.product;
       expect(updated.name).toBe("Admin Test Ring Updated");
       expect(updated.basePrice).toBe(130000);
+      expect(updated.hsCode).toBe("71131910");
       expect(updated.variants).toHaveLength(3);
       const updated5 = updated.variants.find((v: any) => v.ringSize === "5");
       const updated6 = updated.variants.find((v: any) => v.ringSize === "6");
@@ -686,6 +695,7 @@ describe("Admin panel API", () => {
       expect(detail.body.order.items).toEqual([
         {
           productName: "Alpha Diamond Solitaire",
+          hsCode: "7113",
           ringSize: "5",
           unitPriceCents: 99500,
           quantity: 1,
@@ -702,12 +712,13 @@ describe("Admin panel API", () => {
       const { order } = await placeOrder("alpha-diamond-solitaire", "5", 1, "idem_admin_status_00001");
       const num = order.orderNumber;
 
-      const patch = (status: string) =>
+      const ship = { trackingNumber: "9400111899223344556677", carrier: "USPS" };
+      const patch = (status: string, extra: Record<string, unknown> = {}) =>
         request(app)
           .patch(`/api/admin/orders/${num}/status`)
           .set("Cookie", cookie)
           .set("X-CSRF-Token", csrfToken)
-          .send({ status });
+          .send({ status, ...(status === "SHIPPED" ? ship : {}), ...extra });
 
       await request(app).get(`/api/admin/orders/${num}`).set("Cookie", cookie).expect(200);
       expect(order.status).toBe("PENDING");
@@ -728,7 +739,35 @@ describe("Admin panel API", () => {
       await patch("PENDING").expect(409);
       await patch("CONFIRMED").expect(409);
 
-      await patch("SHIPPED").expect(200);
+      // Shipping requires both tracking number and carrier, and tracking input
+      // is rejected for any other transition.
+      const noTracking = await request(app)
+        .patch(`/api/admin/orders/${num}/status`)
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send({ status: "SHIPPED" })
+        .expect(400);
+      expect(noTracking.body.error).toMatch(/tracking number and carrier are required/i);
+      await request(app)
+        .patch(`/api/admin/orders/${num}/status`)
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send({ status: "SHIPPED", trackingNumber: "TRACK-ONLY" })
+        .expect(400);
+      await patch("CONFIRMED", { trackingNumber: "TRACK-ONLY" }).expect(400);
+
+      const shipped = await patch("SHIPPED").expect(200);
+      expect(shipped.body.order.status).toBe("SHIPPED");
+      expect(shipped.body.order.trackingNumber).toBe(ship.trackingNumber);
+      expect(shipped.body.order.carrier).toBe("USPS");
+      expect(shipped.body.order.shippedAt).toBeTruthy();
+      const shippedEmails = await prisma.orderEmail.findMany({
+        where: { type: "ORDER_SHIPPED", order: { orderNumber: num } },
+      });
+      expect(shippedEmails).toHaveLength(1);
+      expect(shippedEmails[0].status).toBe("FAILED"); // no SMTP configured in tests
+      expect(shippedEmails[0].lastError).toBe("SMTP is not configured");
+
       // Shipped orders can only be delivered, never cancelled.
       await patch("CANCELLED").expect(409);
       await patch("CONFIRMED").expect(409);
@@ -829,6 +868,74 @@ describe("Admin panel API", () => {
 
       // Cancelling again does not restore stock twice.
       await patch({ status: "CANCELLED" }).expect(409);
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
+    });
+
+    it("auto-cancels an unpaid failed-payment order after its hold expires and blocks fulfilment", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      const { order, variant } = await placeUnpaidOrder(
+        "alpha-diamond-solitaire",
+        "5",
+        1,
+        "idem_admin_expiry_000001"
+      );
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(1);
+
+      // Simulate a failed payment attempt during the hold: the order stays
+      // pending with payment failed until the 30-minute hold expires.
+      await prisma.order.update({
+        where: { orderNumber: order.orderNumber },
+        data: { paymentStatus: "PAYMENT_FAILED" },
+      });
+      const beforeExpiry = await request(app)
+        .get(`/api/admin/orders/${order.orderNumber}`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(beforeExpiry.body.order).toMatchObject({
+        status: "PENDING",
+        paymentStatus: "PAYMENT_FAILED",
+        allowedNextStatuses: ["CANCELLED"],
+      });
+
+      await prisma.order.update({
+        where: { orderNumber: order.orderNumber },
+        data: { stockReleaseAt: new Date(Date.now() - 1000) },
+      });
+
+      // Reading the order sweeps expired holds and cancels the order.
+      const detail = await request(app)
+        .get(`/api/admin/orders/${order.orderNumber}`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(detail.body.order).toMatchObject({
+        status: "CANCELLED",
+        paymentStatus: "PAYMENT_FAILED",
+        allowedNextStatuses: [],
+      });
+      expect(detail.body.order.expiryCancelledAt).toBeTruthy();
+      expect(detail.body.order.stockReleasedAt).toBeTruthy();
+      expect(detail.body.order.refundDecision).toBeNull();
+
+      // Expired orders cannot be confirmed or shipped, and cancellation is terminal.
+      await request(app)
+        .patch(`/api/admin/orders/${order.orderNumber}/status`)
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send({ status: "CONFIRMED" })
+        .expect(409);
+      await request(app)
+        .patch(`/api/admin/orders/${order.orderNumber}/status`)
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send({ status: "CANCELLED" })
+        .expect(409);
+
+      // Stock is restored exactly once and the expiry timestamp never moves.
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
+      const expiryAt = detail.body.order.expiryCancelledAt as string;
+      await request(app).get("/api/admin/orders").set("Cookie", cookie).expect(200);
+      const after = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } });
+      expect(after.expiryCancelledAt!.toISOString()).toBe(expiryAt);
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
     });
 
@@ -987,15 +1094,54 @@ describe("Admin panel API", () => {
       expect(publicOrder.body.order.paymentMethod).toBe("CASH_ON_DELIVERY");
     });
 
-    it("exports a downloadable invoice for paid orders only, with escaped customer details", async () => {
+    it("blocks invoice downloads until seller details are complete, then exports a numbered Indian export invoice with escaped customer details", async () => {
       const { cookie } = await loginAsAdmin();
       await prisma.storeSettings.update({
         where: { id: 1 },
-        data: { configured: true, shippingFeeCents: 1500, importDutyRateBps: 500 },
+        data: {
+          configured: true,
+          shippingFeeCents: 1500,
+          importDutyRateBps: 500,
+          sellerLegalName: null,
+          sellerAddress: null,
+          sellerGstin: null,
+          sellerIec: null,
+          sellerLutReference: null,
+        },
       });
       const { order } = await placeOrder("alpha-diamond-solitaire", "5", 1, "idem_admin_invoice_0001", {
         name: "Alice <script>alert(1)</script>",
         email: "alice@example.com",
+      });
+
+      const stored = await prisma.order.findUniqueOrThrow({
+        where: { orderNumber: order.orderNumber },
+        select: { invoiceNumber: true, invoiceFinancialYear: true, razorpayPaymentId: true },
+      });
+      expect(stored.invoiceNumber).toBe(`JER/${financialYearLabel(new Date())}/0001`);
+      expect(stored.invoiceNumber).toBe(`JER/${stored.invoiceFinancialYear}/0001`);
+      const invoiceNumber = stored.invoiceNumber!;
+
+      // Download is blocked while seller/export details are incomplete.
+      const blocked = await request(app)
+        .get(`/api/admin/orders/${order.orderNumber}/invoice`)
+        .set("Cookie", cookie)
+        .expect(409);
+      expect(blocked.body.error).toMatch(/seller details are complete/i);
+      expect(blocked.body.error).toMatch(/legal name/i);
+      expect(blocked.body.error).toMatch(/GSTIN/i);
+      expect(blocked.headers["content-disposition"]).toBeUndefined();
+
+      await prisma.storeSettings.update({
+        where: { id: 1 },
+        data: {
+          sellerLegalName: "Jerlia Exports Private Limited",
+          sellerAddress: "12 Marine Drive\nMumbai 400020\nIndia",
+          sellerGstin: "27ABCDE1234F1Z5",
+          sellerIec: "ABCDE1234F",
+          sellerLutReference: "LUT/2026-27/001",
+          sellerCountryOfOrigin: "India",
+        },
       });
 
       const res = await request(app)
@@ -1003,21 +1149,36 @@ describe("Admin panel API", () => {
         .set("Cookie", cookie)
         .expect(200);
 
+      const safeFilename = `invoice-${invoiceNumber.replace(/[^A-Za-z0-9-]+/g, "-")}.html`;
       expect(res.headers["content-type"]).toMatch(/^text\/html;\s*charset=utf-8/i);
-      expect(res.headers["content-disposition"]).toBe(
-        `attachment; filename="invoice-${order.orderNumber}.html"`
-      );
+      expect(res.headers["content-disposition"]).toBe(`attachment; filename="${safeFilename}"`);
       expect(res.headers["cache-control"]).toBe("no-store");
       expect(res.headers["content-security-policy"]).toContain("default-src 'none'");
 
       const html = res.text;
-      expect(html).toContain(`Invoice:</strong> ${order.orderNumber}`);
+      expect(html).toContain(`<strong>Invoice number:</strong> ${invoiceNumber}`);
+      expect(html).toContain("<strong>Invoice date:</strong>");
+      expect(html).toContain("Jerlia Exports Private Limited");
+      expect(html).toContain("12 Marine Drive<br />Mumbai 400020<br />India");
+      expect(html).toContain("GSTIN: 27ABCDE1234F1Z5");
+      expect(html).toContain("IEC: ABCDE1234F");
+      expect(html).toContain("LUT reference: LUT/2026-27/001");
+      expect(html).toContain("Country of origin: India");
+      expect(html).toContain("Exporter (Seller)");
+      expect(html).toContain("Buyer / Consignee");
+      expect(html).toContain("alice@example.com");
+      expect(html).toContain("<th>HS code</th>");
+      expect(html).toContain("<td>7113</td>");
+      expect(html).toContain("Unit price (USD)");
+      expect(html).toContain("Line total (USD)");
       expect(html).toContain("Alpha Diamond Solitaire");
       expect(html).toContain("$995.00");
       expect(html).toContain("US import duties included");
       expect(html).toContain("$15.00");
       expect(html).toContain("$49.75");
       expect(html).toContain("$1,059.75");
+      expect(html).toContain("Supply meant for export under LUT without payment of IGST");
+      expect(html).toContain(`Payment reference: ${stored.razorpayPaymentId}`);
       expect(html).toContain("PAID");
       expect(html).toContain(order.orderNumber);
       // Customer-supplied text is HTML-escaped.
@@ -1055,12 +1216,25 @@ describe("Admin panel API", () => {
         importDutyRateBps: 0,
         shippingFeeDollars: "0.00",
         importDutyPercent: "0.00",
+        sellerLegalName: null,
+        sellerAddress: null,
+        sellerGstin: null,
+        sellerIec: null,
+        sellerLutReference: null,
+        sellerCountryOfOrigin: "India",
+        sellerDetailsComplete: false,
       });
 
       const publicInitial = await request(app).get("/api/settings").expect(200);
       expect(publicInitial.body.settings.configured).toBe(false);
       expect(publicInitial.body.settings.shippingFeeCents).toBe(0);
       expect(publicInitial.body.settings.importDutyRateBps).toBe(0);
+      expect(publicInitial.body.settings).not.toHaveProperty("sellerGstin");
+      expect(publicInitial.body.settings).not.toHaveProperty("sellerIec");
+      expect(publicInitial.body.settings).not.toHaveProperty("sellerLutReference");
+      expect(publicInitial.body.settings).not.toHaveProperty("sellerLegalName");
+      expect(publicInitial.body.settings).not.toHaveProperty("sellerAddress");
+      expect(publicInitial.body.settings).not.toHaveProperty("sellerDetailsComplete");
 
       const patch = (body: unknown, withCsrf = true) => {
         let req = request(app).patch("/api/admin/settings").set("Cookie", cookie);
@@ -1077,26 +1251,52 @@ describe("Admin panel API", () => {
       await patch({ shippingFeeDollars: "10.00", importDutyPercent: "100.01" }).expect(400);
       await patch({ shippingFeeDollars: "10.00", importDutyPercent: "5.555" }).expect(400);
       await patch({ shippingFeeDollars: "10.00", importDutyPercent: "-2" }).expect(400);
+      await patch({
+        shippingFeeDollars: "10.00",
+        importDutyPercent: "5",
+        sellerLegalName: "x".repeat(201),
+      }).expect(400);
+      await patch({
+        shippingFeeDollars: "10.00",
+        importDutyPercent: "5",
+        sellerCountryOfOrigin: "   ",
+      }).expect(400);
       await patch({}).expect(400);
       const stillUnconfigured = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
       expect(stillUnconfigured.configured).toBe(false);
       expect(stillUnconfigured.shippingFeeCents).toBe(0);
       expect(stillUnconfigured.importDutyRateBps).toBe(0);
 
-      // Valid save marks settings configured and persists integer cents/bps.
-      const saved = await patch({ shippingFeeDollars: "25.50", importDutyPercent: "7.25" }).expect(200);
+      // Valid save marks settings configured and persists integer cents/bps
+      // plus the seller details printed on Indian export invoices.
+      const sellerFields = {
+        sellerLegalName: "Jerlia Exports Private Limited",
+        sellerAddress: "12 Marine Drive\nMumbai 400020\nIndia",
+        sellerGstin: "27ABCDE1234F1Z5",
+        sellerIec: "ABCDE1234F",
+        sellerLutReference: "LUT/2026-27/001",
+        sellerCountryOfOrigin: "India",
+      };
+      const saved = await patch({
+        shippingFeeDollars: "25.50",
+        importDutyPercent: "7.25",
+        ...sellerFields,
+      }).expect(200);
       expect(saved.body.settings).toMatchObject({
         configured: true,
         shippingFeeCents: 2550,
         shippingFeeDollars: "25.50",
         importDutyRateBps: 725,
         importDutyPercent: "7.25",
+        ...sellerFields,
+        sellerDetailsComplete: true,
       });
       const stored = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
       expect(stored).toMatchObject({
         configured: true,
         shippingFeeCents: 2550,
         importDutyRateBps: 725,
+        ...sellerFields,
       });
 
       const publicSaved = await request(app).get("/api/settings").expect(200);
@@ -1105,6 +1305,12 @@ describe("Admin panel API", () => {
         shippingFeeCents: 2550,
         importDutyRateBps: 725,
       });
+      const publicJson = JSON.stringify(publicSaved.body);
+      expect(publicJson).not.toContain("Jerlia Exports Private Limited");
+      expect(publicJson).not.toContain("27ABCDE1234F1Z5");
+      expect(publicJson).not.toContain("ABCDE1234F");
+      expect(publicJson).not.toContain("LUT/2026-27/001");
+      expect(publicSaved.body.settings).not.toHaveProperty("sellerGstin");
 
       // Checkout now uses the saved rates: 99500 + 2550 + round(99500 * 7.25%) = 109264.
       const placed = await placeUnpaidOrder("alpha-diamond-solitaire", "5", 1, "idem_admin_settings_001");
@@ -1125,6 +1331,8 @@ describe("Admin panel API", () => {
         configured: true,
         shippingFeeCents: 0,
         importDutyRateBps: 0,
+        ...sellerFields,
+        sellerDetailsComplete: true,
       });
     });
   });
