@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { Layout } from "../components/Layout";
 import { CartQuantitySelect } from "../components/CartQuantitySelect";
 import { useDocumentTitle } from "../lib/useDocumentTitle";

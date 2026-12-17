@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { Button } from "../components/Button";
 import { ProductCard } from "../components/ProductCard";

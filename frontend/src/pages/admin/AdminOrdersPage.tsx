@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { adminRequest, type AdminOrderListResponse, type AdminOrderStatus } from "../../lib/adminApi";
 import { formatEnumLabel } from "../../lib/catalog";

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, NavLink, useNavigate } from "react-router-dom";
+import { Link, NavLink, useNavigate } from "react-router";
 import { CART_UPDATED_EVENT, cartCount, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, type CartLine } from "../lib/cartApi";
 import { CartDrawer } from "./CartDrawer";

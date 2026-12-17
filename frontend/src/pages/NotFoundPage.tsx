@@ -1,6 +1,6 @@
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { Layout } from "../components/Layout";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 
 export function NotFoundPage() {
   useDocumentTitle("Page not found | Jerlia", { noindex: true });

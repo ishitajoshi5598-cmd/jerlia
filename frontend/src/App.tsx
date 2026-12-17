@@ -1,4 +1,4 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router";
 import { HomePage } from "./pages/HomePage";
 import { RingsPage } from "./pages/RingsPage";
 import { RingDetailPage } from "./pages/RingDetailPage";
