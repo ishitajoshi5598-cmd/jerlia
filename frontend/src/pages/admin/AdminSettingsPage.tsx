@@ -166,15 +166,21 @@ export function AdminSettingsPage() {
               >
                 {saving ? "Saving..." : "Save settings"}
               </button>
-              {settings?.updatedAt && (
+              {settings && (
                 <span className="text-xs text-ink-500">
-                  Last saved {new Date(settings.updatedAt).toLocaleString("en-US", {
-                    year: "numeric",
-                    month: "short",
-                    day: "numeric",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
+                  {settings.configured ? (
+                    <>
+                      Last saved {new Date(settings.updatedAt).toLocaleString("en-US", {
+                        year: "numeric",
+                        month: "short",
+                        day: "numeric",
+                        hour: "numeric",
+                        minute: "2-digit",
+                      })}
+                    </>
+                  ) : (
+                    "Never saved"
+                  )}
                 </span>
               )}
             </div>
