@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
@@ -17,6 +17,7 @@ export function AdminOrderDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [updating, setUpdating] = useState<AdminOrderStatus | null>(null);
+  const updatingRef = useRef(false);
 
   const load = useCallback(async () => {
     if (!orderNumber) return;
@@ -40,8 +41,9 @@ export function AdminOrderDetailPage() {
   }, [load]);
 
   async function updateStatus(nextStatus: AdminOrderStatus) {
-    if (!orderNumber || !csrfToken || updating) return;
+    if (!orderNumber || !csrfToken || updatingRef.current) return;
     if (nextStatus === "CANCELLED" && !window.confirm("Cancel this order and restore stock?")) return;
+    updatingRef.current = true;
     setUpdating(nextStatus);
     setActionError(null);
     try {
@@ -54,6 +56,7 @@ export function AdminOrderDetailPage() {
       setActionError(err instanceof Error ? err.message : "Unable to update order status.");
       await load();
     } finally {
+      updatingRef.current = false;
       setUpdating(null);
     }
   }
@@ -117,7 +120,7 @@ export function AdminOrderDetailPage() {
             This order is {formatEnumLabel(order.status).toLowerCase()} and cannot be changed further.
           </p>
         ) : (
-          <div className="mt-4 flex flex-wrap gap-3">
+          <div className="mt-4 flex flex-wrap gap-3" aria-busy={updating !== null}>
             {order.allowedNextStatuses.map((next) => (
               <button
                 key={next}

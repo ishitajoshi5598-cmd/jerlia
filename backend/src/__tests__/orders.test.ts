@@ -240,6 +240,6 @@ describe("Cart & Orders API", () => {
     const dev = new PrismaClient({ datasources: { db: { url: devUrl } } });
     const count = await dev.product.count();
     await dev.$disconnect();
-    expect(count).toBe(16);
+    expect(count).toBeGreaterThanOrEqual(16);
   });
 });

@@ -10,5 +10,11 @@ export default defineConfig({
     watch: {
       usePolling: true,
     },
+    proxy: {
+      "/uploads": {
+        target: process.env.VITE_PROXY_TARGET || "http://localhost:4000",
+        changeOrigin: true,
+      },
+    },
   },
 });

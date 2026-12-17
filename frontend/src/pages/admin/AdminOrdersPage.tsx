@@ -15,6 +15,14 @@ const STATUS_OPTIONS: { value: "" | AdminOrderStatus; label: string }[] = [
   { value: "CANCELLED", label: "Cancelled" },
 ];
 
+function formatOrderDate(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
+
 export function AdminOrdersPage() {
   useDocumentTitle("Orders | Jerlia Admin");
 
@@ -135,55 +143,88 @@ export function AdminOrdersPage() {
               <p className="mt-2 text-sm text-ink-700">Try a different status or search.</p>
             </div>
           ) : (
-            <div className="mt-4 overflow-x-auto border border-line">
-              <table className="w-full text-sm border-collapse min-w-[760px]">
-                <caption className="sr-only">Admin order list</caption>
-                <thead>
-                  <tr className="border-b border-line bg-ivory-100 text-left">
-                    <th scope="col" className="px-4 py-3 font-medium text-ink-900">Order</th>
-                    <th scope="col" className="px-4 py-3 font-medium text-ink-900">Date</th>
-                    <th scope="col" className="px-4 py-3 font-medium text-ink-900">Customer</th>
-                    <th scope="col" className="px-4 py-3 font-medium text-ink-900">Items</th>
-                    <th scope="col" className="px-4 py-3 font-medium text-ink-900">Total</th>
-                    <th scope="col" className="px-4 py-3 font-medium text-ink-900">Status</th>
-                    <th scope="col" className="px-4 py-3 font-medium text-ink-900">Actions</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {items.map((order) => (
-                    <tr key={order.orderNumber} className="align-top">
-                      <td className="px-4 py-4 font-medium text-ink-900 whitespace-nowrap">{order.orderNumber}</td>
-                      <td className="px-4 py-4 text-ink-700 whitespace-nowrap">
-                        {new Date(order.createdAt).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </td>
-                      <td className="px-4 py-4">
-                        <p className="text-ink-900">{order.customerName}</p>
-                        <p className="mt-1 text-xs text-ink-500">{order.email}</p>
-                      </td>
-                      <td className="px-4 py-4 text-ink-700">{order.itemCount}</td>
-                      <td className="px-4 py-4 text-ink-900 whitespace-nowrap">{formatPriceCents(order.totalCents)}</td>
-                      <td className="px-4 py-4">
-                        <span className={`inline-block px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
-                          {formatEnumLabel(order.status)}
-                        </span>
-                      </td>
-                      <td className="px-4 py-4">
-                        <Link
-                          to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                          className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
-                        >
-                          Details
-                        </Link>
-                      </td>
+            <>
+              <ul className="mt-4 space-y-4 lg:hidden">
+                {items.map((order) => (
+                  <li key={order.orderNumber} className="border border-line bg-ivory-50 p-4">
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="font-medium text-ink-900 break-all">{order.orderNumber}</p>
+                        <p className="mt-1 text-xs text-ink-500">{formatOrderDate(order.createdAt)}</p>
+                      </div>
+                      <span className={`inline-block shrink-0 px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
+                        {formatEnumLabel(order.status)}
+                      </span>
+                    </div>
+                    <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                      <div className="min-w-0">
+                        <dt className="text-xs text-ink-500">Customer</dt>
+                        <dd className="mt-0.5 text-ink-900 break-words">{order.customerName}</dd>
+                        <dd className="text-xs text-ink-500 break-all">{order.email}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs text-ink-500">Items</dt>
+                        <dd className="mt-0.5 text-ink-900">{order.itemCount}</dd>
+                        <dt className="mt-2 text-xs text-ink-500">Total</dt>
+                        <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.totalCents)}</dd>
+                      </div>
+                    </dl>
+                    <div className="mt-4 border-t border-line pt-3">
+                      <Link
+                        to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
+                        className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
+                      >
+                        Details
+                      </Link>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="mt-4 hidden overflow-x-auto border border-line lg:block">
+                <table className="w-full text-sm border-collapse min-w-[760px]">
+                  <caption className="sr-only">Admin order list</caption>
+                  <thead>
+                    <tr className="border-b border-line bg-ivory-100 text-left">
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Order</th>
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Date</th>
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Customer</th>
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Items</th>
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Total</th>
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Status</th>
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Actions</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody className="divide-y divide-line">
+                    {items.map((order) => (
+                      <tr key={order.orderNumber} className="align-top">
+                        <td className="px-4 py-4 font-medium text-ink-900 whitespace-nowrap">{order.orderNumber}</td>
+                        <td className="px-4 py-4 text-ink-700 whitespace-nowrap">{formatOrderDate(order.createdAt)}</td>
+                        <td className="px-4 py-4">
+                          <p className="text-ink-900">{order.customerName}</p>
+                          <p className="mt-1 text-xs text-ink-500">{order.email}</p>
+                        </td>
+                        <td className="px-4 py-4 text-ink-700">{order.itemCount}</td>
+                        <td className="px-4 py-4 text-ink-900 whitespace-nowrap">{formatPriceCents(order.totalCents)}</td>
+                        <td className="px-4 py-4">
+                          <span className={`inline-block px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
+                            {formatEnumLabel(order.status)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4">
+                          <Link
+                            to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
+                            className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
+                          >
+                            Details
+                          </Link>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </>
           )}
 
           {totalPages > 1 && (

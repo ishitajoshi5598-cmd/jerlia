@@ -20,8 +20,9 @@ type ImageForm = {
 };
 
 const labelClass = "block text-sm text-ink-900";
-const inputClass = "mt-2 w-full border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900";
-const cellInputClass = "w-full border border-line bg-ivory-50 px-2 py-2 text-sm text-ink-900";
+const inputClass = "mt-2 w-full min-w-0 border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900";
+const cellInputClass = "w-full min-w-0 border border-line bg-ivory-50 px-2 py-2 text-sm text-ink-900";
+const cellLabelClass = "mb-1.5 block text-xs text-ink-700 md:sr-only";
 
 function newVariantDefaults(): VariantForm[] {
   return SIZE_OPTIONS.map((size) => ({
@@ -253,7 +254,7 @@ export function AdminProductFormPage() {
   }
 
   return (
-    <div className="max-w-4xl">
+    <div className="w-full min-w-0 max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="text-xs tracking-wideish uppercase text-ink-500">Catalog</p>
@@ -264,8 +265,8 @@ export function AdminProductFormPage() {
         </Link>
       </div>
 
-      <form onSubmit={onSubmit} className="mt-8 space-y-10">
-        <fieldset className="space-y-5">
+      <form onSubmit={onSubmit} className="mt-8 min-w-0 space-y-10">
+        <fieldset className="min-w-0 space-y-5">
           <legend className="font-serif text-2xl text-ink-900">Details</legend>
           <div>
             <label htmlFor="product-name" className={labelClass}>Name</label>
@@ -363,83 +364,92 @@ export function AdminProductFormPage() {
           </div>
         </fieldset>
 
-        <fieldset className="border-t border-line pt-8">
+        <fieldset className="min-w-0 border-t border-line pt-8">
           <legend className="font-serif text-2xl text-ink-900 px-2">Sizes, stock, SKU &amp; price</legend>
-          <div className="mt-4 overflow-x-auto border border-line">
-            <table className="w-full text-sm border-collapse min-w-[700px]">
-              <caption className="sr-only">Product sizes and stock</caption>
-              <thead>
-                <tr className="border-b border-line bg-ivory-100 text-left">
-                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">Ring size</th>
-                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">Stock</th>
-                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">SKU</th>
-                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">Price adjustment (USD)</th>
-                  <th scope="col" className="px-3 py-3 font-medium text-ink-900"><span className="sr-only">Actions</span></th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-line">
-                {variants.map((v, index) => (
-                  <tr key={v.id ?? `new-${index}`}>
-                    <td className="px-3 py-3">
-                      <label htmlFor={`variant-size-${index}`} className="sr-only">Ring size row {index + 1}</label>
-                      <input
-                        id={`variant-size-${index}`}
-                        type="text"
-                        inputMode="decimal"
-                        value={v.ringSize}
-                        onChange={(e) => updateVariant(index, { ringSize: e.target.value })}
-                        className={`${cellInputClass} w-20`}
-                      />
-                    </td>
-                    <td className="px-3 py-3">
-                      <label htmlFor={`variant-stock-${index}`} className="sr-only">Stock row {index + 1}</label>
-                      <input
-                        id={`variant-stock-${index}`}
-                        type="text"
-                        inputMode="numeric"
-                        value={v.stock}
-                        onChange={(e) => updateVariant(index, { stock: e.target.value })}
-                        className={`${cellInputClass} w-24`}
-                      />
-                    </td>
-                    <td className="px-3 py-3">
-                      <label htmlFor={`variant-sku-${index}`} className="sr-only">SKU row {index + 1}</label>
-                      <input
-                        id={`variant-sku-${index}`}
-                        type="text"
-                        value={v.sku}
-                        onChange={(e) => updateVariant(index, { sku: e.target.value })}
-                        placeholder="e.g. JER-RING-ABC-5"
-                        className={cellInputClass}
-                      />
-                    </td>
-                    <td className="px-3 py-3">
-                      <label htmlFor={`variant-adjustment-${index}`} className="sr-only">Price adjustment row {index + 1}</label>
-                      <input
-                        id={`variant-adjustment-${index}`}
-                        type="text"
-                        inputMode="decimal"
-                        value={v.priceAdjustment}
-                        onChange={(e) => updateVariant(index, { priceAdjustment: e.target.value })}
-                        placeholder="0.00"
-                        className={`${cellInputClass} w-32`}
-                      />
-                    </td>
-                    <td className="px-3 py-3">
-                      {v.id === undefined && (
-                        <button
-                          type="button"
-                          onClick={() => removeVariant(index)}
-                          className="text-xs text-red-800 underline underline-offset-4"
-                        >
-                          Remove
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className="mt-4 min-w-0">
+            <div
+              className="hidden border-b border-line bg-ivory-100 px-3 py-3 text-sm font-medium text-ink-900 md:grid md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:gap-3"
+              aria-hidden="true"
+            >
+              <span>Ring size</span>
+              <span>Stock</span>
+              <span>SKU</span>
+              <span>Price adjustment (USD)</span>
+              <span>Actions</span>
+            </div>
+            <div className="divide-y divide-line border border-line md:border-t-0">
+              {variants.map((v, index) => (
+                <div
+                  key={v.id ?? `new-${index}`}
+                  className="grid grid-cols-2 gap-3 px-4 py-4 md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:items-end md:gap-3 md:px-3 md:py-3"
+                >
+                  <div className="min-w-0">
+                    <label htmlFor={`variant-size-${index}`} className={cellLabelClass}>
+                      Ring size
+                    </label>
+                    <input
+                      id={`variant-size-${index}`}
+                      type="text"
+                      inputMode="decimal"
+                      value={v.ringSize}
+                      onChange={(e) => updateVariant(index, { ringSize: e.target.value })}
+                      className={cellInputClass}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label htmlFor={`variant-stock-${index}`} className={cellLabelClass}>
+                      Stock
+                    </label>
+                    <input
+                      id={`variant-stock-${index}`}
+                      type="text"
+                      inputMode="numeric"
+                      value={v.stock}
+                      onChange={(e) => updateVariant(index, { stock: e.target.value })}
+                      className={cellInputClass}
+                    />
+                  </div>
+                  <div className="col-span-2 min-w-0 md:col-span-1">
+                    <label htmlFor={`variant-sku-${index}`} className={cellLabelClass}>
+                      SKU
+                    </label>
+                    <input
+                      id={`variant-sku-${index}`}
+                      type="text"
+                      value={v.sku}
+                      onChange={(e) => updateVariant(index, { sku: e.target.value })}
+                      placeholder="e.g. JER-RING-ABC-5"
+                      className={cellInputClass}
+                    />
+                  </div>
+                  <div className="min-w-0">
+                    <label htmlFor={`variant-adjustment-${index}`} className={cellLabelClass}>
+                      Price adjustment (USD)
+                    </label>
+                    <input
+                      id={`variant-adjustment-${index}`}
+                      type="text"
+                      inputMode="decimal"
+                      value={v.priceAdjustment}
+                      onChange={(e) => updateVariant(index, { priceAdjustment: e.target.value })}
+                      placeholder="0.00"
+                      className={cellInputClass}
+                    />
+                  </div>
+                  <div className="flex items-end md:pb-2">
+                    {v.id === undefined && (
+                      <button
+                        type="button"
+                        onClick={() => removeVariant(index)}
+                        className="text-xs text-red-800 underline underline-offset-4 md:text-sm"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-4">
             <button
@@ -453,7 +463,7 @@ export function AdminProductFormPage() {
           </div>
         </fieldset>
 
-        <fieldset className="border-t border-line pt-8">
+        <fieldset className="min-w-0 border-t border-line pt-8">
           <legend className="font-serif text-2xl text-ink-900 px-2">Images</legend>
           <div className="mt-4 space-y-4">
             {images.length === 0 && (
