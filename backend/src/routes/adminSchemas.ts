@@ -23,14 +23,14 @@ function parseDollars(value: string | number): number | null {
 }
 
 const requiredDollars = (label: string) =>
-  z.union([z.string(), z.number()], { invalid_type_error: `${label} is required` }).transform((value, ctx) => {
+  z.union([z.string(), z.number()], { error: `${label} is required` }).transform((value, ctx) => {
     const cents = parseDollars(value);
     if (cents === null) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${label} must be a dollar amount with up to 2 decimals` });
+      ctx.addIssue({ code: "custom", message: `${label} must be a dollar amount with up to 2 decimals` });
       return z.NEVER;
     }
     if (cents < 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${label} must be zero or more` });
+      ctx.addIssue({ code: "custom", message: `${label} must be zero or more` });
       return z.NEVER;
     }
     return cents;
@@ -41,7 +41,7 @@ const optionalDollars = (label: string) =>
     if (value === undefined) return undefined;
     const cents = parseDollars(value);
     if (cents === null) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${label} must be a dollar amount with up to 2 decimals` });
+      ctx.addIssue({ code: "custom", message: `${label} must be a dollar amount with up to 2 decimals` });
       return z.NEVER;
     }
     return cents;
@@ -62,7 +62,7 @@ const skuSchema = z
   .regex(/^[A-Za-z0-9._-]+$/, "SKU may only contain letters, numbers, dots, underscores and hyphens");
 
 const weightSchema = z
-  .union([z.string(), z.number()], { invalid_type_error: "Weight is required" })
+  .union([z.string(), z.number()], { error: "Weight is required" })
   .transform((v) => String(v).trim())
   .refine((v) => /^\d{1,4}(\.\d{1,2})?$/.test(v), { message: "Weight must be a number with up to 2 decimals" })
   .refine((v) => Number(v) > 0, { message: "Weight must be greater than 0" });
@@ -103,10 +103,10 @@ const productFields = {
   slug: slugSchema,
   description: z.string().trim().min(1, "Description is required").max(5000),
   basePriceDollars: requiredDollars("Base price"),
-  metal: z.nativeEnum(Metal),
+  metal: z.enum(Metal),
   purity: z.string().trim().min(1, "Purity is required").max(50),
-  stone: z.nativeEnum(Stone),
-  style: z.nativeEnum(Style),
+  stone: z.enum(Stone),
+  style: z.enum(Style),
   weightGrams: weightSchema,
   isFeatured: z.boolean(),
   isActive: z.boolean(),
@@ -162,7 +162,7 @@ export const adminProductListQuerySchema = z.object({
 });
 
 export const adminOrderListQuerySchema = z.object({
-  status: z.preprocess(emptyToUndefined, z.nativeEnum(OrderStatus).optional()),
+  status: z.preprocess(emptyToUndefined, z.enum(OrderStatus).optional()),
   search: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
   page: z.preprocess((v) => (v === "" || v === undefined ? "1" : v), intFromQuery("page")).refine((v) => v >= 1, {
     message: "page must be >= 1",
@@ -178,8 +178,8 @@ export const adminOrderParamsSchema = z.object({
 });
 
 export const adminOrderStatusSchema = z.object({
-  status: z.nativeEnum(OrderStatus),
-  refundDecision: z.nativeEnum(RefundDecision).optional(),
+  status: z.enum(OrderStatus),
+  refundDecision: z.enum(RefundDecision).optional(),
   refundNote: z.preprocess(emptyToUndefined, z.string().trim().max(500).optional()),
 });
 
@@ -193,40 +193,40 @@ function parsePercentageToBps(value: string | number): number | null {
 }
 
 const importDutyPercentSchema = z
-  .union([z.string(), z.number()], { invalid_type_error: "Import duty percentage is required" })
+  .union([z.string(), z.number()], { error: "Import duty percentage is required" })
   .transform((value, ctx) => {
     const bps = parsePercentageToBps(value);
     if (bps === null) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Import duty must be a percentage with up to 2 decimals",
       });
       return z.NEVER;
     }
     if (bps > MAX_IMPORT_DUTY_RATE_BPS) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Import duty cannot exceed 100%" });
+      ctx.addIssue({ code: "custom", message: "Import duty cannot exceed 100%" });
       return z.NEVER;
     }
     return bps;
   });
 
 const shippingFeeDollarsSchema = z
-  .union([z.string(), z.number()], { invalid_type_error: "Shipping fee is required" })
+  .union([z.string(), z.number()], { error: "Shipping fee is required" })
   .transform((value, ctx) => {
     const cents = parseDollars(value);
     if (cents === null) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Shipping fee must be a dollar amount with up to 2 decimals",
       });
       return z.NEVER;
     }
     if (cents < 0) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Shipping fee must be zero or more" });
+      ctx.addIssue({ code: "custom", message: "Shipping fee must be zero or more" });
       return z.NEVER;
     }
     if (cents > 2_147_483_647) {
-      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Shipping fee is too large" });
+      ctx.addIssue({ code: "custom", message: "Shipping fee is too large" });
       return z.NEVER;
     }
     return cents;
@@ -238,6 +238,6 @@ export const updateStoreSettingsSchema = z.object({
 });
 
 export const adminLoginSchema = z.object({
-  email: z.string().trim().email("Enter a valid email address").max(254),
+  email: z.string().trim().pipe(z.email("Enter a valid email address").max(254)),
   password: z.string().min(1, "Password is required").max(200),
 });

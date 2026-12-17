@@ -40,7 +40,7 @@ const shippingAddressSchema = z.object({
     .transform((value, ctx) => {
       const code = normalizeUsState(value);
       if (!code) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Select a valid US state" });
+        ctx.addIssue({ code: "custom", message: "Select a valid US state" });
         return z.NEVER;
       }
       return code;
@@ -56,7 +56,7 @@ const shippingAddressSchema = z.object({
     .max(80)
     .transform((value, ctx) => {
       if (!/^(united states(?: of america)?|us|usa)$/i.test(value)) {
-        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Shipping is available within the United States only" });
+        ctx.addIssue({ code: "custom", message: "Shipping is available within the United States only" });
         return z.NEVER;
       }
       return US_COUNTRY_NAME;
@@ -69,7 +69,7 @@ export const createOrderSchema = z.object({
   paymentMethod: z.literal("RAZORPAY"),
   customer: z.object({
     name: z.string().trim().min(1, "Name is required").max(120),
-    email: z.string().trim().email("Enter a valid email address").max(254),
+    email: z.string().trim().pipe(z.email("Enter a valid email address").max(254)),
     phone: z.string().trim().min(7, "Phone number is required").max(30),
   }),
   shippingAddress: shippingAddressSchema,

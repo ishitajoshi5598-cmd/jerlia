@@ -25,9 +25,9 @@ const optionalIntFromQuery = (label: string) =>
 export const productListQuerySchema = z
   .object({
     category: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
-    metal: z.preprocess(emptyToUndefined, z.nativeEnum(Metal).optional()),
-    stone: z.preprocess(emptyToUndefined, z.nativeEnum(Stone).optional()),
-    style: z.preprocess(emptyToUndefined, z.nativeEnum(Style).optional()),
+    metal: z.preprocess(emptyToUndefined, z.enum(Metal).optional()),
+    stone: z.preprocess(emptyToUndefined, z.enum(Stone).optional()),
+    style: z.preprocess(emptyToUndefined, z.enum(Style).optional()),
     minPrice: optionalIntFromQuery("minPrice").refine((v) => v === undefined || v >= 0, {
       message: "minPrice must be >= 0",
     }),

@@ -7,56 +7,44 @@ import { ApiError } from "../middleware/errorHandler";
 import { getRazorpayWebhookSecret, verifyWebhookSignature } from "../lib/razorpay";
 import { markOrderPaidInTx } from "../lib/orderPayments";
 
-const paymentEntitySchema = z
-  .object({
-    id: z.string().min(1),
-    order_id: z.string().min(1),
-    amount: z.number().int().positive(),
-    currency: z.string().min(3),
-    status: z.string().optional(),
-  })
-  .passthrough();
+const paymentEntitySchema = z.looseObject({
+  id: z.string().min(1),
+  order_id: z.string().min(1),
+  amount: z.number().int().positive(),
+  currency: z.string().min(3),
+  status: z.string().optional(),
+});
 
-const orderEntitySchema = z
-  .object({
-    id: z.string().min(1),
-    amount: z.number().int().positive().optional(),
-    amount_paid: z.number().int().nonnegative().optional(),
-    currency: z.string().min(3).optional(),
-  })
-  .passthrough();
+const orderEntitySchema = z.looseObject({
+  id: z.string().min(1),
+  amount: z.number().int().positive().optional(),
+  amount_paid: z.number().int().nonnegative().optional(),
+  currency: z.string().min(3).optional(),
+});
 
-const paymentEventPayloadSchema = z
-  .object({
-    payment: z.object({ entity: paymentEntitySchema }).passthrough(),
-  })
-  .passthrough();
+const paymentEventPayloadSchema = z.looseObject({
+  payment: z.looseObject({ entity: paymentEntitySchema }),
+});
 
-const orderPaidPayloadSchema = z
-  .object({
-    order: z.object({ entity: orderEntitySchema }).passthrough(),
-    payment: z
-      .object({
-        entity: z
-          .object({
-            id: z.string().min(1),
-            order_id: z.string().min(1).optional(),
-            amount: z.number().int().positive().optional(),
-            currency: z.string().min(3).optional(),
-          })
-          .passthrough(),
-      })
-      .passthrough()
-      .optional(),
-  })
-  .passthrough();
+const orderPaidPayloadSchema = z.looseObject({
+  order: z.looseObject({ entity: orderEntitySchema }),
+  payment: z
+    .looseObject({
+      entity: z
+        .looseObject({
+          id: z.string().min(1),
+          order_id: z.string().min(1).optional(),
+          amount: z.number().int().positive().optional(),
+          currency: z.string().min(3).optional(),
+        }),
+    })
+    .optional(),
+});
 
-const webhookBodySchema = z
-  .object({
-    event: z.string().min(1),
-    payload: z.record(z.unknown()).optional(),
-  })
-  .passthrough();
+const webhookBodySchema = z.looseObject({
+  event: z.string().min(1),
+  payload: z.record(z.string(), z.unknown()).optional(),
+});
 
 type WebhookBody = z.infer<typeof webhookBodySchema>;
 
