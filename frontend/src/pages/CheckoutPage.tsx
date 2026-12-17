@@ -562,7 +562,7 @@ export function CheckoutPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Secure checkout</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.03em] text-ink-900 md:text-6xl">Checkout</h1>
+        <h1 className="mt-4 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">Checkout</h1>
         <p className="mt-4 text-base leading-7 text-ink-700">
           Payment method:{" "}
           <span className="text-ink-900">
@@ -596,10 +596,15 @@ export function CheckoutPage() {
         )}
 
         {!loadingCart && !cartError && !hasLines && (
-          <div className="mt-10 max-w-2xl">
-            <p className="text-base leading-7 text-ink-700">Your cart is empty.</p>
-            <Link to="/rings" className="btn-primary mt-6">
-              Browse rings
+          <div className="mt-10 max-w-2xl border-t border-gold/60 pt-8">
+            <p className="font-serif text-3xl font-medium leading-tight text-ink-900 md:text-4xl">
+              Your bag is waiting for something beautiful
+            </p>
+            <p className="mt-3 text-base leading-7 text-ink-700">
+              Explore the collection and find a ring made to be kept.
+            </p>
+            <Link to="/rings" className="btn-primary mt-8">
+              Shop rings
             </Link>
           </div>
         )}
@@ -720,16 +725,16 @@ export function CheckoutPage() {
                         : "Pay with Razorpay"}
                 </button>
                 <p className="text-xs text-ink-500">
-                  Cash on delivery is no longer available. Prices, shipping and import duty are calculated on the server.
+                  Prices, shipping and import duty are calculated on the server.
                 </p>
                 <nav aria-label="Store policies" className="text-xs leading-6 text-ink-600">
                   Before placing your order, review our{" "}
-                  <Link className="text-link text-ink-900" to="/shipping">Shipping</Link>,{" "}
-                  <Link className="text-link text-ink-900" to="/returns">Returns</Link>,{" "}
-                  <Link className="text-link text-ink-900" to="/contact">Contact</Link>,{" "}
-                  <Link className="text-link text-ink-900" to="/terms">Terms and Conditions</Link>{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/shipping">Shipping</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/returns">Returns</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/contact">Contact</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/terms">Terms and Conditions</Link>{" "}
                   and{" "}
-                  <Link className="text-link text-ink-900" to="/privacy">Privacy Policy</Link>{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/privacy">Privacy Policy</Link>{" "}
                   pages.
                 </nav>
               </form>

@@ -133,7 +133,7 @@ export function OrderConfirmationPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Order confirmation</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.03em] text-ink-900 md:text-6xl">{heading}</h1>
+        <h1 className="mt-4 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">{heading}</h1>
 
         {loading && <p className="mt-8 text-sm text-ink-500">Loading your order...</p>}
         {!loading && error && (

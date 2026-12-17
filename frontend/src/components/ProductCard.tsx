@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { Link } from "react-router";
 import type { Product } from "../lib/types";
 import { formatPriceCents } from "../lib/format";
@@ -9,33 +10,75 @@ type Props = {
 export function ProductCard({ product }: Props) {
   const image = product.images[0];
   const hoverImage = product.images[1];
+  const cardRef = useRef<HTMLElement | null>(null);
+  const innerRef = useRef<HTMLDivElement | null>(null);
+
+  function handleMouseMove(e: React.MouseEvent<HTMLElement>) {
+    const el = innerRef.current;
+    if (!el) return;
+    if (typeof window.matchMedia !== "function") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!window.matchMedia("(hover: hover) and (pointer: fine)").matches) return;
+    const rect = cardRef.current?.getBoundingClientRect();
+    if (!rect || rect.width === 0 || rect.height === 0) return;
+    const px = (e.clientX - rect.left) / rect.width - 0.5;
+    const py = (e.clientY - rect.top) / rect.height - 0.5;
+    el.style.setProperty("--tilt-y", `${(px * 6).toFixed(2)}deg`);
+    el.style.setProperty("--tilt-x", `${(-py * 6).toFixed(2)}deg`);
+  }
+
+  function resetTilt() {
+    const el = innerRef.current;
+    if (!el) return;
+    el.style.setProperty("--tilt-y", "0deg");
+    el.style.setProperty("--tilt-x", "0deg");
+  }
+
   return (
-    <article className="group">
+    <article
+      ref={cardRef}
+      className="product-card group"
+      onMouseMove={handleMouseMove}
+      onMouseLeave={resetTilt}
+    >
       <Link to={`/rings/${product.slug}`} className="block" aria-label={`View ${product.name}`}>
-        <div className="relative aspect-square overflow-hidden bg-mist">
-          {image ? (
-            <img
-              src={image.url}
-              alt={image.altText}
-              loading="lazy"
-              className="h-full w-full object-cover"
-            />
-          ) : (
-            <div className="h-full w-full" aria-hidden="true" />
-          )}
-          {hoverImage ? (
-            <img
-              src={hoverImage.url}
-              alt=""
-              loading="lazy"
-              aria-hidden="true"
-              className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 ease-out group-hover:opacity-100"
-            />
-          ) : null}
-        </div>
-        <div className="pt-3">
-          <h3 className="text-sm font-medium leading-snug text-ink-900">{product.name}</h3>
-          <p className="mt-1 text-sm text-ink-500">{formatPriceCents(product.basePrice)}</p>
+        <div ref={innerRef} className="product-card-inner">
+          <div className="relative aspect-square overflow-hidden bg-ivory-50">
+            {image ? (
+              <img
+                src={image.url}
+                alt={image.altText}
+                width={1200}
+                height={1200}
+                loading="lazy"
+                decoding="async"
+                className="product-card-img h-full w-full object-cover"
+              />
+            ) : (
+              <div className="h-full w-full" aria-hidden="true" />
+            )}
+            {hoverImage ? (
+              <img
+                src={hoverImage.url}
+                alt=""
+                width={1200}
+                height={1200}
+                loading="lazy"
+                decoding="async"
+                aria-hidden="true"
+                className="product-card-img-hover absolute inset-0 h-full w-full object-cover"
+              />
+            ) : null}
+            <span className="product-card-view" aria-hidden="true">
+              View
+            </span>
+          </div>
+          <div className="pt-3.5">
+            <h3 className="font-serif text-xl font-medium leading-tight text-ink-900">
+              {product.name}
+            </h3>
+            <p className="mt-1 text-sm text-ink-600">{formatPriceCents(product.basePrice)}</p>
+          </div>
         </div>
       </Link>
     </article>

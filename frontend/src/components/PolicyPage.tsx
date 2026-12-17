@@ -89,7 +89,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Jerlia</p>
-        <h1 className="mt-4 max-w-4xl text-4xl font-semibold tracking-[-0.03em] text-ink-900 md:text-6xl">{page?.title ?? fallbackTitle}</h1>
+        <h1 className="mt-4 max-w-4xl font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">{page?.title ?? fallbackTitle}</h1>
         {page?.description && (
           <p className="mt-5 max-w-2xl text-base leading-7 text-ink-700">{page.description}</p>
         )}
@@ -132,7 +132,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
 
         <div className="mt-10">
           <LinkButton to="/rings" variant="secondary">
-            Browse rings
+            Explore rings
           </LinkButton>
         </div>
       </main>

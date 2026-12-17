@@ -2,16 +2,34 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Storefront design tokens. Change these values to re-theme the customer site. */
+/* Storefront design tokens: "Light & Facet". Colours, type and motion timings
+   live here so the customer site can be re-themed from one place. */
 :root {
   --color-paper: 255 255 255;
+  --color-ivory: 250 247 242;
+  --color-ivory-deep: 243 238 230;
   --color-ink: 17 17 17;
   --color-ink-soft: 51 51 51;
   --color-ink-muted: 75 75 75;
   --color-grey: 107 107 107;
-  --color-mist: 245 245 245;
-  --color-line: 229 229 229;
+  --color-mist: 245 242 238;
+  --color-line: 232 226 217;
+  --color-gold: 184 149 90;
+
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --dur-fast: 200ms;
+  --dur-base: 320ms;
+  --dur-slow: 700ms;
+  --dur-reveal: 760ms;
+  --dur-hero: 900ms;
+  --dur-page: 260ms;
+  --dur-float: 9s;
+  --dur-orbit: 46s;
+  --dur-shimmer: 8s;
+  --dur-marquee: 36s;
 }
 
 @font-face {
@@ -76,7 +94,7 @@
   }
 
   .btn-secondary {
-    @apply inline-flex min-h-[48px] items-center justify-center border border-ink-900 bg-paper px-7 py-3 text-xs font-medium uppercase tracking-[0.16em] text-ink-900 transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-[48px] items-center justify-center border border-ink-900 bg-paper px-7 py-3 text-xs font-medium uppercase tracking-[0.16em] text-ink-900 transition-colors hover:bg-ivory-50 disabled:cursor-not-allowed disabled:opacity-40;
   }
 
   .input-base {
@@ -85,5 +103,366 @@
 
   .text-link {
     @apply underline underline-offset-4 decoration-1 hover:text-ink-500;
+  }
+
+  .tab-btn {
+    position: relative;
+    display: inline-flex;
+    min-height: 44px;
+    min-width: 44px;
+    align-items: center;
+    justify-content: center;
+    padding: 0 2px;
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: rgb(var(--color-grey));
+    transition: color var(--dur-fast) ease;
+  }
+  .tab-btn::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 1px;
+    background: rgb(var(--color-gold));
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform var(--dur-base) var(--ease-out-soft);
+  }
+  .tab-btn:hover,
+  .tab-btn[aria-selected="true"] {
+    color: rgb(var(--color-ink));
+  }
+  .tab-btn[aria-selected="true"]::after {
+    transform: scaleX(1);
+  }
+}
+
+/* Gold underline that slides in on primary, secondary and tab controls. */
+.btn-primary,
+.btn-secondary {
+  position: relative;
+  isolation: isolate;
+}
+.btn-primary::after,
+.btn-secondary::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  background: rgb(var(--color-gold));
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--dur-base) var(--ease-out-soft);
+  pointer-events: none;
+}
+.btn-primary:hover::after,
+.btn-primary:focus-visible::after,
+.btn-secondary:hover::after,
+.btn-secondary:focus-visible::after {
+  transform: scaleX(1);
+}
+.btn-primary:disabled::after,
+.btn-secondary:disabled::after {
+  display: none;
+}
+
+/* Short page-change fade (opacity only). */
+@keyframes pageFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.page-enter {
+  animation: pageFade var(--dur-page) ease-out both;
+}
+
+/* Scroll reveal: sections fade and rise once when they enter the viewport. */
+.reveal {
+  opacity: 0;
+  transform: translate3d(0, 22px, 0);
+  transition:
+    opacity var(--dur-reveal) var(--ease-out-soft),
+    transform var(--dur-reveal) var(--ease-out-soft);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-visible {
+  opacity: 1;
+  transform: translate3d(0, 0, 0);
+}
+
+/* Hero word-by-word headline reveal. */
+@keyframes heroWord {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.55em, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.hero-word {
+  display: inline-block;
+  opacity: 0;
+  animation: heroWord var(--dur-hero) var(--ease-out-soft) both;
+  animation-delay: calc(var(--i, 0) * 90ms + 90ms);
+}
+
+/* Hero ring: slow float/sway, slowly orbiting hairline and soft shimmer. */
+@keyframes ringFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) rotate(-1.6deg);
+  }
+  50% {
+    transform: translate3d(0, -12px, 0) rotate(1.6deg);
+  }
+}
+.hero-ring-float {
+  animation: ringFloat var(--dur-float) ease-in-out infinite;
+  will-change: transform;
+}
+@keyframes orbitSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hero-orbit {
+  animation: orbitSpin var(--dur-orbit) linear infinite;
+  will-change: transform;
+}
+@keyframes shimmerSweep {
+  0%,
+  55% {
+    transform: translate3d(-75%, 0, 0) rotate(10deg);
+  }
+  100% {
+    transform: translate3d(75%, 0, 0) rotate(10deg);
+  }
+}
+.hero-shimmer {
+  position: absolute;
+  inset: -30%;
+  z-index: 20;
+  pointer-events: none;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.5) 50%,
+    transparent 62%
+  );
+  animation: shimmerSweep var(--dur-shimmer) ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Subtle scroll parallax (transform only, driven by a CSS variable). */
+.parallax {
+  transform: translate3d(0, var(--parallax-y, 0px), 0);
+  will-change: transform;
+}
+
+/* Marquee strip. */
+@keyframes marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.marquee {
+  overflow: hidden;
+}
+.marquee-track {
+  display: flex;
+  width: max-content;
+  animation: marquee var(--dur-marquee) linear infinite;
+  will-change: transform;
+}
+.marquee:hover .marquee-track,
+.marquee:focus-within .marquee-track {
+  animation-play-state: paused;
+}
+.marquee-group {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+}
+
+/* Product cards: gentle mouse tilt, image zoom, second-image cross-fade and
+   a "VIEW" button that slides up. Only transform/opacity are animated. */
+.product-card-inner {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+  transition: transform var(--dur-base) var(--ease-out-soft);
+  will-change: transform;
+}
+.product-card-img,
+.product-card-img-hover {
+  transition:
+    transform var(--dur-slow) var(--ease-out-soft),
+    opacity var(--dur-slow) var(--ease-out-soft);
+}
+.product-card-img-hover {
+  opacity: 0;
+}
+.product-card-view {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgb(var(--color-ink));
+  background: rgb(var(--color-paper));
+  padding: 0 18px;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgb(var(--color-ink));
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, calc(100% + 24px));
+  transition:
+    transform var(--dur-base) var(--ease-out-soft),
+    opacity var(--dur-fast) linear;
+}
+@media (hover: hover) {
+  .product-card:hover .product-card-img,
+  .product-card:hover .product-card-img-hover {
+    transform: scale(1.045);
+  }
+  .product-card:hover .product-card-img-hover {
+    opacity: 1;
+  }
+  .product-card:hover .product-card-view {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+.product-card:focus-within .product-card-view {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Stone swatches: gentle scale on hover. */
+.gem-swatch {
+  transition: transform var(--dur-base) var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .group:hover .gem-swatch {
+    transform: scale(1.045);
+  }
+}
+
+/* Detail gallery soft hover zoom. */
+.detail-zoom img {
+  transition: transform var(--dur-slow) var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .detail-zoom:hover img {
+    transform: scale(1.045);
+  }
+}
+
+/* Small bag icon bounce when an item is added. */
+@keyframes bagBounce {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  35% {
+    transform: translate3d(0, -4px, 0) scale(1.08);
+  }
+  70% {
+    transform: translate3d(0, 1px, 0) scale(0.98);
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+.bag-bounce {
+  animation: bagBounce 520ms var(--ease-out-soft);
+}
+
+/* Reduced motion: show everything instantly with no movement. */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  .page-enter,
+  .hero-word,
+  .hero-ring-float,
+  .hero-orbit,
+  .hero-shimmer,
+  .bag-bounce,
+  .marquee-track {
+    animation: none !important;
+  }
+  .hero-word,
+  .reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .reveal {
+    transition: none !important;
+  }
+  .parallax,
+  .product-card-inner,
+  .product-card-img,
+  .product-card-img-hover,
+  .gem-swatch,
+  .detail-zoom img {
+    transform: none !important;
+  }
+  .hero-shimmer {
+    display: none !important;
+  }
+  .product-card-view {
+    transform: translate(-50%, 0) !important;
+    transition: none !important;
+  }
+  .detail-zoom img {
+    transition: none !important;
+  }
+  .marquee-track {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .marquee-group {
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    row-gap: 0.25rem;
+  }
+  .marquee-group[aria-hidden="true"] {
+    display: none;
+  }
+  .btn-primary::after,
+  .btn-secondary::after,
+  .tab-btn::after {
+    transition: none !important;
   }
 }

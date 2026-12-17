@@ -92,7 +92,7 @@ export function CartDrawer({
         className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-paper"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-5">
-          <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Your cart</h2>
+          <h2 className="font-serif text-2xl font-medium text-ink-900">Your bag</h2>
           <button
             ref={closeRef}
             type="button"
@@ -118,10 +118,12 @@ export function CartDrawer({
           )}
           {!loading && !error && !hasLines && (
             <div className="py-8">
-              <p className="text-base text-ink-900">Your cart is empty.</p>
-              <p className="mt-2 text-sm text-ink-500">Discover a piece you’ll love.</p>
+              <p className="font-serif text-2xl font-medium leading-snug text-ink-900">
+                Your bag is waiting for something beautiful
+              </p>
+              <p className="mt-2 text-sm text-ink-500">Discover a ring made to be kept.</p>
               <Link to="/rings" onClick={onClose} className="btn-primary mt-6">
-                Browse rings
+                Shop rings
               </Link>
             </div>
           )}

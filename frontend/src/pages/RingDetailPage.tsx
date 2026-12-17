@@ -10,9 +10,28 @@ import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import { formatEnumLabel, formatMetal, formatStone } from "../lib/catalog";
 import { addToCart, readCart } from "../lib/cart";
+import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
+import { useReveal } from "../lib/useReveal";
 import type { Product } from "../lib/types";
 
 type DetailResponse = { product: Product & { relatedRings: Product[] } };
+
+const METAL_DOTS = [
+  { value: "YELLOW_GOLD", background: "linear-gradient(135deg, #f4e3ad, #b8955a)" },
+  { value: "WHITE_GOLD", background: "linear-gradient(135deg, #fafaf8, #b9bcc2)" },
+  { value: "ROSE_GOLD", background: "linear-gradient(135deg, #f5c9bc, #c98b7a)" },
+  { value: "PLATINUM", background: "linear-gradient(135deg, #eef0f2, #a8adb5)" },
+  { value: "SILVER", background: "linear-gradient(135deg, #f4f5f6, #b7bcc2)" },
+];
+
+const TABS = [
+  { id: "story", label: "The story" },
+  { id: "details", label: "Details" },
+  { id: "care", label: "Care" },
+  { id: "shipping", label: "Shipping & duties" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
 
 function RingSizeGuideModal({
   open,
@@ -81,7 +100,7 @@ function RingSizeGuideModal({
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="label-caps">Guide</p>
-            <h2 id="size-guide-title" className="mt-2 text-2xl font-semibold tracking-[-0.02em] text-ink-900">Ring size guide</h2>
+            <h2 id="size-guide-title" className="mt-2 font-serif text-3xl font-medium text-ink-900">Ring size guide</h2>
           </div>
           <button
             ref={closeRef}
@@ -138,10 +157,17 @@ export function RingDetailPage() {
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [activeTab, setActiveTab] = useState<TabId>("story");
+  const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsError, setSettingsError] = useState(false);
+  const [showStickyBar, setShowStickyBar] = useState(false);
+  const mainAddRef = useRef<HTMLDivElement | null>(null);
   const sizeGuideBtnRef = useRef<HTMLButtonElement | null>(null);
   const mainImageButtonRef = useRef<HTMLButtonElement | null>(null);
   const zoomWasOpen = useRef(false);
   const touchStartX = useRef<number | null>(null);
+  const relatedReveal = useReveal<HTMLDivElement>();
 
   const load = useCallback(async () => {
     if (!slug) return;
@@ -162,6 +188,8 @@ export function RingDetailPage() {
       setSelectedVariantId(null);
       setQuantity(1);
       setConfirmation(null);
+      setActiveTab("story");
+      setShowStickyBar(false);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load this ring.");
       setData(null);
@@ -173,6 +201,26 @@ export function RingDetailPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetchStoreSettings()
+      .then((s) => {
+        if (!cancelled) {
+          setSettings(s);
+          setSettingsError(false);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setSettingsError(true);
+      })
+      .finally(() => {
+        if (!cancelled) setSettingsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const product = data?.product ?? null;
 
@@ -202,6 +250,7 @@ export function RingDetailPage() {
   }, [product, selectedVariant]);
 
   const maxQty = selectedVariant ? selectedVariant.stock : 0;
+  const productId = product?.id ?? null;
 
   useEffect(() => {
     // clamp quantity when variant changes
@@ -211,6 +260,35 @@ export function RingDetailPage() {
       setQuantity(1);
     }
   }, [selectedVariant]);
+
+  // Show the slim mobile add-to-bag bar once the main button scrolls above the viewport.
+  useEffect(() => {
+    if (productId === null) {
+      setShowStickyBar(false);
+      return;
+    }
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const el = mainAddRef.current;
+      if (!el) {
+        setShowStickyBar(false);
+        return;
+      }
+      setShowStickyBar(el.getBoundingClientRect().bottom < 0);
+    };
+    const onScroll = () => {
+      if (!frame) frame = window.requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => {
+      if (frame) window.cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [productId]);
 
   function handleAddToCart() {
     if (!product || !selectedVariant) return;
@@ -223,6 +301,20 @@ export function RingDetailPage() {
     } else {
       setConfirmation(`Added to your bag: ${product.name} (size ${selectedVariant.ringSize}).`);
     }
+  }
+
+  function handleTabKeyDown(e: React.KeyboardEvent<HTMLButtonElement>, current: TabId) {
+    const index = TABS.findIndex((tab) => tab.id === current);
+    let nextIndex = index;
+    if (e.key === "ArrowRight") nextIndex = (index + 1) % TABS.length;
+    else if (e.key === "ArrowLeft") nextIndex = (index - 1 + TABS.length) % TABS.length;
+    else if (e.key === "Home") nextIndex = 0;
+    else if (e.key === "End") nextIndex = TABS.length - 1;
+    else return;
+    e.preventDefault();
+    const next = TABS[nextIndex];
+    setActiveTab(next.id);
+    document.getElementById(`tab-${next.id}`)?.focus();
   }
 
   function openZoom(index: number) {
@@ -287,16 +379,16 @@ export function RingDetailPage() {
           <p className="text-sm text-ink-500">Loading ring...</p>
           <div className="mt-8 grid animate-pulse gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <div className="aspect-square bg-mist" />
+              <div className="aspect-square bg-ivory-100" />
               <div className="mt-3 grid grid-cols-4 gap-3">
-                {[0, 1, 2, 3].map((i) => <div key={i} className="aspect-square bg-mist" />)}
+                {[0, 1, 2, 3].map((i) => <div key={i} className="aspect-square bg-ivory-100" />)}
               </div>
             </div>
             <div className="space-y-4 lg:col-span-5">
-              <div className="h-3 w-24 bg-mist" />
-              <div className="h-10 w-3/4 bg-mist" />
-              <div className="h-5 w-20 bg-mist" />
-              <div className="h-24 w-full bg-mist" />
+              <div className="h-3 w-24 bg-ivory-100" />
+              <div className="h-10 w-3/4 bg-ivory-100" />
+              <div className="h-5 w-20 bg-ivory-100" />
+              <div className="h-24 w-full bg-ivory-100" />
             </div>
           </div>
         </main>
@@ -309,12 +401,15 @@ export function RingDetailPage() {
       <Layout>
         <main className="container-page py-14 md:py-20">
           <p className="label-caps">Rings</p>
-          <h1 className="mt-4 text-4xl font-semibold tracking-[-0.03em] text-ink-900 md:text-6xl">Ring not found</h1>
+          <h1 className="mt-4 font-serif text-5xl font-medium leading-[1.02] text-ink-900 md:text-6xl">
+            We couldn&rsquo;t find that ring
+          </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-ink-700">
-            We couldn’t find the ring you were looking for. It may have been moved or is no longer available.
+            It may have been moved or is no longer in the collection. Explore the rest of the
+            collection to find something you love.
           </p>
           <div className="mt-10">
-            <LinkButton to="/rings">Browse all rings</LinkButton>
+            <LinkButton to="/rings">Explore rings</LinkButton>
           </div>
         </main>
       </Layout>
@@ -340,7 +435,7 @@ export function RingDetailPage() {
 
   return (
     <Layout>
-      <main className="container-page py-8 md:py-12">
+      <main className="container-page pt-8 pb-24 md:pt-12 md:pb-24 lg:pb-12">
         <nav aria-label="Breadcrumb" className="text-xs text-ink-500">
           <ol className="flex flex-wrap items-center gap-2">
             <li><Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 hover:text-ink-900">Home</Link></li>
@@ -354,83 +449,111 @@ export function RingDetailPage() {
         <div className="mt-6 grid gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Gallery */}
           <div className="lg:col-span-7">
-            <div
-              className="relative aspect-square overflow-hidden bg-mist"
-              onTouchStart={onTouchStart}
-              onTouchEnd={onTouchEnd}
-            >
-              <button
-                ref={mainImageButtonRef}
-                type="button"
-                className="h-full w-full cursor-zoom-in"
-                onClick={() => openZoom(Math.min(selectedImage, images.length - 1))}
-                aria-label={`Zoom image: ${currentImage.altText}`}
-              >
-                <img
-                  src={currentImage.url}
-                  alt={currentImage.altText}
-                  className="h-full w-full object-cover"
-                  decoding="async"
-                />
-              </button>
+            <div className="flex flex-col-reverse gap-3 sm:flex-row sm:gap-4">
               {images.length > 1 && (
-                <>
-                  <button
-                    type="button"
-                    onClick={prevImage}
-                    className="absolute left-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-line bg-paper/90 text-ink-900 hover:bg-paper"
-                    aria-label="Previous image"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={nextImage}
-                    className="absolute right-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-line bg-paper/90 text-ink-900 hover:bg-paper"
-                    aria-label="Next image"
-                  >
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>
-                  </button>
-                </>
+                <div
+                  className="grid grid-cols-4 gap-2 sm:flex sm:w-20 sm:shrink-0 sm:flex-col sm:gap-3"
+                  aria-label="Product images"
+                >
+                  {images.map((img, idx) => (
+                    <button
+                      key={`${img.url}-${idx}`}
+                      type="button"
+                      onClick={() => { setSelectedImage(idx); setZoomed(false); }}
+                      className={`aspect-square min-h-[44px] overflow-hidden border bg-ivory-50 ${
+                        idx === selectedImage ? "border-ink-900" : "border-transparent hover:border-line"
+                      }`}
+                      aria-label={`Show image ${idx + 1}: ${img.altText}`}
+                      aria-pressed={idx === selectedImage}
+                    >
+                      <img src={img.url} alt="" width={1200} height={1200} className="h-full w-full object-cover" loading="lazy" />
+                    </button>
+                  ))}
+                </div>
               )}
-            </div>
 
-            {images.length > 1 && (
-              <div className="mt-3 grid grid-cols-4 gap-3 sm:grid-cols-5" aria-label="Product images">
-                {images.map((img, idx) => (
+              <div className="min-w-0 flex-1">
+                <div
+                  className="detail-zoom relative aspect-square overflow-hidden bg-ivory-50"
+                  onTouchStart={onTouchStart}
+                  onTouchEnd={onTouchEnd}
+                >
                   <button
-                    key={`${img.url}-${idx}`}
+                    ref={mainImageButtonRef}
                     type="button"
-                    onClick={() => { setSelectedImage(idx); setZoomed(false); }}
-                    className={`aspect-square overflow-hidden border bg-mist ${idx === selectedImage ? "border-ink-900" : "border-transparent hover:border-line"}`}
-                    aria-label={`Show image ${idx + 1}: ${img.altText}`}
-                    aria-pressed={idx === selectedImage}
+                    className="h-full w-full cursor-zoom-in"
+                    onClick={() => openZoom(Math.min(selectedImage, images.length - 1))}
+                    aria-label={`Zoom image: ${currentImage.altText}`}
                   >
-                    <img src={img.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                    <img
+                      src={currentImage.url}
+                      alt={currentImage.altText}
+                      width={1200}
+                      height={1200}
+                      className="h-full w-full object-cover"
+                      decoding="async"
+                    />
                   </button>
-                ))}
+                  {images.length > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={prevImage}
+                        className="absolute left-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-line bg-paper/90 text-ink-900 hover:bg-paper"
+                        aria-label="Previous image"
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m15 18-6-6 6-6" /></svg>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={nextImage}
+                        className="absolute right-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center border border-line bg-paper/90 text-ink-900 hover:bg-paper"
+                        aria-label="Next image"
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="m9 6 6 6-6 6" /></svg>
+                      </button>
+                    </>
+                  )}
+                </div>
+                <p className="mt-3 text-xs text-ink-500">Tap image to zoom. Use arrow keys in zoom view to browse.</p>
               </div>
-            )}
-            <p className="mt-3 text-xs text-ink-500">Tap image to zoom. Use arrow keys in zoom view to browse.</p>
+            </div>
           </div>
 
           {/* Details */}
           <div className="lg:col-span-5">
-            <p className="label-caps">
-              {formatMetal(product.metal)}
-              {product.stone !== "NONE" && (
-                <>
-                  {" "}<span aria-hidden="true">/</span> {formatStone(product.stone)}
-                </>
-              )}
+            <p className="inline-flex items-center bg-ink-900 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-gold">
+              The collection
             </p>
-            <h1 className="mt-3 text-3xl font-semibold leading-[1.05] tracking-[-0.035em] text-ink-900 md:text-5xl">{product.name}</h1>
-            <p className="mt-4 text-base text-ink-900" aria-live="polite">
+            <h1 className="mt-4 font-serif text-4xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-5xl">
+              {product.name}
+            </h1>
+            <p className="mt-4 text-lg text-ink-900" aria-live="polite">
               {formatPriceCents(displayPriceCents)}
               {selectedVariant?.priceAdjustment ? (
                 <span className="ml-2 text-sm text-ink-500">(includes size adjustment)</span>
               ) : null}
             </p>
+
+            <div className="mt-4 flex flex-wrap items-center gap-3">
+              <div className="flex items-center gap-1.5" role="img" aria-label={`Metal: ${formatMetal(product.metal)}`}>
+                {METAL_DOTS.map((dot) => (
+                  <span
+                    key={dot.value}
+                    className={`h-3.5 w-3.5 rounded-full border ${
+                      dot.value === product.metal
+                        ? "border-ink-900 ring-2 ring-gold ring-offset-2 ring-offset-paper"
+                        : "border-line opacity-30"
+                    }`}
+                    style={{ background: dot.background }}
+                    aria-hidden="true"
+                  />
+                ))}
+              </div>
+              <span className="text-xs uppercase tracking-[0.14em] text-ink-600">
+                {product.purity} {formatMetal(product.metal)}
+              </span>
+            </div>
 
             {/* Size selector */}
             <div className="mt-8">
@@ -462,7 +585,7 @@ export function RingDetailPage() {
                           ? "border-ink-900 bg-ink-900 text-white"
                           : out
                             ? "cursor-not-allowed border-line bg-paper text-ink-500 line-through opacity-60"
-                            : "border-ink-900 bg-paper text-ink-900 hover:bg-mist"
+                            : "border-ink-900 bg-paper text-ink-900 hover:bg-ivory-50"
                       }`}
                       aria-label={`Size ${v.ringSize}${out ? ", out of stock" : ""}`}
                       title={out ? `Size ${v.ringSize} (Out of stock)` : `Size ${v.ringSize}`}
@@ -497,18 +620,20 @@ export function RingDetailPage() {
                   ))}
                 </select>
               </div>
-              <Button
-                type="button"
-                onClick={handleAddToCart}
-                disabled={!selectedVariant || (selectedVariant?.stock ?? 0) <= 0}
-                className="mt-6 w-full"
-              >
-                Add to bag
-              </Button>
+              <div ref={mainAddRef} className="mt-6">
+                <Button
+                  type="button"
+                  onClick={handleAddToCart}
+                  disabled={!selectedVariant || (selectedVariant?.stock ?? 0) <= 0}
+                  className="w-full"
+                >
+                  Add to bag
+                </Button>
+              </div>
             </div>
 
             {confirmation && (
-              <div className="mt-5 border border-line bg-mist px-4 py-4 text-sm text-ink-900" role="status" aria-live="polite">
+              <div className="mt-5 border border-line border-l-2 border-l-gold bg-ivory-50 px-4 py-4 text-sm text-ink-900" role="status" aria-live="polite">
                 {confirmation}{" "}
                 <Link to="/cart" className="text-link">View bag</Link>
               </div>
@@ -518,74 +643,177 @@ export function RingDetailPage() {
               <p className="mt-4 text-sm text-ink-500">Select a size to add this ring to your bag.</p>
             )}
 
-            {/* Expandable details */}
-            <div className="mt-8 border-t border-line">
-              <details className="border-b border-line py-4" open>
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-[11px] font-medium uppercase tracking-wideish text-ink-900 [&::-webkit-details-marker]:hidden">
-                  Details
-                  <span className="text-base" aria-hidden="true">+</span>
-                </summary>
-                <div className="pt-2">
-                  <p className="text-sm leading-7 text-ink-700">{product.description}</p>
-                  <dl className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-                    <div>
-                      <dt className="text-ink-500">Metal</dt>
-                      <dd className="mt-1 text-ink-900">{formatMetal(product.metal)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-500">Purity</dt>
-                      <dd className="mt-1 text-ink-900">{product.purity}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-500">Stone</dt>
-                      <dd className="mt-1 text-ink-900">{formatStone(product.stone)}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-500">Weight</dt>
-                      <dd className="mt-1 text-ink-900">{product.weightGrams} g</dd>
-                    </div>
-                    <div>
-                      <dt className="text-ink-500">Style</dt>
-                      <dd className="mt-1 text-ink-900">{formatEnumLabel(product.style)}</dd>
-                    </div>
-                  </dl>
-                </div>
-              </details>
+            {/* Tabs: story / details / care / shipping */}
+            <div className="mt-8">
+              <div role="tablist" aria-label="Ring information" className="flex flex-wrap gap-x-6 border-b border-line">
+                {TABS.map((tab) => (
+                  <button
+                    key={tab.id}
+                    id={`tab-${tab.id}`}
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === tab.id}
+                    aria-controls={`panel-${tab.id}`}
+                    tabIndex={activeTab === tab.id ? 0 : -1}
+                    onClick={() => setActiveTab(tab.id)}
+                    onKeyDown={(e) => handleTabKeyDown(e, tab.id)}
+                    className="tab-btn"
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
 
-              <details className="border-b border-line py-4">
-                <summary className="flex min-h-[44px] cursor-pointer list-none items-center justify-between text-[11px] font-medium uppercase tracking-wideish text-ink-900 [&::-webkit-details-marker]:hidden">
-                  Shipping &amp; returns
-                  <span className="text-base" aria-hidden="true">+</span>
-                </summary>
-                <p className="pt-2 text-sm leading-7 text-ink-700">
-                  Shipping and returns details are set out in our{" "}
-                  <Link to="/shipping" className="text-link">Shipping</Link>{" "}
-                  and{" "}
-                  <Link to="/returns" className="text-link">Returns</Link>{" "}
-                  pages.
-                </p>
-              </details>
+              <div
+                id="panel-story"
+                role="tabpanel"
+                aria-labelledby="tab-story"
+                tabIndex={0}
+                hidden={activeTab !== "story"}
+                className="pt-5"
+              >
+                <p className="whitespace-pre-line text-[15px] leading-7 text-ink-700">{product.description}</p>
+              </div>
+
+              <div
+                id="panel-details"
+                role="tabpanel"
+                aria-labelledby="tab-details"
+                tabIndex={0}
+                hidden={activeTab !== "details"}
+                className="pt-5"
+              >
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                  <div>
+                    <dt className="text-ink-500">Metal</dt>
+                    <dd className="mt-1 text-ink-900">{formatMetal(product.metal)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-500">Purity</dt>
+                    <dd className="mt-1 text-ink-900">{product.purity}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-500">Stone</dt>
+                    <dd className="mt-1 text-ink-900">{formatStone(product.stone)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-500">Weight</dt>
+                    <dd className="mt-1 text-ink-900">{product.weightGrams} g</dd>
+                  </div>
+                  <div>
+                    <dt className="text-ink-500">Style</dt>
+                    <dd className="mt-1 text-ink-900">{formatEnumLabel(product.style)}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div
+                id="panel-care"
+                role="tabpanel"
+                aria-labelledby="tab-care"
+                tabIndex={0}
+                hidden={activeTab !== "care"}
+                className="pt-5"
+              >
+                <div className="space-y-4 text-sm leading-7 text-ink-700">
+                  <p>
+                    Keep your ring away from harsh chemicals, lotions and perfume, and remove it
+                    before swimming, showering or exercising.
+                  </p>
+                  <p>
+                    Store it separately in a soft pouch or box to prevent scratches. Clean gently
+                    with a soft, dry cloth; for a deeper clean, use warm water with a drop of mild
+                    soap and a soft brush, then dry thoroughly.
+                  </p>
+                </div>
+              </div>
+
+              <div
+                id="panel-shipping"
+                role="tabpanel"
+                aria-labelledby="tab-shipping"
+                tabIndex={0}
+                hidden={activeTab !== "shipping"}
+                className="pt-5"
+              >
+                {settingsLoading ? (
+                  <p className="text-sm leading-7 text-ink-700">Loading shipping details...</p>
+                ) : settingsError || !settings ? (
+                  <div className="space-y-4 text-sm leading-7 text-ink-700">
+                    <p>Shipping and import duties are calculated at checkout.</p>
+                    <p>
+                      See our <Link to="/shipping" className="text-link">Shipping</Link> and{" "}
+                      <Link to="/returns" className="text-link">Returns</Link> pages for full details.
+                    </p>
+                  </div>
+                ) : (
+                  <div className="space-y-4 text-sm leading-7 text-ink-700">
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-ink-500">Flat shipping fee</dt>
+                        <dd className="mt-1 text-ink-900">{formatPriceCents(settings.shippingFeeCents)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-ink-500">US import duties</dt>
+                        <dd className="mt-1 text-ink-900">{settings.importDutyPercent}% of subtotal</dd>
+                      </div>
+                    </dl>
+                    <p>
+                      Shipping is a flat fee and import duties are calculated at checkout. Orders
+                      are shipped insured to addresses in the United States.
+                    </p>
+                    <p>
+                      See our <Link to="/shipping" className="text-link">Shipping</Link> and{" "}
+                      <Link to="/returns" className="text-link">Returns</Link> pages for full details.
+                    </p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
 
-        {/* Related rings */}
+        {/* You may also love */}
         {related.length > 0 && (
           <section className="mt-20 border-t border-line pt-12" aria-labelledby="related-heading">
-            <div className="flex items-end justify-between gap-6 border-b border-line pb-4">
-              <h2 id="related-heading" className="text-2xl font-semibold uppercase tracking-[-0.01em] text-ink-900 md:text-3xl">
-                Related rings
-              </h2>
-              <Link to="/rings" className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-medium uppercase tracking-wideish text-ink-900 hover:text-ink-500">
-                View all <span aria-hidden="true">&rarr;</span>
-              </Link>
-            </div>
-            <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
-              {related.map((p) => <ProductCard key={p.id} product={p} />)}
+            <div ref={relatedReveal.ref} className={relatedReveal.className} style={relatedReveal.style}>
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+                <h2 id="related-heading" className="font-serif text-3xl font-medium text-ink-900 md:text-4xl">
+                  You may also <em className="font-normal italic">love</em>
+                </h2>
+                <Link to="/rings" className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-medium uppercase tracking-wideish text-ink-900 hover:underline hover:decoration-gold hover:underline-offset-4">
+                  View all <span aria-hidden="true">&rarr;</span>
+                </Link>
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-6 lg:grid-cols-4">
+                {related.map((p) => <ProductCard key={p.id} product={p} />)}
+              </div>
             </div>
           </section>
         )}
       </main>
+
+      {/* Slim sticky add-to-bag bar on phones, shown once the main button scrolls out of view */}
+      {showStickyBar && (
+        <div
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 pt-3 shadow-[0_-4px_16px_rgba(17,17,17,0.06)] backdrop-blur lg:hidden"
+          style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
+          role="region"
+          aria-label="Add to bag"
+        >
+          <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
+            <p className="font-serif text-2xl font-medium text-ink-900">{formatPriceCents(displayPriceCents)}</p>
+            <button
+              type="button"
+              onClick={handleAddToCart}
+              disabled={!selectedVariant || (selectedVariant?.stock ?? 0) <= 0}
+              className="btn-primary min-h-[44px] flex-1 px-5 py-2.5 text-[11px] sm:flex-none sm:min-w-[190px]"
+            >
+              Add to bag
+            </button>
+          </div>
+        </div>
+      )}
 
       <RingSizeGuideModal
         open={sizeGuideOpen}
@@ -645,6 +873,8 @@ export function RingDetailPage() {
               <img
                 src={currentImage.url}
                 alt={currentImage.altText}
+                width={1200}
+                height={1200}
                 className={zoomed ? "h-auto w-[min(1400px,160vw)] max-w-none" : "max-h-[78vh] w-auto max-w-full"}
                 draggable={false}
               />

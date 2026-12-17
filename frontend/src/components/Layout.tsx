@@ -1,7 +1,9 @@
 import { Header } from "./Header";
 import { Footer } from "./Footer";
+import { useLocation } from "react-router";
 
 export function Layout({ children }: { children: React.ReactNode }) {
+  const { pathname } = useLocation();
   return (
     <div className="min-h-screen flex flex-col bg-paper text-ink-900">
       <a
@@ -12,7 +14,9 @@ export function Layout({ children }: { children: React.ReactNode }) {
       </a>
       <Header />
       <div id="main-content" className="flex-1">
-        {children}
+        <div key={pathname} className="page-enter">
+          {children}
+        </div>
       </div>
       <Footer />
     </div>

@@ -63,7 +63,7 @@ export function CartPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Your selection</p>
-        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.03em] text-ink-900 md:text-6xl">Cart</h1>
+        <h1 className="mt-4 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">Your bag</h1>
 
         {loading && <p className="mt-8 text-sm text-ink-500">Loading your cart...</p>}
 
@@ -77,11 +77,16 @@ export function CartPage() {
         )}
 
         {!loading && !error && !hasLines && (
-          <div className="mt-8 max-w-2xl">
-            <p className="text-base leading-7 text-ink-700">Your cart is empty.</p>
+          <div className="mt-10 max-w-2xl border-t border-gold/60 pt-8">
+            <p className="font-serif text-3xl font-medium leading-tight text-ink-900 md:text-4xl">
+              Your bag is waiting for something beautiful
+            </p>
+            <p className="mt-3 text-base leading-7 text-ink-700">
+              Explore the collection and find a ring made to be kept.
+            </p>
             <div className="mt-8">
               <Link to="/rings" className="btn-primary">
-                Browse rings
+                Shop rings
               </Link>
             </div>
           </div>
@@ -191,7 +196,7 @@ export function CartPage() {
                 )}
 
                 <Link to="/rings" className="text-link mt-4 flex min-h-[44px] w-full items-center justify-center text-sm">
-                  Continue shopping
+                  Continue exploring
                 </Link>
               </div>
             </aside>

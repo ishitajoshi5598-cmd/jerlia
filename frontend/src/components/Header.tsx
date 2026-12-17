@@ -19,6 +19,8 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [count, setCount] = useState(() => cartCount(readCart()));
+  const [bagBounce, setBagBounce] = useState(false);
+  const previousCountRef = useRef(count);
   const [cartOpen, setCartOpen] = useState(false);
   const [lines, setLines] = useState<CartLine[]>([]);
   const [cartLoading, setCartLoading] = useState(false);
@@ -53,6 +55,17 @@ export function Header() {
       window.removeEventListener(CART_UPDATED_EVENT, syncCount);
     };
   }, [syncCount]);
+
+  // Small bounce on the bag icon when the item count increases.
+  useEffect(() => {
+    if (count > previousCountRef.current) {
+      setBagBounce(true);
+      const timer = window.setTimeout(() => setBagBounce(false), 560);
+      previousCountRef.current = count;
+      return () => window.clearTimeout(timer);
+    }
+    previousCountRef.current = count;
+  }, [count]);
 
   const loadCart = useCallback(async () => {
     const cart = readCart();
@@ -114,7 +127,7 @@ export function Header() {
         <div className="flex h-16 items-center justify-between gap-4 md:h-20">
           <Link
             to="/"
-            className="inline-flex min-h-[44px] items-center text-base font-semibold uppercase tracking-[0.3em] text-ink-900 md:text-lg"
+            className="inline-flex min-h-[44px] items-center font-serif text-[1.7rem] font-medium tracking-[0.02em] text-ink-900 md:text-3xl"
             aria-label="Jerlia home"
           >
             Jerlia
@@ -157,7 +170,16 @@ export function Header() {
                 aria-controls="cart-drawer"
                 onClick={() => setCartOpen(true)}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <svg
+                  className={bagBounce ? "bag-bounce" : undefined}
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
                   <path d="M6 8V6a6 6 0 1 1 12 0v2" /><path d="M3 8h18l-1 13H4L3 8Z" />
                 </svg>
                 <span className="text-[11px] tabular-nums" aria-hidden="true">{count}</span>
@@ -204,7 +226,7 @@ export function Header() {
           <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-line">
             <Link
               to="/"
-              className="inline-flex min-h-[44px] items-center text-base font-semibold uppercase tracking-[0.3em] text-ink-900"
+              className="inline-flex min-h-[44px] items-center font-serif text-[1.7rem] font-medium tracking-[0.02em] text-ink-900"
               onClick={() => setMenuOpen(false)}
             >
               Jerlia

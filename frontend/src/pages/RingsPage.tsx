@@ -347,9 +347,10 @@ export function RingsPage() {
       <main className="container-page py-10 md:py-16">
         <div className="max-w-3xl">
           <p className="label-caps">The collection</p>
-          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.035em] text-ink-900 md:text-6xl">Rings</h1>
+          <h1 className="mt-3 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">Rings</h1>
           <p className="mt-4 text-base leading-7 text-ink-700">
-            Explore our collection of rings, crafted in precious metals and set with thoughtful detail.
+            Discover rings made to be worn, loved, and kept — crafted in precious metals and
+            finished with thoughtful detail.
           </p>
         </div>
 
@@ -442,7 +443,7 @@ export function RingsPage() {
             {!loading && !error && !pageOutOfRange && items.length === 0 && (
               <EmptyState
                 title="No rings found"
-                message="Try adjusting your filters or search to see more pieces."
+                message="Try adjusting your filters or search to discover more pieces."
               />
             )}
 
