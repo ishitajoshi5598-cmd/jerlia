@@ -2,31 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
-@font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/CormorantGaramond-500.ttf") format("truetype");
-  font-weight: 500;
-  font-style: normal;
-  font-display: swap;
+/* Storefront design tokens. Change these values to re-theme the customer site. */
+:root {
+  --color-paper: 255 255 255;
+  --color-ink: 17 17 17;
+  --color-ink-soft: 51 51 51;
+  --color-ink-muted: 75 75 75;
+  --color-grey: 107 107 107;
+  --color-mist: 245 245 245;
+  --color-line: 229 229 229;
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
 }
+
 @font-face {
-  font-family: "Cormorant Garamond";
-  src: url("/fonts/CormorantGaramond-600.ttf") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Source Sans 3";
-  src: url("/fonts/SourceSans3-400.ttf") format("truetype");
+  font-family: "Inter";
+  src: url("/fonts/Inter-400.woff2") format("woff2");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
-  font-family: "Source Sans 3";
-  src: url("/fonts/SourceSans3-500.ttf") format("truetype");
+  font-family: "Inter";
+  src: url("/fonts/Inter-500.woff2") format("woff2");
   font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-600.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("/fonts/Inter-700.woff2") format("woff2");
+  font-weight: 700;
   font-style: normal;
   font-display: swap;
 }
@@ -36,20 +48,42 @@
     scroll-behavior: smooth;
   }
   body {
-    @apply bg-ivory-50 text-ink-900 font-sans antialiased;
+    @apply bg-paper text-ink-900 font-sans antialiased;
   }
-  h1, h2, h3, h4 {
-    @apply font-serif;
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-sans font-semibold tracking-[-0.02em];
   }
-  a:focus-visible,
-  button:focus-visible,
-  input:focus-visible {
-    @apply outline-none ring-2 ring-emerald-800 ring-offset-2 ring-offset-ivory-50;
+  :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--color-ink));
+    outline-offset: 2px;
   }
 }
 
 @layer components {
   .container-page {
     @apply mx-auto w-full max-w-content px-5 sm:px-8 lg:px-12;
+  }
+
+  .label-caps {
+    @apply text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500;
+  }
+
+  .btn-primary {
+    @apply inline-flex min-h-[48px] items-center justify-center bg-ink-900 px-7 py-3 text-xs font-medium uppercase tracking-[0.16em] text-white transition-colors hover:bg-black disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .btn-secondary {
+    @apply inline-flex min-h-[48px] items-center justify-center border border-ink-900 bg-paper px-7 py-3 text-xs font-medium uppercase tracking-[0.16em] text-ink-900 transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40;
+  }
+
+  .input-base {
+    @apply min-h-[44px] w-full border border-line bg-paper px-3 py-3 text-sm text-ink-900 placeholder:text-ink-500;
+  }
+
+  .text-link {
+    @apply underline underline-offset-4 decoration-1 hover:text-ink-500;
   }
 }

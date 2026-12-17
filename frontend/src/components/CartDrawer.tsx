@@ -82,21 +82,21 @@ export function CartDrawer({
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Cart">
       <button
         type="button"
-        className="absolute inset-0 bg-ink-900/30"
+        className="absolute inset-0 bg-ink-900/40"
         aria-hidden="true"
         tabIndex={-1}
         onClick={onClose}
       />
       <div
         id="cart-drawer"
-        className="absolute inset-y-0 right-0 w-full max-w-md bg-ivory-50 border-l border-line flex flex-col"
+        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-paper"
       >
-        <div className="flex items-center justify-between px-5 py-5 border-b border-line">
-          <h2 className="font-serif text-2xl text-ink-900">Your cart</h2>
+        <div className="flex items-center justify-between border-b border-line px-5 py-5">
+          <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Your cart</h2>
           <button
             ref={closeRef}
             type="button"
-            className="p-2 -mr-2 text-ink-900 hover:text-emerald-800"
+            className="inline-flex h-11 w-11 items-center justify-center text-ink-900 hover:text-ink-500"
             onClick={onClose}
             aria-label="Close cart"
           >
@@ -107,11 +107,11 @@ export function CartDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          {loading && <p className="text-sm text-ink-700">Loading cart...</p>}
+          {loading && <p className="text-sm text-ink-500">Loading cart...</p>}
           {!loading && error && (
-            <div className="border border-line bg-ivory-100 p-4">
+            <div className="border-y border-line py-4">
               <p className="text-sm text-ink-900">{error}</p>
-              <button type="button" onClick={onRetry} className="mt-3 text-sm text-emerald-800 underline underline-offset-4">
+              <button type="button" onClick={onRetry} className="text-link mt-3 text-sm">
                 Try again
               </button>
             </div>
@@ -119,12 +119,8 @@ export function CartDrawer({
           {!loading && !error && !hasLines && (
             <div className="py-8">
               <p className="text-base text-ink-900">Your cart is empty.</p>
-              <p className="mt-2 text-sm text-ink-700">Discover a piece you’ll love.</p>
-              <Link
-                to="/rings"
-                onClick={onClose}
-                className="mt-6 inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700"
-              >
+              <p className="mt-2 text-sm text-ink-500">Discover a piece you’ll love.</p>
+              <Link to="/rings" onClick={onClose} className="btn-primary mt-6">
                 Browse rings
               </Link>
             </div>
@@ -137,31 +133,31 @@ export function CartDrawer({
                 const name = q?.product.name ?? "Unavailable item";
                 const max = q?.stock ?? 0;
                 return (
-                  <li key={line.variantId} className="py-5 flex gap-4">
-                    <div className="w-20 h-24 bg-ivory-100 border border-line flex-shrink-0 overflow-hidden">
+                  <li key={line.variantId} className="flex gap-4 py-5">
+                    <div className="aspect-square w-20 flex-shrink-0 overflow-hidden bg-mist">
                       {q?.image ? (
-                        <img src={q.image.url} alt={q.image.altText} className="w-full h-full object-cover" loading="lazy" />
+                        <img src={q.image.url} alt={q.image.altText} className="h-full w-full object-cover" loading="lazy" />
                       ) : null}
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           {q ? (
                             <Link
                               to={`/rings/${q.product.slug}`}
                               onClick={onClose}
-                              className="text-sm text-ink-900 hover:text-emerald-800"
+                              className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-900 hover:text-ink-500"
                             >
                               {name}
                             </Link>
                           ) : (
-                            <p className="text-sm text-ink-900">{name}</p>
+                            <p className="text-sm font-medium text-ink-900">{name}</p>
                           )}
                           <p className="mt-1 text-xs text-ink-500">
                             {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
                           </p>
                         </div>
-                        <p className="text-sm text-ink-900 whitespace-nowrap">
+                        <p className="whitespace-nowrap text-sm text-ink-900">
                           {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
                         </p>
                       </div>
@@ -188,7 +184,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => onRemove(line.variantId)}
-                          className="text-xs text-ink-700 underline underline-offset-4 hover:text-ink-900"
+                          className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-ink-500 underline underline-offset-4 hover:text-ink-900"
                         >
                           Remove
                         </button>
@@ -202,7 +198,7 @@ export function CartDrawer({
         </div>
 
         {!loading && !error && hasLines && (
-          <div className="border-t border-line px-5 py-5 space-y-4">
+          <div className="space-y-4 border-t border-line px-5 py-5">
             <div className="flex items-center justify-between text-sm">
               <span className="text-ink-700">Subtotal</span>
               <span className="text-ink-900">{formatPriceCents(subtotal)}</span>
@@ -217,18 +213,12 @@ export function CartDrawer({
                 if (hasIssues) { e.preventDefault(); return; }
                 onClose();
               }}
-              className={`w-full inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide ${
-                hasIssues ? "bg-ivory-200 text-ink-500 cursor-not-allowed" : "bg-emerald-800 text-ivory-50 hover:bg-emerald-700"
-              }`}
+              className={`w-full ${hasIssues ? "pointer-events-none bg-mist text-ink-500" : "btn-primary"}`}
               aria-disabled={hasIssues}
             >
               Checkout
             </Link>
-            <Link
-              to="/cart"
-              onClick={onClose}
-              className="w-full inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide border border-ink-900 text-ink-900 hover:bg-ivory-100"
-            >
+            <Link to="/cart" onClick={onClose} className="btn-secondary w-full">
               View cart
             </Link>
           </div>

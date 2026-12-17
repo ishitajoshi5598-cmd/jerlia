@@ -41,14 +41,14 @@ export function FakePaymentScreen({
       aria-modal="true"
       aria-labelledby="fake-payment-heading"
     >
-      <div className="w-full max-w-md border-2 border-amber-400 bg-ivory-50 p-6 shadow-xl">
-        <p className="inline-block bg-amber-300 px-2 py-1 text-xs font-semibold tracking-wideish text-ink-900">
+      <div className="max-h-[90vh] w-full max-w-md overflow-y-auto border-2 border-amber-400 bg-paper p-6">
+        <p className="inline-block bg-amber-300 px-2 py-1 text-xs font-semibold uppercase tracking-wideish text-ink-900">
           TEST PAYMENT - no real money
         </p>
-        <h2 id="fake-payment-heading" className="mt-4 font-serif text-2xl text-ink-900">
+        <h2 id="fake-payment-heading" className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-ink-900">
           Test payment
         </h2>
-        <p className="mt-2 text-sm text-ink-700">
+        <p className="mt-2 text-sm leading-6 text-ink-700">
           This development-only screen simulates a payment. No real money is charged and no payment provider is
           contacted.
         </p>
@@ -73,7 +73,7 @@ export function FakePaymentScreen({
             disabled={busy !== null}
             aria-busy={busy === "pay"}
             data-testid="fake-pay-success"
-            className="w-full inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-primary w-full"
           >
             Pay successfully
           </button>
@@ -83,7 +83,7 @@ export function FakePaymentScreen({
             disabled={busy !== null}
             aria-busy={busy === "fail"}
             data-testid="fake-pay-fail"
-            className="w-full inline-flex items-center justify-center border border-red-700 px-6 py-3 text-sm tracking-wide text-red-800 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex min-h-[48px] w-full items-center justify-center border border-red-700 bg-paper px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-red-800 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Fail payment
           </button>
@@ -92,7 +92,7 @@ export function FakePaymentScreen({
             onClick={onClose}
             disabled={busy !== null}
             data-testid="fake-pay-close"
-            className="w-full inline-flex items-center justify-center border border-line px-6 py-3 text-sm tracking-wide text-ink-700 hover:bg-ivory-100 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="btn-secondary w-full"
           >
             Close without paying
           </button>
@@ -103,7 +103,7 @@ export function FakePaymentScreen({
             {busy === "pay" ? "Processing test payment..." : "Recording failed test payment..."}
           </p>
         )}
-        <p className="mt-4 text-xs text-ink-500">
+        <p className="mt-4 text-xs leading-5 text-ink-500">
           A failed or closed payment leaves your items reserved for 30 minutes, just like Razorpay test mode.
         </p>
       </div>

@@ -4,6 +4,16 @@ import { CART_UPDATED_EVENT, cartCount, readCart, removeCartItem, setCartItemQua
 import { fetchCartQuote, mergeCartWithQuote, type CartLine } from "../lib/cartApi";
 import { CartDrawer } from "./CartDrawer";
 
+const MENU_LINKS = [
+  { to: "/rings", label: "Rings" },
+  { to: "/ring-size-guide", label: "Ring size guide" },
+  { to: "/shipping", label: "Shipping" },
+  { to: "/returns", label: "Returns" },
+  { to: "/contact", label: "Contact" },
+  { to: "/terms", label: "Terms and Conditions" },
+  { to: "/privacy", label: "Privacy Policy" },
+];
+
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -18,9 +28,16 @@ export function Header() {
 
   useEffect(() => {
     if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setMenuOpen(false); };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMenuOpen(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [menuOpen]);
 
   const syncCount = useCallback(() => {
@@ -91,104 +108,136 @@ export function Header() {
     removeCartItem(variantId);
   }
 
-  const navLink = (to: string, label: string) => (
-    <NavLink
-      to={to}
-      className={({ isActive }) =>
-        `text-sm tracking-wide ${isActive ? "text-emerald-800" : "text-ink-900 hover:text-emerald-800"}`
-      }
-      onClick={() => setMenuOpen(false)}
-    >
-      {label}
-    </NavLink>
-  );
-
   return (
-    <header className="border-b border-line bg-ivory-50">
+    <header className="sticky top-0 z-40 border-b border-line bg-paper">
       <div className="container-page">
-        <div className="flex items-center justify-between gap-4 py-5 md:py-6">
-          <button
-            type="button"
-            className="md:hidden p-2 -ml-2 text-ink-900"
-            aria-label={menuOpen ? "Close menu" : "Open menu"}
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            onClick={() => setMenuOpen((v) => !v)}
+        <div className="flex h-16 items-center justify-between gap-4 md:h-20">
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center text-base font-semibold uppercase tracking-[0.3em] text-ink-900 md:text-lg"
+            aria-label="Jerlia home"
           >
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-              {menuOpen ? <path d="M6 6l12 12M18 6 6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
-
-          <Link to="/" className="font-serif text-3xl tracking-[0.08em] text-ink-900" aria-label="Jerlia home">
             Jerlia
           </Link>
 
-          <nav className="hidden md:flex items-center gap-8" aria-label="Primary">
-            {navLink("/rings", "Rings")}
-          </nav>
+          <div className="flex items-center gap-1 md:gap-7">
+            <nav className="hidden md:block" aria-label="Primary">
+              <NavLink
+                to="/rings"
+                className={({ isActive }) =>
+                  `inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-2 text-[11px] font-medium uppercase tracking-wideish ${
+                    isActive ? "text-ink-900 underline underline-offset-8" : "text-ink-900 hover:text-ink-500"
+                  }`
+                }
+              >
+                Rings
+              </NavLink>
+            </nav>
 
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              className="p-2 text-ink-900 hover:text-emerald-800"
-              aria-label={searchOpen ? "Close search" : "Open search"}
-              aria-expanded={searchOpen}
-              aria-controls="site-search"
-              onClick={() => setSearchOpen((v) => !v)}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
-              </svg>
-            </button>
-            <button
-              ref={cartButtonRef}
-              type="button"
-              className="p-2 text-ink-900 hover:text-emerald-800 inline-flex items-center gap-2"
-              aria-label={`Cart, ${count} item${count === 1 ? "" : "s"}`}
-              aria-haspopup="dialog"
-              aria-expanded={cartOpen}
-              aria-controls="cart-drawer"
-              onClick={() => setCartOpen(true)}
-            >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                <path d="M6 8V6a6 6 0 1 1 12 0v2" /><path d="M3 8h18l-1 13H4L3 8Z" />
-              </svg>
-              <span className="text-sm tabular-nums" aria-hidden="true">{count}</span>
-            </button>
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                className="inline-flex h-11 w-11 items-center justify-center text-ink-900 hover:text-ink-500"
+                aria-label={searchOpen ? "Close search" : "Open search"}
+                aria-expanded={searchOpen}
+                aria-controls="site-search"
+                onClick={() => setSearchOpen((v) => !v)}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
+                </svg>
+              </button>
+              <button
+                ref={cartButtonRef}
+                type="button"
+                className="inline-flex h-11 items-center gap-2 px-2 text-ink-900 hover:text-ink-500"
+                aria-label={`Bag, ${count} item${count === 1 ? "" : "s"}`}
+                aria-haspopup="dialog"
+                aria-expanded={cartOpen}
+                aria-controls="cart-drawer"
+                onClick={() => setCartOpen(true)}
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M6 8V6a6 6 0 1 1 12 0v2" /><path d="M3 8h18l-1 13H4L3 8Z" />
+                </svg>
+                <span className="text-[11px] tabular-nums" aria-hidden="true">{count}</span>
+              </button>
+              <button
+                type="button"
+                className="inline-flex h-11 w-11 items-center justify-center text-ink-900 hover:text-ink-500 md:hidden"
+                aria-label="Open menu"
+                aria-expanded={menuOpen}
+                aria-controls="mobile-nav"
+                onClick={() => setMenuOpen(true)}
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M4 7h16M4 12h16M4 17h16" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
 
         {searchOpen && (
-          <div id="site-search" className="pb-5 md:pb-6">
-            <form onSubmit={onSearchSubmit} className="flex gap-3 max-w-xl" role="search">
+          <div id="site-search" className="border-t border-line py-4">
+            <form onSubmit={onSearchSubmit} className="flex max-w-2xl gap-2" role="search">
               <label htmlFor="header-search" className="sr-only">Search rings</label>
               <input
                 id="header-search"
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search rings..."
-                className="w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900 placeholder:text-ink-500"
+                placeholder="Search rings"
+                className="input-base"
                 autoFocus
               />
-              <button type="submit" className="px-5 py-3 text-sm bg-emerald-800 text-ivory-50 hover:bg-emerald-700">
+              <button type="submit" className="btn-primary shrink-0 px-5">
                 Search
               </button>
             </form>
           </div>
         )}
-
-        {menuOpen && (
-          <nav id="mobile-nav" className="md:hidden border-t border-line py-4 flex flex-col gap-4" aria-label="Mobile">
-            {navLink("/rings", "Rings")}
-            {navLink("/contact", "Contact")}
-            {navLink("/shipping", "Shipping")}
-            {navLink("/returns", "Returns")}
-            {navLink("/ring-size-guide", "Ring size guide")}
-          </nav>
-        )}
       </div>
+
+      {menuOpen && (
+        <div id="mobile-nav" className="fixed inset-0 z-50 flex flex-col bg-paper md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-line">
+            <Link
+              to="/"
+              className="inline-flex min-h-[44px] items-center text-base font-semibold uppercase tracking-[0.3em] text-ink-900"
+              onClick={() => setMenuOpen(false)}
+            >
+              Jerlia
+            </Link>
+            <button
+              type="button"
+              className="inline-flex h-11 w-11 items-center justify-center text-ink-900"
+              aria-label="Close menu"
+              onClick={() => setMenuOpen(false)}
+              autoFocus
+            >
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
+            </button>
+          </div>
+          <nav className="container-page flex-1 overflow-y-auto py-2" aria-label="Mobile">
+            <ul>
+              {MENU_LINKS.map((link) => (
+                <li key={link.to} className="border-b border-line">
+                  <Link
+                    to={link.to}
+                    onClick={() => setMenuOpen(false)}
+                    className="flex min-h-[56px] items-center text-sm font-medium uppercase tracking-wideish text-ink-900 hover:text-ink-500"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        </div>
+      )}
 
       <CartDrawer
         open={cartOpen}

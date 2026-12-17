@@ -4,32 +4,42 @@ export default {
   theme: {
     extend: {
       colors: {
-        ivory: {
-          50: "#FCFAF6",
-          100: "#F8F4EE",
-          200: "#F1EBE2",
-        },
+        // Customer storefront palette. Values live in src/index.css so the
+        // whole look can be re-themed from one place.
+        paper: "rgb(var(--color-paper) / <alpha-value>)",
         ink: {
-          900: "#1C1C19",
-          700: "#3D3D38",
-          500: "#6B6B64",
+          900: "rgb(var(--color-ink) / <alpha-value>)",
+          700: "rgb(var(--color-ink-soft) / <alpha-value>)",
+          600: "rgb(var(--color-ink-muted) / <alpha-value>)",
+          500: "rgb(var(--color-grey) / <alpha-value>)",
+        },
+        mist: "rgb(var(--color-mist) / <alpha-value>)",
+        line: "rgb(var(--color-line) / <alpha-value>)",
+
+        // Legacy token names kept so the admin screens inherit the same
+        // neutral palette without being redesigned.
+        ivory: {
+          50: "rgb(var(--color-paper) / <alpha-value>)",
+          100: "rgb(var(--color-mist) / <alpha-value>)",
+          200: "rgb(var(--color-line) / <alpha-value>)",
         },
         emerald: {
-          800: "#1F4D3A",
-          700: "#24614A",
-          50: "#F2F7F5",
+          900: "rgb(var(--color-ink) / <alpha-value>)",
+          800: "rgb(var(--color-ink) / <alpha-value>)",
+          700: "rgb(var(--color-ink-soft) / <alpha-value>)",
+          200: "rgb(var(--color-line) / <alpha-value>)",
+          50: "rgb(var(--color-mist) / <alpha-value>)",
         },
-        line: "#E6E0D8",
       },
       fontFamily: {
-        serif: ["\"Cormorant Garamond\"", "Georgia", "Times New Roman", "serif"],
-        sans: ["\"Source Sans 3\"", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        sans: ["var(--font-sans)"],
+        serif: ["var(--font-sans)"],
       },
       letterSpacing: {
-        wideish: "0.14em",
+        wideish: "0.16em",
       },
       maxWidth: {
-        content: "1280px",
+        content: "1360px",
       },
     },
   },

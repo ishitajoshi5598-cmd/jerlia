@@ -28,7 +28,6 @@ type ProductsResponse = {
   totalPages: number;
 };
 
-
 function parsePositiveInt(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
   const n = Number(value);
@@ -162,7 +161,7 @@ export function RingsPage() {
     }
   }, [data, loading, page, params, setParams]);
 
-  // Mobile filters drawer: focus on open, trap focus while open, restore focus on close.
+  // Mobile filters panel: focus on open, trap focus while open, restore focus on close.
   useEffect(() => {
     if (drawerOpen) {
       requestAnimationFrame(() => closeDrawerRef.current?.focus());
@@ -174,6 +173,8 @@ export function RingsPage() {
 
   useEffect(() => {
     if (!drawerOpen) return;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
@@ -199,7 +200,10 @@ export function RingsPage() {
       }
     };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKey);
+    };
   }, [drawerOpen]);
 
   const activeFilters: { key: string; label: string; onRemove: () => void }[] = [];
@@ -227,67 +231,67 @@ export function RingsPage() {
     }
   }
 
-  const filterControls = (
-    <div className="space-y-8">
-      <div>
-        <label htmlFor="filter-metal" className="block text-xs tracking-wideish uppercase text-ink-500">Metal</label>
+  const filterControls = (prefix: string) => (
+    <div className="space-y-6 lg:flex lg:flex-wrap lg:items-end lg:gap-4 lg:space-y-0">
+      <div className="min-w-0">
+        <label htmlFor={`${prefix}-metal`} className="label-caps block">Metal</label>
         <select
-          id="filter-metal"
+          id={`${prefix}-metal`}
           value={metal}
           onChange={(e) => updateParams({ metal: e.target.value || null })}
-          className="mt-3 w-full border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900"
+          className="input-base mt-2 lg:min-w-[140px]"
         >
           <option value="">All metals</option>
           {METAL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
 
-      <div>
-        <label htmlFor="filter-stone" className="block text-xs tracking-wideish uppercase text-ink-500">Stone</label>
+      <div className="min-w-0">
+        <label htmlFor={`${prefix}-stone`} className="label-caps block">Stone</label>
         <select
-          id="filter-stone"
+          id={`${prefix}-stone`}
           value={stone}
           onChange={(e) => updateParams({ stone: e.target.value || null })}
-          className="mt-3 w-full border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900"
+          className="input-base mt-2 lg:min-w-[140px]"
         >
           <option value="">All stones</option>
           {STONE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
 
-      <div>
-        <label htmlFor="filter-style" className="block text-xs tracking-wideish uppercase text-ink-500">Style</label>
+      <div className="min-w-0">
+        <label htmlFor={`${prefix}-style`} className="label-caps block">Style</label>
         <select
-          id="filter-style"
+          id={`${prefix}-style`}
           value={style}
           onChange={(e) => updateParams({ style: e.target.value || null })}
-          className="mt-3 w-full border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900"
+          className="input-base mt-2 lg:min-w-[140px]"
         >
           <option value="">All styles</option>
           {STYLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
         </select>
       </div>
 
-      <div>
-        <label htmlFor="filter-size" className="block text-xs tracking-wideish uppercase text-ink-500">Size</label>
+      <div className="min-w-0">
+        <label htmlFor={`${prefix}-size`} className="label-caps block">Size</label>
         <select
-          id="filter-size"
+          id={`${prefix}-size`}
           value={size}
           onChange={(e) => updateParams({ size: e.target.value || null })}
-          className="mt-3 w-full border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900"
+          className="input-base mt-2 lg:min-w-[120px]"
         >
           <option value="">Any size</option>
           {SIZE_OPTIONS.map((s) => <option key={s} value={s}>US {s}</option>)}
         </select>
       </div>
 
-      <fieldset>
-        <legend className="block text-xs tracking-wideish uppercase text-ink-500">Price (USD)</legend>
-        <div className="mt-3 grid grid-cols-2 gap-3">
+      <fieldset className="min-w-0">
+        <legend className="label-caps">Price (USD)</legend>
+        <div className="mt-2 flex items-center gap-2">
           <div>
-            <label htmlFor="filter-min-price" className="sr-only">Minimum price in dollars</label>
+            <label htmlFor={`${prefix}-min-price`} className="sr-only">Minimum price in dollars</label>
             <input
-              id="filter-min-price"
+              id={`${prefix}-min-price`}
               inputMode="decimal"
               type="text"
               placeholder="Min"
@@ -295,13 +299,14 @@ export function RingsPage() {
               onChange={(e) => setMinPriceInput(e.target.value.replace(/[^\d.]/g, ""))}
               onBlur={applyPriceFilters}
               onKeyDown={onPriceKeyDown}
-              className="w-full border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900 placeholder:text-ink-500"
+              className="input-base w-24"
             />
           </div>
+          <span aria-hidden="true" className="text-ink-500">&ndash;</span>
           <div>
-            <label htmlFor="filter-max-price" className="sr-only">Maximum price in dollars</label>
+            <label htmlFor={`${prefix}-max-price`} className="sr-only">Maximum price in dollars</label>
             <input
-              id="filter-max-price"
+              id={`${prefix}-max-price`}
               inputMode="decimal"
               type="text"
               placeholder="Max"
@@ -309,12 +314,25 @@ export function RingsPage() {
               onChange={(e) => setMaxPriceInput(e.target.value.replace(/[^\d.]/g, ""))}
               onBlur={applyPriceFilters}
               onKeyDown={onPriceKeyDown}
-              className="w-full border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900 placeholder:text-ink-500"
+              className="input-base w-24"
             />
           </div>
         </div>
-        <p className="mt-2 text-xs text-ink-500">Enter whole dollars (e.g. 500).</p>
       </fieldset>
+    </div>
+  );
+
+  const sortControl = (prefix: string) => (
+    <div className="min-w-0">
+      <label htmlFor={`${prefix}-sort`} className="label-caps block">Sort by</label>
+      <select
+        id={`${prefix}-sort`}
+        value={sort}
+        onChange={(e) => updateParams({ sort: e.target.value })}
+        className="input-base mt-2 lg:min-w-[180px]"
+      >
+        {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+      </select>
     </div>
   );
 
@@ -327,190 +345,167 @@ export function RingsPage() {
   return (
     <Layout>
       <main className="container-page py-10 md:py-16">
-        <div className="border-b border-line pb-8">
-          <p className="text-xs tracking-wideish uppercase text-ink-500">The collection</p>
-          <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">Rings</h1>
-          <p className="mt-4 max-w-2xl text-base leading-8 text-ink-700">
+        <div className="max-w-3xl">
+          <p className="label-caps">The collection</p>
+          <h1 className="mt-3 text-4xl font-semibold tracking-[-0.035em] text-ink-900 md:text-6xl">Rings</h1>
+          <p className="mt-4 text-base leading-7 text-ink-700">
             Explore our collection of rings, crafted in precious metals and set with thoughtful detail.
           </p>
         </div>
 
-        <div className="mt-8 lg:grid lg:grid-cols-12 lg:gap-10">
-          {/* Desktop filters */}
-          <aside className="hidden lg:block lg:col-span-3" aria-label="Filters">
-            <div className="sticky top-6">
-              <div className="flex items-center justify-between mb-6">
-                <h2 className="font-serif text-2xl text-ink-900">Filters</h2>
+        <section aria-labelledby="rings-results-heading">
+          <h2 id="rings-results-heading" className="sr-only">Ring results</h2>
+
+          {/* Desktop filters: one slim row above the grid */}
+          <div className="mt-8 hidden border-y border-line py-4 lg:block" aria-label="Filters">
+            <div className="flex flex-wrap items-end gap-4">
+              {filterControls("desktop")}
+              <div className="ml-auto flex items-end gap-4">
+                {sortControl("desktop")}
                 {activeFilters.length > 0 && (
-                  <button type="button" onClick={clearAll} className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700">
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="inline-flex min-h-[44px] items-center text-[11px] font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500"
+                  >
                     Clear all
                   </button>
                 )}
               </div>
-              {filterControls}
             </div>
-          </aside>
+          </div>
 
-          <section className="lg:col-span-9" aria-labelledby="rings-results-heading">
-            <h2 id="rings-results-heading" className="sr-only">Ring results</h2>
-
-            {/* Toolbar */}
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-sm text-ink-700" aria-live="polite">
-                  {loading ? "Loading rings..." : `${total} ${total === 1 ? "ring" : "rings"}`}
-                </p>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  ref={filtersButtonRef}
-                  type="button"
-                  className="lg:hidden inline-flex items-center gap-2 border border-ink-900 px-4 py-3 text-sm text-ink-900 hover:bg-ivory-100"
-                  onClick={() => setDrawerOpen(true)}
-                  aria-expanded={drawerOpen}
-                  aria-controls="mobile-filters"
-                >
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                    <path d="M4 6h16M7 12h10M10 18h4" />
-                  </svg>
-                  Filters{activeFilters.length > 0 ? ` (${activeFilters.length})` : ""}
-                </button>
-                <div>
-                  <label htmlFor="sort" className="sr-only">Sort by</label>
-                  <select
-                    id="sort"
-                    value={sort}
-                    onChange={(e) => updateParams({ sort: e.target.value })}
-                    className="border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900 min-w-[190px]"
-                  >
-                    {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Active filters */}
-            {activeFilters.length > 0 && (
-              <div className="mt-5 flex flex-wrap items-center gap-2" aria-label="Active filters">
-                {activeFilters.map((f) => (
-                  <button
-                    key={f.key}
-                    type="button"
-                    onClick={f.onRemove}
-                    className="inline-flex items-center gap-2 border border-line bg-ivory-100 px-3 py-2 text-xs text-ink-900 hover:border-ink-500"
-                    aria-label={`Remove filter: ${f.label}`}
-                  >
-                    <span>{f.label}</span>
-                    <span aria-hidden="true">×</span>
-                  </button>
-                ))}
-                <button
-                  type="button"
-                  onClick={clearAll}
-                  className="ml-1 text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
-                >
-                  Clear all
-                </button>
-              </div>
-            )}
-
-            {/* Results */}
-            <div className="mt-8">
-              {loading && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12" aria-label="Loading rings">
-                  {Array.from({ length: 12 }).map((_, i) => <ProductCardSkeleton key={i} />)}
-                </div>
-              )}
-
-              {!loading && error && (
-                <ErrorState message={error} onRetry={load} />
-              )}
-
-              {!loading && !error && !pageOutOfRange && items.length === 0 && (
-                <EmptyState
-                  title="No rings found"
-                  message="Try adjusting your filters or search to see more pieces."
-                />
-              )}
-
-              {!loading && !error && !pageOutOfRange && items.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-12">
-                  {items.map((product) => <ProductCard key={product.id} product={product} />)}
-                </div>
-              )}
-            </div>
-
-            {/* Pagination */}
-            {!loading && !error && !pageOutOfRange && totalPages > 1 && (
-              <nav className="mt-14 flex items-center justify-center gap-3" aria-label="Pagination">
-                <button
-                  type="button"
-                  onClick={() => updateParams({ page: String(displayPage - 1) }, false)}
-                  disabled={displayPage <= 1}
-                  className="px-4 py-3 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Previous
-                </button>
-                <p className="text-sm text-ink-700 px-2">
-                  Page <span className="text-ink-900">{displayPage}</span> of <span className="text-ink-900">{totalPages}</span>
-                </p>
-                <button
-                  type="button"
-                  onClick={() => updateParams({ page: String(displayPage + 1) }, false)}
-                  disabled={displayPage >= totalPages}
-                  className="px-4 py-3 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
-                >
-                  Next
-                </button>
-              </nav>
-            )}
-          </section>
-        </div>
-
-        {/* Mobile filters drawer */}
-        {drawerOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+          {/* Mobile toolbar */}
+          <div className="mt-8 flex items-end gap-3 border-y border-line py-4 lg:hidden">
             <button
+              ref={filtersButtonRef}
               type="button"
-              className="absolute inset-0 bg-ink-900/30"
-              aria-hidden="true"
-              tabIndex={-1}
-              onClick={() => setDrawerOpen(false)}
-            />
-            <div id="mobile-filters" className="absolute inset-y-0 left-0 w-full max-w-sm bg-ivory-50 border-r border-line overflow-y-auto">
-              <div className="flex items-center justify-between px-5 py-5 border-b border-line">
-                <h2 className="font-serif text-2xl text-ink-900">Filters</h2>
+              className="btn-secondary flex-1 px-4"
+              onClick={() => setDrawerOpen(true)}
+              aria-expanded={drawerOpen}
+              aria-controls="mobile-filters"
+            >
+              Filters{activeFilters.length > 0 ? ` (${activeFilters.length})` : ""}
+            </button>
+            <div className="flex-1">
+              <label htmlFor="mobile-sort" className="label-caps block">Sort by</label>
+              <select
+                id="mobile-sort"
+                value={sort}
+                onChange={(e) => updateParams({ sort: e.target.value })}
+                className="input-base mt-2"
+              >
+                {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+              </select>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-ink-500" aria-live="polite">
+              {loading ? "Loading rings..." : `${total} ${total === 1 ? "ring" : "rings"}`}
+            </p>
+          </div>
+
+          {activeFilters.length > 0 && (
+            <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Active filters">
+              {activeFilters.map((f) => (
                 <button
-                  ref={closeDrawerRef}
+                  key={f.key}
                   type="button"
-                  className="p-2 -mr-2 text-ink-900"
-                  onClick={() => setDrawerOpen(false)}
-                  aria-label="Close filters"
+                  onClick={f.onRemove}
+                  className="inline-flex min-h-[44px] items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 hover:border-ink-900"
+                  aria-label={`Remove filter: ${f.label}`}
                 >
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-                    <path d="M6 6l12 12M18 6 6 18" />
-                  </svg>
+                  <span>{f.label}</span>
+                  <span aria-hidden="true">&times;</span>
                 </button>
+              ))}
+              <button
+                type="button"
+                onClick={clearAll}
+                className="ml-1 inline-flex min-h-[44px] items-center text-[11px] font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
+
+          <div className="mt-8">
+            {loading && (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-14 xl:grid-cols-4" aria-label="Loading rings">
+                {Array.from({ length: 12 }).map((_, i) => <ProductCardSkeleton key={i} />)}
               </div>
-              <div className="p-5">
-                {filterControls}
+            )}
+
+            {!loading && error && <ErrorState message={error} onRetry={load} />}
+
+            {!loading && !error && !pageOutOfRange && items.length === 0 && (
+              <EmptyState
+                title="No rings found"
+                message="Try adjusting your filters or search to see more pieces."
+              />
+            )}
+
+            {!loading && !error && !pageOutOfRange && items.length > 0 && (
+              <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-14 xl:grid-cols-4">
+                {items.map((product) => <ProductCard key={product.id} product={product} />)}
               </div>
-              <div className="p-5 border-t border-line flex gap-3">
-                <button
-                  type="button"
-                  onClick={() => { clearAll(); setDrawerOpen(false); }}
-                  className="flex-1 border border-ink-900 px-4 py-3 text-sm text-ink-900 hover:bg-ivory-100"
-                >
-                  Clear all
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDrawerOpen(false)}
-                  className="flex-1 bg-emerald-800 px-4 py-3 text-sm text-ivory-50 hover:bg-emerald-700"
-                >
-                  Show results
-                </button>
-              </div>
+            )}
+          </div>
+
+          {!loading && !error && !pageOutOfRange && totalPages > 1 && (
+            <nav className="mt-14 flex items-center justify-center gap-4" aria-label="Pagination">
+              <button
+                type="button"
+                onClick={() => updateParams({ page: String(displayPage - 1) }, false)}
+                disabled={displayPage <= 1}
+                className="btn-secondary px-4"
+              >
+                Previous
+              </button>
+              <p className="text-xs text-ink-500">
+                Page <span className="text-ink-900">{displayPage}</span> of <span className="text-ink-900">{totalPages}</span>
+              </p>
+              <button
+                type="button"
+                onClick={() => updateParams({ page: String(displayPage + 1) }, false)}
+                disabled={displayPage >= totalPages}
+                className="btn-secondary px-4"
+              >
+                Next
+              </button>
+            </nav>
+          )}
+        </section>
+
+        {/* Mobile filters: full-screen panel */}
+        {drawerOpen && (
+          <div className="fixed inset-0 z-50 flex flex-col bg-paper lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+            <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-line">
+              <h2 className="text-sm font-medium uppercase tracking-wideish text-ink-900">Filters</h2>
+              <button
+                ref={closeDrawerRef}
+                type="button"
+                className="inline-flex h-11 w-11 items-center justify-center text-ink-900"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Close filters"
+              >
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6 6 18" />
+                </svg>
+              </button>
+            </div>
+            <div id="mobile-filters" className="container-page flex-1 overflow-y-auto py-6">
+              {filterControls("mobile")}
+              <div className="mt-6">{sortControl("mobile")}</div>
+            </div>
+            <div className="container-page flex shrink-0 gap-3 border-t border-line py-4">
+              <button type="button" onClick={clearAll} className="btn-secondary flex-1">
+                Clear all
+              </button>
+              <button type="button" onClick={() => setDrawerOpen(false)} className="btn-primary flex-1">
+                Show results
+              </button>
             </div>
           </div>
         )}
@@ -518,14 +513,3 @@ export function RingsPage() {
     </Layout>
   );
 }
-
-
-
-
-
-
-
-
-
-
-

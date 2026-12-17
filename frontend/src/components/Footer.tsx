@@ -1,40 +1,76 @@
 import { Link } from "react-router";
 
+const FOOTER_COLUMNS = [
+  {
+    heading: "Shop",
+    links: [
+      { to: "/rings", label: "All rings" },
+      { to: "/#new-rings", label: "New rings" },
+      { to: "/ring-size-guide", label: "Ring size guide" },
+    ],
+  },
+  {
+    heading: "Collection",
+    links: [
+      { to: "/rings?metal=YELLOW_GOLD", label: "Yellow gold" },
+      { to: "/rings?metal=WHITE_GOLD", label: "White gold" },
+      { to: "/rings?style=SOLITAIRE", label: "Solitaire" },
+    ],
+  },
+  {
+    heading: "Help",
+    links: [
+      { to: "/contact", label: "Contact" },
+      { to: "/shipping", label: "Shipping" },
+      { to: "/returns", label: "Returns" },
+    ],
+  },
+  {
+    heading: "Legal",
+    links: [
+      { to: "/terms", label: "Terms and Conditions" },
+      { to: "/privacy", label: "Privacy Policy" },
+    ],
+  },
+];
+
 export function Footer() {
   return (
-    <footer className="border-t border-line bg-ivory-100 mt-16 md:mt-24">
+    <footer className="mt-20 border-t border-line bg-paper md:mt-28">
       <div className="container-page py-12 md:py-16">
-        <div className="grid gap-10 md:grid-cols-12">
-          <div className="md:col-span-5">
-            <p className="font-serif text-3xl tracking-[0.08em] text-ink-900">Jerlia</p>
-            <p className="mt-4 max-w-sm text-sm leading-7 text-ink-700">
+        <div className="flex flex-col gap-10 border-b border-line pb-10 md:flex-row md:items-end md:justify-between">
+          <div>
+            <p className="text-lg font-semibold uppercase tracking-[0.3em] text-ink-900">Jerlia</p>
+            <p className="mt-3 max-w-sm text-sm leading-6 text-ink-500">
               Fine rings, thoughtfully made. Crafted to be worn, loved, and kept.
             </p>
           </div>
-          <div className="md:col-span-3">
-            <h2 className="text-xs tracking-wideish uppercase text-ink-500">Customer care</h2>
-            <ul className="mt-4 space-y-3 text-sm">
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/contact">Contact</Link></li>
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/shipping">Shipping</Link></li>
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/returns">Returns</Link></li>
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/terms">Terms and Conditions</Link></li>
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/privacy">Privacy Policy</Link></li>
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/ring-size-guide">Ring size guide</Link></li>
-            </ul>
-          </div>
-          <div className="md:col-span-4">
-            <h2 className="text-xs tracking-wideish uppercase text-ink-500">The collection</h2>
-            <ul className="mt-4 space-y-3 text-sm">
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/rings">All rings</Link></li>
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/rings?metal=YELLOW_GOLD">Yellow gold</Link></li>
-              <li><Link className="text-ink-900 hover:text-emerald-800" to="/rings?style=SOLITAIRE">Solitaire</Link></li>
-            </ul>
-          </div>
+          <p className="text-sm text-ink-500">Prices shown in USD.</p>
         </div>
-        <div className="mt-12 pt-6 border-t border-line flex flex-col sm:flex-row gap-3 justify-between text-xs text-ink-500">
-          <p>&copy; {new Date().getFullYear()} Jerlia. All rights reserved.</p>
-          <p>Prices shown in USD.</p>
+
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-10 md:grid-cols-4">
+          {FOOTER_COLUMNS.map((column) => (
+            <div key={column.heading}>
+              <h2 className="label-caps">{column.heading}</h2>
+              <ul className="mt-2">
+                {column.links.map((link) => (
+                  <li key={`${column.heading}-${link.to}`}>
+                    <Link
+                      to={link.to}
+                      className="flex min-h-[44px] items-center text-sm text-ink-700 hover:text-ink-500"
+                    >
+                      {link.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
         </div>
+
+        <p className="text-xs text-ink-500">
+          &copy; {new Date().getFullYear()} Jerlia. All rights reserved.
+        </p>
       </div>
     </footer>
   );

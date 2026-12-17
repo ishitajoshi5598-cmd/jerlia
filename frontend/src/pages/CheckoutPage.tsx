@@ -460,7 +460,7 @@ export function CheckoutPage() {
           contact: form.phone.trim(),
         },
         notes: { orderNumber },
-        theme: { color: "#065f46" },
+        theme: { color: "#111111" },
         retry: { enabled: true },
         handler: (response) => {
           void verifyPayment(orderNumber, response);
@@ -539,7 +539,7 @@ export function CheckoutPage() {
           onBlur={() => onBlur(key)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : undefined}
-          className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900 placeholder:text-ink-500"
+          className="input-base mt-2"
         />
         {error && <p id={`${id}-error`} className="mt-2 text-sm text-red-800" role="status">{error}</p>}
       </div>
@@ -548,10 +548,10 @@ export function CheckoutPage() {
 
   return (
     <Layout>
-      <main className="container-page py-14 md:py-20">
-        <p className="text-xs tracking-wideish uppercase text-ink-500">Secure checkout</p>
-        <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">Checkout</h1>
-        <p className="mt-4 text-base text-ink-700">
+      <main className="container-page py-12 md:py-20">
+        <p className="label-caps">Secure checkout</p>
+        <h1 className="mt-4 text-4xl font-semibold tracking-[-0.03em] text-ink-900 md:text-6xl">Checkout</h1>
+        <p className="mt-4 text-base leading-7 text-ink-700">
           Payment method:{" "}
           <span className="text-ink-900">
             {settings?.paymentProvider === "fake" ? "Test payment (no real money)" : "Pay online with Razorpay"}
@@ -560,9 +560,9 @@ export function CheckoutPage() {
         </p>
 
         {!settingsLoading && settingsError && (
-          <div className="mt-8 max-w-2xl border border-line bg-ivory-100 p-6">
+          <div className="mt-8 max-w-2xl border-y border-line py-6">
             <p className="text-sm text-ink-900">{settingsError}</p>
-            <button type="button" onClick={() => void loadSettings()} className="mt-3 text-sm text-emerald-800 underline underline-offset-4">
+            <button type="button" onClick={() => void loadSettings()} className="text-link mt-3 text-sm">
               Try again
             </button>
           </div>
@@ -574,19 +574,19 @@ export function CheckoutPage() {
           </div>
         )}
 
-        {loadingCart && <p className="mt-10 text-sm text-ink-700">Loading your cart...</p>}
+        {loadingCart && <p className="mt-10 text-sm text-ink-500">Loading your cart...</p>}
 
         {!loadingCart && cartError && (
-          <div className="mt-10 border border-line bg-ivory-100 p-6 max-w-2xl">
+          <div className="mt-10 max-w-2xl border-y border-line py-6">
             <p className="text-sm text-ink-900">{cartError}</p>
-            <button type="button" onClick={() => void loadCart()} className="mt-3 text-sm text-emerald-800 underline underline-offset-4">Try again</button>
+            <button type="button" onClick={() => void loadCart()} className="text-link mt-3 text-sm">Try again</button>
           </div>
         )}
 
         {!loadingCart && !cartError && !hasLines && (
           <div className="mt-10 max-w-2xl">
-            <p className="text-base text-ink-700">Your cart is empty.</p>
-            <Link to="/rings" className="mt-6 inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700">
+            <p className="text-base leading-7 text-ink-700">Your cart is empty.</p>
+            <Link to="/rings" className="btn-primary mt-6">
               Browse rings
             </Link>
           </div>
@@ -597,14 +597,14 @@ export function CheckoutPage() {
             <section className="lg:col-span-7">
               <form onSubmit={onSubmit} noValidate className="space-y-8">
                 <fieldset className="space-y-5">
-                  <legend className="font-serif text-2xl text-ink-900">Contact</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Contact</legend>
                   {field("name", "Full name", { autoComplete: "name" })}
                   {field("email", "Email", { type: "email", autoComplete: "email" })}
                   {field("phone", "Phone", { type: "tel", autoComplete: "tel", placeholder: "+1 555 000 0000" })}
                 </fieldset>
 
                 <fieldset className="space-y-5 border-t border-line pt-8">
-                  <legend className="font-serif text-2xl text-ink-900">Shipping address</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Shipping address</legend>
                   <p className="text-sm text-ink-700">We currently ship to addresses in the United States only.</p>
                   {field("line1", "Address line 1", { autoComplete: "address-line1" })}
                   {field("line2", "Address line 2", { autoComplete: "address-line2", required: false })}
@@ -624,7 +624,7 @@ export function CheckoutPage() {
                         onBlur={() => onBlur("state")}
                         aria-invalid={Boolean(touched.state && errors.state)}
                         aria-describedby={touched.state && errors.state ? "checkout-state-error" : undefined}
-                        className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                        className="input-base mt-2"
                       >
                         <option value="">Select state</option>
                         {US_STATES.map((s) => (
@@ -650,14 +650,14 @@ export function CheckoutPage() {
                         value={US_COUNTRY_NAME}
                         readOnly
                         aria-readonly="true"
-                        className="mt-2 w-full border border-line bg-ivory-100 px-4 py-3 text-sm text-ink-700"
+                        className="input-base mt-2 bg-mist text-ink-700"
                       />
                     </div>
                   </div>
                 </fieldset>
 
                 <fieldset className="space-y-3 border-t border-line pt-8">
-                  <legend className="font-serif text-2xl text-ink-900">Payment</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Payment</legend>
                   {settings?.paymentProvider === "fake" ? (
                     <p className="text-sm text-ink-700">
                       After you continue, a test payment screen opens where you can simulate success, failure, or closing without paying. No real money is charged, and payment is still verified on our server before your order is confirmed.
@@ -691,7 +691,7 @@ export function CheckoutPage() {
                 <button
                   type="submit"
                   disabled={submitting || hasIssues || settingsLoading || Boolean(checkoutBlockedReason) || !settings}
-                  className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="btn-primary w-full sm:w-auto"
                 >
                   {submitting
                     ? settings?.paymentProvider === "fake"
@@ -710,20 +710,20 @@ export function CheckoutPage() {
                 </p>
                 <nav aria-label="Store policies" className="text-xs leading-6 text-ink-600">
                   Before placing your order, review our{" "}
-                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/shipping">Shipping</Link>,{" "}
-                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/returns">Returns</Link>,{" "}
-                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/contact">Contact</Link>,{" "}
-                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/terms">Terms and Conditions</Link>{" "}
+                  <Link className="text-link text-ink-900" to="/shipping">Shipping</Link>,{" "}
+                  <Link className="text-link text-ink-900" to="/returns">Returns</Link>,{" "}
+                  <Link className="text-link text-ink-900" to="/contact">Contact</Link>,{" "}
+                  <Link className="text-link text-ink-900" to="/terms">Terms and Conditions</Link>{" "}
                   and{" "}
-                  <Link className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700" to="/privacy">Privacy Policy</Link>{" "}
+                  <Link className="text-link text-ink-900" to="/privacy">Privacy Policy</Link>{" "}
                   pages.
                 </nav>
               </form>
             </section>
 
             <aside className="lg:col-span-5" aria-label="Order summary">
-              <div className="border border-line bg-ivory-100 p-6">
-                <h2 className="font-serif text-2xl text-ink-900">Order summary</h2>
+              <div className="border-t border-line pt-6 lg:sticky lg:top-24">
+                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Order summary</h2>
                 <ul className="mt-6 divide-y divide-line">
                   {lines.map((line) => {
                     const q = line.quote;
