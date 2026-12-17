@@ -1,4 +1,4 @@
-﻿import { beforeAll, afterAll, describe, it, expect } from "vitest";
+import { beforeAll, afterAll, describe, it, expect } from "vitest";
 import request from "supertest";
 import { resetAndSeedTestDb, disconnectTestDb, getDevDbUrl } from "./helpers";
 

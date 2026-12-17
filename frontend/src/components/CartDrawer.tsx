@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { formatPriceCents } from "../lib/format";
 import type { CartLine } from "../lib/cartApi";
 import { lineIssue, cartSubtotalCents } from "../lib/cartApi";
+import { CartQuantitySelect } from "./CartQuantitySelect";
 
 type Props = {
   open: boolean;
@@ -176,17 +177,13 @@ export function CartDrawer({
                           <label htmlFor={`drawer-qty-${line.variantId}`} className="sr-only">
                             Quantity for {name}
                           </label>
-                          <select
+                          <CartQuantitySelect
                             id={`drawer-qty-${line.variantId}`}
                             value={line.quantity}
-                            onChange={(e) => onChangeQty(line.variantId, Number(e.target.value), max > 0 ? max : undefined)}
-                            className="border border-line bg-ivory-50 px-2 py-2 text-sm text-ink-900"
+                            stock={max}
                             disabled={!q || !q.available}
-                          >
-                            {Array.from({ length: Math.max(1, Math.min(Math.max(max, line.quantity), 10)) }, (_, i) => i + 1).map((n) => (
-                              <option key={n} value={n}>{n}</option>
-                            ))}
-                          </select>
+                            onChange={(quantity) => onChangeQty(line.variantId, quantity, max > 0 ? max : undefined)}
+                          />
                         </div>
                         <button
                           type="button"

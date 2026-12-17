@@ -1,4 +1,4 @@
-﻿import { Link } from "react-router-dom";
+import { Link } from "react-router-dom";
 import type { Product } from "../lib/types";
 import { formatPriceCents } from "../lib/format";
 

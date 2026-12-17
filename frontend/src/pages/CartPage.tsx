@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Layout } from "../components/Layout";
+import { CartQuantitySelect } from "../components/CartQuantitySelect";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { CART_UPDATED_EVENT, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
@@ -127,17 +128,13 @@ export function CartPage() {
                         <div className="mt-4 flex items-center gap-5">
                           <div>
                             <label htmlFor={`qty-${line.variantId}`} className="sr-only">Quantity for {name}</label>
-                            <select
+                            <CartQuantitySelect
                               id={`qty-${line.variantId}`}
                               value={line.quantity}
-                              onChange={(e) => changeQty(line.variantId, Number(e.target.value), max > 0 ? max : undefined)}
-                              className="border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900"
+                              stock={max}
                               disabled={!q || !q.available}
-                            >
-                              {Array.from({ length: Math.max(1, Math.min(Math.max(max, line.quantity), 10)) }, (_, i) => i + 1).map((n) => (
-                                <option key={n} value={n}>{n}</option>
-                              ))}
-                            </select>
+                              onChange={(quantity) => changeQty(line.variantId, quantity, max > 0 ? max : undefined)}
+                            />
                           </div>
                           <button
                             type="button"

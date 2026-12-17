@@ -3,10 +3,10 @@ import { Link, useParams } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { formatPriceCents } from "../lib/format";
+import { formatEnumLabel } from "../lib/catalog";
 import { PAYMENT_METHOD_LABEL, paymentMethodLabel } from "../lib/payment";
 
 type OrderItem = {
-  id: number;
   productName: string;
   ringSize: string;
   unitPriceCents: number;
@@ -32,7 +32,14 @@ export function OrderConfirmationPage() {
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  useDocumentTitle(order ? `Order ${order.orderNumber} | Jerlia` : "Order confirmation | Jerlia");
+  const [notFound, setNotFound] = useState(false);
+  useDocumentTitle(
+    order
+      ? `Order ${order.orderNumber} | Jerlia`
+      : notFound
+        ? "Order not found | Jerlia"
+        : "Order confirmation | Jerlia"
+  );
 
   useEffect(() => {
     if (!orderNumber) return;
@@ -40,11 +47,16 @@ export function OrderConfirmationPage() {
     (async () => {
       setLoading(true);
       setError(null);
+      setNotFound(false);
       try {
         const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
         const res = await fetch(`${apiBase}/api/orders/${encodeURIComponent(orderNumber)}`);
         if (res.status === 404) {
-          if (!cancelled) { setError("We couldn't find this order."); setOrder(null); }
+          if (!cancelled) {
+            setNotFound(true);
+            setError("We couldn't find an order with that number. Please check the link and try again.");
+            setOrder(null);
+          }
           return;
         }
         if (!res.ok) throw new Error("Unable to load order.");
@@ -63,7 +75,9 @@ export function OrderConfirmationPage() {
     <Layout>
       <main className="container-page py-14 md:py-20">
         <p className="text-xs tracking-wideish uppercase text-ink-500">Order confirmation</p>
-        <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">Thank you</h1>
+        <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">
+          {notFound ? "Order not found" : error ? "Order confirmation" : "Thank you"}
+        </h1>
 
         {loading && <p className="mt-8 text-sm text-ink-700">Loading your order...</p>}
         {!loading && error && (
@@ -95,7 +109,7 @@ export function OrderConfirmationPage() {
                 </div>
                 <div>
                   <dt className="text-ink-500">Status</dt>
-                  <dd className="mt-1 text-ink-900">Confirmed</dd>
+                  <dd className="mt-1 text-ink-900">{formatEnumLabel(order.status)}</dd>
                 </div>
               </dl>
             </div>
@@ -103,8 +117,8 @@ export function OrderConfirmationPage() {
             <div className="mt-10">
               <h2 className="font-serif text-2xl text-ink-900">Items</h2>
               <ul className="mt-4 divide-y divide-line border-y border-line">
-                {order.items.map((item) => (
-                  <li key={item.id} className="py-4 flex items-start justify-between gap-4 text-sm">
+                {order.items.map((item, index) => (
+                  <li key={`${item.productName}-${item.ringSize}-${index}`} className="py-4 flex items-start justify-between gap-4 text-sm">
                     <div>
                       <p className="text-ink-900">{item.productName}</p>
                       <p className="text-ink-500">Size {item.ringSize} · Qty {item.quantity}</p>

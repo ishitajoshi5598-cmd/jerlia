@@ -1,4 +1,4 @@
-﻿export const METAL_OPTIONS = [
+export const METAL_OPTIONS = [
   { value: "YELLOW_GOLD", label: "Yellow gold" },
   { value: "WHITE_GOLD", label: "White gold" },
   { value: "ROSE_GOLD", label: "Rose gold" },

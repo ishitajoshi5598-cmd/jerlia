@@ -1,4 +1,4 @@
-﻿type Props = { title?: string; message: string; onRetry?: () => void };
+type Props = { title?: string; message: string; onRetry?: () => void };
 
 export function ErrorState({ title = "Something went wrong", message, onRetry }: Props) {
   return (

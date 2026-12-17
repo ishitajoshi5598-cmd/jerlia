@@ -1,4 +1,4 @@
-﻿import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { InfoPage } from "../components/InfoPage";
 
 export function RingSizeGuidePage() {

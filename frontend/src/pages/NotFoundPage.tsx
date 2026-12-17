@@ -1,4 +1,4 @@
-﻿import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { Layout } from "../components/Layout";
 import { Link } from "react-router-dom";
 

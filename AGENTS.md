@@ -51,6 +51,7 @@
 - **Validate all API input with Zod.**
 - **Keep secrets in `.env`, never in code.** Commit only `.env.example`.
 - **Use small reusable components and no unused dependencies.**
+- **Save every source file as UTF-8 without a BOM (byte order mark).** A BOM breaks the Prisma schema and other tooling.
 - **Build only what each prompt asks for.** Do not add features, pages, or infrastructure beyond the current request.
 - **After each completed prompt:** run the build and tests, check that no secrets are staged, commit with a clear message, and push to GitHub if a remote exists. Never force push.
 

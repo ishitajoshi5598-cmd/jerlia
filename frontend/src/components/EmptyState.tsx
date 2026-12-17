@@ -1,4 +1,4 @@
-﻿type Props = { title: string; message: string };
+type Props = { title: string; message: string };
 
 export function EmptyState({ title, message }: Props) {
   return (

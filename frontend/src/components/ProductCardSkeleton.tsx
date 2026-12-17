@@ -1,4 +1,4 @@
-﻿export function ProductCardSkeleton() {
+export function ProductCardSkeleton() {
   return (
     <div className="animate-pulse" aria-hidden="true">
       <div className="aspect-[4/5] bg-ivory-200 border border-line" />

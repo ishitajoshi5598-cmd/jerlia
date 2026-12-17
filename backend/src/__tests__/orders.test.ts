@@ -94,10 +94,12 @@ describe("Cart & Orders API", () => {
     // Confirmation endpoint returns safe order (no PII fields present).
     const confirm = await request(app).get(`/api/orders/${order.orderNumber}`).expect(200);
     expect(confirm.body.order.orderNumber).toBe(order.orderNumber);
+    expect(confirm.body.order).not.toHaveProperty("id");
     expect(confirm.body.order).not.toHaveProperty("email");
     expect(confirm.body.order).not.toHaveProperty("customerName");
     expect(confirm.body.order).not.toHaveProperty("phone");
     expect(confirm.body.order).not.toHaveProperty("addressLine1");
+    expect(confirm.body.order.items[0]).not.toHaveProperty("id");
   });
 
   it("ignores tampered client price and uses server-computed price", async () => {
@@ -182,7 +184,6 @@ describe("Cart & Orders API", () => {
 
     expect(second.body.idempotent).toBe(true);
     expect(second.body.order.orderNumber).toBe(first.body.order.orderNumber);
-    expect(second.body.order.id).toBe(first.body.order.id);
 
     const orders = await prisma.order.findMany({ where: { idempotencyKey: "idem_repeat_1234567890" } });
     expect(orders).toHaveLength(1);

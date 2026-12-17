@@ -14,7 +14,6 @@ function generateOrderNumber(): string {
 }
 
 const orderSelect = {
-  id: true,
   orderNumber: true,
   status: true,
   paymentMethod: true,
@@ -26,7 +25,6 @@ const orderSelect = {
   createdAt: true,
   items: {
     select: {
-      id: true,
       productName: true,
       ringSize: true,
       unitPriceCents: true,

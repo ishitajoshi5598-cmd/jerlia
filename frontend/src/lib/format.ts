@@ -1,4 +1,4 @@
-﻿export function formatPriceCents(cents: number): string {
+export function formatPriceCents(cents: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
