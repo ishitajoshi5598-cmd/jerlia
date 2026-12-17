@@ -36,6 +36,8 @@ enum Style {
 enum OrderStatus {
   PENDING
   CONFIRMED
+  SHIPPED
+  DELIVERED
   CANCELLED
 }
 
@@ -100,7 +102,7 @@ model ProductVariant {
 model Order {
   id             Int           @id @default(autoincrement())
   orderNumber    String        @unique
-  status         OrderStatus   @default(CONFIRMED)
+  status         OrderStatus   @default(PENDING)
   paymentMethod  PaymentMethod @default(CASH_ON_DELIVERY)
   customerName   String
   email          String
@@ -122,6 +124,27 @@ model Order {
   updatedAt      DateTime      @updatedAt
 
   @@index([createdAt])
+}
+
+model AdminUser {
+  id           Int            @id @default(autoincrement())
+  email        String         @unique
+  passwordHash String
+  createdAt    DateTime       @default(now())
+  sessions     AdminSession[]
+}
+
+model AdminSession {
+  id          String    @id @default(cuid())
+  tokenHash   String    @unique
+  csrfToken   String
+  adminUserId Int
+  adminUser   AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+
+  @@index([adminUserId])
+  @@index([expiresAt])
 }
 
 model OrderItem {

@@ -176,7 +176,8 @@ ordersRouter.post("/", async (req, res, next) => {
         order: await tx.order.create({
           data: {
             orderNumber,
-            status: "CONFIRMED",
+            // New orders start as pending until the shop confirms them.
+            status: "PENDING",
             paymentMethod: "CASH_ON_DELIVERY",
             customerName: input.customer.name,
             email: input.customer.email,

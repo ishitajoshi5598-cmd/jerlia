@@ -29,11 +29,16 @@ services:
       PORT: ${PORT}
       NODE_ENV: ${NODE_ENV}
       FRONTEND_URL: ${FRONTEND_URL}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      ADMIN_SESSION_HOURS: ${ADMIN_SESSION_HOURS:-8}
+      UPLOAD_DIR: ${UPLOAD_DIR:-/app/uploads}
     ports:
       - "4000:4000"
     volumes:
       - ./backend:/app
       - backend_node_modules:/app/node_modules
+      - uploads_data:/app/uploads
     depends_on:
       db:
         condition: service_healthy
@@ -53,6 +58,7 @@ services:
     volumes:
       - ./frontend:/app
       - frontend_node_modules:/app/node_modules
+      - uploads_data:/app/public/uploads
     depends_on:
       - backend
     command: npm run dev -- --host 0.0.0.0 --port 5173
@@ -61,3 +67,4 @@ volumes:
   db_data:
   backend_node_modules:
   frontend_node_modules:
+  uploads_data:

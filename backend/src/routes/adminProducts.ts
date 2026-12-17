@@ -1,0 +1,267 @@
+import { Router } from "express";
+import { Prisma } from "@prisma/client";
+import { prisma } from "../lib/prisma";
+import { ApiError } from "../middleware/errorHandler";
+import { requireCsrf } from "../lib/adminAuth";
+import {
+  adminProductListQuerySchema,
+  adminProductParamsSchema,
+  createProductSchema,
+  updateProductSchema,
+} from "./adminSchemas";
+
+export const adminProductsRouter = Router();
+
+const adminProductSelect = {
+  id: true,
+  name: true,
+  slug: true,
+  description: true,
+  basePrice: true,
+  metal: true,
+  purity: true,
+  stone: true,
+  style: true,
+  weightGrams: true,
+  isFeatured: true,
+  isActive: true,
+  createdAt: true,
+  category: { select: { name: true, slug: true } },
+  images: {
+    select: { url: true, altText: true, sortOrder: true },
+    orderBy: { sortOrder: "asc" as const },
+  },
+  variants: {
+    select: { id: true, ringSize: true, stock: true, sku: true, priceAdjustment: true },
+    orderBy: { ringSize: "asc" as const },
+  },
+} satisfies Prisma.ProductSelect;
+
+type VariantInput = {
+  ringSize: string;
+  stock: number;
+  sku: string;
+  priceAdjustmentDollars?: number;
+};
+
+function normalizeAdjustment(value: number | undefined): number | null {
+  return value === undefined || value === 0 ? null : value;
+}
+
+function variantData(v: VariantInput) {
+  return {
+    ringSize: v.ringSize,
+    stock: v.stock,
+    sku: v.sku,
+    priceAdjustment: normalizeAdjustment(v.priceAdjustmentDollars),
+  };
+}
+
+function validateVariantPrices(basePriceCents: number, variants: VariantInput[]) {
+  for (const v of variants) {
+    const total = basePriceCents + (v.priceAdjustmentDollars ?? 0);
+    if (total < 0) {
+      throw new ApiError(400, `Price for size ${v.ringSize} cannot be negative`);
+    }
+  }
+}
+
+function mapPrismaError(err: unknown): unknown {
+  if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
+    const target = Array.isArray(err.meta?.target)
+      ? (err.meta.target as string[]).join(",")
+      : String(err.meta?.target ?? "");
+    if (target.includes("slug")) return new ApiError(409, "A product with this slug already exists");
+    if (target.includes("sku")) return new ApiError(409, "A SKU is already in use");
+    if (target.includes("ringSize")) return new ApiError(409, "A size for this product already exists");
+    return new ApiError(409, "A product with these details already exists");
+  }
+  return err;
+}
+
+adminProductsRouter.get("/", async (req, res, next) => {
+  try {
+    const q = adminProductListQuerySchema.parse(req.query);
+    const where: Prisma.ProductWhereInput = q.search
+      ? {
+          OR: [
+            { name: { contains: q.search, mode: "insensitive" } },
+            { slug: { contains: q.search, mode: "insensitive" } },
+            { variants: { some: { sku: { contains: q.search, mode: "insensitive" } } } },
+          ],
+        }
+      : {};
+
+    const skip = (q.page - 1) * q.limit;
+    const [total, items] = await Promise.all([
+      prisma.product.count({ where }),
+      prisma.product.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        skip,
+        take: q.limit,
+        select: adminProductSelect,
+      }),
+    ]);
+
+    res.json({
+      items,
+      total,
+      page: q.page,
+      totalPages: Math.max(1, Math.ceil(total / q.limit)),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminProductsRouter.get("/:id", async (req, res, next) => {
+  try {
+    const { id } = adminProductParamsSchema.parse(req.params);
+    const product = await prisma.product.findUnique({ where: { id }, select: adminProductSelect });
+    if (!product) throw new ApiError(404, "Product not found");
+    res.json({ product });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
+  try {
+    const input = createProductSchema.parse(req.body);
+    const category = await prisma.category.findUnique({ where: { slug: "rings" }, select: { id: true } });
+    if (!category) throw new ApiError(400, "Rings category not found");
+
+    validateVariantPrices(input.basePriceDollars, input.variants);
+
+    const product = await prisma.product.create({
+      data: {
+        name: input.name,
+        slug: input.slug,
+        description: input.description,
+        basePrice: input.basePriceDollars,
+        metal: input.metal,
+        purity: input.purity,
+        stone: input.stone,
+        style: input.style,
+        weightGrams: input.weightGrams,
+        isFeatured: input.isFeatured,
+        isActive: input.isActive,
+        categoryId: category.id,
+        ...(input.images.length > 0
+          ? {
+              images: {
+                create: input.images.map((img, index) => ({
+                  url: img.url,
+                  altText: img.altText,
+                  sortOrder: index + 1,
+                })),
+              },
+            }
+          : {}),
+        variants: {
+          create: input.variants.map((v) => variantData(v)),
+        },
+      },
+      select: adminProductSelect,
+    });
+
+    res.status(201).json({ product });
+  } catch (err) {
+    next(mapPrismaError(err));
+  }
+});
+
+adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
+  try {
+    const { id } = adminProductParamsSchema.parse(req.params);
+    const input = updateProductSchema.parse(req.body);
+
+    const existing = await prisma.product.findUnique({
+      where: { id },
+      select: { id: true, basePrice: true },
+    });
+    if (!existing) throw new ApiError(404, "Product not found");
+
+    const basePrice = input.basePriceDollars ?? existing.basePrice;
+    if (input.variants) validateVariantPrices(basePrice, input.variants);
+
+    const updateData: Prisma.ProductUpdateInput = {};
+    if (input.name !== undefined) updateData.name = input.name;
+    if (input.slug !== undefined) updateData.slug = input.slug;
+    if (input.description !== undefined) updateData.description = input.description;
+    if (input.basePriceDollars !== undefined) updateData.basePrice = input.basePriceDollars;
+    if (input.metal !== undefined) updateData.metal = input.metal;
+    if (input.purity !== undefined) updateData.purity = input.purity;
+    if (input.stone !== undefined) updateData.stone = input.stone;
+    if (input.style !== undefined) updateData.style = input.style;
+    if (input.weightGrams !== undefined) updateData.weightGrams = input.weightGrams;
+    if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;
+    if (input.isActive !== undefined) updateData.isActive = input.isActive;
+
+    const product = await prisma.$transaction(async (tx) => {
+      await tx.product.update({ where: { id }, data: updateData });
+
+      if (input.images) {
+        await tx.productImage.deleteMany({ where: { productId: id } });
+        if (input.images.length > 0) {
+          await tx.productImage.createMany({
+            data: input.images.map((img, index) => ({
+              productId: id,
+              url: img.url,
+              altText: img.altText,
+              sortOrder: index + 1,
+            })),
+          });
+        }
+      }
+
+      if (input.variants) {
+        for (const v of input.variants) {
+          const data = variantData(v);
+          if (v.id !== undefined) {
+            const belongs = await tx.productVariant.findFirst({
+              where: { id: v.id, productId: id },
+              select: { id: true },
+            });
+            if (!belongs) throw new ApiError(400, "Variant does not belong to this product");
+            await tx.productVariant.update({ where: { id: v.id }, data });
+          } else {
+            await tx.productVariant.upsert({
+              where: { productId_ringSize: { productId: id, ringSize: v.ringSize } },
+              update: {
+                stock: v.stock,
+                sku: v.sku,
+                priceAdjustment: normalizeAdjustment(v.priceAdjustmentDollars),
+              },
+              create: { productId: id, ...data },
+            });
+          }
+        }
+      }
+
+      return tx.product.findUniqueOrThrow({ where: { id }, select: adminProductSelect });
+    });
+
+    res.json({ product });
+  } catch (err) {
+    next(mapPrismaError(err));
+  }
+});
+
+adminProductsRouter.post("/:id/deactivate", requireCsrf, async (req, res, next) => {
+  try {
+    const { id } = adminProductParamsSchema.parse(req.params);
+    const existing = await prisma.product.findUnique({ where: { id }, select: { id: true } });
+    if (!existing) throw new ApiError(404, "Product not found");
+
+    const product = await prisma.product.update({
+      where: { id },
+      data: { isActive: false },
+      select: adminProductSelect,
+    });
+    res.json({ product });
+  } catch (err) {
+    next(mapPrismaError(err));
+  }
+});

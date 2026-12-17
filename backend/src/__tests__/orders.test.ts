@@ -74,7 +74,7 @@ describe("Cart & Orders API", () => {
     const order = res.body.order;
     expect(order.orderNumber).toMatch(/^JER-[A-Z0-9]+$/);
     expect(order.paymentMethod).toBe("CASH_ON_DELIVERY");
-    expect(order.status).toBe("CONFIRMED");
+    expect(order.status).toBe("PENDING");
     expect(order.subtotalCents).toBe(99500 * 2);
     expect(order.shippingCents).toBeNull();
     expect(order.taxCents).toBeNull();

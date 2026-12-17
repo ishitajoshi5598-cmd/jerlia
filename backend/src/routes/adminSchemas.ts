@@ -1,0 +1,186 @@
+import { z } from "zod";
+import { Metal, OrderStatus, Stone, Style } from "@prisma/client";
+import { dollarsToCents } from "../lib/money";
+
+const emptyToUndefined = (v: unknown) => (v === "" || v === undefined || v === null ? undefined : v);
+
+const intFromQuery = (label: string) =>
+  z.preprocess(
+    emptyToUndefined,
+    z
+      .string()
+      .regex(/^\d+$/, `${label} must be an integer`)
+      .transform((v) => Number(v))
+  );
+
+function parseDollars(value: string | number): number | null {
+  try {
+    return dollarsToCents(value);
+  } catch {
+    return null;
+  }
+}
+
+const requiredDollars = (label: string) =>
+  z.union([z.string(), z.number()], { invalid_type_error: `${label} is required` }).transform((value, ctx) => {
+    const cents = parseDollars(value);
+    if (cents === null) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${label} must be a dollar amount with up to 2 decimals` });
+      return z.NEVER;
+    }
+    if (cents < 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${label} must be zero or more` });
+      return z.NEVER;
+    }
+    return cents;
+  });
+
+const optionalDollars = (label: string) =>
+  z.preprocess(emptyToUndefined, z.union([z.string(), z.number()]).optional()).transform((value, ctx) => {
+    if (value === undefined) return undefined;
+    const cents = parseDollars(value);
+    if (cents === null) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: `${label} must be a dollar amount with up to 2 decimals` });
+      return z.NEVER;
+    }
+    return cents;
+  });
+
+const slugSchema = z
+  .string()
+  .trim()
+  .min(1, "Slug is required")
+  .max(200)
+  .regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/, "Slug must be lowercase letters, numbers and single hyphens");
+
+const skuSchema = z
+  .string()
+  .trim()
+  .min(1, "SKU is required")
+  .max(64)
+  .regex(/^[A-Za-z0-9._-]+$/, "SKU may only contain letters, numbers, dots, underscores and hyphens");
+
+const weightSchema = z
+  .union([z.string(), z.number()], { invalid_type_error: "Weight is required" })
+  .transform((v) => String(v).trim())
+  .refine((v) => /^\d{1,4}(\.\d{1,2})?$/.test(v), { message: "Weight must be a number with up to 2 decimals" })
+  .refine((v) => Number(v) > 0, { message: "Weight must be greater than 0" });
+
+const productImageSchema = z.object({
+  url: z
+    .string()
+    .trim()
+    .min(1, "Image URL is required")
+    .max(500)
+    .refine((v) => v.startsWith("/") && !v.startsWith("//") && !v.includes(".."), "Invalid image URL"),
+  altText: z.string().trim().min(1, "Image alt text is required").max(200),
+});
+
+const variantSchema = z.object({
+  id: z.number().int().positive().optional(),
+  ringSize: z
+    .string()
+    .trim()
+    .min(1, "Ring size is required")
+    .max(10)
+    .regex(/^\d{1,2}(?:\.\d)?$/, "Enter a valid ring size"),
+  stock: z.number().int().min(0, "Stock must be zero or more").max(100000),
+  sku: skuSchema,
+  priceAdjustmentDollars: optionalDollars("Price adjustment"),
+});
+
+const variantsSchema = z
+  .array(variantSchema)
+  .min(1, "At least one size is required")
+  .max(20)
+  .refine((arr) => new Set(arr.map((v) => v.ringSize)).size === arr.length, {
+    message: "Ring sizes must be unique",
+  });
+
+const productFields = {
+  name: z.string().trim().min(1, "Name is required").max(200),
+  slug: slugSchema,
+  description: z.string().trim().min(1, "Description is required").max(5000),
+  basePriceDollars: requiredDollars("Base price"),
+  metal: z.nativeEnum(Metal),
+  purity: z.string().trim().min(1, "Purity is required").max(50),
+  stone: z.nativeEnum(Stone),
+  style: z.nativeEnum(Style),
+  weightGrams: weightSchema,
+  isFeatured: z.boolean(),
+  isActive: z.boolean(),
+};
+
+export const createProductSchema = z.object({
+  name: productFields.name,
+  slug: productFields.slug,
+  description: productFields.description,
+  basePriceDollars: productFields.basePriceDollars,
+  metal: productFields.metal,
+  purity: productFields.purity,
+  stone: productFields.stone,
+  style: productFields.style,
+  weightGrams: productFields.weightGrams,
+  isFeatured: productFields.isFeatured.optional().default(false),
+  isActive: productFields.isActive.optional().default(true),
+  images: z.array(productImageSchema).max(10).optional().default([]),
+  variants: variantsSchema,
+});
+
+export const updateProductSchema = z
+  .object({
+    name: productFields.name.optional(),
+    slug: productFields.slug.optional(),
+    description: productFields.description.optional(),
+    basePriceDollars: productFields.basePriceDollars.optional(),
+    metal: productFields.metal.optional(),
+    purity: productFields.purity.optional(),
+    stone: productFields.stone.optional(),
+    style: productFields.style.optional(),
+    weightGrams: productFields.weightGrams.optional(),
+    isFeatured: productFields.isFeatured.optional(),
+    isActive: productFields.isActive.optional(),
+    images: z.array(productImageSchema).max(10).optional(),
+    variants: variantsSchema.optional(),
+  })
+  .refine((data) => Object.values(data).some((v) => v !== undefined), { message: "No changes provided" });
+
+export const adminProductParamsSchema = z.object({
+  id: z.coerce.number().int().positive(),
+});
+
+export const adminProductListQuerySchema = z.object({
+  search: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
+  page: z.preprocess((v) => (v === "" || v === undefined ? "1" : v), intFromQuery("page")).refine((v) => v >= 1, {
+    message: "page must be >= 1",
+  }),
+  limit: z.preprocess((v) => (v === "" || v === undefined ? "20" : v), intFromQuery("limit")).refine(
+    (v) => v >= 1 && v <= 100,
+    { message: "limit must be between 1 and 100" }
+  ),
+});
+
+export const adminOrderListQuerySchema = z.object({
+  status: z.preprocess(emptyToUndefined, z.nativeEnum(OrderStatus).optional()),
+  search: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
+  page: z.preprocess((v) => (v === "" || v === undefined ? "1" : v), intFromQuery("page")).refine((v) => v >= 1, {
+    message: "page must be >= 1",
+  }),
+  limit: z.preprocess((v) => (v === "" || v === undefined ? "20" : v), intFromQuery("limit")).refine(
+    (v) => v >= 1 && v <= 100,
+    { message: "limit must be between 1 and 100" }
+  ),
+});
+
+export const adminOrderParamsSchema = z.object({
+  orderNumber: z.string().trim().regex(/^JER-[A-Z0-9]{10,24}$/, "Invalid order number"),
+});
+
+export const adminOrderStatusSchema = z.object({
+  status: z.nativeEnum(OrderStatus),
+});
+
+export const adminLoginSchema = z.object({
+  email: z.string().trim().email("Enter a valid email address").max(254),
+  password: z.string().min(1, "Password is required").max(200),
+});

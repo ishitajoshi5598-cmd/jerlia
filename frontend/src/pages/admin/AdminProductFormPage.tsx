@@ -1,0 +1,531 @@
+import { useEffect, useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { useAdminAuth } from "../../lib/adminAuth";
+import { adminRequest, adminUploadImage, type AdminProduct } from "../../lib/adminApi";
+import { centsToDollarInput } from "../../lib/format";
+import { METAL_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS, SIZE_OPTIONS } from "../../lib/catalog";
+
+type VariantForm = {
+  id?: number;
+  ringSize: string;
+  stock: string;
+  sku: string;
+  priceAdjustment: string;
+};
+
+type ImageForm = {
+  url: string;
+  altText: string;
+};
+
+const labelClass = "block text-sm text-ink-900";
+const inputClass = "mt-2 w-full border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900";
+const cellInputClass = "w-full border border-line bg-ivory-50 px-2 py-2 text-sm text-ink-900";
+
+function newVariantDefaults(): VariantForm[] {
+  return SIZE_OPTIONS.map((size) => ({
+    ringSize: size,
+    stock: "0",
+    sku: "",
+    priceAdjustment: "0.00",
+  }));
+}
+
+export function AdminProductFormPage() {
+  const { id } = useParams<{ id: string }>();
+  const isEdit = Boolean(id);
+  const navigate = useNavigate();
+  const { csrfToken } = useAdminAuth();
+  useDocumentTitle(isEdit ? "Edit product | Jerlia Admin" : "New product | Jerlia Admin");
+
+  const [name, setName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [description, setDescription] = useState("");
+  const [basePrice, setBasePrice] = useState("");
+  const [metal, setMetal] = useState<string>(METAL_OPTIONS[0].value);
+  const [purity, setPurity] = useState("18K");
+  const [stone, setStone] = useState<string>(STONE_OPTIONS[0].value);
+  const [style, setStyle] = useState<string>(STYLE_OPTIONS[0].value);
+  const [weightGrams, setWeightGrams] = useState("");
+  const [isFeatured, setIsFeatured] = useState(false);
+  const [isActive, setIsActive] = useState(true);
+  const [images, setImages] = useState<ImageForm[]>([]);
+  const [variants, setVariants] = useState<VariantForm[]>(newVariantDefaults);
+
+  const [loading, setLoading] = useState(isEdit);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) return;
+    let cancelled = false;
+    (async () => {
+      setLoading(true);
+      setLoadError(null);
+      try {
+        const res = await adminRequest<{ product: AdminProduct }>(`/api/admin/products/${id}`);
+        if (cancelled) return;
+        const p = res.product;
+        setName(p.name);
+        setSlug(p.slug);
+        setDescription(p.description);
+        setBasePrice(centsToDollarInput(p.basePrice));
+        setMetal(p.metal);
+        setPurity(p.purity);
+        setStone(p.stone);
+        setStyle(p.style);
+        setWeightGrams(p.weightGrams);
+        setIsFeatured(p.isFeatured);
+        setIsActive(p.isActive);
+        setImages(p.images.map((img) => ({ url: img.url, altText: img.altText })));
+        setVariants(
+          p.variants.map((v) => ({
+            id: v.id,
+            ringSize: v.ringSize,
+            stock: String(v.stock),
+            sku: v.sku,
+            priceAdjustment: v.priceAdjustment === null ? "0.00" : centsToDollarInput(v.priceAdjustment),
+          }))
+        );
+      } catch (err) {
+        if (!cancelled) setLoadError(err instanceof Error ? err.message : "Unable to load product.");
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  function updateVariant(index: number, patch: Partial<VariantForm>) {
+    setVariants((prev) => prev.map((v, i) => (i === index ? { ...v, ...patch } : v)));
+  }
+
+  function addVariant() {
+    setVariants((prev) => [...prev, { ringSize: "", stock: "0", sku: "", priceAdjustment: "0.00" }]);
+  }
+
+  function removeVariant(index: number) {
+    setVariants((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function updateImage(index: number, patch: Partial<ImageForm>) {
+    setImages((prev) => prev.map((img, i) => (i === index ? { ...img, ...patch } : img)));
+  }
+
+  function removeImage(index: number) {
+    setImages((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !csrfToken) return;
+    setUploadError(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setUploadError("Image must be 5 MB or smaller.");
+      return;
+    }
+    setUploading(true);
+    try {
+      const uploaded = await adminUploadImage(file, csrfToken);
+      setImages((prev) => [
+        ...prev,
+        { url: uploaded.url, altText: file.name.replace(/\.[^.]+$/, "") || "Product image" },
+      ]);
+    } catch (err) {
+      setUploadError(err instanceof Error ? err.message : "Unable to upload image.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  function validate(): string | null {
+    if (!name.trim()) return "Name is required.";
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim())) {
+      return "Slug must be lowercase letters, numbers and single hyphens.";
+    }
+    if (!description.trim()) return "Description is required.";
+    if (!/^\d+(\.\d{1,2})?$/.test(basePrice.trim())) {
+      return "Base price must be a dollar amount, e.g. 1250.00.";
+    }
+    if (!purity.trim()) return "Purity is required.";
+    if (!/^\d{1,4}(\.\d{1,2})?$/.test(weightGrams.trim()) || Number(weightGrams) <= 0) {
+      return "Weight must be a positive number with up to 2 decimals.";
+    }
+    if (variants.length === 0) return "At least one size is required.";
+
+    for (const v of variants) {
+      const size = v.ringSize.trim() || "?";
+      if (!/^\d{1,2}(?:\.\d)?$/.test(v.ringSize.trim())) {
+        return "Enter a valid ring size for every row.";
+      }
+      if (!/^\d+$/.test(v.stock.trim())) {
+        return `Stock for size ${size} must be a whole number of zero or more.`;
+      }
+      if (!/^[A-Za-z0-9._-]+$/.test(v.sku.trim())) {
+        return `Enter a valid SKU for size ${size}.`;
+      }
+      if (!/^-?\d+(\.\d{1,2})?$/.test(v.priceAdjustment.trim())) {
+        return `Price adjustment for size ${size} must be a dollar amount, e.g. -5.00.`;
+      }
+    }
+
+    const sizes = variants.map((v) => v.ringSize.trim());
+    if (new Set(sizes).size !== sizes.length) return "Ring sizes must be unique.";
+
+    return null;
+  }
+
+  async function onSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const validation = validate();
+    if (validation) {
+      setFormError(validation);
+      return;
+    }
+    if (!csrfToken) {
+      setFormError("Session expired. Please log in again.");
+      return;
+    }
+
+    setSaving(true);
+    setFormError(null);
+    try {
+      const payload = {
+        name: name.trim(),
+        slug: slug.trim(),
+        description: description.trim(),
+        basePriceDollars: basePrice.trim(),
+        metal,
+        purity: purity.trim(),
+        stone,
+        style,
+        weightGrams: weightGrams.trim(),
+        isFeatured,
+        isActive,
+        images: images.map((img) => ({
+          url: img.url,
+          altText: img.altText.trim() || name.trim() || "Product image",
+        })),
+        variants: variants.map((v) => ({
+          ...(v.id !== undefined ? { id: v.id } : {}),
+          ringSize: v.ringSize.trim(),
+          stock: Number(v.stock),
+          sku: v.sku.trim(),
+          priceAdjustmentDollars: v.priceAdjustment.trim(),
+        })),
+      };
+
+      if (isEdit && id) {
+        await adminRequest(`/api/admin/products/${id}`, { method: "PATCH", csrfToken, body: payload });
+      } else {
+        await adminRequest("/api/admin/products", { method: "POST", csrfToken, body: payload });
+      }
+      navigate("/admin/products");
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : "Unable to save product.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loading) {
+    return <p className="text-sm text-ink-700">Loading product...</p>;
+  }
+
+  if (loadError) {
+    return (
+      <div>
+        <div className="border border-line bg-ivory-100 p-6 max-w-2xl">
+          <p className="text-sm text-ink-900">{loadError}</p>
+          <Link to="/admin/products" className="mt-3 inline-block text-sm text-emerald-800 underline underline-offset-4">
+            Back to products
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="text-xs tracking-wideish uppercase text-ink-500">Catalog</p>
+          <h1 className="mt-2 font-serif text-4xl text-ink-900">{isEdit ? "Edit product" : "New product"}</h1>
+        </div>
+        <Link to="/admin/products" className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700">
+          Back to products
+        </Link>
+      </div>
+
+      <form onSubmit={onSubmit} className="mt-8 space-y-10">
+        <fieldset className="space-y-5">
+          <legend className="font-serif text-2xl text-ink-900">Details</legend>
+          <div>
+            <label htmlFor="product-name" className={labelClass}>Name</label>
+            <input id="product-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+            <div>
+              <label htmlFor="product-slug" className={labelClass}>Slug</label>
+              <input
+                id="product-slug"
+                type="text"
+                value={slug}
+                onChange={(e) => setSlug(e.target.value)}
+                placeholder="e.g. aurora-solitaire-diamond-ring"
+                className={inputClass}
+              />
+            </div>
+            <div>
+              <label htmlFor="product-base-price" className={labelClass}>Base price (USD)</label>
+              <input
+                id="product-base-price"
+                type="text"
+                inputMode="decimal"
+                value={basePrice}
+                onChange={(e) => setBasePrice(e.target.value)}
+                placeholder="e.g. 1250.00"
+                className={inputClass}
+              />
+              <p className="mt-1 text-xs text-ink-500">Enter dollars; stored as integer cents.</p>
+            </div>
+          </div>
+          <div>
+            <label htmlFor="product-description" className={labelClass}>Description</label>
+            <textarea
+              id="product-description"
+              rows={4}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={inputClass}
+            />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <div>
+              <label htmlFor="product-metal" className={labelClass}>Metal</label>
+              <select id="product-metal" value={metal} onChange={(e) => setMetal(e.target.value)} className={inputClass}>
+                {METAL_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="product-purity" className={labelClass}>Purity</label>
+              <input id="product-purity" type="text" value={purity} onChange={(e) => setPurity(e.target.value)} className={inputClass} />
+            </div>
+            <div>
+              <label htmlFor="product-stone" className={labelClass}>Stone</label>
+              <select id="product-stone" value={stone} onChange={(e) => setStone(e.target.value)} className={inputClass}>
+                {STONE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="product-style" className={labelClass}>Style</label>
+              <select id="product-style" value={style} onChange={(e) => setStyle(e.target.value)} className={inputClass}>
+                {STYLE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
+            <div>
+              <label htmlFor="product-weight" className={labelClass}>Weight (g)</label>
+              <input
+                id="product-weight"
+                type="text"
+                inputMode="decimal"
+                value={weightGrams}
+                onChange={(e) => setWeightGrams(e.target.value)}
+                placeholder="e.g. 3.20"
+                className={inputClass}
+              />
+            </div>
+            <div className="flex flex-wrap gap-6 sm:pb-2">
+              <label className="inline-flex items-center gap-2 text-sm text-ink-900">
+                <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
+                Featured
+              </label>
+              <label className="inline-flex items-center gap-2 text-sm text-ink-900">
+                <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+                Active in shop
+              </label>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="border-t border-line pt-8">
+          <legend className="font-serif text-2xl text-ink-900 px-2">Sizes, stock, SKU &amp; price</legend>
+          <div className="mt-4 overflow-x-auto border border-line">
+            <table className="w-full text-sm border-collapse min-w-[700px]">
+              <caption className="sr-only">Product sizes and stock</caption>
+              <thead>
+                <tr className="border-b border-line bg-ivory-100 text-left">
+                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">Ring size</th>
+                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">Stock</th>
+                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">SKU</th>
+                  <th scope="col" className="px-3 py-3 font-medium text-ink-900">Price adjustment (USD)</th>
+                  <th scope="col" className="px-3 py-3 font-medium text-ink-900"><span className="sr-only">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {variants.map((v, index) => (
+                  <tr key={v.id ?? `new-${index}`}>
+                    <td className="px-3 py-3">
+                      <label htmlFor={`variant-size-${index}`} className="sr-only">Ring size row {index + 1}</label>
+                      <input
+                        id={`variant-size-${index}`}
+                        type="text"
+                        inputMode="decimal"
+                        value={v.ringSize}
+                        onChange={(e) => updateVariant(index, { ringSize: e.target.value })}
+                        className={`${cellInputClass} w-20`}
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      <label htmlFor={`variant-stock-${index}`} className="sr-only">Stock row {index + 1}</label>
+                      <input
+                        id={`variant-stock-${index}`}
+                        type="text"
+                        inputMode="numeric"
+                        value={v.stock}
+                        onChange={(e) => updateVariant(index, { stock: e.target.value })}
+                        className={`${cellInputClass} w-24`}
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      <label htmlFor={`variant-sku-${index}`} className="sr-only">SKU row {index + 1}</label>
+                      <input
+                        id={`variant-sku-${index}`}
+                        type="text"
+                        value={v.sku}
+                        onChange={(e) => updateVariant(index, { sku: e.target.value })}
+                        placeholder="e.g. JER-RING-ABC-5"
+                        className={cellInputClass}
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      <label htmlFor={`variant-adjustment-${index}`} className="sr-only">Price adjustment row {index + 1}</label>
+                      <input
+                        id={`variant-adjustment-${index}`}
+                        type="text"
+                        inputMode="decimal"
+                        value={v.priceAdjustment}
+                        onChange={(e) => updateVariant(index, { priceAdjustment: e.target.value })}
+                        placeholder="0.00"
+                        className={`${cellInputClass} w-32`}
+                      />
+                    </td>
+                    <td className="px-3 py-3">
+                      {v.id === undefined && (
+                        <button
+                          type="button"
+                          onClick={() => removeVariant(index)}
+                          className="text-xs text-red-800 underline underline-offset-4"
+                        >
+                          Remove
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="mt-4 flex flex-wrap items-center gap-4">
+            <button
+              type="button"
+              onClick={addVariant}
+              className="px-4 py-2 text-sm border border-ink-900 text-ink-900 hover:bg-ivory-100"
+            >
+              Add size
+            </button>
+            <p className="text-xs text-ink-500">Price adjustments may be negative. Final price = base price + adjustment.</p>
+          </div>
+        </fieldset>
+
+        <fieldset className="border-t border-line pt-8">
+          <legend className="font-serif text-2xl text-ink-900 px-2">Images</legend>
+          <div className="mt-4 space-y-4">
+            {images.length === 0 && (
+              <p className="text-sm text-ink-500">No images yet. Upload a JPG, PNG or WebP image (max 5 MB).</p>
+            )}
+            {images.map((img, index) => (
+              <div key={`${img.url}-${index}`} className="flex flex-col sm:flex-row gap-4 border border-line bg-ivory-50 p-4">
+                <img
+                  src={img.url}
+                  alt={img.altText || "Product image"}
+                  className="w-24 h-24 object-cover border border-line bg-ivory-100 flex-shrink-0"
+                />
+                <div className="flex-1 space-y-3 min-w-0">
+                  <div>
+                    <label htmlFor={`image-alt-${index}`} className={labelClass}>Alt text</label>
+                    <input
+                      id={`image-alt-${index}`}
+                      type="text"
+                      value={img.altText}
+                      onChange={(e) => updateImage(index, { altText: e.target.value })}
+                      className={inputClass}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-xs text-ink-500 break-all">{img.url}</p>
+                    <button
+                      type="button"
+                      onClick={() => removeImage(index)}
+                      className="text-sm text-red-800 underline underline-offset-4 whitespace-nowrap"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="mt-5">
+            <label htmlFor="product-image-upload" className={labelClass}>Upload image</label>
+            <input
+              id="product-image-upload"
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={(e) => { void onFileChange(e); }}
+              disabled={uploading || !csrfToken}
+              className="mt-2 block w-full text-sm text-ink-700 file:mr-4 file:px-4 file:py-2 file:border file:border-line file:bg-ivory-50 file:text-ink-900"
+            />
+            <p className="mt-2 text-xs text-ink-500">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
+            {uploading && <p className="mt-2 text-sm text-ink-700">Uploading...</p>}
+            {uploadError && (
+              <p className="mt-2 text-sm text-red-800" role="alert">{uploadError}</p>
+            )}
+          </div>
+        </fieldset>
+
+        {formError && (
+          <p className="text-sm text-red-800" role="alert">{formError}</p>
+        )}
+
+        <div className="flex flex-wrap items-center gap-4 border-t border-line pt-8">
+          <button
+            type="submit"
+            disabled={saving}
+            className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {saving ? "Saving..." : isEdit ? "Save changes" : "Create product"}
+          </button>
+          <Link to="/admin/products" className="text-sm text-ink-700 underline underline-offset-4 hover:text-ink-900">
+            Cancel
+          </Link>
+        </div>
+      </form>
+    </div>
+  );
+}
