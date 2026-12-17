@@ -1,4 +1,4 @@
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 
 const FOOTER_COLUMNS = [
   {
@@ -35,8 +35,18 @@ const FOOTER_COLUMNS = [
 ];
 
 export function Footer() {
+  const { pathname } = useLocation();
+  // The home page ends with a bordered benefits row, so the footer sits flush
+  // against it instead of leaving an empty gap above the border.
+  const flush = pathname === "/";
   return (
-    <footer className="mt-20 border-t border-line bg-paper md:mt-28">
+    <footer
+      className={
+        flush
+          ? "border-t border-line bg-paper"
+          : "mt-20 border-t border-line bg-paper md:mt-28"
+      }
+    >
       <div className="container-page py-12 md:py-16">
         <div className="flex flex-col gap-10 border-b border-line pb-10 md:flex-row md:items-end md:justify-between">
           <div>

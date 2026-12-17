@@ -71,7 +71,6 @@ services:
       dockerfile: Dockerfile
     restart: unless-stopped
     environment:
-      VITE_API_URL: ${VITE_API_URL}
       VITE_PROXY_TARGET: http://backend:4000
       CHOKIDAR_USEPOLLING: "true"
       WATCHPACK_POLLING: "true"

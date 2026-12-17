@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Layout } from "../components/Layout";
 import { FakePaymentScreen } from "../components/FakePaymentScreen";
@@ -147,6 +147,7 @@ export function CheckoutPage() {
     orderNumber: string;
     session: FakePaymentSession;
   } | null>(null);
+  const formErrorRef = useRef<HTMLParagraphElement | null>(null);
 
   const loadCart = useCallback(async () => {
     const cart = readCart();
@@ -185,6 +186,17 @@ export function CheckoutPage() {
     void loadCart();
     void loadSettings();
   }, [loadCart, loadSettings]);
+
+  // Checkout errors (for example after a failed or closed payment) are shown
+  // above the submit button. Bring the alert into view and move focus to it so
+  // it is not missed, especially on phones.
+  useEffect(() => {
+    if (!errors.form) return;
+    const alert = formErrorRef.current;
+    if (!alert) return;
+    alert.focus({ preventScroll: true });
+    alert.scrollIntoView({ behavior: "instant", block: "center" });
+  }, [errors]);
 
   const hasLines = lines.length > 0;
   const issues = useMemo(() => lines.map((l) => lineIssue(l)).filter((x): x is string => Boolean(x)), [lines]);
@@ -685,7 +697,9 @@ export function CheckoutPage() {
                 )}
 
                 {errors.form && (
-                  <p className="text-sm text-red-800" role="alert">{errors.form}</p>
+                  <p ref={formErrorRef} tabIndex={-1} className="text-sm text-red-800" role="alert">
+                    {errors.form}
+                  </p>
                 )}
 
                 <button

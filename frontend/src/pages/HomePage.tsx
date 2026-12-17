@@ -125,7 +125,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <section className="border-y border-line" aria-label="Why shop with Jerlia">
+        <section className="border-t border-line" aria-label="Why shop with Jerlia">
           <div className="container-page">
             <div className="grid grid-cols-1 divide-y divide-line sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               {BENEFITS.map((benefit) => (

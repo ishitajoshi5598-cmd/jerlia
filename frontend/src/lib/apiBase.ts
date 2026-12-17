@@ -1,3 +1,3 @@
-// In production Nginx serves the app and proxies /api and /uploads on the same
-// origin, so an empty base produces relative URLs. Development sets VITE_API_URL.
-export const API_BASE = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
+// API and uploads always use same-origin relative URLs: in development Vite
+// proxies /api and /uploads to the backend, and in production Nginx does.
+export const API_BASE = "";
