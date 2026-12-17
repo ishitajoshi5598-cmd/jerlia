@@ -8,9 +8,16 @@ import path from "path";
 import { resetAndSeedTestDb, disconnectTestDb, prisma } from "./helpers";
 import { resetLoginRateLimit } from "../lib/loginRateLimit";
 import { resetOrderRateLimit } from "../lib/orderRateLimit";
+import {
+  clearTestPaymentEnv,
+  installMockRazorpayFetch,
+  paymentSignature,
+  setTestPaymentEnv,
+} from "./razorpayTestUtils";
 
 let app: import("express").Express;
 let uploadDir: string;
+let razorpay: ReturnType<typeof installMockRazorpayFetch>;
 
 const ADMIN_EMAIL = "admin@example.com";
 const ADMIN_PASSWORD = "TestAdminPass123!";
@@ -51,7 +58,34 @@ async function getVariant(slug: string, ringSize: string) {
   return { product, variant };
 }
 
-async function placeOrder(
+function orderBody(
+  variantId: number,
+  quantity: number,
+  idempotencyKey: string,
+  customerOverrides: Record<string, string> = {}
+) {
+  return {
+    idempotencyKey,
+    paymentMethod: "RAZORPAY",
+    customer: {
+      name: "Jane Doe",
+      email: "jane@example.com",
+      phone: "+15550001111",
+      ...customerOverrides,
+    },
+    shippingAddress: {
+      line1: "123 Main St",
+      line2: "Apt 4",
+      city: "New York",
+      state: "NY",
+      postalCode: "10001",
+      country: "United States",
+    },
+    items: [{ variantId, quantity }],
+  };
+}
+
+async function placeUnpaidOrder(
   slug: string,
   ringSize: string,
   quantity: number,
@@ -61,27 +95,39 @@ async function placeOrder(
   const { variant } = await getVariant(slug, ringSize);
   const res = await request(app)
     .post("/api/orders")
-    .send({
-      idempotencyKey,
-      paymentMethod: "CASH_ON_DELIVERY",
-      customer: {
-        name: "Jane Doe",
-        email: "jane@example.com",
-        phone: "+15550001111",
-        ...customerOverrides,
-      },
-      shippingAddress: {
-        line1: "123 Main St",
-        line2: "Apt 4",
-        city: "New York",
-        state: "NY",
-        postalCode: "10001",
-        country: "United States",
-      },
-      items: [{ variantId: variant.id, quantity }],
-    })
+    .send(orderBody(variant.id, quantity, idempotencyKey, customerOverrides))
     .expect(201);
-  return { order: res.body.order, variant };
+  return {
+    order: res.body.order,
+    payment: res.body.payment as { razorpayOrderId: string; amountCents: number },
+    variant,
+  };
+}
+
+async function placeOrder(
+  slug: string,
+  ringSize: string,
+  quantity: number,
+  idempotencyKey: string,
+  customerOverrides: Record<string, string> = {}
+) {
+  const { order, payment, variant } = await placeUnpaidOrder(
+    slug,
+    ringSize,
+    quantity,
+    idempotencyKey,
+    customerOverrides
+  );
+  const paymentId = `pay_test_${idempotencyKey.slice(-18)}`;
+  const verified = await request(app)
+    .post(`/api/orders/${order.orderNumber}/payment/verify`)
+    .send({
+      razorpay_payment_id: paymentId,
+      razorpay_order_id: payment.razorpayOrderId,
+      razorpay_signature: paymentSignature(payment.razorpayOrderId, paymentId),
+    })
+    .expect(200);
+  return { order: verified.body.order, variant, payment };
 }
 
 function productPayload(overrides: Record<string, unknown> = {}) {
@@ -110,6 +156,8 @@ describe("Admin panel API", () => {
   beforeAll(async () => {
     uploadDir = await fs.mkdtemp(path.join(os.tmpdir(), "jerlia-uploads-"));
     process.env.UPLOAD_DIR = uploadDir;
+    setTestPaymentEnv();
+    razorpay = installMockRazorpayFetch();
     await resetAndSeedTestDb();
     const mod = await import("../app");
     app = mod.createApp();
@@ -118,6 +166,7 @@ describe("Admin panel API", () => {
   beforeEach(async () => {
     resetLoginRateLimit();
     resetOrderRateLimit();
+    razorpay.reset();
     await resetAndSeedTestDb();
     await prisma.adminUser.create({
       data: { email: ADMIN_EMAIL, passwordHash: ADMIN_PASSWORD_HASH },
@@ -127,6 +176,8 @@ describe("Admin panel API", () => {
   afterAll(async () => {
     delete process.env.UPLOAD_DIR;
     await fs.rm(uploadDir, { recursive: true, force: true });
+    clearTestPaymentEnv();
+    vi.unstubAllGlobals();
     await disconnectTestDb();
   });
 
@@ -143,7 +194,10 @@ describe("Admin panel API", () => {
         request(app).post("/api/admin/products/1/deactivate"),
         request(app).get("/api/admin/orders"),
         request(app).get(`/api/admin/orders/${orderNumber}`),
+        request(app).get(`/api/admin/orders/${orderNumber}/invoice`),
         request(app).patch(`/api/admin/orders/${orderNumber}/status`).send({ status: "CONFIRMED" }),
+        request(app).get("/api/admin/settings"),
+        request(app).patch("/api/admin/settings").send({ shippingFeeDollars: "10.00", importDutyPercent: "5" }),
         request(app).post("/api/admin/uploads"),
       ];
 
@@ -610,6 +664,8 @@ describe("Admin panel API", () => {
       expect(detail.body.order).toMatchObject({
         orderNumber: first.order.orderNumber,
         status: "CONFIRMED",
+        paymentStatus: "PAID",
+        paymentMethod: "RAZORPAY",
         customerName: "Alice Buyer",
         email: "alice@example.com",
         phone: "+15551112222",
@@ -619,10 +675,14 @@ describe("Admin panel API", () => {
         state: "NY",
         postalCode: "10001",
         country: "United States",
-        paymentMethod: "CASH_ON_DELIVERY",
         totalCents: 99500,
+        importDutyCents: 0,
         allowedNextStatuses: ["SHIPPED", "CANCELLED"],
       });
+      expect(detail.body.order.paidAt).toBeTruthy();
+      expect(detail.body.order.razorpayOrderId).toBeTruthy();
+      expect(detail.body.order.razorpayPaymentId).toBeTruthy();
+      expect(confirmed.body.items[0].paymentStatus).toBe("PAID");
       expect(detail.body.order.items).toEqual([
         {
           productName: "Alpha Diamond Solitaire",
@@ -684,37 +744,91 @@ describe("Admin panel API", () => {
       expect(stock.stock).toBe(1); // 2 - 1, not restored by rejected cancel
     });
 
-    it("cancels an order and restores stock, including a second cancel attempt being rejected", async () => {
+    it("requires a recorded refund decision to cancel a paid order, then restores stock exactly once", async () => {
       const { cookie, csrfToken } = await loginAsAdmin();
       const { order, variant } = await placeOrder("alpha-diamond-solitaire", "5", 2, "idem_admin_cancel_00001");
 
       const afterOrder = await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } });
       expect(afterOrder.stock).toBe(0);
 
-      const cancel = () =>
+      const patch = (body: Record<string, unknown>) =>
         request(app)
           .patch(`/api/admin/orders/${order.orderNumber}/status`)
           .set("Cookie", cookie)
           .set("X-CSRF-Token", csrfToken)
-          .send({ status: "CANCELLED" });
+          .send(body);
 
-      const first = await cancel().expect(200);
+      // A paid order cannot be cancelled without a recorded refund decision.
+      const missingDecision = await patch({ status: "CANCELLED" }).expect(400);
+      expect(missingDecision.body.error).toMatch(/refund decision is required/i);
+      expect((await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } })).status).toBe("PENDING");
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(0);
+
+      // Refund decisions only apply when cancelling a paid order.
+      const decisionOnConfirm = await patch({ status: "CONFIRMED", refundDecision: "REFUND" }).expect(400);
+      expect(decisionOnConfirm.body.error).toMatch(/only be recorded when cancelling/i);
+
+      const first = await patch({
+        status: "CANCELLED",
+        refundDecision: "REFUND",
+        refundNote: "Customer requested cancellation",
+      }).expect(200);
       expect(first.body.order.status).toBe("CANCELLED");
+      expect(first.body.order.paymentStatus).toBe("PAID");
+      expect(first.body.order.refundDecision).toBe("REFUND");
+      expect(first.body.order.refundNote).toBe("Customer requested cancellation");
+      expect(first.body.order.refundDecidedAt).toBeTruthy();
       expect(first.body.order.allowedNextStatuses).toEqual([]);
 
-      const second = await cancel().expect(409);
+      const second = await patch({ status: "CANCELLED", refundDecision: "NO_REFUND" }).expect(409);
 
       const restored = await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } });
       expect(restored.stock).toBe(2); // restored exactly once, not 4
       expect(second.body.error).toMatch(/Cannot change order status/i);
 
-      // Cancelled is terminal.
-      await request(app)
-        .patch(`/api/admin/orders/${order.orderNumber}/status`)
+      // Cancelled is terminal and the recorded decision is not overwritten.
+      await patch({ status: "CONFIRMED" }).expect(409);
+      const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } });
+      expect(stored.refundDecision).toBe("REFUND");
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
+    });
+
+    it("cancels an unpaid online order without a refund decision and restores its reservation", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      const { order, variant } = await placeUnpaidOrder(
+        "alpha-diamond-solitaire",
+        "5",
+        1,
+        "idem_admin_unpaid_cancel1"
+      );
+      expect(order.paymentStatus).toBe("AWAITING_PAYMENT");
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(1);
+
+      const patch = (body: Record<string, unknown>) =>
+        request(app)
+          .patch(`/api/admin/orders/${order.orderNumber}/status`)
+          .set("Cookie", cookie)
+          .set("X-CSRF-Token", csrfToken)
+          .send(body);
+
+      // Unpaid orders cannot move into fulfilment.
+      const confirm = await patch({ status: "CONFIRMED" }).expect(409);
+      expect(confirm.body.error).toMatch(/Cannot change order status/i);
+
+      const detail = await request(app)
+        .get(`/api/admin/orders/${order.orderNumber}`)
         .set("Cookie", cookie)
-        .set("X-CSRF-Token", csrfToken)
-        .send({ status: "CONFIRMED" })
-        .expect(409);
+        .expect(200);
+      expect(detail.body.order.paymentStatus).toBe("AWAITING_PAYMENT");
+      expect(detail.body.order.allowedNextStatuses).toEqual(["CANCELLED"]);
+
+      const cancelled = await patch({ status: "CANCELLED" }).expect(200);
+      expect(cancelled.body.order.status).toBe("CANCELLED");
+      expect(cancelled.body.order.refundDecision).toBeNull();
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
+
+      // Cancelling again does not restore stock twice.
+      await patch({ status: "CANCELLED" }).expect(409);
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
     });
 
@@ -728,7 +842,7 @@ describe("Admin panel API", () => {
           .patch(`/api/admin/orders/${order.orderNumber}/status`)
           .set("Cookie", cookie)
           .set("X-CSRF-Token", csrfToken)
-          .send({ status: "CANCELLED" });
+          .send({ status: "CANCELLED", refundDecision: "NO_REFUND" });
 
       const [a, b] = await Promise.all([cancel(), cancel()]);
       expect([a.status, b.status].sort()).toEqual([200, 409]);
@@ -737,6 +851,8 @@ describe("Admin panel API", () => {
       expect(restored.stock).toBe(1);
       const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } });
       expect(stored.status).toBe("CANCELLED");
+      expect(stored.refundDecision).toBe("NO_REFUND");
+      expect(stored.refundDecidedAt).not.toBeNull();
     });
 
     it("offline products can still have their existing orders managed", async () => {
@@ -773,7 +889,7 @@ describe("Admin panel API", () => {
           .patch(`/api/admin/orders/${order.orderNumber}/status`)
           .set("Cookie", cookie)
           .set("X-CSRF-Token", csrfToken)
-          .send({ status: "CANCELLED" })
+          .send({ status: "CANCELLED", refundDecision: "REFUND" })
           .expect(200);
 
         const logged = [...logSpy.mock.calls, ...errorSpy.mock.calls].flat().map(String).join("\n");
@@ -784,6 +900,232 @@ describe("Admin panel API", () => {
         logSpy.mockRestore();
         errorSpy.mockRestore();
       }
+    });
+
+    it("keeps legacy Cash on Delivery orders readable and manageable in the admin panel", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      const { product, variant } = await getVariant("alpha-diamond-solitaire", "5");
+      const legacy = await prisma.order.create({
+        data: {
+          orderNumber: "JER-LEGACYCOD0000000001",
+          status: "PENDING",
+          paymentMethod: "CASH_ON_DELIVERY",
+          paymentStatus: null,
+          customerName: "Legacy Buyer",
+          email: "legacy@example.com",
+          phone: "+15551234567",
+          addressLine1: "10 Old St",
+          city: "Austin",
+          state: null,
+          postalCode: "73301",
+          country: "United States",
+          subtotalCents: 99500,
+          shippingCents: null,
+          taxCents: null,
+          totalCents: 99500,
+          currency: "USD",
+          idempotencyKey: "legacy_cod_admin_000001",
+          items: {
+            create: {
+              productId: product.id,
+              variantId: variant.id,
+              productName: product.name,
+              ringSize: "5",
+              unitPriceCents: 99500,
+              quantity: 1,
+              lineTotalCents: 99500,
+            },
+          },
+        },
+      });
+
+      const list = await request(app)
+        .get("/api/admin/orders?search=legacy@example.com")
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(list.body.total).toBe(1);
+      expect(list.body.items[0]).toMatchObject({
+        orderNumber: legacy.orderNumber,
+        paymentMethod: "CASH_ON_DELIVERY",
+        paymentStatus: null,
+        totalCents: 99500,
+      });
+
+      const detail = await request(app)
+        .get(`/api/admin/orders/${legacy.orderNumber}`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(detail.body.order).toMatchObject({
+        orderNumber: legacy.orderNumber,
+        status: "PENDING",
+        paymentMethod: "CASH_ON_DELIVERY",
+        paymentStatus: null,
+        shippingCents: null,
+        taxCents: null,
+        totalCents: 99500,
+        allowedNextStatuses: ["CONFIRMED", "CANCELLED"],
+      });
+
+      // Legacy orders still move through fulfilment without needing payment fields.
+      const confirmed = await request(app)
+        .patch(`/api/admin/orders/${legacy.orderNumber}/status`)
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send({ status: "CONFIRMED" })
+        .expect(200);
+      expect(confirmed.body.order.status).toBe("CONFIRMED");
+
+      // Invoices are only for paid online orders.
+      const invoice = await request(app)
+        .get(`/api/admin/orders/${legacy.orderNumber}/invoice`)
+        .set("Cookie", cookie)
+        .expect(409);
+      expect(invoice.body.error).toMatch(/only for paid orders/i);
+
+      // Public order lookup remains readable too.
+      const publicOrder = await request(app).get(`/api/orders/${legacy.orderNumber}`).expect(200);
+      expect(publicOrder.body.order.paymentMethod).toBe("CASH_ON_DELIVERY");
+    });
+
+    it("exports a downloadable invoice for paid orders only, with escaped customer details", async () => {
+      const { cookie } = await loginAsAdmin();
+      await prisma.storeSettings.update({
+        where: { id: 1 },
+        data: { configured: true, shippingFeeCents: 1500, importDutyRateBps: 500 },
+      });
+      const { order } = await placeOrder("alpha-diamond-solitaire", "5", 1, "idem_admin_invoice_0001", {
+        name: "Alice <script>alert(1)</script>",
+        email: "alice@example.com",
+      });
+
+      const res = await request(app)
+        .get(`/api/admin/orders/${order.orderNumber}/invoice`)
+        .set("Cookie", cookie)
+        .expect(200);
+
+      expect(res.headers["content-type"]).toMatch(/^text\/html;\s*charset=utf-8/i);
+      expect(res.headers["content-disposition"]).toBe(
+        `attachment; filename="invoice-${order.orderNumber}.html"`
+      );
+      expect(res.headers["cache-control"]).toBe("no-store");
+      expect(res.headers["content-security-policy"]).toContain("default-src 'none'");
+
+      const html = res.text;
+      expect(html).toContain(`Invoice:</strong> ${order.orderNumber}`);
+      expect(html).toContain("Alpha Diamond Solitaire");
+      expect(html).toContain("$995.00");
+      expect(html).toContain("US import duties included");
+      expect(html).toContain("$15.00");
+      expect(html).toContain("$49.75");
+      expect(html).toContain("$1,059.75");
+      expect(html).toContain("PAID");
+      expect(html).toContain(order.orderNumber);
+      // Customer-supplied text is HTML-escaped.
+      expect(html).toContain("Alice &lt;script&gt;alert(1)&lt;/script&gt;");
+      expect(html).not.toContain("<script>alert(1)</script>");
+
+      // Unpaid orders do not get an invoice.
+      const unpaid = await placeUnpaidOrder("beta-emerald-halo", "5", 1, "idem_admin_invoice_0002");
+      const unpaidInvoice = await request(app)
+        .get(`/api/admin/orders/${unpaid.order.orderNumber}/invoice`)
+        .set("Cookie", cookie)
+        .expect(409);
+      expect(unpaidInvoice.body.error).toMatch(/only for paid orders/i);
+
+      // Unknown orders return 404.
+      await request(app)
+        .get("/api/admin/orders/JER-AAAAAAAAAAAAAAAA/invoice")
+        .set("Cookie", cookie)
+        .expect(404);
+    });
+  });
+
+  describe("store settings", () => {
+    it("starts unconfigured at zero rates, validates input, requires CSRF, and applies saved rates to checkout", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      await prisma.storeSettings.update({
+        where: { id: 1 },
+        data: { configured: false, shippingFeeCents: 0, importDutyRateBps: 0 },
+      });
+
+      const initial = await request(app).get("/api/admin/settings").set("Cookie", cookie).expect(200);
+      expect(initial.body.settings).toMatchObject({
+        configured: false,
+        shippingFeeCents: 0,
+        importDutyRateBps: 0,
+        shippingFeeDollars: "0.00",
+        importDutyPercent: "0.00",
+      });
+
+      const publicInitial = await request(app).get("/api/settings").expect(200);
+      expect(publicInitial.body.settings.configured).toBe(false);
+      expect(publicInitial.body.settings.shippingFeeCents).toBe(0);
+      expect(publicInitial.body.settings.importDutyRateBps).toBe(0);
+
+      const patch = (body: unknown, withCsrf = true) => {
+        let req = request(app).patch("/api/admin/settings").set("Cookie", cookie);
+        if (withCsrf) req = req.set("X-CSRF-Token", csrfToken);
+        return req.send(body as object);
+      };
+
+      // CSRF is required for settings changes.
+      await patch({ shippingFeeDollars: "25.50", importDutyPercent: "7.25" }, false).expect(403);
+
+      // Invalid values are rejected and settings stay unconfigured.
+      await patch({ shippingFeeDollars: "-1.00", importDutyPercent: "5" }).expect(400);
+      await patch({ shippingFeeDollars: "10.001", importDutyPercent: "5" }).expect(400);
+      await patch({ shippingFeeDollars: "10.00", importDutyPercent: "100.01" }).expect(400);
+      await patch({ shippingFeeDollars: "10.00", importDutyPercent: "5.555" }).expect(400);
+      await patch({ shippingFeeDollars: "10.00", importDutyPercent: "-2" }).expect(400);
+      await patch({}).expect(400);
+      const stillUnconfigured = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
+      expect(stillUnconfigured.configured).toBe(false);
+      expect(stillUnconfigured.shippingFeeCents).toBe(0);
+      expect(stillUnconfigured.importDutyRateBps).toBe(0);
+
+      // Valid save marks settings configured and persists integer cents/bps.
+      const saved = await patch({ shippingFeeDollars: "25.50", importDutyPercent: "7.25" }).expect(200);
+      expect(saved.body.settings).toMatchObject({
+        configured: true,
+        shippingFeeCents: 2550,
+        shippingFeeDollars: "25.50",
+        importDutyRateBps: 725,
+        importDutyPercent: "7.25",
+      });
+      const stored = await prisma.storeSettings.findUniqueOrThrow({ where: { id: 1 } });
+      expect(stored).toMatchObject({
+        configured: true,
+        shippingFeeCents: 2550,
+        importDutyRateBps: 725,
+      });
+
+      const publicSaved = await request(app).get("/api/settings").expect(200);
+      expect(publicSaved.body.settings).toMatchObject({
+        configured: true,
+        shippingFeeCents: 2550,
+        importDutyRateBps: 725,
+      });
+
+      // Checkout now uses the saved rates: 99500 + 2550 + round(99500 * 7.25%) = 109264.
+      const placed = await placeUnpaidOrder("alpha-diamond-solitaire", "5", 1, "idem_admin_settings_001");
+      expect(placed.order.subtotalCents).toBe(99500);
+      expect(placed.order.shippingCents).toBe(2550);
+      expect(placed.order.importDutyCents).toBe(7214);
+      expect(placed.order.importDutyRateBps).toBe(725);
+      expect(placed.order.totalCents).toBe(109264);
+      expect(razorpay.calls[razorpay.calls.length - 1].body.amount).toBe(109264);
+
+      // Zero is a real value once explicitly saved by an admin.
+      await prisma.storeSettings.update({
+        where: { id: 1 },
+        data: { configured: false, shippingFeeCents: 0, importDutyRateBps: 0 },
+      });
+      const savedZero = await patch({ shippingFeeDollars: "0", importDutyPercent: "0" }).expect(200);
+      expect(savedZero.body.settings).toMatchObject({
+        configured: true,
+        shippingFeeCents: 0,
+        importDutyRateBps: 0,
+      });
     });
   });
 

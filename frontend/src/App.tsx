@@ -17,6 +17,7 @@ import { AdminProductsPage } from "./pages/admin/AdminProductsPage";
 import { AdminProductFormPage } from "./pages/admin/AdminProductFormPage";
 import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
 import { AdminOrderDetailPage } from "./pages/admin/AdminOrderDetailPage";
+import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
 
 export default function App() {
   return (
@@ -48,6 +49,7 @@ export default function App() {
           <Route path="products/:id/edit" element={<AdminProductFormPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
           <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
+          <Route path="settings" element={<AdminSettingsPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/admin/products" replace />} />
       </Route>

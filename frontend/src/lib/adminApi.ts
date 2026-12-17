@@ -109,23 +109,39 @@ export type AdminProductListResponse = {
 };
 
 export type AdminOrderStatus = "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
+export type AdminPaymentStatus = "AWAITING_PAYMENT" | "PAID" | "PAYMENT_FAILED" | null;
+export type AdminRefundDecision = "REFUND" | "NO_REFUND";
 
 export type AdminOrderListItem = {
   orderNumber: string;
   status: AdminOrderStatus;
+  paymentStatus: AdminPaymentStatus;
   paymentMethod: string;
   customerName: string;
   email: string;
+  subtotalCents: number;
+  shippingCents: number | null;
+  importDutyCents: number | null;
   totalCents: number;
   currency: string;
   createdAt: string;
+  paidAt: string | null;
   itemCount: number;
 };
 
 export type AdminOrderDetail = {
   orderNumber: string;
   status: AdminOrderStatus;
+  paymentStatus: AdminPaymentStatus;
   paymentMethod: string;
+  razorpayOrderId: string | null;
+  razorpayPaymentId: string | null;
+  paidAt: string | null;
+  stockReleaseAt: string | null;
+  stockReleasedAt: string | null;
+  refundDecision: AdminRefundDecision | null;
+  refundNote: string | null;
+  refundDecidedAt: string | null;
   customerName: string;
   email: string;
   phone: string;
@@ -138,6 +154,8 @@ export type AdminOrderDetail = {
   subtotalCents: number;
   shippingCents: number | null;
   taxCents: number | null;
+  importDutyCents: number | null;
+  importDutyRateBps: number | null;
   totalCents: number;
   currency: string;
   createdAt: string;
@@ -151,6 +169,36 @@ export type AdminOrderDetail = {
   }[];
   allowedNextStatuses: AdminOrderStatus[];
 };
+
+export type AdminStoreSettings = {
+  configured: boolean;
+  shippingFeeCents: number;
+  shippingFeeDollars: string;
+  importDutyRateBps: number;
+  importDutyPercent: string;
+  updatedAt: string;
+};
+
+/** Downloads a paid order's invoice using the authenticated admin cookie. */
+export async function adminDownloadOrderInvoice(orderNumber: string): Promise<void> {
+  const res = await fetch(
+    `${ADMIN_API_BASE}/api/admin/orders/${encodeURIComponent(orderNumber)}/invoice`,
+    { credentials: "include" }
+  );
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new AdminApiError(res.status, messageFromBody(data));
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `invoice-${orderNumber}.html`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
 
 export type AdminOrderListResponse = {
   items: AdminOrderListItem[];

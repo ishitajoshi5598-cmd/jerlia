@@ -1,6 +1,7 @@
 import { z } from "zod";
-import { Metal, OrderStatus, Stone, Style } from "@prisma/client";
+import { Metal, OrderStatus, RefundDecision, Stone, Style } from "@prisma/client";
 import { dollarsToCents } from "../lib/money";
+import { MAX_IMPORT_DUTY_RATE_BPS } from "../lib/storeSettings";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined || v === null ? undefined : v);
 
@@ -178,6 +179,62 @@ export const adminOrderParamsSchema = z.object({
 
 export const adminOrderStatusSchema = z.object({
   status: z.nativeEnum(OrderStatus),
+  refundDecision: z.nativeEnum(RefundDecision).optional(),
+  refundNote: z.preprocess(emptyToUndefined, z.string().trim().max(500).optional()),
+});
+
+function parsePercentageToBps(value: string | number): number | null {
+  const raw = typeof value === "number" ? String(value) : value.trim();
+  if (!/^\d{1,3}(?:\.\d{1,2})?$/.test(raw)) return null;
+  const [whole, fraction = ""] = raw.split(".");
+  const bps = Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
+  if (!Number.isSafeInteger(bps)) return null;
+  return bps;
+}
+
+const importDutyPercentSchema = z
+  .union([z.string(), z.number()], { invalid_type_error: "Import duty percentage is required" })
+  .transform((value, ctx) => {
+    const bps = parsePercentageToBps(value);
+    if (bps === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Import duty must be a percentage with up to 2 decimals",
+      });
+      return z.NEVER;
+    }
+    if (bps > MAX_IMPORT_DUTY_RATE_BPS) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Import duty cannot exceed 100%" });
+      return z.NEVER;
+    }
+    return bps;
+  });
+
+const shippingFeeDollarsSchema = z
+  .union([z.string(), z.number()], { invalid_type_error: "Shipping fee is required" })
+  .transform((value, ctx) => {
+    const cents = parseDollars(value);
+    if (cents === null) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "Shipping fee must be a dollar amount with up to 2 decimals",
+      });
+      return z.NEVER;
+    }
+    if (cents < 0) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Shipping fee must be zero or more" });
+      return z.NEVER;
+    }
+    if (cents > 2_147_483_647) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Shipping fee is too large" });
+      return z.NEVER;
+    }
+    return cents;
+  });
+
+export const updateStoreSettingsSchema = z.object({
+  shippingFeeDollars: shippingFeeDollarsSchema,
+  importDutyPercent: importDutyPercentSchema,
 });
 
 export const adminLoginSchema = z.object({

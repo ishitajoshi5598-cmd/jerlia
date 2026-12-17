@@ -172,7 +172,7 @@ export function CartPage() {
                   <span className="text-sm text-ink-900">Total</span>
                   <span className="text-base text-ink-900">{formatPriceCents(subtotal)}</span>
                 </div>
-                <p className="mt-3 text-xs text-ink-500">Shipping and tax are confirmed before dispatch. Payment is cash on delivery.</p>
+                <p className="mt-3 text-xs text-ink-500">Shipping and US import duties are calculated at checkout. Payment is online via Razorpay.</p>
 
                 {hasIssues && (
                   <p className="mt-4 text-sm text-red-800" role="status">

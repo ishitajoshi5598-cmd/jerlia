@@ -61,6 +61,39 @@ describe("production environment validation", () => {
     expect(errors.some((e) => e.includes("FRONTEND_URL"))).toBe(true);
   });
 
+  it("accepts optional Razorpay test keys and rejects live or incomplete keys without leaking values", () => {
+    expect(
+      getProductionEnvErrors({
+        ...validEnv,
+        RAZORPAY_KEY_ID: "rzp_test_abc123",
+        RAZORPAY_KEY_SECRET: "razorpay-secret-value-123",
+        RAZORPAY_WEBHOOK_SECRET: "webhook-secret-value-123",
+      } as NodeJS.ProcessEnv)
+    ).toEqual([]);
+
+    const liveSecret = "live-secret-should-not-leak-123";
+    const liveErrors = getProductionEnvErrors({
+      ...validEnv,
+      RAZORPAY_KEY_ID: "rzp_live_abc123",
+      RAZORPAY_KEY_SECRET: liveSecret,
+    } as NodeJS.ProcessEnv);
+    expect(liveErrors).toContain("RAZORPAY_KEY_ID must be a Razorpay test-mode key (rzp_test_...)");
+    expect(liveErrors.join("\n")).not.toContain(liveSecret);
+
+    const incomplete = getProductionEnvErrors({
+      ...validEnv,
+      RAZORPAY_KEY_SECRET: liveSecret,
+    } as NodeJS.ProcessEnv);
+    expect(incomplete).toContain("RAZORPAY_KEY_ID is required when RAZORPAY_KEY_SECRET is set");
+    expect(incomplete.join("\n")).not.toContain(liveSecret);
+
+    const missingSecret = getProductionEnvErrors({
+      ...validEnv,
+      RAZORPAY_KEY_ID: "rzp_test_abc123",
+    } as NodeJS.ProcessEnv);
+    expect(missingSecret).toContain("RAZORPAY_KEY_SECRET is required when RAZORPAY_KEY_ID is set");
+  });
+
   it("throws a sanitized error that never includes secret values", () => {
     const secret = "super-secret-value-should-not-leak";
     let message = "";

@@ -5,9 +5,12 @@ import { healthRouter } from "./routes/health";
 import { productsRouter } from "./routes/products";
 import { cartRouter } from "./routes/cart";
 import { ordersRouter } from "./routes/orders";
+import { settingsRouter } from "./routes/settings";
+import { razorpayWebhookHandler } from "./routes/payments";
 import { adminAuthRouter } from "./routes/adminAuth";
 import { adminProductsRouter } from "./routes/adminProducts";
 import { adminOrdersRouter } from "./routes/adminOrders";
+import { adminSettingsRouter } from "./routes/adminSettings";
 import { adminUploadsRouter } from "./routes/adminUploads";
 import { seoRouter } from "./routes/seo";
 import { requireAdmin } from "./lib/adminAuth";
@@ -34,6 +37,15 @@ export function createApp() {
   });
 
   app.use(cors({ origin: frontendUrl, credentials: true }));
+
+  // Razorpay webhooks must be verified against the exact raw request body, so
+  // this route is mounted before the JSON body parser.
+  app.post(
+    "/api/payments/razorpay/webhook",
+    express.raw({ type: "application/json", limit: "1mb" }),
+    razorpayWebhookHandler
+  );
+
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
   app.use("/uploads", express.static(getUploadDir(), { dotfiles: "deny", index: false }));
@@ -42,11 +54,13 @@ export function createApp() {
   app.use("/api", healthRouter);
   app.use("/api/products", productsRouter);
   app.use("/api/cart", cartRouter);
+  app.use("/api/settings", settingsRouter);
   app.use("/api/orders", ordersRouter);
 
   app.use("/api/admin/auth", adminAuthRouter);
   app.use("/api/admin/products", requireAdmin, adminProductsRouter);
   app.use("/api/admin/orders", requireAdmin, adminOrdersRouter);
+  app.use("/api/admin/settings", requireAdmin, adminSettingsRouter);
   app.use("/api/admin/uploads", requireAdmin, adminUploadsRouter);
 
   app.use(notFoundHandler);

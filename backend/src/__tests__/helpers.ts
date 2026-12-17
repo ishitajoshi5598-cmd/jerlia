@@ -35,12 +35,20 @@ export async function resetAndSeedTestDb() {
   // Clean in dependency order (test DB only).
   await prisma.adminSession.deleteMany();
   await prisma.adminUser.deleteMany();
+  await prisma.paymentWebhookEvent.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
+  await prisma.storeSettings.deleteMany();
   await prisma.productVariant.deleteMany();
   await prisma.productImage.deleteMany();
   await prisma.product.deleteMany();
   await prisma.category.deleteMany();
+
+  // Configured test rates at zero by default so existing totals stay simple;
+  // tests that exercise "not configured" flip configured to false explicitly.
+  await prisma.storeSettings.create({
+    data: { id: 1, shippingFeeCents: 0, importDutyRateBps: 0, configured: true },
+  });
 
   const rings = await prisma.category.create({
     data: { name: "Rings", slug: "rings" },

@@ -4,7 +4,8 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { adminRequest, type AdminOrderListResponse, type AdminOrderStatus } from "../../lib/adminApi";
 import { formatEnumLabel } from "../../lib/catalog";
 import { formatPriceCents } from "../../lib/format";
-import { statusBadgeClass } from "../../lib/adminUi";
+import { paymentBadgeClass, statusBadgeClass } from "../../lib/adminUi";
+import { paymentStatusLabel } from "../../lib/payment";
 
 const STATUS_OPTIONS: { value: "" | AdminOrderStatus; label: string }[] = [
   { value: "", label: "All statuses" },
@@ -152,9 +153,14 @@ export function AdminOrdersPage() {
                         <p className="font-medium text-ink-900 break-all">{order.orderNumber}</p>
                         <p className="mt-1 text-xs text-ink-500">{formatOrderDate(order.createdAt)}</p>
                       </div>
-                      <span className={`inline-block shrink-0 px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
-                        {formatEnumLabel(order.status)}
-                      </span>
+                      <div className="flex shrink-0 flex-col items-end gap-1">
+                        <span className={`inline-block px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
+                          {formatEnumLabel(order.status)}
+                        </span>
+                        <span className={`inline-block px-2 py-1 text-xs ${paymentBadgeClass(order.paymentStatus)}`}>
+                          {paymentStatusLabel(order.paymentStatus)}
+                        </span>
+                      </div>
                     </div>
                     <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                       <div className="min-w-0">
@@ -192,6 +198,7 @@ export function AdminOrdersPage() {
                       <th scope="col" className="px-4 py-3 font-medium text-ink-900">Items</th>
                       <th scope="col" className="px-4 py-3 font-medium text-ink-900">Total</th>
                       <th scope="col" className="px-4 py-3 font-medium text-ink-900">Status</th>
+                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Payment</th>
                       <th scope="col" className="px-4 py-3 font-medium text-ink-900">Actions</th>
                     </tr>
                   </thead>
@@ -209,6 +216,11 @@ export function AdminOrdersPage() {
                         <td className="px-4 py-4">
                           <span className={`inline-block px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
                             {formatEnumLabel(order.status)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-4">
+                          <span className={`inline-block px-2 py-1 text-xs ${paymentBadgeClass(order.paymentStatus)}`}>
+                            {paymentStatusLabel(order.paymentStatus)}
                           </span>
                         </td>
                         <td className="px-4 py-4">

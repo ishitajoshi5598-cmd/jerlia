@@ -5,7 +5,7 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import { formatEnumLabel } from "../lib/catalog";
-import { PAYMENT_METHOD_LABEL, paymentMethodLabel } from "../lib/payment";
+import { paymentMethodLabel, paymentStatusLabel } from "../lib/payment";
 
 type OrderItem = {
   productName: string;
@@ -18,15 +18,21 @@ type OrderItem = {
 type Order = {
   orderNumber: string;
   status: string;
+  paymentStatus: string | null;
   paymentMethod: string;
   subtotalCents: number;
   shippingCents: number | null;
   taxCents: number | null;
+  importDutyCents: number | null;
+  importDutyRateBps: number | null;
   totalCents: number;
   currency: string;
   createdAt: string;
+  paidAt: string | null;
   items: OrderItem[];
 };
+
+const POLL_INTERVAL_MS = 3000;
 
 export function OrderConfirmationPage() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
@@ -34,6 +40,13 @@ export function OrderConfirmationPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [notFound, setNotFound] = useState(false);
+
+  const paymentStatus = order?.paymentStatus ?? null;
+  const isPaid = paymentStatus === "PAID";
+  const isAwaitingPayment = paymentStatus === "AWAITING_PAYMENT";
+  const isPaymentFailed = paymentStatus === "PAYMENT_FAILED";
+  const isLegacyCod = order !== null && order.paymentStatus === null;
+
   useDocumentTitle(
     order
       ? `Order ${order.orderNumber} | Jerlia`
@@ -46,12 +59,11 @@ export function OrderConfirmationPage() {
   useEffect(() => {
     if (!orderNumber) return;
     let cancelled = false;
-    (async () => {
-      setLoading(true);
-      setError(null);
-      setNotFound(false);
+
+    async function load(showSpinner: boolean) {
+      if (showSpinner) setLoading(true);
       try {
-        const res = await fetch(`${API_BASE}/api/orders/${encodeURIComponent(orderNumber)}`);
+        const res = await fetch(`${API_BASE}/api/orders/${encodeURIComponent(orderNumber!)}`);
         if (res.status === 404) {
           if (!cancelled) {
             setNotFound(true);
@@ -62,23 +74,65 @@ export function OrderConfirmationPage() {
         }
         if (!res.ok) throw new Error("Unable to load order.");
         const data = (await res.json()) as { order: Order };
-        if (!cancelled) setOrder(data.order);
+        if (!cancelled) {
+          setOrder(data.order);
+          setError(null);
+        }
       } catch (e) {
-        if (!cancelled) setError(e instanceof Error ? e.message : "Unable to load order.");
+        if (!cancelled && showSpinner) {
+          setError(e instanceof Error ? e.message : "Unable to load order.");
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && showSpinner) setLoading(false);
       }
-    })();
-    return () => { cancelled = true; };
+    }
+
+    void load(true);
+    return () => {
+      cancelled = true;
+    };
   }, [orderNumber]);
+
+  // While payment is awaiting confirmation, poll for the webhook/verification
+  // result so the customer sees the confirmed state without refreshing.
+  useEffect(() => {
+    if (!orderNumber || !isAwaitingPayment) return;
+    let cancelled = false;
+    const timer = window.setInterval(async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/orders/${encodeURIComponent(orderNumber)}`);
+        if (!res.ok) return;
+        const data = (await res.json()) as { order: Order };
+        if (!cancelled) setOrder(data.order);
+      } catch {
+        // Keep polling; transient network errors should not break the page.
+      }
+    }, POLL_INTERVAL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [orderNumber, isAwaitingPayment]);
+
+  const heading = notFound
+    ? "Order not found"
+    : error
+      ? "Order confirmation"
+      : !order
+        ? "Order confirmation"
+        : isPaid
+          ? "Thank you"
+          : isAwaitingPayment
+            ? "Payment pending"
+            : isPaymentFailed
+              ? "Payment not completed"
+              : "Order received";
 
   return (
     <Layout>
       <main className="container-page py-14 md:py-20">
         <p className="text-xs tracking-wideish uppercase text-ink-500">Order confirmation</p>
-        <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">
-          {notFound ? "Order not found" : error ? "Order confirmation" : "Thank you"}
-        </h1>
+        <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">{heading}</h1>
 
         {loading && <p className="mt-8 text-sm text-ink-700">Loading your order...</p>}
         {!loading && error && (
@@ -90,9 +144,26 @@ export function OrderConfirmationPage() {
 
         {!loading && !error && order && (
           <div className="mt-8 max-w-3xl">
-            <p className="text-base leading-8 text-ink-700">
-              Your order has been received. We’ll confirm shipping and delivery details with you. Payment is <span className="text-ink-900">{PAYMENT_METHOD_LABEL.toLowerCase()}</span>.
-            </p>
+            {isPaid && (
+              <p className="text-base leading-8 text-ink-700">
+                Thank you — your payment is confirmed and your order is placed. We&apos;ll keep you updated about shipping and delivery by email.
+              </p>
+            )}
+            {isAwaitingPayment && (
+              <p className="text-base leading-8 text-ink-700" role="status">
+                We haven&apos;t received payment confirmation for this order yet. If you completed payment, this page will update automatically. Your items are reserved for a limited time while payment is pending.
+              </p>
+            )}
+            {isPaymentFailed && (
+              <p className="text-base leading-8 text-ink-700" role="status">
+                Payment was not completed for this order, so it is not confirmed. If money was deducted, it will be confirmed automatically — otherwise you can return to your cart and try again.
+              </p>
+            )}
+            {isLegacyCod && (
+              <p className="text-base leading-8 text-ink-700">
+                Your order has been received. We&apos;ll confirm shipping and delivery details with you. Payment is <span className="text-ink-900">cash on delivery (legacy order)</span>.
+              </p>
+            )}
 
             <div className="mt-8 border border-line bg-ivory-100 p-6">
               <dl className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-sm">
@@ -105,13 +176,25 @@ export function OrderConfirmationPage() {
                   <dd className="mt-1 text-ink-900">{new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-500">Payment</dt>
+                  <dt className="text-ink-500">Payment method</dt>
                   <dd className="mt-1 text-ink-900">{paymentMethodLabel(order.paymentMethod)}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-500">Status</dt>
+                  <dt className="text-ink-500">Payment status</dt>
+                  <dd className="mt-1 text-ink-900">{paymentStatusLabel(order.paymentStatus)}</dd>
+                </div>
+                <div>
+                  <dt className="text-ink-500">Order status</dt>
                   <dd className="mt-1 text-ink-900">{formatEnumLabel(order.status)}</dd>
                 </div>
+                {order.paidAt && (
+                  <div>
+                    <dt className="text-ink-500">Paid on</dt>
+                    <dd className="mt-1 text-ink-900">
+                      {new Date(order.paidAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
+                    </dd>
+                  </div>
+                )}
               </dl>
             </div>
 
@@ -136,18 +219,34 @@ export function OrderConfirmationPage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-ink-700">Shipping</dt>
-                  <dd className="text-ink-500">{order.shippingCents === null ? "To be confirmed" : formatPriceCents(order.shippingCents)}</dd>
+                  <dd className={order.shippingCents === null ? "text-ink-500" : "text-ink-900"}>
+                    {order.shippingCents === null ? "To be confirmed" : formatPriceCents(order.shippingCents)}
+                  </dd>
                 </div>
-                <div className="flex items-center justify-between">
-                  <dt className="text-ink-700">Tax</dt>
-                  <dd className="text-ink-500">{order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}</dd>
-                </div>
+                {order.importDutyCents !== null ? (
+                  <div className="flex items-start justify-between gap-4">
+                    <dt className="text-ink-700">
+                      US import duties included
+                      {order.importDutyRateBps !== null && (
+                        <span className="block text-xs text-ink-500">{(order.importDutyRateBps / 100).toFixed(2)}% of subtotal</span>
+                      )}
+                    </dt>
+                    <dd className="text-ink-900 whitespace-nowrap">{formatPriceCents(order.importDutyCents)}</dd>
+                  </div>
+                ) : (
+                  <div className="flex items-center justify-between">
+                    <dt className="text-ink-700">Tax</dt>
+                    <dd className="text-ink-500">{order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}</dd>
+                  </div>
+                )}
                 <div className="flex items-center justify-between border-t border-line pt-3">
                   <dt className="text-ink-900">Total</dt>
                   <dd className="text-ink-900">{formatPriceCents(order.totalCents)}</dd>
                 </div>
               </dl>
-              <p className="mt-4 text-xs text-ink-500 max-w-sm ml-auto">Shipping and tax will be confirmed before dispatch.</p>
+              {isLegacyCod && (
+                <p className="mt-4 text-xs text-ink-500 max-w-sm ml-auto">Shipping and tax will be confirmed before dispatch.</p>
+              )}
             </div>
 
             <div className="mt-10">

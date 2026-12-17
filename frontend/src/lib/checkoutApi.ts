@@ -1,0 +1,25 @@
+import { API_BASE } from "./apiBase";
+
+export type StoreSettings = {
+  configured: boolean;
+  shippingFeeCents: number;
+  shippingFeeDollars: string;
+  importDutyRateBps: number;
+  importDutyPercent: string;
+  onlinePaymentAvailable: boolean;
+  stockReservationMinutes: number;
+};
+
+export async function fetchStoreSettings(): Promise<StoreSettings> {
+  const res = await fetch(`${API_BASE}/api/settings`);
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.settings) {
+    throw new Error(body?.error || "Unable to load checkout settings.");
+  }
+  return body.settings as StoreSettings;
+}
+
+/** Mirrors the server's integer math: percentage in basis points of subtotal. */
+export function calculateImportDutyCents(subtotalCents: number, rateBps: number): number {
+  return Math.round((subtotalCents * rateBps) / 10_000);
+}

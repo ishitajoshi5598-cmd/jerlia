@@ -43,6 +43,18 @@ enum OrderStatus {
 
 enum PaymentMethod {
   CASH_ON_DELIVERY
+  RAZORPAY
+}
+
+enum PaymentStatus {
+  AWAITING_PAYMENT
+  PAID
+  PAYMENT_FAILED
+}
+
+enum RefundDecision {
+  REFUND
+  NO_REFUND
 }
 
 model Category {
@@ -100,30 +112,61 @@ model ProductVariant {
 }
 
 model Order {
-  id             Int           @id @default(autoincrement())
-  orderNumber    String        @unique
-  status         OrderStatus   @default(PENDING)
-  paymentMethod  PaymentMethod @default(CASH_ON_DELIVERY)
-  customerName   String
-  email          String
-  phone          String
-  addressLine1   String
-  addressLine2   String?
-  city           String
-  state          String?
-  postalCode     String
-  country        String
-  subtotalCents  Int
-  shippingCents  Int?
-  taxCents       Int?
-  totalCents     Int
-  currency       String        @default("USD")
-  idempotencyKey String        @unique
-  items          OrderItem[]
-  createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  id                Int             @id @default(autoincrement())
+  orderNumber       String          @unique
+  status            OrderStatus     @default(PENDING)
+  paymentMethod     PaymentMethod   @default(CASH_ON_DELIVERY)
+  paymentStatus     PaymentStatus?
+  customerName      String
+  email             String
+  phone             String
+  addressLine1      String
+  addressLine2      String?
+  city              String
+  state             String?
+  postalCode        String
+  country           String
+  subtotalCents     Int
+  shippingCents     Int?
+  taxCents          Int?
+  importDutyCents   Int?
+  importDutyRateBps Int?
+  totalCents        Int
+  currency          String          @default("USD")
+  idempotencyKey    String          @unique
+  razorpayOrderId   String?         @unique
+  razorpayPaymentId String?
+  paidAt            DateTime?
+  stockReleaseAt    DateTime?
+  stockReleasedAt   DateTime?
+  refundDecision    RefundDecision?
+  refundNote        String?
+  refundDecidedAt   DateTime?
+  items             OrderItem[]
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@index([createdAt])
+  @@index([paymentStatus])
+  @@index([stockReleaseAt])
+}
+
+// Singleton row (id = 1). Rates start at zero and remain unconfigured until an
+// admin explicitly saves them; checkout refuses orders while configured is false.
+model StoreSettings {
+  id                Int      @id @default(1)
+  shippingFeeCents  Int      @default(0)
+  importDutyRateBps Int      @default(0)
+  configured        Boolean  @default(false)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+}
+
+model PaymentWebhookEvent {
+  id         Int      @id @default(autoincrement())
+  eventId    String   @unique
+  eventType  String
+  receivedAt DateTime @default(now())
 }
 
 model AdminUser {

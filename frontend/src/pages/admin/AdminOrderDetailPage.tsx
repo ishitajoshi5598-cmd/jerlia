@@ -2,10 +2,35 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
-import { adminRequest, type AdminOrderDetail, type AdminOrderStatus } from "../../lib/adminApi";
+import {
+  adminDownloadOrderInvoice,
+  adminRequest,
+  type AdminOrderDetail,
+  type AdminOrderStatus,
+  type AdminRefundDecision,
+} from "../../lib/adminApi";
 import { formatEnumLabel } from "../../lib/catalog";
 import { formatPriceCents } from "../../lib/format";
-import { statusBadgeClass } from "../../lib/adminUi";
+import { paymentBadgeClass, statusBadgeClass } from "../../lib/adminUi";
+import { paymentMethodLabel, paymentStatusLabel } from "../../lib/payment";
+
+function formatDateTime(iso: string): string {
+  return new Date(iso).toLocaleString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
+
+function formatDateOnly(iso: string): string {
+  return new Date(iso).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+  });
+}
 
 export function AdminOrderDetailPage() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
@@ -18,6 +43,11 @@ export function AdminOrderDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [updating, setUpdating] = useState<AdminOrderStatus | null>(null);
   const updatingRef = useRef(false);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [refundDecision, setRefundDecision] = useState<"" | AdminRefundDecision>("");
+  const [refundNote, setRefundNote] = useState("");
+  const [invoiceError, setInvoiceError] = useState<string | null>(null);
+  const [downloadingInvoice, setDownloadingInvoice] = useState(false);
 
   const load = useCallback(async () => {
     if (!orderNumber) return;
@@ -42,22 +72,51 @@ export function AdminOrderDetailPage() {
 
   async function updateStatus(nextStatus: AdminOrderStatus) {
     if (!orderNumber || !csrfToken || updatingRef.current) return;
-    if (nextStatus === "CANCELLED" && !window.confirm("Cancel this order and restore stock?")) return;
+    if (nextStatus === "CANCELLED") {
+      if (order?.paymentStatus === "PAID" && !refundDecision) {
+        setActionError("Select a refund decision before cancelling this paid order.");
+        return;
+      }
+      if (order?.paymentStatus !== "PAID" && !window.confirm("Cancel this order and release its reserved stock?")) {
+        return;
+      }
+    }
     updatingRef.current = true;
     setUpdating(nextStatus);
     setActionError(null);
     try {
+      const body: Record<string, unknown> = { status: nextStatus };
+      if (nextStatus === "CANCELLED" && order?.paymentStatus === "PAID") {
+        body.refundDecision = refundDecision;
+        if (refundNote.trim()) body.refundNote = refundNote.trim();
+      }
       const res = await adminRequest<{ order: AdminOrderDetail }>(
         `/api/admin/orders/${encodeURIComponent(orderNumber)}/status`,
-        { method: "PATCH", csrfToken, body: { status: nextStatus } }
+        { method: "PATCH", csrfToken, body }
       );
       setOrder(res.order);
+      setCancelOpen(false);
+      setRefundDecision("");
+      setRefundNote("");
     } catch (err) {
       setActionError(err instanceof Error ? err.message : "Unable to update order status.");
       await load();
     } finally {
       updatingRef.current = false;
       setUpdating(null);
+    }
+  }
+
+  async function downloadInvoice() {
+    if (!order || downloadingInvoice) return;
+    setInvoiceError(null);
+    setDownloadingInvoice(true);
+    try {
+      await adminDownloadOrderInvoice(order.orderNumber);
+    } catch (err) {
+      setInvoiceError(err instanceof Error ? err.message : "Unable to download invoice.");
+    } finally {
+      setDownloadingInvoice(false);
     }
   }
 
@@ -87,6 +146,10 @@ export function AdminOrderDetailPage() {
     );
   }
 
+  const isPaid = order.paymentStatus === "PAID";
+  const forwardStatuses = order.allowedNextStatuses.filter((s) => s !== "CANCELLED");
+  const canCancel = order.allowedNextStatuses.includes("CANCELLED");
+
   return (
     <div className="max-w-5xl">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -99,18 +162,29 @@ export function AdminOrderDetailPage() {
             <span className={`inline-block px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
               {formatEnumLabel(order.status)}
             </span>
+            <span className={`inline-block px-2 py-1 text-xs ${paymentBadgeClass(order.paymentStatus)}`}>
+              {paymentStatusLabel(order.paymentStatus)}
+            </span>
             <span>
-              Placed{" "}
-              {new Date(order.createdAt).toLocaleString("en-US", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-                hour: "numeric",
-                minute: "2-digit",
-              })}
+              Placed {formatDateTime(order.createdAt)}
             </span>
           </div>
         </div>
+        {isPaid && (
+          <div className="text-right">
+            <button
+              type="button"
+              onClick={() => void downloadInvoice()}
+              disabled={downloadingInvoice}
+              className="inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide border border-ink-900 text-ink-900 hover:bg-ivory-100 disabled:opacity-50 disabled:cursor-not-allowed"
+            >
+              {downloadingInvoice ? "Preparing invoice..." : "Download invoice"}
+            </button>
+            {invoiceError && (
+              <p className="mt-2 max-w-xs text-sm text-red-800" role="alert">{invoiceError}</p>
+            )}
+          </div>
+        )}
       </div>
 
       <section className="mt-8 border border-line bg-ivory-100 p-6" aria-labelledby="status-update-heading">
@@ -120,28 +194,115 @@ export function AdminOrderDetailPage() {
             This order is {formatEnumLabel(order.status).toLowerCase()} and cannot be changed further.
           </p>
         ) : (
-          <div className="mt-4 flex flex-wrap gap-3" aria-busy={updating !== null}>
-            {order.allowedNextStatuses.map((next) => (
+          <>
+            {!isPaid && order.paymentStatus !== null && (
+              <p className="mt-3 text-sm text-amber-900">
+                Payment is not confirmed yet. This order can only be cancelled until payment is verified.
+              </p>
+            )}
+            <div className="mt-4 flex flex-wrap gap-3" aria-busy={updating !== null}>
+              {forwardStatuses.map((next) => (
+                <button
+                  key={next}
+                  type="button"
+                  disabled={updating !== null}
+                  onClick={() => void updateStatus(next)}
+                  className="inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  {updating === next ? "Updating..." : `Mark as ${formatEnumLabel(next)}`}
+                </button>
+              ))}
+              {canCancel && !cancelOpen && (
+                <button
+                  type="button"
+                  disabled={updating !== null}
+                  onClick={() => {
+                    setCancelOpen(true);
+                    setActionError(null);
+                  }}
+                  className="inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide border border-red-800 text-red-800 hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Cancel order (restore stock)
+                </button>
+              )}
+            </div>
+          </>
+        )}
+
+        {cancelOpen && canCancel && (
+          <div className="mt-5 border-t border-line pt-5">
+            <h3 className="font-serif text-xl text-ink-900">Cancel order</h3>
+            <p className="mt-2 text-sm text-ink-700">
+              {isPaid
+                ? "This order was paid online. Record a refund decision before cancelling — refunds themselves are handled in the Razorpay dashboard."
+                : "Cancelling releases the reserved stock. This cannot be undone."}
+            </p>
+            {isPaid && (
+              <fieldset className="mt-4 space-y-2">
+                <legend className="text-sm text-ink-900">Refund decision <span className="text-red-800">*</span></legend>
+                <label className="flex items-center gap-2 text-sm text-ink-900">
+                  <input
+                    type="radio"
+                    name="refundDecision"
+                    value="REFUND"
+                    checked={refundDecision === "REFUND"}
+                    onChange={() => setRefundDecision("REFUND")}
+                  />
+                  Refund issued to customer
+                </label>
+                <label className="flex items-center gap-2 text-sm text-ink-900">
+                  <input
+                    type="radio"
+                    name="refundDecision"
+                    value="NO_REFUND"
+                    checked={refundDecision === "NO_REFUND"}
+                    onChange={() => setRefundDecision("NO_REFUND")}
+                  />
+                  No refund
+                </label>
+              </fieldset>
+            )}
+            {isPaid && (
+              <div className="mt-4">
+                <label htmlFor="refund-note" className="block text-sm text-ink-900">
+                  Refund note <span className="text-ink-500">(optional)</span>
+                </label>
+                <textarea
+                  id="refund-note"
+                  value={refundNote}
+                  onChange={(e) => setRefundNote(e.target.value)}
+                  maxLength={500}
+                  rows={3}
+                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                />
+              </div>
+            )}
+            <div className="mt-4 flex flex-wrap gap-3">
               <button
-                key={next}
+                type="button"
+                disabled={updating !== null || (isPaid && !refundDecision)}
+                onClick={() => void updateStatus("CANCELLED")}
+                className="inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide bg-red-800 text-ivory-50 hover:bg-red-700 disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {updating === "CANCELLED" ? "Cancelling..." : "Confirm cancellation"}
+              </button>
+              <button
                 type="button"
                 disabled={updating !== null}
-                onClick={() => void updateStatus(next)}
-                className={`inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide disabled:opacity-50 disabled:cursor-not-allowed ${
-                  next === "CANCELLED"
-                    ? "border border-red-800 text-red-800 hover:bg-red-50"
-                    : "bg-emerald-800 text-ivory-50 hover:bg-emerald-700"
-                }`}
+                onClick={() => {
+                  setCancelOpen(false);
+                  setRefundDecision("");
+                  setRefundNote("");
+                  setActionError(null);
+                }}
+                className="inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide border border-line text-ink-900 hover:bg-ivory-50 disabled:opacity-50"
               >
-                {updating === next
-                  ? "Updating..."
-                  : next === "CANCELLED"
-                    ? "Cancel order (restore stock)"
-                    : `Mark as ${formatEnumLabel(next)}`}
+                Keep order
               </button>
-            ))}
+            </div>
           </div>
         )}
+
         {actionError && (
           <p className="mt-4 text-sm text-red-800" role="alert">{actionError}</p>
         )}
@@ -187,26 +348,96 @@ export function AdminOrderDetailPage() {
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-ink-700">Shipping</dt>
-                <dd className="text-ink-500">
+                <dd className={order.shippingCents === null ? "text-ink-500" : "text-ink-900"}>
                   {order.shippingCents === null ? "To be confirmed" : formatPriceCents(order.shippingCents)}
                 </dd>
               </div>
-              <div className="flex items-center justify-between">
-                <dt className="text-ink-700">Tax</dt>
-                <dd className="text-ink-500">
-                  {order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}
-                </dd>
-              </div>
+              {order.importDutyCents !== null ? (
+                <div className="flex items-start justify-between gap-4">
+                  <dt className="text-ink-700">
+                    US import duties included
+                    {order.importDutyRateBps !== null && (
+                      <span className="block text-xs text-ink-500">
+                        {(order.importDutyRateBps / 100).toFixed(2)}% of subtotal
+                      </span>
+                    )}
+                  </dt>
+                  <dd className="text-ink-900 whitespace-nowrap">{formatPriceCents(order.importDutyCents)}</dd>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between">
+                  <dt className="text-ink-700">Tax</dt>
+                  <dd className="text-ink-500">
+                    {order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}
+                  </dd>
+                </div>
+              )}
               <div className="flex items-center justify-between border-t border-line pt-3">
                 <dt className="text-ink-900">Total</dt>
                 <dd className="text-ink-900">{formatPriceCents(order.totalCents)}</dd>
               </div>
             </dl>
-            <p className="mt-4 text-xs text-ink-500">Payment method: Cash on delivery</p>
+            <p className="mt-4 text-xs text-ink-500">Amounts stored on the order at checkout.</p>
           </div>
         </section>
 
         <aside className="lg:col-span-5 space-y-6" aria-label="Customer details">
+          <div className="border border-line bg-ivory-50 p-6">
+            <h2 className="font-serif text-2xl text-ink-900">Payment</h2>
+            <dl className="mt-4 space-y-3 text-sm">
+              <div>
+                <dt className="text-ink-500">Method</dt>
+                <dd className="mt-1 text-ink-900">{paymentMethodLabel(order.paymentMethod)}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-500">Payment status</dt>
+                <dd className="mt-1 text-ink-900">{paymentStatusLabel(order.paymentStatus)}</dd>
+              </div>
+              {order.paidAt && (
+                <div>
+                  <dt className="text-ink-500">Paid at</dt>
+                  <dd className="mt-1 text-ink-900">{formatDateTime(order.paidAt)}</dd>
+                </div>
+              )}
+              {order.razorpayOrderId && (
+                <div>
+                  <dt className="text-ink-500">Razorpay order ID</dt>
+                  <dd className="mt-1 text-ink-900 break-all">{order.razorpayOrderId}</dd>
+                </div>
+              )}
+              {order.razorpayPaymentId && (
+                <div>
+                  <dt className="text-ink-500">Razorpay payment ID</dt>
+                  <dd className="mt-1 text-ink-900 break-all">{order.razorpayPaymentId}</dd>
+                </div>
+              )}
+              {order.stockReleaseAt && !order.paidAt && order.stockReleasedAt === null && (
+                <div>
+                  <dt className="text-ink-500">Stock reservation expires</dt>
+                  <dd className="mt-1 text-ink-900">{formatDateTime(order.stockReleaseAt)}</dd>
+                </div>
+              )}
+              {order.stockReleasedAt && (
+                <div>
+                  <dt className="text-ink-500">Stock released</dt>
+                  <dd className="mt-1 text-ink-900">{formatDateTime(order.stockReleasedAt)}</dd>
+                </div>
+              )}
+              {order.refundDecision && (
+                <div>
+                  <dt className="text-ink-500">Refund decision</dt>
+                  <dd className="mt-1 text-ink-900">
+                    {order.refundDecision === "REFUND" ? "Refund issued" : "No refund"}
+                    {order.refundDecidedAt ? ` · ${formatDateOnly(order.refundDecidedAt)}` : ""}
+                  </dd>
+                  {order.refundNote && (
+                    <dd className="mt-1 text-ink-700 whitespace-pre-wrap break-words">{order.refundNote}</dd>
+                  )}
+                </div>
+              )}
+            </dl>
+          </div>
+
           <div className="border border-line bg-ivory-50 p-6">
             <h2 className="font-serif text-2xl text-ink-900">Customer</h2>
             <dl className="mt-4 space-y-3 text-sm">

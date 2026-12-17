@@ -1,6 +1,6 @@
 # Jerlia — Jewellery E-commerce
 
-Jerlia is a fine-ring e-commerce store. Prices are stored as integer cents (USD), the catalog currently covers rings only, and payments are cash on delivery.
+Jerlia is a fine-ring e-commerce store. Prices are stored as integer cents (USD), the catalog currently covers rings only, and new orders are paid online through Razorpay (test mode only for now). Shipping addresses are accepted in the United States only. Cash on delivery is no longer offered for new orders, but existing legacy COD orders remain readable in the storefront confirmation lookup and the admin panel.
 
 ## Stack
 
@@ -76,6 +76,55 @@ To create an admin user in development, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` i
 docker compose exec backend npm run admin:create
 ```
 
+## Online payments, checkout settings & invoices
+
+### Razorpay test mode
+
+New orders use Razorpay Standard Checkout in **test mode only**. Add your own test keys to `.env` (or `.env.production` for the production stack):
+
+```bash
+RAZORPAY_KEY_ID=rzp_test_...
+RAZORPAY_KEY_SECRET=...
+RAZORPAY_WEBHOOK_SECRET=...
+```
+
+- Keys are read only by the backend; the browser receives the test `key_id` when a payment session starts. Never commit real or test secret keys.
+- Leave the keys empty to disable online checkout. Checkout is refused with a clear message until keys are configured, and the backend rejects live keys (`rzp_live_...`) because live payments are not enabled.
+- Recreate the backend after changing env values:
+  ```bash
+  docker compose up -d backend
+  ```
+- Order creation happens server-side. The server calculates the total from its own prices, admin shipping/duty settings, and stock, creates the Razorpay order for that exact integer USD-cent amount, and never trusts amounts sent by the browser.
+- After payment, the browser's payment details are verified on the server with the Razorpay signature. The order is marked paid only after successful verification, and the cart is cleared only then.
+- For payments completed while the customer closes the tab, configure a Razorpay webhook pointing to `https://<your-public-site>/api/payments/razorpay/webhook` with events `payment.captured`, `order.paid`, and `payment.failed`, using the same `RAZORPAY_WEBHOOK_SECRET`. The webhook verifies the raw request body signature, checks that the paid amount and currency match the stored order, and records each event ID so duplicate deliveries and retries are safe (a payment is marked paid at most once).
+- Local development needs a public HTTPS tunnel to the backend (for example the API on port `4000`) for Razorpay to reach the webhook; browser verification still confirms payments during local testing.
+- New orders reserve stock for 30 minutes while awaiting payment. If payment is not completed in time, the reservation expires, the order becomes `PAYMENT_FAILED`, and the stock is released exactly once (a background sweep runs every minute and also runs on order/admin reads). A verified payment arriving later still marks the order paid and re-reserves stock when available.
+- Order states: payment status is `AWAITING_PAYMENT`, `PAID`, or `PAYMENT_FAILED`; fulfilment status remains `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` allowed from `PENDING`/`CONFIRMED`. Unpaid orders cannot move into fulfilment. Cancelling a paid order requires recording a refund decision (`REFUND` or `NO_REFUND`, with optional note) in the admin panel; refunds themselves are processed in the Razorpay dashboard.
+- Billing details are collected by Razorpay and may be international; the shipping address form on Jerlia accepts US addresses only (US state dropdown and US ZIP code validation).
+
+### Shipping fee & import duty settings
+
+Before checkout can accept orders, an admin must save **Admin → Settings** (`/admin/settings`):
+
+- **Flat US shipping fee** in USD (for example `15.00`; enter `0.00` for free shipping).
+- **US import duty** as a percentage of the merchandise subtotal, up to 2 decimals (for example `5.25`; `0` is allowed).
+
+Both values start at zero and are marked "configured" only when an admin saves the form for the first time (saving zero values is allowed). Until then, the storefront shows a notice and the API refuses new orders. Checkout displays the shipping fee, the calculated duty line labelled **"US import duties included"**, and the total. The shipping fee and duty rate/amount are stored on each order, and the server uses the same stored rates to calculate the Razorpay amount. Duty is computed with integer cents math and rounded to the nearest cent.
+
+### Invoices
+
+Admins can download an HTML invoice for each **paid** order from the order detail page (or `GET /api/admin/orders/:orderNumber/invoice`, admin session required). Unpaid and legacy COD orders do not have invoices. Invoices are generated server-side with escaped customer details and an attachment header.
+
+### Payment-related tests
+
+Backend tests run against the dedicated `jerlia_test` database only and mock all Razorpay HTTP calls (no real network or keys needed). They cover tampered client prices/amounts, invalid payment signatures, invalid webhook signatures, duplicate webhook deliveries, a payment that never completes (30-minute stock release exactly once), COD rejection, US-only address validation, unconfigured checkout refusal, admin settings, refund decisions, legacy COD readability, and invoice exports:
+
+```bash
+docker compose exec backend npm test
+```
+
+A live Razorpay test-mode payment in the browser can only be run after you add your own `RAZORPAY_*` test keys to `.env` and recreate the backend.
+
 ## Production deployment
 
 Production uses a separate Compose project (`jerlia-prod`), separate named volumes (`jerlia_prod_db_data` and `jerlia_prod_uploads`), built images with no source bind mounts, and only the frontend published on port `8080`. The PostgreSQL and backend ports are never published.
@@ -118,6 +167,7 @@ Edit `.env.production`:
 - `FRONTEND_URL`: the public site URL (`https://shop.example.com`). For a local HTTP test use `http://localhost:8080`.
 - `SITE_URL`: optional; used for canonical URLs in `sitemap.xml` and `robots.txt` (defaults to `FRONTEND_URL`).
 - Leave `ADMIN_EMAIL` and `ADMIN_PASSWORD` empty unless you are creating an admin (next steps).
+- Optional Razorpay test-mode keys: `RAZORPAY_KEY_ID` (must start with `rzp_test_`), `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Leave them empty to disable online checkout, or set all three to accept test payments. Live keys are rejected at startup. Never commit these values.
 
 `.env.production` is ignored by Git. The backend refuses to start if required values are missing, still contain placeholders, use the development password, or if the `DATABASE_URL` password does not match `POSTGRES_PASSWORD`.
 
@@ -134,7 +184,7 @@ docker compose -f docker-compose.prod.yml ps
 docker compose -f docker-compose.prod.yml logs -f backend
 ```
 
-Open `http://<server>:8080` (or your HTTPS URL once configured below). The production database starts empty and contains only the required "Rings" category — do **not** run the development seed against it. Add your rings through the admin panel.
+Open `http://<server>:8080` (or your HTTPS URL once configured below). The production database starts empty and contains only the required "Rings" category — do **not** run the development seed against it. Add your rings through the admin panel, then save the shipping fee and import duty in **Admin → Settings** before checkout can accept orders.
 
 ### 5. Create the admin account
 
@@ -259,7 +309,7 @@ bash scripts/restore.sh uploads backups/<timestamp>/uploads.tar.gz backups/uploa
 
 ## Security and SEO notes
 
-- Nginx sends a strict Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and HSTS headers; responses are gzipped; hashed assets are cached for a year, images/fonts for 30 days, uploads for 30 days, and HTML is never cached.
+- Nginx sends a strict Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and HSTS headers; responses are gzipped; hashed assets are cached for a year, images/fonts for 30 days, uploads for 30 days, and HTML is never cached. The CSP allows only the Razorpay origins Standard Checkout actually uses (`checkout.razorpay.com` for `checkout.js`, `api.razorpay.com` for its iframe/API/JSONP, and `lumberjack.razorpay.com` for telemetry), plus inline styles and form posts required by the checkout widget; all other directives stay locked down.
 - `/admin`, `/cart`, `/checkout`, and `/order-confirmation/*` send `X-Robots-Tag: noindex, nofollow`, set a `noindex` robots meta tag client-side, and are disallowed in `robots.txt`.
 - `/sitemap.xml` is generated from active rings only; `/robots.txt` lists it.
 - Express trusts exactly one proxy hop (the bundled Nginx container), so login and order rate limits use the visitor's address forwarded by Nginx.

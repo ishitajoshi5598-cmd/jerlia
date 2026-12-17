@@ -88,6 +88,22 @@ export function getProductionEnvErrors(env: NodeJS.ProcessEnv = process.env): st
     }
   }
 
+  // Razorpay is optional (checkout refuses orders while keys are missing), but
+  // Part B is test-mode only: if keys are supplied they must be a complete test
+  // pair. Error messages never include secret values.
+  const razorpayKeyId = env.RAZORPAY_KEY_ID?.trim() ?? "";
+  const razorpayKeySecret = env.RAZORPAY_KEY_SECRET?.trim() ?? "";
+  if (razorpayKeyId || razorpayKeySecret) {
+    if (!razorpayKeyId) {
+      errors.push("RAZORPAY_KEY_ID is required when RAZORPAY_KEY_SECRET is set");
+    } else if (!razorpayKeyId.startsWith("rzp_test_")) {
+      errors.push("RAZORPAY_KEY_ID must be a Razorpay test-mode key (rzp_test_...)");
+    }
+    if (!razorpayKeySecret) {
+      errors.push("RAZORPAY_KEY_SECRET is required when RAZORPAY_KEY_ID is set");
+    }
+  }
+
   // Admin variables are optional for normal startup (admins live in the DB),
   // but if either is set they must form a valid pair for `admin:create`.
   const adminEmail = env.ADMIN_EMAIL?.trim() ?? "";

@@ -1,10 +1,26 @@
-import { Router } from "express";
+import { Router, type Response } from "express";
 import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { orderRateLimiter } from "../lib/orderRateLimit";
 import { ApiError } from "../middleware/errorHandler";
-import { createOrderSchema, orderNumberParamSchema } from "./orderSchemas";
+import { createOrderSchema, orderNumberParamSchema, paymentVerifySchema } from "./orderSchemas";
+import {
+  calculateImportDutyCents,
+  getStoreSettings,
+} from "../lib/storeSettings";
+import {
+  createRazorpayOrder,
+  getRazorpayKeys,
+  verifyPaymentSignature,
+} from "../lib/razorpay";
+import {
+  markOrderPaidByOrderNumber,
+} from "../lib/orderPayments";
+import {
+  releaseExpiredReservations,
+  reservationExpiry,
+} from "../lib/stockReservations";
 
 export const ordersRouter = Router();
 
@@ -14,16 +30,20 @@ function generateOrderNumber(): string {
   return `JER-${token}`;
 }
 
-const orderSelect = {
+const orderPublicSelect = {
   orderNumber: true,
   status: true,
+  paymentStatus: true,
   paymentMethod: true,
   subtotalCents: true,
   shippingCents: true,
   taxCents: true,
+  importDutyCents: true,
+  importDutyRateBps: true,
   totalCents: true,
   currency: true,
   createdAt: true,
+  paidAt: true,
   items: {
     select: {
       productName: true,
@@ -35,16 +55,129 @@ const orderSelect = {
   },
 } as const;
 
+const orderInternalSelect = {
+  ...orderPublicSelect,
+  id: true,
+  razorpayOrderId: true,
+  stockReleaseAt: true,
+  stockReleasedAt: true,
+} as const;
+
+type InternalOrder = Prisma.OrderGetPayload<{ select: typeof orderInternalSelect }>;
+
+function toPublicOrder(raw: InternalOrder) {
+  const { id: _id, razorpayOrderId: _razorpayOrderId, stockReleaseAt: _stockReleaseAt, stockReleasedAt: _stockReleasedAt, ...order } = raw;
+  return order;
+}
+
+function buildPaymentSession(order: InternalOrder, keys: { keyId: string; keySecret: string }) {
+  if (!order.razorpayOrderId) return null;
+  if (order.paymentStatus !== "AWAITING_PAYMENT" && order.paymentStatus !== "PAYMENT_FAILED") return null;
+  if (order.stockReleasedAt !== null) return null;
+  return {
+    provider: "razorpay" as const,
+    keyId: keys.keyId,
+    razorpayOrderId: order.razorpayOrderId,
+    amountCents: order.totalCents,
+    currency: order.currency,
+    stockReservationExpiresAt: order.stockReleaseAt?.toISOString() ?? null,
+  };
+}
+
 async function findOrderByIdempotencyKey(idempotencyKey: string) {
   return prisma.order.findUnique({
     where: { idempotencyKey },
-    select: orderSelect,
+    select: orderInternalSelect,
   });
 }
 
-// Payment is intentionally separated so an online gateway can be added later
-// without changing order creation/stock logic. For now we only support COD.
-const SUPPORTED_PAYMENT_METHODS = ["CASH_ON_DELIVERY"] as const;
+async function respondWithExistingOrder(
+  res: Response,
+  existing: InternalOrder,
+  idempotencyKey: string,
+  idempotent: boolean
+) {
+  let order = existing;
+  const isPaid = order.paymentStatus === "PAID";
+  const isUnpaid = order.paymentStatus === "AWAITING_PAYMENT" || order.paymentStatus === "PAYMENT_FAILED";
+  const isStillReserved =
+    isUnpaid &&
+    order.stockReleasedAt === null &&
+    order.stockReleaseAt !== null &&
+    order.stockReleaseAt.getTime() > Date.now();
+
+  if (isUnpaid && !isStillReserved) {
+    throw new ApiError(
+      409,
+      "Your previous checkout expired and its reserved stock was released. Please start checkout again.",
+      { reason: "ORDER_EXPIRED" }
+    );
+  }
+
+  if (isStillReserved && !order.razorpayOrderId) {
+    // A concurrent duplicate request is still creating the Razorpay order.
+    // Wait briefly for it so both responses share the same payment session.
+    const deadline = Date.now() + 1500;
+    while (!order.razorpayOrderId && Date.now() < deadline) {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const refreshed = await findOrderByIdempotencyKey(idempotencyKey);
+      if (!refreshed) break;
+      order = refreshed;
+    }
+    if (!order.razorpayOrderId) {
+      throw new ApiError(409, "Your order is still being prepared. Please try again.", {
+        reason: "ORDER_PENDING",
+      });
+    }
+  }
+
+  const keys = getRazorpayKeys();
+  if (isStillReserved && !keys) {
+    throw new ApiError(503, "Online payment is not configured", { reason: "PAYMENT_NOT_CONFIGURED" });
+  }
+
+  return res.status(200).json({
+    order: toPublicOrder(order),
+    payment: isStillReserved && keys ? buildPaymentSession(order, keys) : null,
+    idempotent,
+  });
+}
+
+async function rollbackReservedOrder(orderId: number) {
+  await prisma.$transaction(async (tx) => {
+    const current = await tx.order.findUnique({
+      where: { id: orderId },
+      select: {
+        stockReleasedAt: true,
+        items: { select: { variantId: true, quantity: true } },
+      },
+    });
+    if (!current || current.stockReleasedAt !== null) return;
+
+    const updated = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        stockReleasedAt: null,
+        razorpayOrderId: null,
+        paymentStatus: { in: ["AWAITING_PAYMENT", "PAYMENT_FAILED"] },
+      },
+      data: { stockReleasedAt: new Date() },
+    });
+    if (updated.count !== 1) return;
+
+    for (const item of current.items) {
+      await tx.productVariant.update({
+        where: { id: item.variantId },
+        data: { stock: { increment: item.quantity } },
+      });
+    }
+    await tx.order.delete({ where: { id: orderId } });
+  });
+}
+
+// Cash on delivery is disabled for new orders. Only online Razorpay payment is
+// accepted; legacy COD orders in the database remain readable.
+const SUPPORTED_PAYMENT_METHODS = ["RAZORPAY"] as const;
 
 ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
   try {
@@ -54,10 +187,28 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
       throw new ApiError(400, "Unsupported payment method");
     }
 
-    // Fast path: idempotent retry returns the original order.
+    // Release any expired reservations before checking stock or idempotency.
+    await releaseExpiredReservations();
+
+    // Fast path: idempotent retry returns the original order (and the same
+    // Razorpay order session while it is still payable).
     const existing = await findOrderByIdempotencyKey(input.idempotencyKey);
     if (existing) {
-      return res.status(200).json({ order: existing, idempotent: true });
+      return await respondWithExistingOrder(res, existing, input.idempotencyKey, true);
+    }
+
+    const settings = await getStoreSettings();
+    if (!settings.configured) {
+      throw new ApiError(
+        409,
+        "Checkout is not available yet: shipping and import duty settings have not been configured",
+        { reason: "CHECKOUT_NOT_CONFIGURED" }
+      );
+    }
+
+    const keys = getRazorpayKeys();
+    if (!keys) {
+      throw new ApiError(503, "Online payment is not configured", { reason: "PAYMENT_NOT_CONFIGURED" });
     }
 
     // Merge duplicate variant IDs (sum quantities) so the client can't bypass
@@ -70,7 +221,8 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
 
     const variantIds = mergedItems.map((i) => i.variantId);
 
-    // Load authoritative product/price data from DB (never trust client prices).
+    // Load authoritative product/price data from DB (never trust client prices
+    // or any client-sent amounts).
     const variants = await prisma.productVariant.findMany({
       where: { id: { in: variantIds } },
       select: {
@@ -105,7 +257,8 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
       }
     }
 
-    // Compute totals on the server using integer cents.
+    // Compute totals on the server using integer cents, snapshotting the
+    // admin-configured shipping fee and import duty rate on the order.
     const orderItemsData = mergedItems.map((item) => {
       const v = byId.get(item.variantId)!;
       const unitPriceCents = v.product.basePrice + (v.priceAdjustment ?? 0);
@@ -122,15 +275,17 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
     });
 
     const subtotalCents = orderItemsData.reduce((sum, i) => sum + i.lineTotalCents, 0);
-    // Shipping and tax are not invented; shown as "To be confirmed" to the customer.
-    const shippingCents: number | null = null;
-    const taxCents: number | null = null;
-    const totalCents = subtotalCents; // shipping/tax not charged now
+    const shippingCents = settings.shippingFeeCents;
+    const importDutyRateBps = settings.importDutyRateBps;
+    const importDutyCents = calculateImportDutyCents(subtotalCents, importDutyRateBps);
+    const totalCents = subtotalCents + shippingCents + importDutyCents;
 
     const orderNumber = generateOrderNumber();
+    const now = new Date();
+    const stockReleaseAt = reservationExpiry(now);
 
-    // Transaction: re-check stock and decrement atomically, then create order.
-    // This prevents two customers from buying the last ring.
+    // Transaction: re-check stock and decrement atomically, reserving stock
+    // for up to 30 minutes while payment is in progress.
     const result = await prisma.$transaction(async (tx) => {
       // Re-check idempotency inside the transaction to close the race window.
       const existingInside = await tx.order.findUnique({
@@ -138,10 +293,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         select: { id: true },
       });
       if (existingInside) {
-        return {
-          order: await tx.order.findUniqueOrThrow({ where: { id: existingInside.id }, select: orderSelect }),
-          reused: true,
-        };
+        return { reused: true, orderId: existingInside.id };
       }
 
       for (const item of mergedItems) {
@@ -154,7 +306,6 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
           data: { stock: { decrement: item.quantity } },
         });
         if (updated.count !== 1) {
-          // Determine reason for a clear, safe error (no PII).
           const current = await tx.productVariant.findUnique({
             where: { id: item.variantId },
             select: { stock: true, product: { select: { isActive: true } } },
@@ -169,46 +320,80 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         }
       }
 
-      // Create the order. The unique constraint on idempotencyKey guards
-      // against races; a collision throws so this whole transaction (including
-      // stock changes) rolls back, and the outer handler returns the order
-      // created by the concurrent request.
-      return {
-        order: await tx.order.create({
-          data: {
-            orderNumber,
-            // New orders start as pending until the shop confirms them.
-            status: "PENDING",
-            paymentMethod: "CASH_ON_DELIVERY",
-            customerName: input.customer.name,
-            email: input.customer.email,
-            phone: input.customer.phone,
-            addressLine1: input.shippingAddress.line1,
-            addressLine2: input.shippingAddress.line2 ?? null,
-            city: input.shippingAddress.city,
-            state: input.shippingAddress.state ?? null,
-            postalCode: input.shippingAddress.postalCode,
-            country: input.shippingAddress.country,
-            subtotalCents,
-            shippingCents,
-            taxCents,
-            totalCents,
-            currency: "USD",
-            idempotencyKey: input.idempotencyKey,
-            items: { create: orderItemsData },
-          },
-          select: orderSelect,
-        }),
-        reused: false,
-      };
+      const created = await tx.order.create({
+        data: {
+          orderNumber,
+          status: "PENDING",
+          paymentStatus: "AWAITING_PAYMENT",
+          paymentMethod: "RAZORPAY",
+          customerName: input.customer.name,
+          email: input.customer.email,
+          phone: input.customer.phone,
+          addressLine1: input.shippingAddress.line1,
+          addressLine2: input.shippingAddress.line2 ?? null,
+          city: input.shippingAddress.city,
+          state: input.shippingAddress.state,
+          postalCode: input.shippingAddress.postalCode,
+          country: input.shippingAddress.country,
+          subtotalCents,
+          shippingCents,
+          taxCents: null,
+          importDutyCents,
+          importDutyRateBps,
+          totalCents,
+          currency: "USD",
+          idempotencyKey: input.idempotencyKey,
+          stockReleaseAt,
+          items: { create: orderItemsData },
+        },
+        select: { id: true },
+      });
+      return { reused: false, orderId: created.id };
     });
 
-    return res
-      .status(result.reused ? 200 : 201)
-      .json({ order: result.order, idempotent: result.reused });
+    if (result.reused) {
+      const existingAfterRace = await findOrderByIdempotencyKey(input.idempotencyKey);
+      if (!existingAfterRace) throw new ApiError(409, "Order is being created. Please try again.");
+      return await respondWithExistingOrder(res, existingAfterRace, input.idempotencyKey, true);
+    }
+
+    const createdId = result.orderId;
+
+    // Create the Razorpay order server-side with the server-calculated total.
+    try {
+      const razorpayOrder = await createRazorpayOrder({
+        amountCents: totalCents,
+        currency: "USD",
+        receipt: orderNumber,
+        notes: { orderNumber },
+      });
+
+      const updated = await prisma.order.update({
+        where: { id: createdId },
+        data: { razorpayOrderId: razorpayOrder.id },
+        select: orderInternalSelect,
+      });
+
+      return res.status(201).json({
+        order: toPublicOrder(updated),
+        payment: {
+          provider: "razorpay",
+          keyId: keys.keyId,
+          razorpayOrderId: razorpayOrder.id,
+          amountCents: totalCents,
+          currency: "USD",
+          stockReservationExpiresAt: stockReleaseAt.toISOString(),
+        },
+        idempotent: false,
+      });
+    } catch (err) {
+      // Razorpay order creation failed: undo the reservation/order so the
+      // customer can retry cleanly and stock is not held.
+      await rollbackReservedOrder(createdId);
+      throw err;
+    }
   } catch (err) {
-    // A concurrent request with the same idempotency key won the race. The
-    // transaction rolled back, so return that request's order instead.
+    // A concurrent request with the same idempotency key won the race.
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       const target = err.meta?.target as string[] | string | undefined;
       const targetStr = Array.isArray(target) ? target.join(",") : String(target ?? "");
@@ -216,7 +401,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         const body = createOrderSchema.safeParse(req.body);
         if (body.success) {
           const existing = await findOrderByIdempotencyKey(body.data.idempotencyKey);
-          if (existing) return res.status(200).json({ order: existing, idempotent: true });
+          if (existing) return await respondWithExistingOrder(res, existing, body.data.idempotencyKey, true);
         }
       }
     }
@@ -224,12 +409,75 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
   }
 });
 
+ordersRouter.post("/:orderNumber/payment/verify", async (req, res, next) => {
+  try {
+    const { orderNumber } = orderNumberParamSchema.parse(req.params);
+    const input = paymentVerifySchema.parse(req.body);
+
+    const keys = getRazorpayKeys();
+    if (!keys) {
+      throw new ApiError(503, "Online payment is not configured", { reason: "PAYMENT_NOT_CONFIGURED" });
+    }
+
+    const current = await prisma.order.findUnique({
+      where: { orderNumber },
+      select: {
+        id: true,
+        razorpayOrderId: true,
+        razorpayPaymentId: true,
+        paymentStatus: true,
+      },
+    });
+    if (!current) throw new ApiError(404, "Order not found");
+    if (!current.razorpayOrderId) {
+      throw new ApiError(400, "Order is not awaiting online payment");
+    }
+
+    // Always verify against the server-stored Razorpay order id, never the
+    // browser-supplied order id.
+    if (input.razorpay_order_id !== current.razorpayOrderId) {
+      throw new ApiError(400, "Payment does not match this order");
+    }
+    if (
+      !verifyPaymentSignature({
+        orderId: current.razorpayOrderId,
+        paymentId: input.razorpay_payment_id,
+        signature: input.razorpay_signature,
+        secret: keys.keySecret,
+      })
+    ) {
+      throw new ApiError(400, "Invalid payment signature");
+    }
+
+    if (current.paymentStatus === "PAID") {
+      if (current.razorpayPaymentId && current.razorpayPaymentId !== input.razorpay_payment_id) {
+        throw new ApiError(409, "Order is already paid with a different payment");
+      }
+      const order = await prisma.order.findUniqueOrThrow({
+        where: { orderNumber },
+        select: orderPublicSelect,
+      });
+      return res.json({ order, verified: true, alreadyVerified: true });
+    }
+
+    const result = await markOrderPaidByOrderNumber(orderNumber, input.razorpay_payment_id);
+    const order = await prisma.order.findUniqueOrThrow({
+      where: { orderNumber },
+      select: orderPublicSelect,
+    });
+    return res.json({ order, verified: true, alreadyVerified: !result.changed });
+  } catch (err) {
+    next(err);
+  }
+});
+
 ordersRouter.get("/:orderNumber", async (req, res, next) => {
   try {
     const { orderNumber } = orderNumberParamSchema.parse(req.params);
+    await releaseExpiredReservations();
     const order = await prisma.order.findUnique({
       where: { orderNumber },
-      select: orderSelect,
+      select: orderPublicSelect,
     });
     if (!order) {
       throw new ApiError(404, "Order not found");

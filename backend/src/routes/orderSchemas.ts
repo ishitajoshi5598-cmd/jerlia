@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeUsState, US_COUNTRY_NAME, US_ZIP_PATTERN } from "../lib/usStates";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined ? undefined : v);
 
@@ -25,26 +26,53 @@ export const cartQuoteQuerySchema = z.object({
 
 export type CartQuoteQuery = z.infer<typeof cartQuoteQuerySchema>;
 
-const addressSchema = z.object({
+// Shipping is US-only: US state code/name and US ZIP code. Billing details are
+// collected by the payment provider and may be international.
+const shippingAddressSchema = z.object({
   line1: z.string().trim().min(1, "Address line 1 is required").max(120),
   line2: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(120).optional()),
   city: z.string().trim().min(1, "City is required").max(80),
-  state: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(80).optional()),
-  postalCode: z.string().trim().min(1, "Postal code is required").max(20),
-  country: z.string().trim().min(2, "Country is required").max(80),
+  state: z
+    .string()
+    .trim()
+    .min(1, "State is required")
+    .max(80)
+    .transform((value, ctx) => {
+      const code = normalizeUsState(value);
+      if (!code) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Select a valid US state" });
+        return z.NEVER;
+      }
+      return code;
+    }),
+  postalCode: z
+    .string()
+    .trim()
+    .regex(US_ZIP_PATTERN, "Enter a valid US ZIP code (12345 or 12345-6789)"),
+  country: z
+    .string()
+    .trim()
+    .min(2, "Country is required")
+    .max(80)
+    .transform((value, ctx) => {
+      if (!/^(united states(?: of america)?|us|usa)$/i.test(value)) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: "Shipping is available within the United States only" });
+        return z.NEVER;
+      }
+      return US_COUNTRY_NAME;
+    }),
 });
 
 export const createOrderSchema = z.object({
   idempotencyKey: z.string().trim().min(16).max(128),
-  // Payment method is fixed to Cash on Delivery for now. Kept explicit and separate
-  // so an online gateway can be added later without reshaping the order model.
-  paymentMethod: z.literal("CASH_ON_DELIVERY"),
+  // Cash on delivery is disabled for new orders. Existing COD orders stay readable.
+  paymentMethod: z.literal("RAZORPAY"),
   customer: z.object({
     name: z.string().trim().min(1, "Name is required").max(120),
     email: z.string().trim().email("Enter a valid email address").max(254),
     phone: z.string().trim().min(7, "Phone number is required").max(30),
   }),
-  shippingAddress: addressSchema,
+  shippingAddress: shippingAddressSchema,
   items: z
     .array(
       z.object({
@@ -61,3 +89,14 @@ export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 export const orderNumberParamSchema = z.object({
   orderNumber: z.string().trim().regex(/^JER-[A-Z0-9]{10,24}$/, "Invalid order number"),
 });
+
+export const paymentVerifySchema = z.object({
+  razorpay_payment_id: z.string().trim().min(3, "Payment id is required").max(120),
+  razorpay_order_id: z.string().trim().min(3, "Razorpay order id is required").max(120),
+  razorpay_signature: z
+    .string()
+    .trim()
+    .regex(/^[a-fA-F0-9]{64}$/, "Invalid payment signature"),
+});
+
+export type PaymentVerifyInput = z.infer<typeof paymentVerifySchema>;

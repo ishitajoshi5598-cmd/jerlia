@@ -6,7 +6,18 @@ import { API_BASE } from "../lib/apiBase";
 import { readCart, clearCart } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
 import { formatPriceCents } from "../lib/format";
-import { PAYMENT_METHOD, PAYMENT_METHOD_LABEL } from "../lib/payment";
+import { PAYMENT_METHOD } from "../lib/payment";
+import { US_COUNTRY_NAME, US_STATES, US_ZIP_PATTERN } from "../lib/usStates";
+import {
+  calculateImportDutyCents,
+  fetchStoreSettings,
+  type StoreSettings,
+} from "../lib/checkoutApi";
+import {
+  loadRazorpayCheckout,
+  type RazorpayFailureResponse,
+  type RazorpaySuccessResponse,
+} from "../lib/razorpay";
 
 type FormData = {
   name: string;
@@ -17,7 +28,6 @@ type FormData = {
   city: string;
   state: string;
   postalCode: string;
-  country: string;
 };
 
 type FormErrors = Partial<Record<keyof FormData, string>> & { form?: string };
@@ -31,7 +41,6 @@ const emptyForm: FormData = {
   city: "",
   state: "",
   postalCode: "",
-  country: "United States",
 };
 
 function validate(values: FormData): FormErrors {
@@ -44,27 +53,69 @@ function validate(values: FormData): FormErrors {
   else if (values.phone.trim().length < 7) errors.phone = "Enter a valid phone number.";
   if (!values.line1.trim()) errors.line1 = "Address line 1 is required.";
   if (!values.city.trim()) errors.city = "City is required.";
-  if (!values.postalCode.trim()) errors.postalCode = "Postal code is required.";
-  if (!values.country.trim()) errors.country = "Country is required.";
+  if (!values.state.trim()) errors.state = "Select a US state.";
+  else if (!US_STATES.some((s) => s.code === values.state)) errors.state = "Select a valid US state.";
+  if (!values.postalCode.trim()) errors.postalCode = "ZIP code is required.";
+  else if (!US_ZIP_PATTERN.test(values.postalCode.trim())) {
+    errors.postalCode = "Enter a valid US ZIP code (12345 or 12345-6789).";
+  }
   return errors;
 }
+
+const IDEMPOTENCY_STORAGE_KEY = "jerlia_checkout_idempotency_key";
 
 function makeIdempotencyKey(): string {
   // Stable for this checkout attempt; stored in sessionStorage so a refresh
   // or retry reuses it (preventing duplicate orders).
-  const keyName = "jerlia_checkout_idempotency_key";
-  const existing = sessionStorage.getItem(keyName);
+  const existing = sessionStorage.getItem(IDEMPOTENCY_STORAGE_KEY);
   if (existing) return existing;
   const bytes = new Uint8Array(16);
   crypto.getRandomValues(bytes);
   const hex = Array.from(bytes).map((b) => b.toString(16).padStart(2, "0")).join("");
   const key = `chk_${hex}`;
-  sessionStorage.setItem(keyName, key);
+  sessionStorage.setItem(IDEMPOTENCY_STORAGE_KEY, key);
   return key;
 }
 
+function resetIdempotencyKey(): string {
+  sessionStorage.removeItem(IDEMPOTENCY_STORAGE_KEY);
+  return makeIdempotencyKey();
+}
+
 function clearIdempotencyKey() {
-  sessionStorage.removeItem("jerlia_checkout_idempotency_key");
+  sessionStorage.removeItem(IDEMPOTENCY_STORAGE_KEY);
+}
+
+type PaymentSession = {
+  provider: "razorpay";
+  keyId: string;
+  razorpayOrderId: string;
+  amountCents: number;
+  currency: string;
+  stockReservationExpiresAt: string | null;
+};
+
+type CreateOrderResponse = {
+  order: {
+    orderNumber: string;
+    status: string;
+    paymentStatus: string | null;
+    totalCents: number;
+    currency: string;
+  };
+  payment: PaymentSession | null;
+  idempotent: boolean;
+};
+
+class OrderRequestError extends Error {
+  status: number;
+  details: { reason?: string; [key: string]: unknown } | undefined;
+
+  constructor(status: number, message: string, details?: { reason?: string }) {
+    super(message);
+    this.status = status;
+    this.details = details;
+  }
 }
 
 export function CheckoutPage() {
@@ -77,7 +128,10 @@ export function CheckoutPage() {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [loadingCart, setLoadingCart] = useState(true);
   const [cartError, setCartError] = useState<string | null>(null);
-  const [idempotencyKey] = useState(() => makeIdempotencyKey());
+  const [idempotencyKey, setIdempotencyKey] = useState(() => makeIdempotencyKey());
+  const [settings, setSettings] = useState<StoreSettings | null>(null);
+  const [settingsLoading, setSettingsLoading] = useState(true);
+  const [settingsError, setSettingsError] = useState<string | null>(null);
 
   const loadCart = useCallback(async () => {
     const cart = readCart();
@@ -98,12 +152,44 @@ export function CheckoutPage() {
     }
   }, []);
 
-  useEffect(() => { void loadCart(); }, [loadCart]);
+  const loadSettings = useCallback(async () => {
+    setSettingsLoading(true);
+    setSettingsError(null);
+    try {
+      const loaded = await fetchStoreSettings();
+      setSettings(loaded);
+    } catch (e) {
+      setSettings(null);
+      setSettingsError(e instanceof Error ? e.message : "Unable to load checkout settings.");
+    } finally {
+      setSettingsLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadCart();
+    void loadSettings();
+  }, [loadCart, loadSettings]);
 
   const hasLines = lines.length > 0;
   const issues = useMemo(() => lines.map((l) => lineIssue(l)).filter((x): x is string => Boolean(x)), [lines]);
   const hasIssues = issues.length > 0;
   const subtotal = cartSubtotalCents(lines);
+  const shippingCents = settings?.shippingFeeCents ?? 0;
+  const importDutyCents = settings ? calculateImportDutyCents(subtotal, settings.importDutyRateBps) : 0;
+  const totalCents = subtotal + shippingCents + importDutyCents;
+
+  const checkoutBlockedReason = settingsLoading
+    ? null
+    : settingsError
+      ? null
+      : !settings
+        ? "Checkout is currently unavailable. Please try again later."
+        : !settings.configured
+          ? "Checkout is not available yet: our flat US shipping fee and import duty settings have not been configured."
+          : !settings.onlinePaymentAvailable
+            ? "Online payment is currently unavailable. Please try again later."
+            : null;
 
   function setField<K extends keyof FormData>(key: K, value: FormData[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -121,13 +207,101 @@ export function CheckoutPage() {
     if (nextErrors[key]) setErrors((prev) => ({ ...prev, [key]: nextErrors[key] }));
   }
 
+  async function requestOrder(key: string): Promise<CreateOrderResponse> {
+    const cart = readCart();
+    const res = await fetch(`${API_BASE}/api/orders`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        idempotencyKey: key,
+        paymentMethod: PAYMENT_METHOD,
+        customer: {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          phone: form.phone.trim(),
+        },
+        shippingAddress: {
+          line1: form.line1.trim(),
+          line2: form.line2.trim() || undefined,
+          city: form.city.trim(),
+          state: form.state,
+          postalCode: form.postalCode.trim(),
+          country: US_COUNTRY_NAME,
+        },
+        // Only variantId + quantity. No prices or amounts are sent.
+        items: cart.map((c) => ({ variantId: c.variantId, quantity: c.quantity })),
+      }),
+    });
+
+    const body = await res.json().catch(() => null);
+    if (!res.ok) {
+      throw new OrderRequestError(
+        res.status,
+        body?.error || "We couldn't start your order. Please try again.",
+        body?.details
+      );
+    }
+    return body as CreateOrderResponse;
+  }
+
+  async function verifyPayment(orderNumber: string, response: RazorpaySuccessResponse) {
+    try {
+      const res = await fetch(
+        `${API_BASE}/api/orders/${encodeURIComponent(orderNumber)}/payment/verify`,
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            razorpay_payment_id: response.razorpay_payment_id,
+            razorpay_order_id: response.razorpay_order_id,
+            razorpay_signature: response.razorpay_signature,
+          }),
+        }
+      );
+      const body = await res.json().catch(() => null);
+      if (!res.ok) {
+        throw new Error(body?.error || "We couldn't verify your payment.");
+      }
+      if (body?.order?.paymentStatus !== "PAID") {
+        throw new Error("Your payment has not been confirmed yet.");
+      }
+
+      // Clear the cart and checkout key only after verified payment.
+      clearCart();
+      clearIdempotencyKey();
+      navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, {
+        replace: true,
+        state: { fromCheckout: true },
+      });
+    } catch (e) {
+      setSubmitting(false);
+      const message = e instanceof Error ? e.message : "We couldn't verify your payment.";
+      setErrors({
+        form: `${message} Your order number is ${orderNumber}. If money was deducted, our payment provider will still confirm it — check the order confirmation page before trying again.`,
+      });
+    }
+  }
+
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
     const nextErrors = validate(form);
     setErrors(nextErrors);
-    setTouched({ name: true, email: true, phone: true, line1: true, line2: true, city: true, state: true, postalCode: true, country: true });
+    setTouched({
+      name: true,
+      email: true,
+      phone: true,
+      line1: true,
+      line2: true,
+      city: true,
+      state: true,
+      postalCode: true,
+    });
     if (Object.keys(nextErrors).length > 0) return;
     if (!hasLines || hasIssues) return;
+    if (!settings || !settings.configured || !settings.onlinePaymentAvailable) {
+      setErrors({ form: checkoutBlockedReason || "Checkout is currently unavailable." });
+      return;
+    }
 
     const cart = readCart();
     if (cart.length === 0) {
@@ -137,60 +311,121 @@ export function CheckoutPage() {
 
     setSubmitting(true);
     setErrors({});
+    let modalOpened = false;
     try {
-      const res = await fetch(`${API_BASE}/api/orders`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          idempotencyKey,
-          paymentMethod: PAYMENT_METHOD,
-          customer: {
-            name: form.name.trim(),
-            email: form.email.trim(),
-            phone: form.phone.trim(),
+      let body: CreateOrderResponse | null = null;
+      let activeKey = idempotencyKey;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          body = await requestOrder(activeKey);
+          break;
+        } catch (err) {
+          if (err instanceof OrderRequestError && attempt === 0 && err.details?.reason === "ORDER_EXPIRED") {
+            // The previous unpaid checkout window elapsed and its stock was
+            // released; start a fresh order with a new idempotency key.
+            activeKey = resetIdempotencyKey();
+            setIdempotencyKey(activeKey);
+            continue;
+          }
+          if (err instanceof OrderRequestError && attempt === 0 && err.details?.reason === "ORDER_PENDING") {
+            await new Promise((resolve) => setTimeout(resolve, 700));
+            continue;
+          }
+          throw err;
+        }
+      }
+      if (!body) throw new Error("We couldn't start your order. Please try again.");
+
+      const orderNumber = body.order?.orderNumber;
+      if (!orderNumber) {
+        throw new Error("We couldn't start your order. Please try again.");
+      }
+
+      // A repeated idempotent request can return an order that is already paid.
+      if (!body.payment) {
+        if (body.order.paymentStatus === "PAID") {
+          clearCart();
+          clearIdempotencyKey();
+          navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, {
+            replace: true,
+            state: { fromCheckout: true },
+          });
+          return;
+        }
+        throw new Error("Unable to start online payment. Please try again.");
+      }
+
+      const payment = body.payment;
+      await loadRazorpayCheckout();
+      const RazorpayCtor = window.Razorpay;
+      if (!RazorpayCtor) {
+        throw new Error("Unable to load Razorpay Checkout. Please try again.");
+      }
+
+      const rzp = new RazorpayCtor({
+        key: payment.keyId,
+        amount: payment.amountCents,
+        currency: payment.currency,
+        name: "Jerlia",
+        description: `Order ${orderNumber}`,
+        order_id: payment.razorpayOrderId,
+        prefill: {
+          name: form.name.trim(),
+          email: form.email.trim(),
+          contact: form.phone.trim(),
+        },
+        notes: { orderNumber },
+        theme: { color: "#065f46" },
+        retry: { enabled: true },
+        handler: (response) => {
+          void verifyPayment(orderNumber, response);
+        },
+        modal: {
+          ondismiss: () => {
+            setSubmitting(false);
+            setErrors({
+              form: "Payment was not completed. Your items are reserved for 30 minutes — you can try again.",
+            });
           },
-          shippingAddress: {
-            line1: form.line1.trim(),
-            line2: form.line2.trim() || undefined,
-            city: form.city.trim(),
-            state: form.state.trim() || undefined,
-            postalCode: form.postalCode.trim(),
-            country: form.country.trim(),
-          },
-          // Only variantId + quantity. No prices sent.
-          items: cart.map((c) => ({ variantId: c.variantId, quantity: c.quantity })),
-        }),
+        },
       });
-
-      const body = await res.json().catch(() => null);
-
-      if (!res.ok) {
-        if (res.status === 409) {
+      rzp.on("payment.failed", (failure: RazorpayFailureResponse) => {
+        setErrors({
+          form:
+            failure?.error?.description ||
+            "Payment failed. Please check your payment details and try again.",
+        });
+      });
+      rzp.open();
+      modalOpened = true;
+    } catch (err) {
+      if (err instanceof OrderRequestError) {
+        const reason = err.details?.reason;
+        if (reason === "CHECKOUT_NOT_CONFIGURED") {
+          setErrors({ form: "Checkout is not available yet: shipping and import duty settings have not been configured." });
+        } else if (reason === "PAYMENT_NOT_CONFIGURED") {
+          setErrors({ form: "Online payment is currently unavailable. Please try again later." });
+        } else if (reason === "ORDER_EXPIRED") {
+          setErrors({ form: "Your previous checkout expired. Please review your cart and try again." });
+        } else if (err.status === 409) {
           setErrors({ form: "Some items in your cart are no longer available in the requested quantity. Please review your cart." });
-        } else if (res.status === 400 && body?.details) {
+        } else if (err.status === 400) {
           setErrors({ form: "Please check your details and try again." });
         } else {
-          setErrors({ form: body?.error || "We couldn't place your order. Please try again." });
+          setErrors({ form: err.message || "We couldn't start your order. Please try again." });
         }
         // Refresh cart quote so the user sees current stock/issues.
         await loadCart();
-        return;
+      } else {
+        setErrors({
+          form:
+            err instanceof Error
+              ? err.message
+              : "We couldn't start your order. Please check your connection and try again.",
+        });
       }
-
-      const orderNumber: string | undefined = body?.order?.orderNumber;
-      if (!orderNumber) {
-        setErrors({ form: "Order was placed but confirmation could not be loaded. Please contact us." });
-        return;
-      }
-
-      // Clear cart only after the order succeeds.
-      clearCart();
-      clearIdempotencyKey();
-      navigate(`/order-confirmation/${encodeURIComponent(orderNumber)}`, { replace: true, state: { fromCheckout: true } });
-    } catch {
-      setErrors({ form: "We couldn't place your order. Please check your connection and try again." });
     } finally {
-      setSubmitting(false);
+      if (!modalOpened) setSubmitting(false);
     }
   }
 
@@ -231,7 +466,24 @@ export function CheckoutPage() {
       <main className="container-page py-14 md:py-20">
         <p className="text-xs tracking-wideish uppercase text-ink-500">Secure checkout</p>
         <h1 className="mt-4 font-serif text-4xl md:text-5xl text-ink-900">Checkout</h1>
-        <p className="mt-4 text-base text-ink-700">Payment method: <span className="text-ink-900">{PAYMENT_METHOD_LABEL}</span>. You pay when your order arrives.</p>
+        <p className="mt-4 text-base text-ink-700">
+          Payment method: <span className="text-ink-900">Pay online with Razorpay</span>. Your order is confirmed only after payment is verified.
+        </p>
+
+        {!settingsLoading && settingsError && (
+          <div className="mt-8 max-w-2xl border border-line bg-ivory-100 p-6">
+            <p className="text-sm text-ink-900">{settingsError}</p>
+            <button type="button" onClick={() => void loadSettings()} className="mt-3 text-sm text-emerald-800 underline underline-offset-4">
+              Try again
+            </button>
+          </div>
+        )}
+
+        {!settingsLoading && !settingsError && checkoutBlockedReason && (
+          <div className="mt-8 max-w-3xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900" role="alert">
+            {checkoutBlockedReason}
+          </div>
+        )}
 
         {loadingCart && <p className="mt-10 text-sm text-ink-700">Loading your cart...</p>}
 
@@ -264,16 +516,65 @@ export function CheckoutPage() {
 
                 <fieldset className="space-y-5 border-t border-line pt-8">
                   <legend className="font-serif text-2xl text-ink-900">Shipping address</legend>
+                  <p className="text-sm text-ink-700">We currently ship to addresses in the United States only.</p>
                   {field("line1", "Address line 1", { autoComplete: "address-line1" })}
                   {field("line2", "Address line 2", { autoComplete: "address-line2", required: false })}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {field("city", "City", { autoComplete: "address-level2" })}
-                    {field("state", "State / Province", { autoComplete: "address-level1", required: false })}
+                    <div>
+                      <label htmlFor="checkout-state" className="block text-sm text-ink-900">
+                        State <span className="text-red-800">*</span>
+                      </label>
+                      <select
+                        id="checkout-state"
+                        name="state"
+                        autoComplete="address-level1"
+                        required
+                        value={form.state}
+                        onChange={(e) => setField("state", e.target.value)}
+                        onBlur={() => onBlur("state")}
+                        aria-invalid={Boolean(touched.state && errors.state)}
+                        aria-describedby={touched.state && errors.state ? "checkout-state-error" : undefined}
+                        className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                      >
+                        <option value="">Select state</option>
+                        {US_STATES.map((s) => (
+                          <option key={s.code} value={s.code}>
+                            {s.name}
+                          </option>
+                        ))}
+                      </select>
+                      {touched.state && errors.state && (
+                        <p id="checkout-state-error" className="mt-2 text-sm text-red-800" role="status">{errors.state}</p>
+                      )}
+                    </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {field("postalCode", "Postal code", { autoComplete: "postal-code" })}
-                    {field("country", "Country", { autoComplete: "country-name" })}
+                    {field("postalCode", "ZIP code", { autoComplete: "postal-code", placeholder: "12345 or 12345-6789" })}
+                    <div>
+                      <label htmlFor="checkout-country" className="block text-sm text-ink-900">Country</label>
+                      <input
+                        id="checkout-country"
+                        name="country"
+                        type="text"
+                        autoComplete="country-name"
+                        value={US_COUNTRY_NAME}
+                        readOnly
+                        aria-readonly="true"
+                        className="mt-2 w-full border border-line bg-ivory-100 px-4 py-3 text-sm text-ink-700"
+                      />
+                    </div>
                   </div>
+                </fieldset>
+
+                <fieldset className="space-y-3 border-t border-line pt-8">
+                  <legend className="font-serif text-2xl text-ink-900">Payment</legend>
+                  <p className="text-sm text-ink-700">
+                    After you continue, Razorpay&apos;s secure checkout opens to complete payment. Payment is verified on our server before your order is confirmed.
+                  </p>
+                  <p className="text-xs text-ink-500">
+                    Billing details entered in Razorpay may be international. Shipping addresses must be in the United States.
+                  </p>
                 </fieldset>
 
                 {hasIssues && (
@@ -292,12 +593,18 @@ export function CheckoutPage() {
 
                 <button
                   type="submit"
-                  disabled={submitting || hasIssues}
+                  disabled={submitting || hasIssues || settingsLoading || Boolean(checkoutBlockedReason) || !settings}
                   className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {submitting ? "Placing order..." : `Place order (${PAYMENT_METHOD_LABEL})`}
+                  {submitting
+                    ? "Starting secure payment..."
+                    : settings && settings.configured && settings.onlinePaymentAvailable
+                      ? `Pay ${formatPriceCents(totalCents)} with Razorpay`
+                      : "Pay with Razorpay"}
                 </button>
-                <p className="text-xs text-ink-500">No online payment is taken. We will confirm shipping and delivery details with you.</p>
+                <p className="text-xs text-ink-500">
+                  Cash on delivery is no longer available. Prices, shipping and import duty are calculated on the server.
+                </p>
               </form>
             </section>
 
@@ -326,20 +633,33 @@ export function CheckoutPage() {
                     <dt className="text-ink-700">Subtotal</dt>
                     <dd className="text-ink-900">{formatPriceCents(subtotal)}</dd>
                   </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-ink-700">Shipping</dt>
-                    <dd className="text-ink-500">To be confirmed</dd>
-                  </div>
-                  <div className="flex items-center justify-between">
-                    <dt className="text-ink-700">Tax</dt>
-                    <dd className="text-ink-500">To be confirmed</dd>
-                  </div>
-                  <div className="flex items-center justify-between border-t border-line pt-3">
-                    <dt className="text-ink-900">Total</dt>
-                    <dd className="text-ink-900">{formatPriceCents(subtotal)}</dd>
-                  </div>
+                  {settingsLoading ? (
+                    <div className="text-ink-500">Loading shipping and duties...</div>
+                  ) : settingsError || !settings ? (
+                    <div className="text-ink-500">Shipping and duties unavailable</div>
+                  ) : (
+                    <>
+                      <div className="flex items-center justify-between gap-4">
+                        <dt className="text-ink-700">Shipping (flat US fee)</dt>
+                        <dd className="text-ink-900">{formatPriceCents(shippingCents)}</dd>
+                      </div>
+                      <div className="flex items-start justify-between gap-4">
+                        <dt className="text-ink-700">
+                          US import duties included
+                          <span className="block text-xs text-ink-500">{settings.importDutyPercent}% of subtotal</span>
+                        </dt>
+                        <dd className="text-ink-900 whitespace-nowrap">{formatPriceCents(importDutyCents)}</dd>
+                      </div>
+                      <div className="flex items-center justify-between border-t border-line pt-3">
+                        <dt className="text-ink-900">Total</dt>
+                        <dd className="text-ink-900">{formatPriceCents(totalCents)}</dd>
+                      </div>
+                    </>
+                  )}
                 </dl>
-                <p className="mt-4 text-xs text-ink-500">Prices are confirmed on the server. Shipping and tax will be confirmed before dispatch.</p>
+                <p className="mt-4 text-xs text-ink-500">
+                  Shipping is a flat fee for US addresses, and US import duties are included in the total shown. Final amounts are confirmed on the server when you continue.
+                </p>
               </div>
             </aside>
           </div>
