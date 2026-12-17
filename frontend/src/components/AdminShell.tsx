@@ -41,6 +41,9 @@ export function AdminShell() {
               <NavLink to="/admin/orders" className={navClass}>
                 Orders
               </NavLink>
+              <NavLink to="/admin/home" className={navClass}>
+                Home page
+              </NavLink>
               <NavLink to="/admin/settings" className={navClass}>
                 Settings
               </NavLink>

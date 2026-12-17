@@ -22,6 +22,8 @@ import { AdminOrderDetailPage } from "./pages/admin/AdminOrderDetailPage";
 import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
 import { AdminPoliciesPage } from "./pages/admin/AdminPoliciesPage";
 import { AdminPolicyEditPage } from "./pages/admin/AdminPolicyEditPage";
+import { AdminHomePage } from "./pages/admin/AdminHomePage";
+import { AboutPage } from "./pages/AboutPage";
 
 export default function App() {
   return (
@@ -38,6 +40,7 @@ export default function App() {
       <Route path="/terms" element={<TermsPage />} />
       <Route path="/privacy" element={<PrivacyPage />} />
       <Route path="/ring-size-guide" element={<RingSizeGuidePage />} />
+      <Route path="/about" element={<AboutPage />} />
 
       <Route
         path="/admin"
@@ -55,6 +58,7 @@ export default function App() {
           <Route path="products/:id/edit" element={<AdminProductFormPage />} />
           <Route path="orders" element={<AdminOrdersPage />} />
           <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
+          <Route path="home" element={<AdminHomePage />} />
           <Route path="settings" element={<AdminSettingsPage />} />
           <Route path="policies" element={<AdminPoliciesPage />} />
           <Route path="policies/:slug" element={<AdminPolicyEditPage />} />

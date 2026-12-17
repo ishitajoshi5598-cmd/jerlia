@@ -13,6 +13,11 @@ import { adminOrdersRouter } from "./routes/adminOrders";
 import { adminSettingsRouter } from "./routes/adminSettings";
 import { adminPoliciesRouter, policiesRouter } from "./routes/policies";
 import { adminUploadsRouter } from "./routes/adminUploads";
+import { homeRouter, aboutRouter } from "./routes/home";
+import { newsletterRouter } from "./routes/newsletter";
+import { adminHomeRouter } from "./routes/adminHome";
+import { adminReviewsRouter } from "./routes/adminReviews";
+import { adminNewsletterRouter } from "./routes/adminNewsletter";
 import { seoRouter } from "./routes/seo";
 import { requireAdmin } from "./lib/adminAuth";
 import { getUploadDir } from "./lib/uploads";
@@ -58,6 +63,9 @@ export function createApp() {
   app.use("/api/settings", settingsRouter);
   app.use("/api/policies", policiesRouter);
   app.use("/api/orders", ordersRouter);
+  app.use("/api/home", homeRouter);
+  app.use("/api/about", aboutRouter);
+  app.use("/api/newsletter", newsletterRouter);
 
   app.use("/api/admin/auth", adminAuthRouter);
   app.use("/api/admin/products", requireAdmin, adminProductsRouter);
@@ -65,6 +73,9 @@ export function createApp() {
   app.use("/api/admin/settings", requireAdmin, adminSettingsRouter);
   app.use("/api/admin/policies", requireAdmin, adminPoliciesRouter);
   app.use("/api/admin/uploads", requireAdmin, adminUploadsRouter);
+  app.use("/api/admin/home", requireAdmin, adminHomeRouter);
+  app.use("/api/admin/reviews", requireAdmin, adminReviewsRouter);
+  app.use("/api/admin/newsletter", requireAdmin, adminNewsletterRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

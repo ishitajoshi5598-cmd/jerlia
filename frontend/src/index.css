@@ -398,6 +398,29 @@
   animation: bagBounce 520ms var(--ease-out-soft);
 }
 
+/* Editorial home: slow image zoom on style tiles (transform only). */
+.style-tile-img {
+  transition: transform var(--dur-slow) var(--ease-out-soft);
+  will-change: transform;
+}
+@media (hover: hover) and (pointer: fine) {
+  .style-tile:hover .style-tile-img {
+    transform: scale(1.055);
+  }
+}
+
+.carousel-row {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--color-line)) transparent;
+}
+
+.values-banner-fallback {
+  background:
+    radial-gradient(circle at 18% 20%, rgba(184, 149, 90, 0.55), transparent 46%),
+    radial-gradient(circle at 82% 78%, rgba(250, 247, 242, 0.16), transparent 52%),
+    linear-gradient(120deg, #111111 0%, #1d1914 55%, #2c2318 100%);
+}
+
 /* Reduced motion: show everything instantly with no movement. */
 @media (prefers-reduced-motion: reduce) {
   html {
@@ -433,8 +456,12 @@
   .product-card-img,
   .product-card-img-hover,
   .gem-swatch,
-  .detail-zoom img {
+  .detail-zoom img,
+  .style-tile-img {
     transform: none !important;
+  }
+  .style-tile-img {
+    transition: none !important;
   }
   .hero-shimmer {
     display: none !important;

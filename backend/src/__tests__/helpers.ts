@@ -67,6 +67,9 @@ export async function resetAndSeedTestDb() {
   // Clean in dependency order (test DB only).
   await prisma.adminSession.deleteMany();
   await prisma.adminUser.deleteMany();
+  await prisma.newsletterSubscriber.deleteMany();
+  await prisma.review.deleteMany();
+  await prisma.homeSettings.deleteMany();
   await prisma.paymentWebhookEvent.deleteMany();
   await prisma.orderEmail.deleteMany();
   await prisma.orderItem.deleteMany();

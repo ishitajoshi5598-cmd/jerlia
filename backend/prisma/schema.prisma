@@ -266,3 +266,64 @@ model OrderItem {
 
   @@index([orderId])
 }
+
+// Singleton row (id = 1) holding editable editorial content for the home page
+// and the About page. Image and video fields point at local /uploads files.
+model HomeSettings {
+  id                    Int      @id @default(1)
+  announcementEnabled   Boolean
+  announcementText      String
+  announcementLinkLabel String?
+  announcementLinkUrl   String?
+  heroImageUrl          String?
+  heroVideoUrl          String?
+  heroPosterUrl         String?
+  heroLabel             String
+  heroHeadline          String
+  heroLine              String
+  heroPrimaryCtaLabel   String
+  heroSecondaryCtaLabel String
+  statementLead         String
+  statementItalic       String
+  statementBody         String
+  styleTiles            Json
+  craftImageUrl         String?
+  craftLabel            String
+  craftHeadline         String
+  craftParagraphOne     String
+  craftParagraphTwo     String
+  craftCtaLabel         String
+  valuesImageUrl        String?
+  valuesHeadline        String
+  valuesItemOne         String
+  valuesItemTwo         String
+  valuesItemThree       String
+  aboutTitle            String
+  aboutDraft            String
+  createdAt             DateTime @default(now())
+  updatedAt             DateTime @updatedAt
+}
+
+// Customer reviews. Never seeded with example data; hidden from the storefront
+// until an admin explicitly approves them.
+model Review {
+  id        Int      @id @default(autoincrement())
+  name      String
+  city      String?
+  rating    Int
+  text      String
+  approved  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([approved, createdAt])
+}
+
+model NewsletterSubscriber {
+  id          Int      @id @default(autoincrement())
+  email       String   @unique
+  consentText String
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+}

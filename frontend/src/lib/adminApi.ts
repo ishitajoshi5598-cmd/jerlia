@@ -1,4 +1,5 @@
 import { API_BASE } from "./apiBase";
+import type { HomeSettings, StyleTileSetting } from "./homeApi";
 
 export const ADMIN_API_BASE = API_BASE;
 
@@ -61,6 +62,27 @@ export async function adminUploadImage(
   form.append("image", file);
 
   const res = await fetch(`${ADMIN_API_BASE}/api/admin/uploads`, {
+    method: "POST",
+    credentials: "include",
+    headers: { "X-CSRF-Token": csrfToken },
+    body: form,
+  });
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok) {
+    throw new AdminApiError(res.status, messageFromBody(data), (data as { details?: unknown } | null)?.details);
+  }
+  return data as { url: string; filename: string; mimeType: string };
+}
+
+export async function adminUploadVideo(
+  file: File,
+  csrfToken: string
+): Promise<{ url: string; filename: string; mimeType: string }> {
+  const form = new FormData();
+  form.append("video", file);
+
+  const res = await fetch(`${ADMIN_API_BASE}/api/admin/uploads/video`, {
     method: "POST",
     credentials: "include",
     headers: { "X-CSRF-Token": csrfToken },
@@ -284,3 +306,115 @@ export type AdminOrderListResponse = {
   page: number;
   totalPages: number;
 };
+
+export type AdminHomeSettings = HomeSettings & { updatedAt: string };
+
+export type AdminReview = {
+  id: number;
+  name: string;
+  city: string | null;
+  rating: number;
+  text: string;
+  approved: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminReviewInput = {
+  name: string;
+  city: string | null;
+  rating: number;
+  text: string;
+  approved: boolean;
+};
+
+export type AdminNewsletterSubscriber = {
+  id: number;
+  email: string;
+  consentText: string;
+  createdAt: string;
+};
+
+export type AdminNewsletterListResponse = {
+  subscribers: AdminNewsletterSubscriber[];
+  total: number;
+};
+
+export async function adminGetHome(): Promise<AdminHomeSettings> {
+  const data = await adminRequest<{ settings: AdminHomeSettings }>("/api/admin/home");
+  return data.settings;
+}
+
+export async function adminUpdateHome(
+  input: Partial<Omit<HomeSettings, "styleTiles" | "updatedAt">> & {
+    styleTiles?: StyleTileSetting[];
+  },
+  csrfToken: string
+): Promise<AdminHomeSettings> {
+  const data = await adminRequest<{ settings: AdminHomeSettings }>("/api/admin/home", {
+    method: "PATCH",
+    csrfToken,
+    body: input,
+  });
+  return data.settings;
+}
+
+export async function adminListReviews(): Promise<AdminReview[]> {
+  const data = await adminRequest<{ reviews: AdminReview[] }>("/api/admin/reviews");
+  return data.reviews;
+}
+
+export async function adminCreateReview(
+  input: AdminReviewInput,
+  csrfToken: string
+): Promise<AdminReview> {
+  const data = await adminRequest<{ review: AdminReview }>("/api/admin/reviews", {
+    method: "POST",
+    csrfToken,
+    body: input,
+  });
+  return data.review;
+}
+
+export async function adminUpdateReview(
+  id: number,
+  input: Partial<AdminReviewInput>,
+  csrfToken: string
+): Promise<AdminReview> {
+  const data = await adminRequest<{ review: AdminReview }>(`/api/admin/reviews/${id}`, {
+    method: "PATCH",
+    csrfToken,
+    body: input,
+  });
+  return data.review;
+}
+
+export async function adminDeleteReview(id: number, csrfToken: string): Promise<void> {
+  await adminRequest<void>(`/api/admin/reviews/${id}`, {
+    method: "DELETE",
+    csrfToken,
+  });
+}
+
+export async function adminListNewsletterSubscribers(): Promise<AdminNewsletterListResponse> {
+  return adminRequest<AdminNewsletterListResponse>("/api/admin/newsletter");
+}
+
+export async function adminDownloadNewsletterCsv(): Promise<void> {
+  const res = await fetch(`${ADMIN_API_BASE}/api/admin/newsletter/export`, {
+    credentials: "include",
+  });
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new AdminApiError(res.status, messageFromBody(data));
+  }
+  const blob = await res.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "jerlia-newsletter-subscribers.csv";
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

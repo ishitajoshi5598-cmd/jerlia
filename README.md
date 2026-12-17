@@ -365,7 +365,7 @@ bash scripts/restore.sh uploads backups/<timestamp>/uploads.tar.gz backups/uploa
 - `/sitemap.xml` is generated from active rings only; `/robots.txt` lists it.
 - Express trusts exactly one proxy hop (the bundled Nginx container), so login and order rate limits use the visitor's address forwarded by Nginx.
 - Login is rate-limited to 5 failed attempts per 15 minutes per IP; order creation is limited to 10 attempts per 10 minutes per IP.
-- Uploads are limited to 5 MB (JPG, PNG, WebP) by the API and 6 MB request bodies by Nginx.
+- Uploads are limited to 5 MB for images (JPG, PNG, WebP) and 15 MB for hero MP4 videos by the API, with 16 MB request bodies allowed by Nginx. A hero video requires a poster image.
 - The backend and database are only reachable on the internal Compose network; application containers run as non-root users.
 
 ## Rules and conventions
