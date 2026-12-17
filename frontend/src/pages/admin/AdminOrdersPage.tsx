@@ -24,7 +24,7 @@ function formatOrderDate(iso: string): string {
 }
 
 export function AdminOrdersPage() {
-  useDocumentTitle("Orders | Jerlia Admin");
+  useDocumentTitle("Orders | Jerlia Admin", { noindex: true });
 
   const [status, setStatus] = useState<"" | AdminOrderStatus>("");
   const [searchInput, setSearchInput] = useState("");

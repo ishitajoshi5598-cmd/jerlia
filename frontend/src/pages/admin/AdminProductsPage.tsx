@@ -6,7 +6,7 @@ import { adminRequest, type AdminProduct, type AdminProductListResponse } from "
 import { formatPriceCents } from "../../lib/format";
 
 export function AdminProductsPage() {
-  useDocumentTitle("Products | Jerlia Admin");
+  useDocumentTitle("Products | Jerlia Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
 
   const [searchInput, setSearchInput] = useState("");

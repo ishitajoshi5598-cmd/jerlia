@@ -8,7 +8,7 @@ import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type 
 import { formatPriceCents } from "../lib/format";
 
 export function CartPage() {
-  useDocumentTitle("Cart | Jerlia");
+  useDocumentTitle("Cart | Jerlia", { noindex: true });
   const [lines, setLines] = useState<CartLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

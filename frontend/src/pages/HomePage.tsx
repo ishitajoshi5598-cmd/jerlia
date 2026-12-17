@@ -7,6 +7,7 @@ import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import type { Product } from "../lib/types";
+import { API_BASE } from "../lib/apiBase";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 const METALS = [
@@ -28,18 +29,16 @@ const STYLES = [
 type FeaturedResponse = { items: Product[] };
 
 export function HomePage() {
-  useDocumentTitle("Jerlia | Fine rings");
+  useDocumentTitle("Jerlia | Fine rings", { canonicalPath: "/" });
   const [featured, setFeatured] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
 
   const loadFeatured = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`${apiBase}/api/products/featured`);
+      const res = await fetch(`${API_BASE}/api/products/featured`);
       if (!res.ok) throw new Error("Unable to load featured rings.");
       const data = (await res.json()) as FeaturedResponse;
       setFeatured(Array.isArray(data.items) ? data.items : []);
@@ -48,7 +47,7 @@ export function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, [apiBase]);
+  }, []);
 
   useEffect(() => {
     void loadFeatured();

@@ -6,6 +6,7 @@ import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import {
   METAL_OPTIONS,
@@ -57,7 +58,7 @@ function formatDollarsLabel(value: string): string {
 }
 
 export function RingsPage() {
-  useDocumentTitle("Rings | Jerlia");
+  useDocumentTitle("Rings | Jerlia", { canonicalPath: "/rings" });
   const [params, setParams] = useSearchParams();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const filtersButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -91,8 +92,6 @@ export function RingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
-
   const updateParams = useCallback(
     (updates: Record<string, string | null>, resetPage = true) => {
       const next = new URLSearchParams(params);
@@ -125,8 +124,8 @@ export function RingsPage() {
     const maxCents = dollarsToCents(maxPriceRaw);
     if (minCents !== null) q.set("minPrice", String(minCents));
     if (maxCents !== null) q.set("maxPrice", String(maxCents));
-    return `${apiBase}/api/products?${q.toString()}`;
-  }, [apiBase, page, sort, metal, stone, style, size, search, minPriceRaw, maxPriceRaw]);
+    return `${API_BASE}/api/products?${q.toString()}`;
+  }, [page, sort, metal, stone, style, size, search, minPriceRaw, maxPriceRaw]);
 
   const load = useCallback(async () => {
     setLoading(true);

@@ -1,0 +1,118 @@
+export const DEV_DATABASE_PASSWORD = "jerlia_dev_password";
+
+export class ProductionEnvError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "ProductionEnvError";
+  }
+}
+
+const REQUIRED_KEYS = [
+  "POSTGRES_USER",
+  "POSTGRES_PASSWORD",
+  "POSTGRES_DB",
+  "DATABASE_URL",
+  "FRONTEND_URL",
+] as const;
+
+/**
+ * Validates production-only environment settings. Error messages name the
+ * variable that is wrong and never include secret values.
+ */
+export function getProductionEnvErrors(env: NodeJS.ProcessEnv = process.env): string[] {
+  const errors: string[] = [];
+
+  for (const key of REQUIRED_KEYS) {
+    if (!env[key] || !env[key]!.trim()) {
+      errors.push(`${key} is required`);
+    }
+  }
+
+  const password = env.POSTGRES_PASSWORD?.trim() ?? "";
+  if (password) {
+    if (password === DEV_DATABASE_PASSWORD) {
+      errors.push("POSTGRES_PASSWORD must not use the development password");
+    } else if (password.length < 12) {
+      errors.push("POSTGRES_PASSWORD must be at least 12 characters");
+    } else if (/^(change-me|changeme|password|secret|postgres)$/i.test(password)) {
+      errors.push("POSTGRES_PASSWORD is too weak");
+    }
+  }
+
+  const databaseUrl = env.DATABASE_URL?.trim() ?? "";
+  if (databaseUrl) {
+    if (databaseUrl.includes(DEV_DATABASE_PASSWORD)) {
+      errors.push("DATABASE_URL must not use the development password");
+    }
+    if (/YOUR_DB_PASSWORD|CHANGE_ME|<password>/i.test(databaseUrl)) {
+      errors.push("DATABASE_URL still contains a placeholder password");
+    }
+    try {
+      const parsed = new URL(databaseUrl);
+      if (parsed.protocol !== "postgresql:" && parsed.protocol !== "postgres:") {
+        errors.push("DATABASE_URL must be a PostgreSQL URL");
+      } else if (!parsed.password) {
+        errors.push("DATABASE_URL must include a database password");
+      } else if (password && decodeURIComponent(parsed.password) !== password) {
+        errors.push("DATABASE_URL password must match POSTGRES_PASSWORD");
+      }
+    } catch {
+      errors.push("DATABASE_URL is not a valid URL");
+    }
+  }
+
+  const siteUrl = env.SITE_URL?.trim() ?? "";
+  if (siteUrl) {
+    try {
+      const parsed = new URL(siteUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        errors.push("SITE_URL must be an http(s) URL");
+      }
+    } catch {
+      errors.push("SITE_URL is not a valid URL");
+    }
+  }
+
+  const frontendUrl = env.FRONTEND_URL?.trim() ?? "";
+  if (frontendUrl) {
+    try {
+      const parsed = new URL(frontendUrl);
+      if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+        errors.push("FRONTEND_URL must be an http(s) URL");
+      }
+      if (parsed.hostname === "your-domain.example" || parsed.hostname.endsWith(".example")) {
+        errors.push("FRONTEND_URL must use your real domain, not the example placeholder");
+      }
+    } catch {
+      errors.push("FRONTEND_URL is not a valid URL");
+    }
+  }
+
+  // Admin variables are optional for normal startup (admins live in the DB),
+  // but if either is set they must form a valid pair for `admin:create`.
+  const adminEmail = env.ADMIN_EMAIL?.trim() ?? "";
+  const adminPassword = env.ADMIN_PASSWORD?.trim() ?? "";
+  if (adminEmail || adminPassword) {
+    if (!adminEmail) {
+      errors.push("ADMIN_EMAIL is required when ADMIN_PASSWORD is set");
+    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(adminEmail)) {
+      errors.push("ADMIN_EMAIL must be a valid email address");
+    }
+    if (!adminPassword) {
+      errors.push("ADMIN_PASSWORD is required when ADMIN_EMAIL is set");
+    } else if (adminPassword === DEV_DATABASE_PASSWORD) {
+      errors.push("ADMIN_PASSWORD must not use the development password");
+    } else if (adminPassword.length < 8) {
+      errors.push("ADMIN_PASSWORD must be at least 8 characters");
+    }
+  }
+
+  return errors;
+}
+
+export function assertProductionEnv(env: NodeJS.ProcessEnv = process.env): void {
+  const errors = getProductionEnvErrors(env);
+  if (errors.length > 0) {
+    throw new ProductionEnvError(`Refusing to start production with invalid environment:\n- ${errors.join("\n- ")}`);
+  }
+}

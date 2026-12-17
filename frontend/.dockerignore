@@ -1,0 +1,7 @@
+node_modules
+dist
+public/uploads
+.env
+.env.*
+*.log
+.git

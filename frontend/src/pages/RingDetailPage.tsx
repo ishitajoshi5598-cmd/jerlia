@@ -5,6 +5,7 @@ import { Button } from "../components/Button";
 import { ProductCard } from "../components/ProductCard";
 import { ErrorState } from "../components/ErrorState";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import { formatEnumLabel, formatMetal, formatStone } from "../lib/catalog";
 import { addToCart, readCart } from "../lib/cart";
@@ -141,15 +142,13 @@ export function RingDetailPage() {
   const zoomWasOpen = useRef(false);
   const touchStartX = useRef<number | null>(null);
 
-  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
-
   const load = useCallback(async () => {
     if (!slug) return;
     setLoading(true);
     setError(null);
     setNotFound(false);
     try {
-      const res = await fetch(`${apiBase}/api/products/${encodeURIComponent(slug)}`);
+      const res = await fetch(`${API_BASE}/api/products/${encodeURIComponent(slug)}`);
       if (res.status === 404) {
         setNotFound(true);
         setData(null);
@@ -168,7 +167,7 @@ export function RingDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [apiBase, slug]);
+  }, [slug]);
 
   useEffect(() => {
     void load();
@@ -177,7 +176,12 @@ export function RingDetailPage() {
   const product = data?.product ?? null;
 
   useDocumentTitle(
-    loading ? "Ring | Jerlia" : product ? `${product.name} | Jerlia` : notFound ? "Ring not found | Jerlia" : "Ring | Jerlia"
+    loading ? "Ring | Jerlia" : product ? `${product.name} | Jerlia` : notFound ? "Ring not found | Jerlia" : "Ring | Jerlia",
+    {
+      description: product?.description,
+      noindex: notFound,
+      canonicalPath: product ? `/rings/${product.slug}` : undefined,
+    }
   );
 
   const variants = useMemo(() => {

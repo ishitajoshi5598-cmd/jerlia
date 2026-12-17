@@ -10,7 +10,7 @@ import { statusBadgeClass } from "../../lib/adminUi";
 export function AdminOrderDetailPage() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const { csrfToken } = useAdminAuth();
-  useDocumentTitle(orderNumber ? `Order ${orderNumber} | Jerlia Admin` : "Order | Jerlia Admin");
+  useDocumentTitle(orderNumber ? `Order ${orderNumber} | Jerlia Admin` : "Order | Jerlia Admin", { noindex: true });
 
   const [order, setOrder] = useState<AdminOrderDetail | null>(null);
   const [loading, setLoading] = useState(true);

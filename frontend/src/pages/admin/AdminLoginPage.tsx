@@ -4,7 +4,7 @@ import { useAdminAuth } from "../../lib/adminAuth";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 
 export function AdminLoginPage() {
-  useDocumentTitle("Admin login | Jerlia");
+  useDocumentTitle("Admin login | Jerlia", { noindex: true });
   const { status, login } = useAdminAuth();
   const location = useLocation();
   const navigate = useNavigate();

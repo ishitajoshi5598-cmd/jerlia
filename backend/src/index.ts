@@ -1,5 +1,10 @@
 import "dotenv/config";
+import { assertProductionEnv } from "./lib/productionEnv";
 import { createApp } from "./app";
+
+if (process.env.NODE_ENV === "production") {
+  assertProductionEnv();
+}
 
 const app = createApp();
 const port = Number(process.env.PORT) || 4000;

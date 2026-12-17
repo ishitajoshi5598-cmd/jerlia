@@ -38,7 +38,7 @@ export function AdminProductFormPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { csrfToken } = useAdminAuth();
-  useDocumentTitle(isEdit ? "Edit product | Jerlia Admin" : "New product | Jerlia Admin");
+  useDocumentTitle(isEdit ? "Edit product | Jerlia Admin" : "New product | Jerlia Admin", { noindex: true });
 
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
@@ -474,6 +474,8 @@ export function AdminProductFormPage() {
                 <img
                   src={img.url}
                   alt={img.altText || "Product image"}
+                  loading="lazy"
+                  decoding="async"
                   className="w-24 h-24 object-cover border border-line bg-ivory-100 flex-shrink-0"
                 />
                 <div className="flex-1 space-y-3 min-w-0">

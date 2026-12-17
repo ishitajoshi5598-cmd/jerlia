@@ -3,7 +3,7 @@ import { Layout } from "../components/Layout";
 import { Link } from "react-router-dom";
 
 export function NotFoundPage() {
-  useDocumentTitle("Page not found | Jerlia");
+  useDocumentTitle("Page not found | Jerlia", { noindex: true });
   return (
     <Layout>
       <main className="container-page py-14 md:py-20">

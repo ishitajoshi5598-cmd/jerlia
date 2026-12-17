@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { API_BASE } from "../lib/apiBase";
 import { readCart, clearCart } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
 import { formatPriceCents } from "../lib/format";
@@ -67,7 +68,7 @@ function clearIdempotencyKey() {
 }
 
 export function CheckoutPage() {
-  useDocumentTitle("Checkout | Jerlia");
+  useDocumentTitle("Checkout | Jerlia", { noindex: true });
   const navigate = useNavigate();
   const [form, setForm] = useState<FormData>(emptyForm);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -137,8 +138,7 @@ export function CheckoutPage() {
     setSubmitting(true);
     setErrors({});
     try {
-      const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
-      const res = await fetch(`${apiBase}/api/orders`, {
+      const res = await fetch(`${API_BASE}/api/orders`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

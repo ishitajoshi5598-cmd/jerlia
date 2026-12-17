@@ -1,4 +1,6 @@
-export const ADMIN_API_BASE = import.meta.env.VITE_API_URL || "http://localhost:4000";
+import { API_BASE } from "./apiBase";
+
+export const ADMIN_API_BASE = API_BASE;
 
 export class AdminApiError extends Error {
   status: number;

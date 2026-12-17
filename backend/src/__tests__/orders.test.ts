@@ -1,6 +1,7 @@
 import { beforeAll, afterAll, beforeEach, describe, it, expect } from "vitest";
 import request from "supertest";
 import { resetAndSeedTestDb, disconnectTestDb, getDevDbUrl, prisma } from "./helpers";
+import { resetOrderRateLimit } from "../lib/orderRateLimit";
 
 let app: import("express").Express;
 
@@ -43,6 +44,7 @@ describe("Cart & Orders API", () => {
 
   beforeEach(async () => {
     // Reset data between tests for isolation (test DB only).
+    resetOrderRateLimit();
     await resetAndSeedTestDb();
   });
 
@@ -231,6 +233,19 @@ describe("Cart & Orders API", () => {
       .expect(400);
     expect(missingAddress.body.error).toBe("Invalid request");
 
+    expect(await prisma.order.count()).toBe(0);
+  });
+
+  it("rate-limits repeated order attempts per client IP", async () => {
+    for (let i = 0; i < 10; i += 1) {
+      const res = await request(app).post("/api/orders").send({});
+      expect(res.status).toBe(400);
+    }
+
+    const blocked = await request(app).post("/api/orders").send({});
+    expect(blocked.status).toBe(429);
+    expect(blocked.headers["retry-after"]).toBeDefined();
+    expect(blocked.body.error).toMatch(/too many order attempts/i);
     expect(await prisma.order.count()).toBe(0);
   });
 

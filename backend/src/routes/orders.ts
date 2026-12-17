@@ -2,6 +2,7 @@ import { Router } from "express";
 import { randomBytes } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
+import { orderRateLimiter } from "../lib/orderRateLimit";
 import { ApiError } from "../middleware/errorHandler";
 import { createOrderSchema, orderNumberParamSchema } from "./orderSchemas";
 
@@ -45,7 +46,7 @@ async function findOrderByIdempotencyKey(idempotencyKey: string) {
 // without changing order creation/stock logic. For now we only support COD.
 const SUPPORTED_PAYMENT_METHODS = ["CASH_ON_DELIVERY"] as const;
 
-ordersRouter.post("/", async (req, res, next) => {
+ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
   try {
     const input = createOrderSchema.parse(req.body);
 

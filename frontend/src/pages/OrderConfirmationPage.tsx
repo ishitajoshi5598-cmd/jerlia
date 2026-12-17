@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { Layout } from "../components/Layout";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import { formatEnumLabel } from "../lib/catalog";
 import { PAYMENT_METHOD_LABEL, paymentMethodLabel } from "../lib/payment";
@@ -38,7 +39,8 @@ export function OrderConfirmationPage() {
       ? `Order ${order.orderNumber} | Jerlia`
       : notFound
         ? "Order not found | Jerlia"
-        : "Order confirmation | Jerlia"
+        : "Order confirmation | Jerlia",
+    { noindex: true }
   );
 
   useEffect(() => {
@@ -49,8 +51,7 @@ export function OrderConfirmationPage() {
       setError(null);
       setNotFound(false);
       try {
-        const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
-        const res = await fetch(`${apiBase}/api/orders/${encodeURIComponent(orderNumber)}`);
+        const res = await fetch(`${API_BASE}/api/orders/${encodeURIComponent(orderNumber)}`);
         if (res.status === 404) {
           if (!cancelled) {
             setNotFound(true);

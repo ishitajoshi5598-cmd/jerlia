@@ -9,6 +9,7 @@ build/
 .env
 .env.*
 !.env.example
+!.env.production.example
 
 # Logs
 logs/
@@ -35,6 +36,9 @@ backups/
 uploads/
 backend/uploads/
 frontend/public/uploads/
+
+# TLS certificates for the optional HTTPS overlay
+deploy/https/certs/
 
 # Misc
 *.tsbuildinfo

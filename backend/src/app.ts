@@ -9,6 +9,7 @@ import { adminAuthRouter } from "./routes/adminAuth";
 import { adminProductsRouter } from "./routes/adminProducts";
 import { adminOrdersRouter } from "./routes/adminOrders";
 import { adminUploadsRouter } from "./routes/adminUploads";
+import { seoRouter } from "./routes/seo";
 import { requireAdmin } from "./lib/adminAuth";
 import { getUploadDir } from "./lib/uploads";
 import { errorHandler, notFoundHandler } from "./middleware/errorHandler";
@@ -17,15 +18,27 @@ export function createApp() {
   const app = express();
   const frontendUrl = process.env.FRONTEND_URL || "http://localhost:5173";
 
+  app.disable("x-powered-by");
+
   if (process.env.NODE_ENV === "production") {
+    // The backend port is not published; only the bundled Nginx proxy can reach it.
+    // Trust exactly one hop so req.ip is the visitor address Nginx forwards.
     app.set("trust proxy", 1);
   }
+
+  app.use((_req, res, next) => {
+    res.setHeader("X-Content-Type-Options", "nosniff");
+    res.setHeader("X-Frame-Options", "DENY");
+    res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+    next();
+  });
 
   app.use(cors({ origin: frontendUrl, credentials: true }));
   app.use(express.json({ limit: "1mb" }));
   app.use(cookieParser());
-  app.use("/uploads", express.static(getUploadDir()));
+  app.use("/uploads", express.static(getUploadDir(), { dotfiles: "deny", index: false }));
 
+  app.use(seoRouter);
   app.use("/api", healthRouter);
   app.use("/api/products", productsRouter);
   app.use("/api/cart", cartRouter);

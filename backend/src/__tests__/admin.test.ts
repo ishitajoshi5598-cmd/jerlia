@@ -7,6 +7,7 @@ import os from "os";
 import path from "path";
 import { resetAndSeedTestDb, disconnectTestDb, prisma } from "./helpers";
 import { resetLoginRateLimit } from "../lib/loginRateLimit";
+import { resetOrderRateLimit } from "../lib/orderRateLimit";
 
 let app: import("express").Express;
 let uploadDir: string;
@@ -116,6 +117,7 @@ describe("Admin panel API", () => {
 
   beforeEach(async () => {
     resetLoginRateLimit();
+    resetOrderRateLimit();
     await resetAndSeedTestDb();
     await prisma.adminUser.create({
       data: { email: ADMIN_EMAIL, passwordHash: ADMIN_PASSWORD_HASH },

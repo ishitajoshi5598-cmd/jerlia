@@ -1,4 +1,5 @@
 import type { CartItem } from "./cart";
+import { API_BASE } from "./apiBase";
 
 export type CartQuoteItem = {
   variantId: number;
@@ -20,8 +21,7 @@ export type CartLine = {
 
 export async function fetchCartQuote(variantIds: number[]): Promise<CartQuoteItem[]> {
   if (variantIds.length === 0) return [];
-  const apiBase = import.meta.env.VITE_API_URL || "http://localhost:4000";
-  const url = `${apiBase}/api/cart/quote?ids=${encodeURIComponent(variantIds.join(","))}`;
+  const url = `${API_BASE}/api/cart/quote?ids=${encodeURIComponent(variantIds.join(","))}`;
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error("Unable to load cart details.");
