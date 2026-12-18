@@ -75,6 +75,8 @@ describe("Home page content, reviews and uploads", () => {
       heroImageUrl: null,
       heroVideoUrl: null,
       heroPosterUrl: null,
+      heroImageFocusX: "center",
+      heroImageFocusY: "center",
       heroHeadline: HOME_SETTINGS_DEFAULTS.heroHeadline,
       craftHeadline: "The art of the setting",
       valuesHeadline: "Made with care, shipped with confidence",
@@ -193,6 +195,32 @@ describe("Home page content, reviews and uploads", () => {
         { ...tile, style: "STACKABLE" },
       ],
     }).expect(200);
+  });
+
+  it("validates and stores the hero image focus axes", async () => {
+    const { cookie, csrfToken } = await loginAsAdmin();
+    const patch = (body: Record<string, unknown>) =>
+      request(app)
+        .patch("/api/admin/home")
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send(body);
+
+    await patch({ heroImageFocusX: "middle" }).expect(400);
+    await patch({ heroImageFocusY: "up" }).expect(400);
+
+    for (const heroImageFocusX of ["left", "center", "right"]) {
+      for (const heroImageFocusY of ["top", "center", "bottom"]) {
+        const res = await patch({ heroImageFocusX, heroImageFocusY }).expect(200);
+        expect(res.body.settings).toMatchObject({ heroImageFocusX, heroImageFocusY });
+      }
+    }
+
+    const publicRes = await request(app).get("/api/home").expect(200);
+    expect(publicRes.body.settings).toMatchObject({
+      heroImageFocusX: "right",
+      heroImageFocusY: "bottom",
+    });
   });
 
   it("requires a poster image whenever a hero video is set", async () => {

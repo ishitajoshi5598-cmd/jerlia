@@ -278,6 +278,8 @@ model HomeSettings {
   heroImageUrl          String?
   heroVideoUrl          String?
   heroPosterUrl         String?
+  heroImageFocusX       String
+  heroImageFocusY       String
   heroLabel             String
   heroHeadline          String
   heroLine              String

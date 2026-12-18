@@ -8,6 +8,9 @@ export type StyleTileSetting = {
   imageUrl: string | null;
 };
 
+export type HeroImageFocusX = "left" | "center" | "right";
+export type HeroImageFocusY = "top" | "center" | "bottom";
+
 export type HomeSettings = {
   announcementEnabled: boolean;
   announcementText: string;
@@ -16,6 +19,8 @@ export type HomeSettings = {
   heroImageUrl: string | null;
   heroVideoUrl: string | null;
   heroPosterUrl: string | null;
+  heroImageFocusX: HeroImageFocusX;
+  heroImageFocusY: HeroImageFocusY;
   heroLabel: string;
   heroHeadline: string;
   heroLine: string;
@@ -69,6 +74,8 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   heroImageUrl: null,
   heroVideoUrl: null,
   heroPosterUrl: null,
+  heroImageFocusX: "center",
+  heroImageFocusY: "center",
   heroLabel: "Jerlia fine rings",
   heroHeadline: "Rings made to be kept",
   heroLine:
@@ -115,6 +122,12 @@ export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
 };
 
 const STYLE_VALUES: StyleValue[] = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"];
+const HERO_FOCUS_X_VALUES: HeroImageFocusX[] = ["left", "center", "right"];
+const HERO_FOCUS_Y_VALUES: HeroImageFocusY[] = ["top", "center", "bottom"];
+
+function normalizeFocusValue<T extends string>(value: unknown, allowed: T[], fallback: T): T {
+  return typeof value === "string" && (allowed as string[]).includes(value) ? (value as T) : fallback;
+}
 
 function normalizeStyleTiles(value: unknown): StyleTileSetting[] {
   if (!Array.isArray(value)) return DEFAULT_HOME_SETTINGS.styleTiles;
@@ -143,10 +156,20 @@ function normalizeSettings(value: unknown): HomeSettings {
   const record = value as Record<string, unknown>;
   const merged = { ...DEFAULT_HOME_SETTINGS } as Record<string, unknown>;
   for (const key of Object.keys(DEFAULT_HOME_SETTINGS)) {
-    if (key === "styleTiles") continue;
+    if (key === "styleTiles" || key === "heroImageFocusX" || key === "heroImageFocusY") continue;
     if (record[key] !== undefined) merged[key] = record[key];
   }
   merged.styleTiles = normalizeStyleTiles(record.styleTiles);
+  merged.heroImageFocusX = normalizeFocusValue(
+    record.heroImageFocusX,
+    HERO_FOCUS_X_VALUES,
+    DEFAULT_HOME_SETTINGS.heroImageFocusX
+  );
+  merged.heroImageFocusY = normalizeFocusValue(
+    record.heroImageFocusY,
+    HERO_FOCUS_Y_VALUES,
+    DEFAULT_HOME_SETTINGS.heroImageFocusY
+  );
   return merged as unknown as HomeSettings;
 }
 

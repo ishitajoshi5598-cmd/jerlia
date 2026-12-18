@@ -171,6 +171,7 @@ function Hero({ settings, reducedMotion }: { settings: HomeSettings; reducedMoti
   const heroPoster = settings.heroPosterUrl ?? settings.heroImageUrl ?? DEFAULT_HERO_IMAGE;
   const heroStill = settings.heroImageUrl ?? settings.heroPosterUrl ?? DEFAULT_HERO_IMAGE;
   const showVideo = Boolean(settings.heroVideoUrl) && !reducedMotion;
+  const heroObjectPosition = `${settings.heroImageFocusX} ${settings.heroImageFocusY}`;
 
   return (
     <section
@@ -180,6 +181,7 @@ function Hero({ settings, reducedMotion }: { settings: HomeSettings; reducedMoti
       {showVideo ? (
         <video
           className="absolute inset-0 h-full w-full object-cover"
+          style={{ objectPosition: heroObjectPosition }}
           autoPlay
           muted
           loop
@@ -198,22 +200,25 @@ function Hero({ settings, reducedMotion }: { settings: HomeSettings; reducedMoti
           height={1080}
           {...{ fetchpriority: "high" }}
           decoding="async"
+          style={{ objectPosition: heroObjectPosition }}
           className="absolute inset-0 h-full w-full object-cover"
           aria-hidden="true"
         />
       )}
 
+      {/* Desktop: dark on the text side, fading to a light right edge. */}
       <div
-        className="absolute inset-0 bg-gradient-to-r from-ink-900/90 via-ink-900/75 to-ink-900/65 md:via-ink-900/55 md:to-ink-900/25"
+        className="absolute inset-0 hidden bg-gradient-to-r from-ink-900/65 from-0% via-ink-900/65 via-55% to-ink-900/10 to-100% md:block"
         aria-hidden="true"
       />
+      {/* Phone: dark from the bottom through the copy, light at the top. */}
       <div
-        className="absolute inset-0 bg-gradient-to-t from-ink-900/70 via-ink-900/10 to-transparent"
+        className="absolute inset-0 bg-[linear-gradient(to_top,rgb(var(--color-ink)/0.76)_0%,rgb(var(--color-ink)/0.70)_55%,rgb(var(--color-ink)/0.66)_82%,rgb(var(--color-ink)/0.04)_100%)] md:hidden"
         aria-hidden="true"
       />
 
       <div className="container-page relative z-10 py-16 md:py-24">
-        <p className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.2em] text-gold">
+        <p className="flex items-center gap-3 text-[11px] font-medium uppercase tracking-[0.2em] text-ivory-50">
           <span className="h-px w-7 shrink-0 bg-gold" aria-hidden="true" />
           {settings.heroLabel}
         </p>

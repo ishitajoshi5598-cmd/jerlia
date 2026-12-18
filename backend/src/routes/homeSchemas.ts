@@ -45,6 +45,9 @@ const nullableLinkUrl = z
     message: "Announcement link must be a site path or an https:// URL",
   });
 
+const heroFocusX = z.enum(["left", "center", "right"]);
+const heroFocusY = z.enum(["top", "center", "bottom"]);
+
 export const styleTileSchema = z.object({
   style: z.enum(Style),
   name: requiredText("Style name", 40),
@@ -60,6 +63,8 @@ export const updateHomeSettingsSchema = z
     heroImageUrl: nullableMediaUrl("Hero image").optional(),
     heroVideoUrl: nullableMediaUrl("Hero video").optional(),
     heroPosterUrl: nullableMediaUrl("Hero poster").optional(),
+    heroImageFocusX: heroFocusX.optional(),
+    heroImageFocusY: heroFocusY.optional(),
     heroLabel: requiredText("Hero label", 60).optional(),
     heroHeadline: requiredText("Hero headline", 120).optional(),
     heroLine: requiredText("Hero line", 280).optional(),

@@ -986,6 +986,57 @@ export function AdminHomePage() {
                 />
               </div>
               <div className="mt-6">
+                <fieldset>
+                  <legend className={labelClass}>Hero image focus</legend>
+                  <div className="mt-3 grid gap-4 md:grid-cols-2">
+                    <div>
+                      <label htmlFor="home-hero-focus-x" className="block text-sm text-ink-700">
+                        Horizontal
+                      </label>
+                      <select
+                        id="home-hero-focus-x"
+                        value={form.heroImageFocusX}
+                        onChange={(event) =>
+                          setField(
+                            "heroImageFocusX",
+                            event.target.value as HomeSettings["heroImageFocusX"]
+                          )
+                        }
+                        className={inputClass}
+                      >
+                        <option value="left">Left</option>
+                        <option value="center">Center</option>
+                        <option value="right">Right</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label htmlFor="home-hero-focus-y" className="block text-sm text-ink-700">
+                        Vertical
+                      </label>
+                      <select
+                        id="home-hero-focus-y"
+                        value={form.heroImageFocusY}
+                        onChange={(event) =>
+                          setField(
+                            "heroImageFocusY",
+                            event.target.value as HomeSettings["heroImageFocusY"]
+                          )
+                        }
+                        className={inputClass}
+                      >
+                        <option value="top">Top</option>
+                        <option value="center">Center</option>
+                        <option value="bottom">Bottom</option>
+                      </select>
+                    </div>
+                  </div>
+                  <p className="mt-1.5 text-xs text-ink-500">
+                    Chooses which part of the photo stays in frame, especially on phones. Default is
+                    center / center.
+                  </p>
+                </fieldset>
+              </div>
+              <div className="mt-6">
                 <VideoUploadField
                   id="home-hero-video"
                   label="Hero video (optional)"
