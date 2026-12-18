@@ -581,6 +581,132 @@ describe("Admin panel API", () => {
       });
     });
 
+    it("stores and clears the optional diamond shape with enum validation", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      const post = (body: unknown) =>
+        request(app)
+          .post("/api/admin/products")
+          .set("Cookie", cookie)
+          .set("X-CSRF-Token", csrfToken)
+          .send(body as object);
+
+      await post(productPayload({ slug: "bad-shape-ring", shape: "HEART" })).expect(400);
+      await post(productPayload({ slug: "bad-shape-case", shape: "round" })).expect(400);
+
+      // Shape is optional: omitting it stores null.
+      const noShape = await post(
+        productPayload({
+          slug: "no-shape-ring",
+          variants: [{ ringSize: "5", stock: 1, sku: "NO-SHAPE-5", priceAdjustmentDollars: "0" }],
+        })
+      ).expect(201);
+      expect(noShape.body.product.shape).toBeNull();
+
+      const created = await post(
+        productPayload({
+          slug: "shape-fields-ring",
+          shape: "ELONGATED_CUSHION",
+          variants: [{ ringSize: "5", stock: 1, sku: "SHAPE-FIELDS-5", priceAdjustmentDollars: "0" }],
+        })
+      ).expect(201);
+      expect(created.body.product.shape).toBe("ELONGATED_CUSHION");
+
+      // Public detail, list, and ?shape= filter expose the stored value.
+      const publicDetail = await request(app).get("/api/products/shape-fields-ring").expect(200);
+      expect(publicDetail.body.product.shape).toBe("ELONGATED_CUSHION");
+      const publicList = await request(app)
+        .get("/api/products?shape=ELONGATED_CUSHION")
+        .expect(200);
+      expect(publicList.body.total).toBe(1);
+      expect(publicList.body.items[0].slug).toBe("shape-fields-ring");
+
+      const id = created.body.product.id as number;
+      const patchProduct = (body: unknown) =>
+        request(app)
+          .patch(`/api/admin/products/${id}`)
+          .set("Cookie", cookie)
+          .set("X-CSRF-Token", csrfToken)
+          .send(body as object);
+
+      const updated = await patchProduct({ shape: "TOI_ET_MOI" }).expect(200);
+      expect(updated.body.product.shape).toBe("TOI_ET_MOI");
+      await patchProduct({ shape: "HEART" }).expect(400);
+
+      // Empty strings and explicit nulls clear the optional shape.
+      const clearedByString = await patchProduct({ shape: "" }).expect(200);
+      expect(clearedByString.body.product.shape).toBeNull();
+      await patchProduct({ shape: "PRINCESS" }).expect(200);
+      const clearedByNull = await patchProduct({ shape: null }).expect(200);
+      expect(clearedByNull.body.product.shape).toBeNull();
+    });
+
+    it("persists image order and treats the first image as the main image", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      const images = [
+        { url: "/images/rings/alpha-diamond-solitaire-1.svg", altText: "Front view" },
+        { url: "/images/rings/alpha-diamond-solitaire-2.svg", altText: "Side view" },
+        { url: "/images/rings/beta-emerald-halo-1.svg", altText: "Detail view" },
+      ];
+
+      const created = await request(app)
+        .post("/api/admin/products")
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send(
+          productPayload({
+            name: "Image Order Ring",
+            slug: "image-order-ring",
+            images,
+            variants: [{ ringSize: "6", stock: 1, sku: "IMAGE-ORDER-6", priceAdjustmentDollars: "0" }],
+          })
+        )
+        .expect(201);
+      const product = created.body.product;
+      expect(product.images.map((img: any) => img.url)).toEqual(images.map((img) => img.url));
+      expect(product.images.map((img: any) => img.sortOrder)).toEqual([1, 2, 3]);
+
+      // Reordering the array (with the third image first) changes the stored
+      // sort order and makes the first image the main image everywhere.
+      const reordered = [
+        { ...images[2], altText: "New main view" },
+        { ...images[0], altText: "Front view" },
+        { ...images[1], altText: "Side view" },
+      ];
+      const patchProduct = (body: unknown) =>
+        request(app)
+          .patch(`/api/admin/products/${product.id}`)
+          .set("Cookie", cookie)
+          .set("X-CSRF-Token", csrfToken)
+          .send(body as object);
+
+      const updated = await patchProduct({ images: reordered }).expect(200);
+      expect(updated.body.product.images).toEqual(
+        reordered.map((img, index) => ({ ...img, sortOrder: index + 1 }))
+      );
+
+      const adminGet = await request(app)
+        .get(`/api/admin/products/${product.id}`)
+        .set("Cookie", cookie)
+        .expect(200);
+      expect(adminGet.body.product.images[0]).toEqual({ ...reordered[0], sortOrder: 1 });
+
+      const publicDetail = await request(app).get("/api/products/image-order-ring").expect(200);
+      expect(publicDetail.body.product.images).toEqual(
+        reordered.map((img, index) => ({ ...img, sortOrder: index + 1 }))
+      );
+      const publicList = await request(app).get("/api/products?search=Image+Order+Ring").expect(200);
+      expect(publicList.body.total).toBe(1);
+      expect(publicList.body.items[0].images[0].altText).toBe("New main view");
+
+      // Removing the main image renumbers the remaining images from 1.
+      const trimmed = await patchProduct({ images: [reordered[1], reordered[2]] }).expect(200);
+      expect(trimmed.body.product.images).toEqual([
+        { ...reordered[1], sortOrder: 1 },
+        { ...reordered[2], sortOrder: 2 },
+      ]);
+      await patchProduct({ images: [{ url: "https://evil.example/x.jpg", altText: "Bad" }] }).expect(400);
+    });
+
     it("rejects invalid prices and malformed product input", async () => {
       const { cookie, csrfToken } = await loginAsAdmin();
       const post = (body: unknown) =>

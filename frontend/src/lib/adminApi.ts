@@ -113,6 +113,7 @@ export type AdminProduct = {
   metal: string;
   purity: string;
   stone: string;
+  shape: string | null;
   style: string;
   weightGrams: string;
   hsCode: string;

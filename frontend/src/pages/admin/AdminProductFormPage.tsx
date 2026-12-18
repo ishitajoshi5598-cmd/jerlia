@@ -4,7 +4,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { adminRequest, adminUploadImage, type AdminProduct } from "../../lib/adminApi";
 import { centsToDollarInput } from "../../lib/format";
-import { METAL_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS, SIZE_OPTIONS } from "../../lib/catalog";
+import { METAL_OPTIONS, SHAPE_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS, SIZE_OPTIONS } from "../../lib/catalog";
 
 type VariantForm = {
   id?: number;
@@ -15,9 +15,16 @@ type VariantForm = {
 };
 
 type ImageForm = {
+  key: string;
   url: string;
   altText: string;
 };
+
+let imageKeySeq = 0;
+function nextImageKey(): string {
+  imageKeySeq += 1;
+  return `image-${imageKeySeq}`;
+}
 
 const labelClass = "block text-sm text-ink-900";
 const inputClass = "mt-2 w-full min-w-0 border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900";
@@ -62,6 +69,7 @@ export function AdminProductFormPage() {
   const [metal, setMetal] = useState<string>(METAL_OPTIONS[0].value);
   const [purity, setPurity] = useState("18K");
   const [stone, setStone] = useState<string>(STONE_OPTIONS[0].value);
+  const [shape, setShape] = useState("");
   const [style, setStyle] = useState<string>(STYLE_OPTIONS[0].value);
   const [weightGrams, setWeightGrams] = useState("");
   const [hsCode, setHsCode] = useState("7113");
@@ -99,6 +107,7 @@ export function AdminProductFormPage() {
         setMetal(p.metal);
         setPurity(p.purity);
         setStone(p.stone);
+        setShape(p.shape ?? "");
         setStyle(p.style);
         setWeightGrams(p.weightGrams);
         setHsCode(p.hsCode);
@@ -107,7 +116,7 @@ export function AdminProductFormPage() {
         setCompareAtPrice(p.compareAtPrice === null ? "" : centsToDollarInput(p.compareAtPrice));
         setIsFeatured(p.isFeatured);
         setIsActive(p.isActive);
-        setImages(p.images.map((img) => ({ url: img.url, altText: img.altText })));
+        setImages(p.images.map((img) => ({ key: nextImageKey(), url: img.url, altText: img.altText })));
         setVariants(
           p.variants.map((v) => ({
             id: v.id,
@@ -148,6 +157,23 @@ export function AdminProductFormPage() {
     setImages((prev) => prev.filter((_, i) => i !== index));
   }
 
+  function moveImage(index: number, direction: -1 | 1) {
+    setImages((prev) => {
+      const target = index + direction;
+      if (target < 0 || target >= prev.length) return prev;
+      const next = [...prev];
+      [next[index], next[target]] = [next[target], next[index]];
+      return next;
+    });
+  }
+
+  function makeMainImage(index: number) {
+    setImages((prev) => {
+      if (index <= 0 || index >= prev.length) return prev;
+      return [prev[index], ...prev.slice(0, index), ...prev.slice(index + 1)];
+    });
+  }
+
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -162,7 +188,11 @@ export function AdminProductFormPage() {
       const uploaded = await adminUploadImage(file, csrfToken);
       setImages((prev) => [
         ...prev,
-        { url: uploaded.url, altText: file.name.replace(/\.[^.]+$/, "") || "Product image" },
+        {
+          key: nextImageKey(),
+          url: uploaded.url,
+          altText: file.name.replace(/\.[^.]+$/, "") || "Product image",
+        },
       ]);
     } catch (err) {
       setUploadError(err instanceof Error ? err.message : "Unable to upload image.");
@@ -265,6 +295,7 @@ export function AdminProductFormPage() {
         metal,
         purity: purity.trim(),
         stone,
+        shape: shape || null,
         style,
         weightGrams: weightGrams.trim(),
         hsCode: hsCode.trim(),
@@ -416,6 +447,18 @@ export function AdminProductFormPage() {
               </select>
             </div>
           </div>
+          <div className="sm:max-w-xs">
+            <label htmlFor="product-shape" className={labelClass}>Shape (optional)</label>
+            <select id="product-shape" value={shape} onChange={(e) => setShape(e.target.value)} className={inputClass}>
+              <option value="">Not specified</option>
+              {SHAPE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>{o.label}</option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-ink-500">
+              Diamond cut shown on ring cards, filters and the product page. Leave blank if unknown.
+            </p>
+          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
             <div>
               <label htmlFor="product-weight" className={labelClass}>Weight (g)</label>
@@ -543,43 +586,96 @@ export function AdminProductFormPage() {
 
         <fieldset className="min-w-0 border-t border-line pt-8">
           <legend className="font-serif text-2xl text-ink-900 px-2">Images</legend>
+          <p className="mt-3 text-xs text-ink-500">
+            The first image is the main image used on cards and at the top of the product page.
+            Use Up, Down or Make main image to reorder them.
+          </p>
           <div className="mt-4 space-y-4">
             {images.length === 0 && (
               <p className="text-sm text-ink-500">No images yet. Upload a JPG, PNG or WebP image (max 5 MB).</p>
             )}
-            {images.map((img, index) => (
-              <div key={`${img.url}-${index}`} className="flex flex-col sm:flex-row gap-4 border border-line bg-ivory-50 p-4">
-                <img
-                  src={img.url}
-                  alt={img.altText || "Product image"}
-                  loading="lazy"
-                  decoding="async"
-                  className="w-24 h-24 object-cover border border-line bg-ivory-100 flex-shrink-0"
-                />
-                <div className="flex-1 space-y-3 min-w-0">
-                  <div>
-                    <label htmlFor={`image-alt-${index}`} className={labelClass}>Alt text</label>
-                    <input
-                      id={`image-alt-${index}`}
-                      type="text"
-                      value={img.altText}
-                      onChange={(e) => updateImage(index, { altText: e.target.value })}
-                      className={inputClass}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-xs text-ink-500 break-all">{img.url}</p>
-                    <button
-                      type="button"
-                      onClick={() => removeImage(index)}
-                      className="text-sm text-red-800 underline underline-offset-4 whitespace-nowrap"
-                    >
-                      Remove
-                    </button>
+            {images.map((img, index) => {
+              const isMain = index === 0;
+              return (
+                <div
+                  key={img.key}
+                  className={`flex flex-col gap-4 border p-4 sm:flex-row ${
+                    isMain ? "border-ink-900 bg-ivory-50" : "border-line bg-ivory-50"
+                  }`}
+                >
+                  <img
+                    src={img.url}
+                    alt={img.altText || "Product image"}
+                    loading="lazy"
+                    decoding="async"
+                    className="h-24 w-24 flex-shrink-0 border border-line bg-ivory-100 object-cover"
+                  />
+                  <div className="min-w-0 flex-1 space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      {isMain ? (
+                        <span className="inline-flex items-center bg-ink-900 px-2 py-1 text-[10px] font-medium uppercase tracking-wideish text-white">
+                          Main image
+                        </span>
+                      ) : (
+                        <span className="text-[11px] font-medium uppercase tracking-wideish text-ink-500">
+                          Image {index + 1}
+                        </span>
+                      )}
+                    </div>
+                    <div>
+                      <label htmlFor={`image-alt-${index}`} className={labelClass}>Alt text</label>
+                      <input
+                        id={`image-alt-${index}`}
+                        type="text"
+                        value={img.altText}
+                        onChange={(e) => updateImage(index, { altText: e.target.value })}
+                        className={inputClass}
+                      />
+                    </div>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <p className="min-w-0 text-xs text-ink-500 break-all">{img.url}</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => moveImage(index, -1)}
+                          disabled={index === 0}
+                          aria-label={`Move image ${index + 1} up`}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-line bg-paper px-3 text-xs font-medium text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Up
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => moveImage(index, 1)}
+                          disabled={index === images.length - 1}
+                          aria-label={`Move image ${index + 1} down`}
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-line bg-paper px-3 text-xs font-medium text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-not-allowed disabled:opacity-40"
+                        >
+                          Down
+                        </button>
+                        {!isMain && (
+                          <button
+                            type="button"
+                            onClick={() => makeMainImage(index)}
+                            aria-label={`Make image ${index + 1} the main image`}
+                            className="inline-flex min-h-[44px] items-center justify-center border border-ink-900 bg-paper px-3 text-xs font-medium text-ink-900 transition-colors hover:bg-ivory-100"
+                          >
+                            Make main image
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => removeImage(index)}
+                          className="inline-flex min-h-[44px] items-center px-1 text-sm text-red-800 underline underline-offset-4 whitespace-nowrap"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
           <div className="mt-5">
             <label htmlFor="product-image-upload" className={labelClass}>Upload image</label>

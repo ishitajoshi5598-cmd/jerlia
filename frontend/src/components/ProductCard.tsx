@@ -1,6 +1,7 @@
 import { useRef } from "react";
 import { Link } from "react-router";
 import type { Product } from "../lib/types";
+import { labelForShape } from "../lib/catalog";
 import { formatPriceCents } from "../lib/format";
 
 type Props = {
@@ -10,6 +11,7 @@ type Props = {
 export function ProductCard({ product }: Props) {
   const image = product.images[0];
   const hoverImage = product.images[1];
+  const shapeLabel = labelForShape(product.shape);
   const cardRef = useRef<HTMLElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
 
@@ -41,7 +43,11 @@ export function ProductCard({ product }: Props) {
       onMouseMove={handleMouseMove}
       onMouseLeave={resetTilt}
     >
-      <Link to={`/rings/${product.slug}`} className="block" aria-label={`View ${product.name}`}>
+      <Link
+        to={`/rings/${product.slug}`}
+        className="block"
+        aria-label={`View ${product.name}${shapeLabel ? `, ${shapeLabel} shape` : ""}`}
+      >
         <div ref={innerRef} className="product-card-inner">
           <div className="relative aspect-square overflow-hidden bg-ivory-50">
             {image ? (
@@ -78,6 +84,7 @@ export function ProductCard({ product }: Props) {
               {product.name}
             </h3>
             <p className="mt-1 text-sm text-ink-600">{formatPriceCents(product.basePrice)}</p>
+            {shapeLabel ? <p className="mt-1 text-xs text-ink-500">{shapeLabel}</p> : null}
           </div>
         </div>
       </Link>

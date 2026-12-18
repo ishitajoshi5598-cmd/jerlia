@@ -4,6 +4,7 @@ import { Layout } from "../components/Layout";
 import { GalleryProductCard } from "../components/GalleryProductCard";
 import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
 import { EditorialTile, isRenderableGalleryTile } from "../components/EditorialTile";
+import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
@@ -12,11 +13,13 @@ import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import {
   METAL_OPTIONS,
+  SHAPE_OPTIONS,
   STONE_OPTIONS,
   STYLE_OPTIONS,
   SIZE_OPTIONS,
   SORT_OPTIONS,
   labelForMetal,
+  labelForShape,
   labelForStone,
   labelForStyle,
   metalSwatchBackground,
@@ -36,6 +39,7 @@ type ProductsResponse = {
 type FiltersState = {
   metal: string;
   stone: string;
+  shape: string;
   style: string;
   size: string;
   sort: SortValue;
@@ -47,6 +51,7 @@ type FiltersState = {
 const DEFAULT_FILTERS: FiltersState = {
   metal: "",
   stone: "",
+  shape: "",
   style: "",
   size: "",
   sort: "newest",
@@ -103,6 +108,7 @@ function buildProductsUrl(filters: FiltersState, page: number, limit: number): s
   q.set("sort", filters.sort);
   if (filters.metal) q.set("metal", filters.metal);
   if (filters.stone) q.set("stone", filters.stone);
+  if (filters.shape) q.set("shape", filters.shape);
   if (filters.style) q.set("style", filters.style);
   if (filters.size) q.set("size", filters.size);
   if (filters.search) q.set("search", filters.search);
@@ -125,6 +131,7 @@ type FilterPanelProps = {
   onChange: (patch: Partial<FiltersState>) => void;
   onClearAll: () => void;
   availableMetals: readonly { value: string; label: string }[];
+  availableShapes: readonly { value: string; label: string }[];
   priceBounds: { min: number; max: number };
   hasActiveFilters: boolean;
 };
@@ -135,6 +142,7 @@ function FilterPanel({
   onChange,
   onClearAll,
   availableMetals,
+  availableShapes,
   priceBounds,
   hasActiveFilters,
 }: FilterPanelProps) {
@@ -260,6 +268,37 @@ function FilterPanel({
           )}
         </div>
       </div>
+
+      {availableShapes.length > 0 ? (
+        <div>
+          <p className="label-caps">Shape</p>
+          <div className="mt-1.5">
+            {availableShapes.map((shapeOption) => {
+              const active = value.shape === shapeOption.value;
+              return (
+                <button
+                  key={shapeOption.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ shape: active ? "" : shapeOption.value })}
+                  className={`flex min-h-[44px] w-full items-center gap-3 border-b border-line/70 text-left text-sm transition-colors last:border-b-0 ${
+                    active ? "font-medium text-ink-900" : "text-ink-600 hover:text-ink-900"
+                  }`}
+                >
+                  <ShapeIcon
+                    shape={shapeOption.value}
+                    className={`h-6 w-6 shrink-0 ${active ? "text-ink-900" : "text-ink-500"}`}
+                  />
+                  <span>{shapeOption.label}</span>
+                  {active ? (
+                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div>
         <div className="flex items-baseline justify-between gap-2">
@@ -447,6 +486,7 @@ export function RingsPage() {
   // Read & validate URL state (invalid values are ignored, not crashing)
   const metalRaw = params.get("metal") || "";
   const stoneRaw = params.get("stone") || "";
+  const shapeRaw = params.get("shape") || "";
   const styleRaw = params.get("style") || "";
   const sizeRaw = params.get("size") || "";
   const sortRaw = params.get("sort") || "";
@@ -456,6 +496,9 @@ export function RingsPage() {
     : "";
   const stone = STONE_OPTIONS.some((o) => o.value === stoneRaw)
     ? (stoneRaw as (typeof STONE_OPTIONS)[number]["value"])
+    : "";
+  const shape = SHAPE_OPTIONS.some((o) => o.value === shapeRaw)
+    ? (shapeRaw as (typeof SHAPE_OPTIONS)[number]["value"])
     : "";
   const style = STYLE_OPTIONS.some((o) => o.value === styleRaw)
     ? (styleRaw as (typeof STYLE_OPTIONS)[number]["value"])
@@ -475,6 +518,7 @@ export function RingsPage() {
     () => ({
       metal,
       stone,
+      shape,
       style,
       size,
       sort,
@@ -482,7 +526,7 @@ export function RingsPage() {
       maxPrice: maxPriceRaw,
       search,
     }),
-    [metal, stone, style, size, sort, minPriceRaw, maxPriceRaw, search]
+    [metal, stone, shape, style, size, sort, minPriceRaw, maxPriceRaw, search]
   );
 
   const updateParams = useCallback(
@@ -549,6 +593,11 @@ export function RingsPage() {
 
   const availableMetals = useMemo(
     () => METAL_OPTIONS.filter((option) => catalog.some((product) => product.metal === option.value)),
+    [catalog]
+  );
+
+  const availableShapes = useMemo(
+    () => SHAPE_OPTIONS.filter((option) => catalog.some((product) => product.shape === option.value)),
     [catalog]
   );
 
@@ -641,6 +690,7 @@ export function RingsPage() {
     };
     setOrDelete("metal", draft.metal);
     setOrDelete("stone", draft.stone);
+    setOrDelete("shape", draft.shape);
     setOrDelete("style", draft.style);
     setOrDelete("size", draft.size);
     setOrDelete("search", draft.search);
@@ -740,6 +790,13 @@ export function RingsPage() {
       key: "stone",
       label: `Stone: ${labelForStone(stone)}`,
       onRemove: () => updateParams({ stone: null }),
+    });
+  }
+  if (shape) {
+    activeFilters.push({
+      key: "shape",
+      label: `Shape: ${labelForShape(shape)}`,
+      onRemove: () => updateParams({ shape: null }),
     });
   }
   if (style) {
@@ -897,6 +954,37 @@ export function RingsPage() {
                 })}
               </div>
             </div>
+
+            {availableShapes.length > 0 ? (
+              <div
+                className="no-scrollbar -mx-5 mt-2.5 flex w-[calc(100%+2.5rem)] items-center gap-2 overflow-x-auto border-t border-line/70 px-5 pt-2.5 lg:hidden"
+                role="group"
+                aria-label="Quick shape filters"
+              >
+                <span className="shrink-0 pr-1 text-[11px] font-medium uppercase tracking-wideish text-ink-500">
+                  Shape
+                </span>
+                {availableShapes.map((shapeOption) => {
+                  const active = shape === shapeOption.value;
+                  return (
+                    <button
+                      key={shapeOption.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => updateParams({ shape: active ? null : shapeOption.value })}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-ink-900 bg-ink-900 text-white"
+                          : "border-line bg-paper text-ink-700 hover:border-ink-900"
+                      }`}
+                    >
+                      <ShapeIcon shape={shapeOption.value} className="h-4 w-4 shrink-0" />
+                      {shapeOption.label}
+                    </button>
+                  );
+                })}
+              </div>
+            ) : null}
           </div>
 
           {activeFilters.length > 0 ? (
@@ -946,6 +1034,7 @@ export function RingsPage() {
                   onChange={updateFiltersFromPanel}
                   onClearAll={clearAll}
                   availableMetals={availableMetals}
+                  availableShapes={availableShapes}
                   priceBounds={priceBounds}
                   hasActiveFilters={desktopHasActiveFilters}
                 />
@@ -1067,6 +1156,7 @@ export function RingsPage() {
                 onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
                 onClearAll={() => setDraft(DEFAULT_FILTERS)}
                 availableMetals={availableMetals}
+                availableShapes={availableShapes}
                 priceBounds={priceBounds}
                 hasActiveFilters={draftHasActiveFilters}
               />

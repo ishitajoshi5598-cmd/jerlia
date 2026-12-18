@@ -21,6 +21,7 @@ const adminProductSelect = {
   metal: true,
   purity: true,
   stone: true,
+  shape: true,
   style: true,
   weightGrams: true,
   hsCode: true,
@@ -152,6 +153,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         metal: input.metal,
         purity: input.purity,
         stone: input.stone,
+        shape: input.shape ?? null,
         style: input.style,
         weightGrams: input.weightGrams,
         hsCode: input.hsCode,
@@ -213,6 +215,7 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     if (input.metal !== undefined) updateData.metal = input.metal;
     if (input.purity !== undefined) updateData.purity = input.purity;
     if (input.stone !== undefined) updateData.stone = input.stone;
+    if (input.shape !== undefined) updateData.shape = input.shape;
     if (input.style !== undefined) updateData.style = input.style;
     if (input.weightGrams !== undefined) updateData.weightGrams = input.weightGrams;
     if (input.hsCode !== undefined) updateData.hsCode = input.hsCode;

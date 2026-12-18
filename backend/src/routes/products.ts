@@ -15,6 +15,7 @@ const listSelect = {
   metal: true,
   purity: true,
   stone: true,
+  shape: true,
   style: true,
   weightGrams: true,
   onHandImageUrl: true,
@@ -52,6 +53,7 @@ productsRouter.get("/", async (req, res, next) => {
       ...(q.category ? { category: { slug: q.category } } : {}),
       ...(q.metal ? { metal: q.metal } : {}),
       ...(q.stone ? { stone: q.stone } : {}),
+      ...(q.shape ? { shape: q.shape } : {}),
       ...(q.style ? { style: q.style } : {}),
       ...(q.minPrice !== undefined || q.maxPrice !== undefined
         ? {

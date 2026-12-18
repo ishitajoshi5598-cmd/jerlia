@@ -14,6 +14,21 @@ export const STONE_OPTIONS = [
   { value: "NONE", label: "No stone" },
 ] as const;
 
+export const SHAPE_OPTIONS = [
+  { value: "ROUND", label: "Round" },
+  { value: "OVAL", label: "Oval" },
+  { value: "PEAR", label: "Pear" },
+  { value: "EMERALD", label: "Emerald" },
+  { value: "RADIANT", label: "Radiant" },
+  { value: "MARQUISE", label: "Marquise" },
+  { value: "CUSHION", label: "Cushion" },
+  { value: "ELONGATED_CUSHION", label: "Elongated cushion" },
+  { value: "ELONGATED_HEXAGON", label: "Elongated hexagon" },
+  { value: "PRINCESS", label: "Princess" },
+  { value: "ASSCHER", label: "Asscher" },
+  { value: "TOI_ET_MOI", label: "Toi et moi" },
+] as const;
+
 export const STYLE_OPTIONS = [
   { value: "SOLITAIRE", label: "Solitaire" },
   { value: "HALO", label: "Halo" },
@@ -38,6 +53,10 @@ export function labelForMetal(value: string): string {
 export function labelForStone(value: string): string {
   return STONE_OPTIONS.find((o) => o.value === value)?.label ?? value;
 }
+export function labelForShape(value: string | null | undefined): string {
+  if (!value) return "";
+  return SHAPE_OPTIONS.find((o) => o.value === value)?.label ?? formatEnumLabel(value);
+}
 export function labelForStyle(value: string): string {
   return STYLE_OPTIONS.find((o) => o.value === value)?.label ?? value;
 }
@@ -50,6 +69,9 @@ export function formatMetal(value: string): string {
 }
 export function formatStone(value: string): string {
   return labelForStone(value);
+}
+export function formatShape(value: string | null | undefined): string {
+  return labelForShape(value);
 }
 export function formatEnumLabel(value: string): string {
   return value

@@ -24,7 +24,12 @@ describe("Products API", () => {
     // newest first (Gamma 2026-03)
     expect(res.body.items[0].slug).toBe("gamma-ruby-band");
     expect(res.body.items[0].basePrice).toBe(50000);
-    expect(res.body.items[0]).toMatchObject({ onHandImageUrl: null, badge: null, compareAtPrice: null });
+    expect(res.body.items[0]).toMatchObject({
+      onHandImageUrl: null,
+      badge: null,
+      compareAtPrice: null,
+      shape: "MARQUISE",
+    });
     expect(res.body.items[0].images).toHaveLength(2);
     expect(res.body.items[0].variants).toHaveLength(5);
   });
@@ -48,6 +53,29 @@ describe("Products API", () => {
     const search = await request(app).get("/api/products?search=emerald").expect(200);
     expect(search.body.total).toBe(1);
     expect(search.body.items[0].slug).toBe("beta-emerald-halo");
+  });
+
+  it("filters by shape (active products only, optional and case-sensitive enum)", async () => {
+    const pear = await request(app).get("/api/products?shape=PEAR").expect(200);
+    expect(pear.body.total).toBe(1);
+    expect(pear.body.items[0].slug).toBe("beta-emerald-halo");
+    expect(pear.body.items[0].shape).toBe("PEAR");
+
+    const round = await request(app).get("/api/products?shape=ROUND").expect(200);
+    expect(round.body.total).toBe(1);
+    expect(round.body.items[0].slug).toBe("alpha-diamond-solitaire");
+
+    // Delta is OVAL but inactive, so it never matches.
+    const oval = await request(app).get("/api/products?shape=OVAL").expect(200);
+    expect(oval.body.total).toBe(0);
+    expect(oval.body.items).toEqual([]);
+
+    // An empty shape parameter is ignored, and shape combines with other filters.
+    const blank = await request(app).get("/api/products?shape=").expect(200);
+    expect(blank.body.total).toBe(3);
+    const combined = await request(app).get("/api/products?shape=ROUND&stone=DIAMOND&style=SOLITAIRE").expect(200);
+    expect(combined.body.total).toBe(1);
+    expect(combined.body.items[0].slug).toBe("alpha-diamond-solitaire");
   });
 
   it("filters by minPrice/maxPrice (integer cents) and by in-stock size", async () => {
@@ -88,6 +116,9 @@ describe("Products API", () => {
     const badMetal = await request(app).get("/api/products?metal=WOOD").expect(400);
     expect(badMetal.body.error).toBe("Invalid request");
 
+    const badShape = await request(app).get("/api/products?shape=HEART").expect(400);
+    expect(badShape.body.error).toBe("Invalid request");
+
     const badPrice = await request(app).get("/api/products?minPrice=-1").expect(400);
     expect(badPrice.body.error).toBe("Invalid request");
 
@@ -107,6 +138,7 @@ describe("Products API", () => {
     const res = await request(app).get("/api/products/alpha-diamond-solitaire").expect(200);
     const product = res.body.product;
     expect(product.slug).toBe("alpha-diamond-solitaire");
+    expect(product.shape).toBe("ROUND");
     expect(product.images).toHaveLength(2);
     expect(product.variants).toHaveLength(5);
     expect(product.variants[0]).toHaveProperty("sku");

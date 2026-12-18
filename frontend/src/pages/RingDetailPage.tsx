@@ -8,7 +8,7 @@ import { ErrorState } from "../components/ErrorState";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
-import { formatEnumLabel, formatMetal, formatStone } from "../lib/catalog";
+import { formatEnumLabel, formatMetal, formatShape, formatStone } from "../lib/catalog";
 import { addToCart, readCart } from "../lib/cart";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import { useReveal } from "../lib/useReveal";
@@ -696,6 +696,12 @@ export function RingDetailPage() {
                     <dt className="text-ink-500">Stone</dt>
                     <dd className="mt-1 text-ink-900">{formatStone(product.stone)}</dd>
                   </div>
+                  {product.shape ? (
+                    <div>
+                      <dt className="text-ink-500">Shape</dt>
+                      <dd className="mt-1 text-ink-900">{formatShape(product.shape)}</dd>
+                    </div>
+                  ) : null}
                   <div>
                     <dt className="text-ink-500">Weight</dt>
                     <dd className="mt-1 text-ink-900">{product.weightGrams} g</dd>

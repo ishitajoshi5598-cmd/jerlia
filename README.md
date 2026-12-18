@@ -164,6 +164,13 @@ Admins can download an HTML invoice for each **paid** order from the order detai
 
 Shipping, Returns, Contact, Terms and Conditions, and Privacy Policy are stored in the database and editable in **Admin → Policies**. Each page is seeded with a clearly marked `[DRAFT - REVIEW WITH LAWYER]` outline only — not finished legal wording — and every page should be reviewed by a lawyer and replaced with your own policy before publishing. All five pages are linked in the storefront footer and at checkout.
 
+### Diamond shape & product image order
+
+- Each product has an optional diamond `shape`: `ROUND`, `OVAL`, `PEAR`, `EMERALD`, `RADIANT`, `MARQUISE`, `CUSHION`, `ELONGATED_CUSHION`, `ELONGATED_HEXAGON`, `PRINCESS`, `ASSCHER`, or `TOI_ET_MOI`. Existing and unset products keep `null`.
+- Admins pick a shape (or **Not specified**) in **Admin → Products**. The public listing API accepts `GET /api/products?shape=ROUND` and returns `400` for invalid values; results can be combined with the stone filter.
+- The home page **Shop by shape** section links to `/rings?shape=...` for all 12 shapes. The `/rings` page has a Shape filter with line icons that lists only shapes with active products (sidebar on desktop, quick chips and a filter section in the mobile drawer on phones), and active filter chips can remove it. Shape appears on product cards and in the ring detail **Details** tab when set.
+- In **Admin → Products**, images can be reordered with **Up** / **Down** or **Make main image**. The first image is the main image, and saving stores the new order as `sortOrder` 1, 2, 3, … with alt text preserved.
+
 ### Backend tests
 
 Backend tests run against the dedicated `jerlia_test` database only and mock all Razorpay HTTP calls and email sending (no real network, keys, or mail needed; tests clear SMTP settings so nothing is sent). They cover tampered client prices/amounts, invalid payment signatures, invalid webhook signatures, duplicate webhook deliveries, automatic cancellation of expired unpaid orders (30-minute hold, stock released exactly once, late-payment revival), COD rejection, US-only address validation, unconfigured checkout refusal, admin settings, refund decisions, legacy COD readability, invoice numbering per Indian financial year, HS code snapshots and seller-detail gating, invoice exports, order email outbox idempotency/failure/retry and shipped emails, editable policy drafts, the development-only fake provider (success, failure, close/idempotency and stock release), and production environment validation including refusal of `PAYMENT_PROVIDER=fake`:

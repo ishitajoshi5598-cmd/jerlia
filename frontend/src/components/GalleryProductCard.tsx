@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { Product, ProductBadge } from "../lib/types";
 import { formatPriceCents } from "../lib/format";
-import { labelForMetal, labelForStone, metalSwatchBackground } from "../lib/catalog";
+import { labelForMetal, labelForShape, labelForStone, metalSwatchBackground } from "../lib/catalog";
 import { useOnHandView } from "../lib/onHandPreference";
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -32,9 +32,11 @@ export function GalleryProductCard({ product, className = "" }: Props) {
   const compareLabel = showCompareAt ? formatPriceCents(product.compareAtPrice as number) : null;
   const metalLabel = labelForMetal(product.metal);
   const stoneLabel = labelForStone(product.stone);
+  const shapeLabel = labelForShape(product.shape);
+  const detailsLabel = [metalLabel, stoneLabel, shapeLabel].filter(Boolean).join(", ");
   const accessibleLabel = `View ${product.name}${badgeLabel ? `, ${badgeLabel}` : ""}, ${priceLabel}${
     compareLabel ? `, was ${compareLabel}` : ""
-  }, ${metalLabel}, ${stoneLabel}`;
+  }, ${detailsLabel}`;
 
   return (
     <article
@@ -98,6 +100,7 @@ export function GalleryProductCard({ product, className = "" }: Props) {
           </p>
           <p className="mt-1 text-xs leading-5 text-ink-500">
             {metalLabel} &middot; {stoneLabel}
+            {shapeLabel ? <> &middot; {shapeLabel}</> : null}
           </p>
         </div>
       </Link>

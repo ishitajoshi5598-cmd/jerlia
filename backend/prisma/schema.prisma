@@ -25,6 +25,21 @@ enum Stone {
   NONE
 }
 
+enum Shape {
+  ROUND
+  OVAL
+  PEAR
+  EMERALD
+  RADIANT
+  MARQUISE
+  CUSHION
+  ELONGATED_CUSHION
+  ELONGATED_HEXAGON
+  PRINCESS
+  ASSCHER
+  TOI_ET_MOI
+}
+
 enum Style {
   SOLITAIRE
   HALO
@@ -79,6 +94,7 @@ model Product {
   metal       Metal
   purity      String
   stone       Stone
+  shape       Shape?
   style       Style
   weightGrams Decimal          @db.Decimal(6, 2)
   hsCode          String           @default("7113")

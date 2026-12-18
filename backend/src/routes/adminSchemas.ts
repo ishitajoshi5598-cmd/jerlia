@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Metal, OrderStatus, ProductBadge, RefundDecision, Stone, Style } from "@prisma/client";
+import { Metal, OrderStatus, ProductBadge, RefundDecision, Shape, Stone, Style } from "@prisma/client";
 import { dollarsToCents } from "../lib/money";
 import { MAX_IMPORT_DUTY_RATE_BPS } from "../lib/storeSettings";
 
@@ -92,6 +92,11 @@ const nullableProductBadge = z.preprocess(
   z.union([z.enum(ProductBadge), z.null()])
 );
 
+const nullableProductShape = z.preprocess(
+  (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+  z.union([z.enum(Shape), z.null()])
+);
+
 const nullableDollars = (label: string) =>
   z.union([z.string(), z.number(), z.null()]).transform((value, ctx) => {
     if (value === null) return null;
@@ -143,6 +148,7 @@ const productFields = {
   metal: z.enum(Metal),
   purity: z.string().trim().min(1, "Purity is required").max(50),
   stone: z.enum(Stone),
+  shape: nullableProductShape.optional(),
   style: z.enum(Style),
   weightGrams: weightSchema,
   hsCode: hsCodeSchema,
@@ -161,6 +167,7 @@ export const createProductSchema = z.object({
   metal: productFields.metal,
   purity: productFields.purity,
   stone: productFields.stone,
+  shape: productFields.shape,
   style: productFields.style,
   weightGrams: productFields.weightGrams,
   hsCode: productFields.hsCode.optional().default("7113"),
@@ -182,6 +189,7 @@ export const updateProductSchema = z
     metal: productFields.metal.optional(),
     purity: productFields.purity.optional(),
     stone: productFields.stone.optional(),
+    shape: productFields.shape,
     style: productFields.style.optional(),
     weightGrams: productFields.weightGrams.optional(),
     hsCode: productFields.hsCode.optional(),

@@ -5,11 +5,13 @@ import { LinkButton } from "../components/LinkButton";
 import { GalleryProductCard } from "../components/GalleryProductCard";
 import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
 import { EditorialTile, isRenderableGalleryTile } from "../components/EditorialTile";
+import { ShapeIcon } from "../components/ShapeIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { NewsletterSignup } from "../components/NewsletterSignup";
 import type { Product } from "../lib/types";
 import { API_BASE } from "../lib/apiBase";
+import { SHAPE_OPTIONS } from "../lib/catalog";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useReveal } from "../lib/useReveal";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
@@ -34,34 +36,6 @@ const STYLE_TILE_PLACEHOLDERS: Record<StyleValue, string> = {
   BAND: "/images/rings/aria-classic-band-ring-1.svg",
   STACKABLE: "/images/rings/nova-stackable-diamond-ring-1.svg",
 };
-
-const STONES = [
-  {
-    value: "DIAMOND",
-    label: "Diamond",
-    background: "radial-gradient(circle at 32% 28%, #ffffff 0%, #e8eef5 36%, #b9c6d4 100%)",
-  },
-  {
-    value: "SAPPHIRE",
-    label: "Sapphire",
-    background: "radial-gradient(circle at 32% 28%, #a9c7f2 0%, #2f5daa 46%, #142d5e 100%)",
-  },
-  {
-    value: "EMERALD",
-    label: "Emerald",
-    background: "radial-gradient(circle at 32% 28%, #9be0b8 0%, #2e8b57 46%, #10442a 100%)",
-  },
-  {
-    value: "RUBY",
-    label: "Ruby",
-    background: "radial-gradient(circle at 32% 28%, #ffb3ad 0%, #b22222 46%, #5a0d0d 100%)",
-  },
-  {
-    value: "NONE",
-    label: "None",
-    background: "radial-gradient(circle at 32% 28%, #ffffff 0%, #ebe5db 55%, #c9c2b6 100%)",
-  },
-];
 
 function applyHeroPreload(href: string) {
   document.head.querySelectorAll(`link[${HERO_PRELOAD_ATTR}]`).forEach((el) => el.remove());
@@ -265,7 +239,7 @@ export function HomePage() {
   const newArrivalsReveal = useReveal<HTMLDivElement>();
   const craftReveal = useReveal<HTMLDivElement>();
   const valuesReveal = useReveal<HTMLDivElement>();
-  const stonesReveal = useReveal<HTMLDivElement>();
+  const shapesReveal = useReveal<HTMLDivElement>();
 
   const loadContent = useCallback(async () => {
     try {
@@ -596,47 +570,45 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* 8. Shop by stone */}
-        <section className="bg-paper py-16 md:py-24" aria-labelledby="shop-by-stone-heading">
+        {/* 8. Shop by shape */}
+        <section className="bg-paper py-16 md:py-24" aria-labelledby="shop-by-shape-heading">
           <div
-            ref={stonesReveal.ref}
-            className={`container-page ${stonesReveal.className}`}
-            style={stonesReveal.style}
+            ref={shapesReveal.ref}
+            className={`container-page ${shapesReveal.className}`}
+            style={shapesReveal.style}
           >
             <div className="max-w-2xl">
-              <Eyebrow>Find your stone</Eyebrow>
+              <Eyebrow>Choose the cut</Eyebrow>
               <h2
-                id="shop-by-stone-heading"
+                id="shop-by-shape-heading"
                 className="mt-3 font-serif text-4xl font-medium leading-[1.05] text-ink-900 md:text-5xl"
               >
-                Shop by <em className="font-normal italic">stone</em>
+                Shop by <em className="font-normal italic">shape</em>
               </h2>
               <p className="mt-4 text-base leading-7 text-ink-700">
-                From the quiet brilliance of a diamond to the deep colour of a sapphire — choose
-                the stone that feels like yours.
+                From the soft curve of an oval to the clean lines of an emerald cut — find the
+                silhouette that feels like yours.
               </p>
             </div>
 
-            <ul className="carousel-row -mx-5 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-x-6 sm:gap-y-8 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-5">
-              {STONES.map((stone) => (
+            <ul className="carousel-row -mx-5 mt-10 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 sm:mx-0 sm:grid sm:grid-cols-4 sm:gap-x-6 sm:gap-y-8 sm:overflow-visible sm:px-0 sm:pb-0 md:grid-cols-6">
+              {SHAPE_OPTIONS.map((shape) => (
                 <li
-                  key={stone.value}
-                  className="flex w-[30vw] min-w-[104px] max-w-[130px] shrink-0 snap-start justify-center sm:w-auto sm:max-w-none sm:justify-start"
+                  key={shape.value}
+                  className="flex w-[28vw] min-w-[92px] max-w-[124px] shrink-0 snap-start justify-center sm:w-auto sm:max-w-none sm:justify-start"
                 >
                   <Link
-                    to={`/rings?stone=${stone.value}`}
+                    to={`/rings?shape=${shape.value}`}
                     className="group flex min-h-[44px] flex-col items-center gap-3 text-center"
-                    aria-label={`Shop ${stone.label} rings`}
+                    aria-label={`Shop ${shape.label} shape rings`}
                   >
-                    <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full border border-line p-1.5 group-hover:border-gold md:h-[88px] md:w-[88px]">
-                      <span
-                        className="gem-swatch block h-full w-full rounded-full"
-                        style={{ background: stone.background }}
-                        aria-hidden="true"
-                      />
+                    <span className="flex h-[76px] w-[76px] items-center justify-center rounded-full border border-line bg-ivory-50 p-2 text-ink-900 group-hover:border-gold md:h-[88px] md:w-[88px]">
+                      <span className="gem-swatch flex h-full w-full items-center justify-center rounded-full">
+                        <ShapeIcon shape={shape.value} className="h-10 w-10 md:h-11 md:w-11" />
+                      </span>
                     </span>
-                    <span className="text-xs font-medium uppercase tracking-[0.16em] text-ink-900">
-                      {stone.label}
+                    <span className="max-w-[120px] text-xs font-medium uppercase leading-4 tracking-[0.12em] text-ink-900">
+                      {shape.label}
                     </span>
                   </Link>
                 </li>
