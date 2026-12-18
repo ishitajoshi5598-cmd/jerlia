@@ -24,6 +24,9 @@ const adminProductSelect = {
   style: true,
   weightGrams: true,
   hsCode: true,
+  onHandImageUrl: true,
+  badge: true,
+  compareAtPrice: true,
   isFeatured: true,
   isActive: true,
   createdAt: true,
@@ -135,6 +138,11 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
 
     validateVariantPrices(input.basePriceDollars, input.variants);
 
+    const compareAtPrice = input.compareAtPriceDollars ?? null;
+    if (compareAtPrice !== null && compareAtPrice <= input.basePriceDollars) {
+      throw new ApiError(400, "Compare-at price must be higher than the base price");
+    }
+
     const product = await prisma.product.create({
       data: {
         name: input.name,
@@ -147,6 +155,9 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         style: input.style,
         weightGrams: input.weightGrams,
         hsCode: input.hsCode,
+        onHandImageUrl: input.onHandImageUrl ?? null,
+        badge: input.badge ?? null,
+        compareAtPrice,
         isFeatured: input.isFeatured,
         isActive: input.isActive,
         categoryId: category.id,
@@ -181,12 +192,18 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
 
     const existing = await prisma.product.findUnique({
       where: { id },
-      select: { id: true, basePrice: true },
+      select: { id: true, basePrice: true, compareAtPrice: true },
     });
     if (!existing) throw new ApiError(404, "Product not found");
 
     const basePrice = input.basePriceDollars ?? existing.basePrice;
     if (input.variants) validateVariantPrices(basePrice, input.variants);
+
+    const compareAtPrice =
+      input.compareAtPriceDollars !== undefined ? input.compareAtPriceDollars : existing.compareAtPrice;
+    if (compareAtPrice !== null && compareAtPrice <= basePrice) {
+      throw new ApiError(400, "Compare-at price must be higher than the base price");
+    }
 
     const updateData: Prisma.ProductUpdateInput = {};
     if (input.name !== undefined) updateData.name = input.name;
@@ -199,6 +216,9 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     if (input.style !== undefined) updateData.style = input.style;
     if (input.weightGrams !== undefined) updateData.weightGrams = input.weightGrams;
     if (input.hsCode !== undefined) updateData.hsCode = input.hsCode;
+    if (input.onHandImageUrl !== undefined) updateData.onHandImageUrl = input.onHandImageUrl;
+    if (input.badge !== undefined) updateData.badge = input.badge;
+    if (input.compareAtPriceDollars !== undefined) updateData.compareAtPrice = input.compareAtPriceDollars;
     if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;
     if (input.isActive !== undefined) updateData.isActive = input.isActive;
 

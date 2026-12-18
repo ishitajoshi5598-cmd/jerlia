@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Layout } from "../components/Layout";
 import { LinkButton } from "../components/LinkButton";
-import { ProductCard } from "../components/ProductCard";
+import { GalleryProductCard } from "../components/GalleryProductCard";
 import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
+import { EditorialTile, isRenderableGalleryTile } from "../components/EditorialTile";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { NewsletterSignup } from "../components/NewsletterSignup";
@@ -259,10 +260,6 @@ export function HomePage() {
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
 
-  const carouselRef = useRef<HTMLDivElement | null>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
-
   const statementReveal = useReveal<HTMLDivElement>();
   const styleReveal = useReveal<HTMLDivElement>();
   const newArrivalsReveal = useReveal<HTMLDivElement>();
@@ -316,31 +313,9 @@ export function HomePage() {
     };
   }, []);
 
-  const updateCarouselButtons = useCallback(() => {
-    const el = carouselRef.current;
-    if (!el) return;
-    setCanScrollLeft(el.scrollLeft > 4);
-    setCanScrollRight(el.scrollLeft + el.clientWidth < el.scrollWidth - 4);
-  }, []);
-
-  useEffect(() => {
-    updateCarouselButtons();
-    window.addEventListener("resize", updateCarouselButtons);
-    return () => window.removeEventListener("resize", updateCarouselButtons);
-  }, [updateCarouselButtons, products.length]);
-
-  function scrollCarousel(direction: -1 | 1) {
-    const el = carouselRef.current;
-    if (!el) return;
-    const distance = Math.max(el.clientWidth * 0.8, 280);
-    el.scrollBy({
-      left: direction * distance,
-      behavior: reducedMotion ? "auto" : "smooth",
-    });
-  }
-
   const { settings, reviews } = content;
   const tileColsClass = settings.styleTiles.length === 4 ? "md:grid-cols-4" : "md:grid-cols-5";
+  const homeGalleryTile = settings.galleryTiles.find(isRenderableGalleryTile) ?? null;
 
   return (
     <Layout>
@@ -451,7 +426,7 @@ export function HomePage() {
           </div>
         </section>
 
-        {/* 5. New arrivals carousel */}
+        {/* 5. New arrivals gallery */}
         <section
           id="new-rings"
           className="scroll-mt-24 bg-paper py-16 md:py-24"
@@ -462,59 +437,26 @@ export function HomePage() {
             className={`container-page ${newArrivalsReveal.className}`}
             style={newArrivalsReveal.style}
           >
-            <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-              <div>
-                <Eyebrow>The latest pieces</Eyebrow>
-                <h2
-                  id="new-rings-heading"
-                  className="mt-3 font-serif text-4xl font-medium leading-[1.05] text-ink-900 md:text-5xl"
-                >
-                  New <em className="font-normal italic">arrivals</em>
-                </h2>
-              </div>
-              <div className="flex items-center gap-4">
-                <div className="hidden items-center gap-2 md:flex">
-                  <button
-                    type="button"
-                    onClick={() => scrollCarousel(-1)}
-                    disabled={!canScrollLeft}
-                    aria-label="Scroll new arrivals left"
-                    aria-controls="new-arrivals-carousel"
-                    className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    <span aria-hidden="true">&larr;</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => scrollCarousel(1)}
-                    disabled={!canScrollRight}
-                    aria-label="Scroll new arrivals right"
-                    aria-controls="new-arrivals-carousel"
-                    className="inline-flex h-11 w-11 items-center justify-center border border-line text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-not-allowed disabled:opacity-35"
-                  >
-                    <span aria-hidden="true">&rarr;</span>
-                  </button>
-                </div>
-                <Link
-                  to="/rings"
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 text-[11px] font-medium uppercase tracking-wideish text-ink-900 hover:underline hover:decoration-gold hover:underline-offset-4"
-                >
-                  View all <span aria-hidden="true">&rarr;</span>
-                </Link>
-              </div>
+            <div className="border-b border-line pb-4">
+              <Eyebrow>The latest pieces</Eyebrow>
+              <h2
+                id="new-rings-heading"
+                className="mt-3 font-serif text-4xl font-medium leading-[1.05] text-ink-900 md:text-5xl"
+              >
+                New <em className="font-normal italic">arrivals</em>
+              </h2>
             </div>
 
             <div className="mt-8 md:mt-10">
               {productsLoading && (
                 <div
-                  className="flex gap-4 overflow-hidden md:gap-6"
+                  className={`-mx-5 grid grid-cols-2 gap-px border-y border-line bg-line sm:mx-0 ${
+                    homeGalleryTile ? "lg:grid-cols-4" : "lg:grid-cols-3"
+                  }`}
                   aria-label="Loading new rings"
                 >
-                  {Array.from({ length: 4 }).map((_, index) => (
-                    <div
-                      key={index}
-                      className="w-[68vw] max-w-[260px] shrink-0 sm:w-[44vw] md:w-[300px]"
-                    >
+                  {Array.from({ length: 6 }).map((_, index) => (
+                    <div key={index} className={index >= 4 ? "hidden lg:block" : ""}>
                       <ProductCardSkeleton />
                     </div>
                   ))}
@@ -534,21 +476,29 @@ export function HomePage() {
 
               {!productsLoading && !productsError && products.length > 0 && (
                 <div
-                  ref={carouselRef}
-                  id="new-arrivals-carousel"
-                  onScroll={updateCarouselButtons}
-                  className="carousel-row -mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-4 md:mx-0 md:gap-6 md:px-0"
+                  className={`-mx-5 grid grid-cols-2 gap-px border-y border-line bg-line sm:mx-0 ${
+                    homeGalleryTile ? "lg:grid-cols-4" : "lg:grid-cols-3"
+                  }`}
                 >
-                  {products.slice(0, 8).map((product) => (
+                  {homeGalleryTile ? (
+                    <div className="order-last col-span-2 aspect-[4/5] bg-paper lg:order-first lg:col-span-1 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:aspect-auto">
+                      <EditorialTile tile={homeGalleryTile} className="h-full w-full" />
+                    </div>
+                  ) : null}
+                  {products.slice(0, 6).map((product, index) => (
                     <div
                       key={product.id}
-                      className="w-[68vw] max-w-[260px] shrink-0 snap-start sm:w-[44vw] md:w-[300px]"
+                      className={`min-w-0 ${index >= 4 ? "hidden lg:block" : ""}`}
                     >
-                      <ProductCard product={product} />
+                      <GalleryProductCard product={product} className="h-full" />
                     </div>
                   ))}
                 </div>
               )}
+            </div>
+
+            <div className="mt-10 flex justify-center">
+              <LinkButton to="/rings">View all rings</LinkButton>
             </div>
           </div>
         </section>

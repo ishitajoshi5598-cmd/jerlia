@@ -92,6 +92,7 @@ describe("Home page content, reviews and uploads", () => {
       "STACKABLE",
     ]);
     expect(res.body.settings.styleTiles.every((t: { imageUrl: unknown }) => t.imageUrl === null)).toBe(true);
+    expect(res.body.settings.galleryTiles).toEqual([]);
     expect(res.body.reviews).toEqual([]);
 
     const about = await request(app).get("/api/about").expect(200);
@@ -195,6 +196,76 @@ describe("Home page content, reviews and uploads", () => {
         { ...tile, style: "STACKABLE" },
       ],
     }).expect(200);
+  });
+
+  it("validates and stores gallery tiles for the home and rings editorial grids", async () => {
+    const { cookie, csrfToken } = await loginAsAdmin();
+    const patch = (body: Record<string, unknown>) =>
+      request(app)
+        .patch("/api/admin/home")
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .send(body);
+
+    const tile = {
+      id: "tile-1",
+      imageUrl: "/uploads/lifestyle-1.jpg",
+      linkUrl: "/rings?stone=EMERALD",
+      label: "The emerald edit",
+      enabled: true,
+    };
+
+    // Invalid links, media paths, oversized sets, duplicate ids and incomplete enabled tiles fail.
+    await patch({ galleryTiles: [{ ...tile, linkUrl: "javascript:alert(1)" }] }).expect(400);
+    await patch({ galleryTiles: [{ ...tile, linkUrl: "//evil.example/path" }] }).expect(400);
+    await patch({ galleryTiles: [{ ...tile, imageUrl: "https://example.com/tile.jpg" }] }).expect(400);
+    await patch({ galleryTiles: [{ ...tile, imageUrl: "/uploads/../secret.jpg" }] }).expect(400);
+    await patch({ galleryTiles: [{ ...tile, imageUrl: null }] }).expect(400);
+    await patch({ galleryTiles: [{ ...tile, label: "" }] }).expect(400);
+    await patch({
+      galleryTiles: [
+        tile,
+        { ...tile, id: "tile-2" },
+        { ...tile, id: "tile-3" },
+        { ...tile, id: "tile-4" },
+        { ...tile, id: "tile-5" },
+      ],
+    }).expect(400);
+    await patch({ galleryTiles: [tile, { ...tile }] }).expect(400);
+
+    // Disabled draft tiles may be incomplete.
+    const stored = await patch({
+      galleryTiles: [
+        tile,
+        { id: "tile-2", imageUrl: null, linkUrl: null, label: null, enabled: false },
+        {
+          id: "tile-3",
+          imageUrl: "/uploads/lifestyle-3.jpg",
+          linkUrl: "/rings/luna-halo-diamond-ring",
+          label: "  The solitaire story  ",
+          enabled: true,
+        },
+      ],
+    }).expect(200);
+    expect(stored.body.settings.galleryTiles).toEqual([
+      tile,
+      { id: "tile-2", imageUrl: null, linkUrl: null, label: null, enabled: false },
+      {
+        id: "tile-3",
+        imageUrl: "/uploads/lifestyle-3.jpg",
+        linkUrl: "/rings/luna-halo-diamond-ring",
+        label: "The solitaire story",
+        enabled: true,
+      },
+    ]);
+
+    const publicRes = await request(app).get("/api/home").expect(200);
+    expect(publicRes.body.settings.galleryTiles).toHaveLength(3);
+    expect(publicRes.body.settings.galleryTiles[0]).toEqual(tile);
+
+    // Existing style-tile rules are unaffected.
+    const cleared = await patch({ galleryTiles: [] }).expect(200);
+    expect(cleared.body.settings.galleryTiles).toEqual([]);
   });
 
   it("validates and stores the hero image focus axes", async () => {

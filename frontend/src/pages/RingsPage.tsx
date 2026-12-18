@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
-import { ProductCard } from "../components/ProductCard";
+import { GalleryProductCard } from "../components/GalleryProductCard";
 import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
+import { EditorialTile, isRenderableGalleryTile } from "../components/EditorialTile";
+import { StyleIcon } from "../components/StyleIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -17,8 +19,11 @@ import {
   labelForMetal,
   labelForStone,
   labelForStyle,
+  metalSwatchBackground,
   type SortValue,
 } from "../lib/catalog";
+import { setOnHandView, useOnHandView } from "../lib/onHandPreference";
+import { fetchHomeContent, type GalleryTileSetting } from "../lib/homeApi";
 import type { Product } from "../lib/types";
 
 type ProductsResponse = {
@@ -28,6 +33,38 @@ type ProductsResponse = {
   totalPages: number;
 };
 
+type FiltersState = {
+  metal: string;
+  stone: string;
+  style: string;
+  size: string;
+  sort: SortValue;
+  minPrice: string;
+  maxPrice: string;
+  search: string;
+};
+
+const DEFAULT_FILTERS: FiltersState = {
+  metal: "",
+  stone: "",
+  style: "",
+  size: "",
+  sort: "newest",
+  minPrice: "",
+  maxPrice: "",
+  search: "",
+};
+
+const PAGE_SIZE = 12;
+
+const QUICK_STONE_CHIPS = [
+  { value: "DIAMOND", label: "Diamond" },
+  { value: "SAPPHIRE", label: "Sapphire" },
+  { value: "EMERALD", label: "Emerald" },
+  { value: "RUBY", label: "Ruby" },
+  { value: "NONE", label: "None" },
+] as const;
+
 function parsePositiveInt(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
   const n = Number(value);
@@ -36,7 +73,6 @@ function parsePositiveInt(value: string | null): number | null {
 
 function parseDollarInput(value: string | null): string {
   if (value === null || value === "") return "";
-  // allow plain number with optional decimals (dollars)
   if (!/^\d+(\.\d{0,2})?$/.test(value)) return "";
   return value;
 }
@@ -56,10 +92,354 @@ function formatDollarsLabel(value: string): string {
   return formatPriceCents(cents);
 }
 
+function formatWholeDollars(value: number): string {
+  return `$${value.toLocaleString("en-US")}`;
+}
+
+function buildProductsUrl(filters: FiltersState, page: number, limit: number): string {
+  const q = new URLSearchParams();
+  q.set("limit", String(limit));
+  q.set("page", String(page));
+  q.set("sort", filters.sort);
+  if (filters.metal) q.set("metal", filters.metal);
+  if (filters.stone) q.set("stone", filters.stone);
+  if (filters.style) q.set("style", filters.style);
+  if (filters.size) q.set("size", filters.size);
+  if (filters.search) q.set("search", filters.search);
+  const minCents = dollarsToCents(filters.minPrice);
+  const maxCents = dollarsToCents(filters.maxPrice);
+  if (minCents !== null) q.set("minPrice", String(minCents));
+  if (maxCents !== null) q.set("maxPrice", String(maxCents));
+  return `${API_BASE}/api/products?${q.toString()}`;
+}
+
+function hasActiveFilterValue(filters: FiltersState): boolean {
+  return (Object.keys(DEFAULT_FILTERS) as (keyof FiltersState)[]).some(
+    (key) => filters[key] !== DEFAULT_FILTERS[key]
+  );
+}
+
+type FilterPanelProps = {
+  idPrefix: string;
+  value: FiltersState;
+  onChange: (patch: Partial<FiltersState>) => void;
+  onClearAll: () => void;
+  availableMetals: readonly { value: string; label: string }[];
+  priceBounds: { min: number; max: number };
+  hasActiveFilters: boolean;
+};
+
+function FilterPanel({
+  idPrefix,
+  value,
+  onChange,
+  onClearAll,
+  availableMetals,
+  priceBounds,
+  hasActiveFilters,
+}: FilterPanelProps) {
+  const [minInput, setMinInput] = useState(value.minPrice);
+  const [maxInput, setMaxInput] = useState(value.maxPrice);
+  const [priceError, setPriceError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setMinInput(value.minPrice);
+    setMaxInput(value.maxPrice);
+    setPriceError(null);
+  }, [value.minPrice, value.maxPrice]);
+
+  const boundMin = priceBounds.min;
+  const boundMax = priceBounds.max;
+  const urlMinCents = dollarsToCents(value.minPrice);
+  const urlMaxCents = dollarsToCents(value.maxPrice);
+  const keepInBounds = (dollars: number) => Math.min(Math.max(dollars, boundMin), boundMax);
+  const effectiveMin =
+    urlMinCents !== null ? keepInBounds(Math.round(urlMinCents / 100)) : boundMin;
+  const effectiveMax =
+    urlMaxCents !== null ? keepInBounds(Math.round(urlMaxCents / 100)) : boundMax;
+
+  const [sliderMin, setSliderMin] = useState(effectiveMin);
+  const [sliderMax, setSliderMax] = useState(Math.max(effectiveMin, effectiveMax));
+
+  useEffect(() => {
+    setSliderMin(effectiveMin);
+    setSliderMax(Math.max(effectiveMin, effectiveMax));
+  }, [effectiveMin, effectiveMax]);
+
+  function commitSlider(nextMin = sliderMin, nextMax = sliderMax) {
+    const low = Math.max(boundMin, Math.min(nextMin, boundMax));
+    const high = Math.max(low, Math.min(nextMax, boundMax));
+    const minParam = low <= boundMin ? "" : String(low);
+    const maxParam = high >= boundMax ? "" : String(high);
+    if (minParam === value.minPrice && maxParam === value.maxPrice) return;
+    setPriceError(null);
+    onChange({ minPrice: minParam, maxPrice: maxParam });
+  }
+
+  function applyPriceInputs() {
+    const rawMin = minInput.trim();
+    const rawMax = maxInput.trim();
+    const minNormalized = /^\d+(\.\d{0,2})?$/.test(rawMin) ? rawMin : "";
+    const maxNormalized = /^\d+(\.\d{0,2})?$/.test(rawMax) ? rawMax : "";
+    const minCents = dollarsToCents(minNormalized);
+    const maxCents = dollarsToCents(maxNormalized);
+    if (minCents !== null && maxCents !== null && minCents > maxCents) {
+      setPriceError("Minimum price must be less than or equal to maximum price.");
+      return;
+    }
+    setPriceError(null);
+    if (minNormalized === value.minPrice && maxNormalized === value.maxPrice) {
+      setMinInput(minNormalized);
+      setMaxInput(maxNormalized);
+      return;
+    }
+    onChange({ minPrice: minNormalized, maxPrice: maxNormalized });
+  }
+
+  const leftPct =
+    boundMax > boundMin ? ((sliderMin - boundMin) / (boundMax - boundMin)) * 100 : 0;
+  const rightPct =
+    boundMax > boundMin ? ((sliderMax - boundMin) / (boundMax - boundMin)) * 100 : 100;
+
+  return (
+    <div className="space-y-7">
+      <div>
+        <label htmlFor={`${idPrefix}-sort`} className="label-caps block">
+          Sort
+        </label>
+        <select
+          id={`${idPrefix}-sort`}
+          value={value.sort}
+          onChange={(event) => onChange({ sort: event.target.value as SortValue })}
+          className="input-base mt-2"
+        >
+          {SORT_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <p className="label-caps">Metal</p>
+        <div className="mt-2.5 space-y-0.5">
+          {availableMetals.length === 0 ? (
+            <p className="text-xs text-ink-500">Loading metals...</p>
+          ) : (
+            availableMetals.map((metal) => {
+              const active = value.metal === metal.value;
+              return (
+                <button
+                  key={metal.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ metal: active ? "" : metal.value })}
+                  className={`flex min-h-[44px] w-full items-center gap-3 text-left text-sm transition-colors ${
+                    active ? "font-medium text-ink-900" : "text-ink-600 hover:text-ink-900"
+                  }`}
+                >
+                  <span
+                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border p-[3px] ${
+                      active ? "border-ink-900" : "border-line"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <span
+                      className="block h-full w-full rounded-full"
+                      style={{ background: metalSwatchBackground(metal.value) }}
+                    />
+                  </span>
+                  <span>{metal.label}</span>
+                  {active ? (
+                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+                  ) : null}
+                </button>
+              );
+            })
+          )}
+        </div>
+      </div>
+
+      <div>
+        <div className="flex items-baseline justify-between gap-2">
+          <p className="label-caps">Price (USD)</p>
+          <p className="text-xs text-ink-600">
+            {formatWholeDollars(sliderMin)} &ndash; {formatWholeDollars(sliderMax)}
+          </p>
+        </div>
+        <div className="relative mt-1 h-11">
+          <div
+            className="pointer-events-none absolute left-0 right-0 top-1/2 h-[3px] -translate-y-1/2 rounded-full bg-line"
+            aria-hidden="true"
+          >
+            <div
+              className="absolute h-full rounded-full bg-ink-900"
+              style={{ left: `${leftPct}%`, right: `${100 - rightPct}%` }}
+            />
+          </div>
+          <input
+            type="range"
+            min={boundMin}
+            max={boundMax}
+            step={1}
+            value={sliderMin}
+            onChange={(event) => {
+              const next = Math.min(Number(event.target.value), sliderMax);
+              setSliderMin(next);
+            }}
+            onPointerUp={() => commitSlider()}
+            onKeyUp={() => commitSlider()}
+            onBlur={() => commitSlider()}
+            aria-label="Minimum price in US dollars"
+            className="range-dual absolute inset-x-0 top-0 h-11 w-full"
+            style={{ zIndex: sliderMin > boundMax - 10 ? 5 : 3 }}
+          />
+          <input
+            type="range"
+            min={boundMin}
+            max={boundMax}
+            step={1}
+            value={sliderMax}
+            onChange={(event) => {
+              const next = Math.max(Number(event.target.value), sliderMin);
+              setSliderMax(next);
+            }}
+            onPointerUp={() => commitSlider()}
+            onKeyUp={() => commitSlider()}
+            onBlur={() => commitSlider()}
+            aria-label="Maximum price in US dollars"
+            className="range-dual absolute inset-x-0 top-0 h-11 w-full"
+            style={{ zIndex: 4 }}
+          />
+        </div>
+        <div className="mt-1.5 flex items-center gap-2">
+          <input
+            id={`${idPrefix}-min-price`}
+            type="text"
+            inputMode="decimal"
+            aria-label="Minimum price in US dollars"
+            placeholder="Min"
+            value={minInput}
+            onChange={(event) => {
+              setMinInput(event.target.value.replace(/[^\d.]/g, ""));
+              setPriceError(null);
+            }}
+            onBlur={applyPriceInputs}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                applyPriceInputs();
+              }
+            }}
+            className="input-base min-w-0 flex-1 px-2.5 text-sm"
+          />
+          <span aria-hidden="true" className="text-ink-500">
+            &ndash;
+          </span>
+          <input
+            id={`${idPrefix}-max-price`}
+            type="text"
+            inputMode="decimal"
+            aria-label="Maximum price in US dollars"
+            placeholder="Max"
+            value={maxInput}
+            onChange={(event) => {
+              setMaxInput(event.target.value.replace(/[^\d.]/g, ""));
+              setPriceError(null);
+            }}
+            onBlur={applyPriceInputs}
+            onKeyDown={(event) => {
+              if (event.key === "Enter") {
+                event.preventDefault();
+                applyPriceInputs();
+              }
+            }}
+            className="input-base min-w-0 flex-1 px-2.5 text-sm"
+          />
+        </div>
+        {priceError ? (
+          <p className="mt-2 text-xs text-red-800" role="alert">
+            {priceError}
+          </p>
+        ) : null}
+      </div>
+
+      <div>
+        <p className="label-caps">Style</p>
+        <div className="mt-1.5">
+          {STYLE_OPTIONS.map((option) => {
+            const active = value.style === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange({ style: active ? "" : option.value })}
+                className={`flex min-h-[44px] w-full items-center gap-3 border-b border-line/70 text-left text-sm transition-colors last:border-b-0 ${
+                  active
+                    ? "font-medium text-ink-900"
+                    : "text-ink-600 hover:text-ink-900"
+                }`}
+              >
+                <StyleIcon style={option.value} className={active ? "text-ink-900" : "text-ink-500"} />
+                <span>{option.label}</span>
+                {active ? (
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+                ) : null}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div>
+        <p className="label-caps">Size</p>
+        <div className="mt-2.5 flex flex-wrap gap-2">
+          {SIZE_OPTIONS.map((sizeOption) => {
+            const active = value.size === sizeOption;
+            return (
+              <button
+                key={sizeOption}
+                type="button"
+                aria-pressed={active}
+                aria-label={`US ring size ${sizeOption}`}
+                onClick={() => onChange({ size: active ? "" : sizeOption })}
+                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-2 text-sm transition-colors ${
+                  active
+                    ? "border-ink-900 bg-ink-900 text-white"
+                    : "border-line bg-paper text-ink-700 hover:border-ink-900"
+                }`}
+              >
+                {sizeOption}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <button
+        type="button"
+        onClick={onClearAll}
+        disabled={!hasActiveFilters}
+        className="inline-flex min-h-[44px] items-center text-[11px] font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500 disabled:cursor-not-allowed disabled:text-ink-500/60 disabled:no-underline"
+      >
+        Clear all
+      </button>
+    </div>
+  );
+}
+
+type GalleryCell =
+  | { kind: "product"; product: Product }
+  | { kind: "tile"; tile: GalleryTileSetting; slot: number };
+
 export function RingsPage() {
   useDocumentTitle("Rings | Jerlia", { canonicalPath: "/rings" });
   const [params, setParams] = useSearchParams();
-  const [drawerOpen, setDrawerOpen] = useState(false);
+  const onHandView = useOnHandView();
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [sidebarOpen, setSidebarOpen] = useState(true);
   const filtersButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeDrawerRef = useRef<HTMLButtonElement | null>(null);
   const drawerWasOpen = useRef(false);
@@ -71,25 +451,39 @@ export function RingsPage() {
   const sizeRaw = params.get("size") || "";
   const sortRaw = params.get("sort") || "";
 
-  const metal = METAL_OPTIONS.some((o) => o.value === metalRaw) ? (metalRaw as (typeof METAL_OPTIONS)[number]["value"]) : "";
-  const stone = STONE_OPTIONS.some((o) => o.value === stoneRaw) ? (stoneRaw as (typeof STONE_OPTIONS)[number]["value"]) : "";
-  const style = STYLE_OPTIONS.some((o) => o.value === styleRaw) ? (styleRaw as (typeof STYLE_OPTIONS)[number]["value"]) : "";
-  const size = SIZE_OPTIONS.some((o) => o === sizeRaw) ? (sizeRaw as (typeof SIZE_OPTIONS)[number]) : "";
-  const sort: SortValue = SORT_OPTIONS.some((o) => o.value === sortRaw) ? (sortRaw as SortValue) : "newest";
+  const metal = METAL_OPTIONS.some((o) => o.value === metalRaw)
+    ? (metalRaw as (typeof METAL_OPTIONS)[number]["value"])
+    : "";
+  const stone = STONE_OPTIONS.some((o) => o.value === stoneRaw)
+    ? (stoneRaw as (typeof STONE_OPTIONS)[number]["value"])
+    : "";
+  const style = STYLE_OPTIONS.some((o) => o.value === styleRaw)
+    ? (styleRaw as (typeof STYLE_OPTIONS)[number]["value"])
+    : "";
+  const size = SIZE_OPTIONS.some((o) => o === sizeRaw)
+    ? (sizeRaw as (typeof SIZE_OPTIONS)[number])
+    : "";
+  const sort: SortValue = SORT_OPTIONS.some((o) => o.value === sortRaw)
+    ? (sortRaw as SortValue)
+    : "newest";
   const search = (params.get("search") || "").trim().slice(0, 100);
   const minPriceRaw = parseDollarInput(params.get("minPrice"));
   const maxPriceRaw = parseDollarInput(params.get("maxPrice"));
   const page = parsePositiveInt(params.get("page")) ?? 1;
 
-  // Local inputs for price (so typing is smooth) synced from URL
-  const [minPriceInput, setMinPriceInput] = useState(minPriceRaw);
-  const [maxPriceInput, setMaxPriceInput] = useState(maxPriceRaw);
-  useEffect(() => { setMinPriceInput(minPriceRaw); }, [minPriceRaw]);
-  useEffect(() => { setMaxPriceInput(maxPriceRaw); }, [maxPriceRaw]);
-
-  const [data, setData] = useState<ProductsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const urlFilters = useMemo<FiltersState>(
+    () => ({
+      metal,
+      stone,
+      style,
+      size,
+      sort,
+      minPrice: minPriceRaw,
+      maxPrice: maxPriceRaw,
+      search,
+    }),
+    [metal, stone, style, size, sort, minPriceRaw, maxPriceRaw, search]
+  );
 
   const updateParams = useCallback(
     (updates: Record<string, string | null>, resetPage = true) => {
@@ -104,27 +498,94 @@ export function RingsPage() {
     [params, setParams]
   );
 
-  const clearAll = () => {
+  const clearAll = useCallback(() => {
     setParams(new URLSearchParams());
-  };
+  }, [setParams]);
 
-  // Build API query (convert dollars to integer cents)
-  const apiUrl = useMemo(() => {
-    const q = new URLSearchParams();
-    q.set("limit", "12");
-    q.set("page", String(page));
-    q.set("sort", sort);
-    if (metal) q.set("metal", metal);
-    if (stone) q.set("stone", stone);
-    if (style) q.set("style", style);
-    if (size) q.set("size", size);
-    if (search) q.set("search", search);
-    const minCents = dollarsToCents(minPriceRaw);
-    const maxCents = dollarsToCents(maxPriceRaw);
-    if (minCents !== null) q.set("minPrice", String(minCents));
-    if (maxCents !== null) q.set("maxPrice", String(maxCents));
-    return `${API_BASE}/api/products?${q.toString()}`;
-  }, [page, sort, metal, stone, style, size, search, minPriceRaw, maxPriceRaw]);
+  function updateFiltersFromPanel(patch: Partial<FiltersState>) {
+    const updates: Record<string, string | null> = {};
+    for (const [key, rawValue] of Object.entries(patch)) {
+      if (rawValue === undefined) continue;
+      const value = String(rawValue);
+      if (key === "sort") {
+        updates.sort = value === "newest" ? null : value;
+      } else if (key === "search") {
+        updates.search = value.trim() || null;
+      } else {
+        updates[key] = value || null;
+      }
+    }
+    updateParams(updates);
+  }
+
+  // Catalog facets (available metals and price bounds) come from active products.
+  const [catalog, setCatalog] = useState<Product[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const all: Product[] = [];
+        let pageNumber = 1;
+        let totalPages = 1;
+        do {
+          const res = await fetch(
+            `${API_BASE}/api/products?limit=24&page=${pageNumber}&sort=newest`
+          );
+          if (!res.ok) break;
+          const json = (await res.json()) as ProductsResponse;
+          if (Array.isArray(json.items)) all.push(...json.items);
+          totalPages = Math.min(json.totalPages || 1, 10);
+          pageNumber += 1;
+        } while (pageNumber <= totalPages);
+        if (!cancelled) setCatalog(all);
+      } catch {
+        // Facets are optional; the catalog grid still works without them.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const availableMetals = useMemo(
+    () => METAL_OPTIONS.filter((option) => catalog.some((product) => product.metal === option.value)),
+    [catalog]
+  );
+
+  const priceBounds = useMemo(() => {
+    if (catalog.length === 0) return { min: 0, max: 3000 };
+    const prices = catalog.map((product) => product.basePrice);
+    const min = Math.floor(Math.min(...prices) / 100);
+    const max = Math.max(Math.ceil(Math.max(...prices) / 100), min + 1);
+    return { min, max };
+  }, [catalog]);
+
+  // Editorial gallery tiles from Admin > Home page.
+  const [galleryTiles, setGalleryTiles] = useState<GalleryTileSetting[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetchHomeContent()
+      .then((data) => {
+        if (!cancelled) {
+          setGalleryTiles(data.settings.galleryTiles.filter(isRenderableGalleryTile));
+        }
+      })
+      .catch(() => {
+        // No gallery tiles is a valid state.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const [data, setData] = useState<ProductsResponse | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const apiUrl = useMemo(
+    () => buildProductsUrl(urlFilters, page, PAGE_SIZE),
+    [urlFilters, page]
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -161,31 +622,84 @@ export function RingsPage() {
     }
   }, [data, loading, page, params, setParams]);
 
+  // Mobile full-screen filters draft + live result preview.
+  const [draft, setDraft] = useState<FiltersState>(urlFilters);
+  const [previewCount, setPreviewCount] = useState<number | null>(null);
+  const total = data?.total ?? 0;
+
+  function openFilters() {
+    setDraft(urlFilters);
+    setPreviewCount(total);
+    setFiltersOpen(true);
+  }
+
+  function applyDraft() {
+    const next = new URLSearchParams(params);
+    const setOrDelete = (key: string, value: string, defaultValue = "") => {
+      if (!value || value === defaultValue) next.delete(key);
+      else next.set(key, value);
+    };
+    setOrDelete("metal", draft.metal);
+    setOrDelete("stone", draft.stone);
+    setOrDelete("style", draft.style);
+    setOrDelete("size", draft.size);
+    setOrDelete("search", draft.search);
+    setOrDelete("minPrice", draft.minPrice);
+    setOrDelete("maxPrice", draft.maxPrice);
+    setOrDelete("sort", draft.sort, "newest");
+    next.delete("page");
+    setParams(next);
+    setFiltersOpen(false);
+  }
+
+  useEffect(() => {
+    if (!filtersOpen) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const res = await fetch(buildProductsUrl(draft, 1, 1), { signal: controller.signal });
+        if (!res.ok) throw new Error("preview failed");
+        const json = (await res.json()) as { total?: number };
+        if (!controller.signal.aborted) {
+          setPreviewCount(typeof json.total === "number" ? json.total : null);
+        }
+      } catch {
+        if (!controller.signal.aborted) setPreviewCount(null);
+      }
+    }, 200);
+    return () => {
+      window.clearTimeout(timer);
+      controller.abort();
+    };
+  }, [filtersOpen, draft]);
+
   // Mobile filters panel: focus on open, trap focus while open, restore focus on close.
   useEffect(() => {
-    if (drawerOpen) {
+    if (filtersOpen) {
       requestAnimationFrame(() => closeDrawerRef.current?.focus());
     } else if (drawerWasOpen.current) {
       filtersButtonRef.current?.focus();
     }
-    drawerWasOpen.current = drawerOpen;
-  }, [drawerOpen]);
+    drawerWasOpen.current = filtersOpen;
+  }, [filtersOpen]);
 
   useEffect(() => {
-    if (!drawerOpen) return;
+    if (!filtersOpen) return;
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
-        setDrawerOpen(false);
+        setFiltersOpen(false);
         return;
       }
       if (e.key === "Tab") {
-        const root = document.getElementById("mobile-filters");
+        const root = document.getElementById("mobile-filters-panel");
         if (!root) return;
         const focusables = Array.from(
-          root.querySelectorAll<HTMLElement>("button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])")
+          root.querySelectorAll<HTMLElement>(
+            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
+          )
         ).filter((el) => !el.hasAttribute("disabled"));
         if (focusables.length === 0) return;
         const first = focusables[0];
@@ -204,220 +718,198 @@ export function RingsPage() {
       document.body.style.overflow = previousOverflow;
       window.removeEventListener("keydown", onKey);
     };
-  }, [drawerOpen]);
+  }, [filtersOpen]);
 
   const activeFilters: { key: string; label: string; onRemove: () => void }[] = [];
-  if (search) activeFilters.push({ key: "search", label: `Search: “${search}”`, onRemove: () => updateParams({ search: null }) });
-  if (metal) activeFilters.push({ key: "metal", label: `Metal: ${labelForMetal(metal)}`, onRemove: () => updateParams({ metal: null }) });
-  if (stone) activeFilters.push({ key: "stone", label: `Stone: ${labelForStone(stone)}`, onRemove: () => updateParams({ stone: null }) });
-  if (style) activeFilters.push({ key: "style", label: `Style: ${labelForStyle(style)}`, onRemove: () => updateParams({ style: null }) });
-  if (size) activeFilters.push({ key: "size", label: `Size: ${size}`, onRemove: () => updateParams({ size: null }) });
-  if (minPriceRaw) activeFilters.push({ key: "minPrice", label: `Min: ${formatDollarsLabel(minPriceRaw)}`, onRemove: () => { setMinPriceInput(""); updateParams({ minPrice: null }); } });
-  if (maxPriceRaw) activeFilters.push({ key: "maxPrice", label: `Max: ${formatDollarsLabel(maxPriceRaw)}`, onRemove: () => { setMaxPriceInput(""); updateParams({ maxPrice: null }); } });
-
-  function applyPriceFilters() {
-    // normalize: only accept valid dollar inputs
-    const min = parseDollarInput(minPriceInput);
-    const max = parseDollarInput(maxPriceInput);
-    // Avoid updating the URL (and resetting page / adding history) when nothing changed.
-    if (min === minPriceRaw && max === maxPriceRaw) return;
-    updateParams({ minPrice: min || null, maxPrice: max || null });
+  if (search) {
+    activeFilters.push({
+      key: "search",
+      label: `Search: “${search}”`,
+      onRemove: () => updateParams({ search: null }),
+    });
+  }
+  if (metal) {
+    activeFilters.push({
+      key: "metal",
+      label: `Metal: ${labelForMetal(metal)}`,
+      onRemove: () => updateParams({ metal: null }),
+    });
+  }
+  if (stone) {
+    activeFilters.push({
+      key: "stone",
+      label: `Stone: ${labelForStone(stone)}`,
+      onRemove: () => updateParams({ stone: null }),
+    });
+  }
+  if (style) {
+    activeFilters.push({
+      key: "style",
+      label: `Style: ${labelForStyle(style)}`,
+      onRemove: () => updateParams({ style: null }),
+    });
+  }
+  if (size) {
+    activeFilters.push({
+      key: "size",
+      label: `Size: US ${size}`,
+      onRemove: () => updateParams({ size: null }),
+    });
+  }
+  if (minPriceRaw) {
+    activeFilters.push({
+      key: "minPrice",
+      label: `Min: ${formatDollarsLabel(minPriceRaw)}`,
+      onRemove: () => updateParams({ minPrice: null }),
+    });
+  }
+  if (maxPriceRaw) {
+    activeFilters.push({
+      key: "maxPrice",
+      label: `Max: ${formatDollarsLabel(maxPriceRaw)}`,
+      onRemove: () => updateParams({ maxPrice: null }),
+    });
   }
 
-  function onPriceKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      applyPriceFilters();
-    }
-  }
+  const desktopHasActiveFilters = hasActiveFilterValue(urlFilters);
+  const draftHasActiveFilters = hasActiveFilterValue(draft);
 
-  const filterControls = (prefix: string) => (
-    <div className="space-y-6 lg:flex lg:flex-wrap lg:items-end lg:gap-4 lg:space-y-0">
-      <div className="min-w-0">
-        <label htmlFor={`${prefix}-metal`} className="label-caps block">Metal</label>
-        <select
-          id={`${prefix}-metal`}
-          value={metal}
-          onChange={(e) => updateParams({ metal: e.target.value || null })}
-          className="input-base mt-2 lg:min-w-[140px]"
-        >
-          <option value="">All metals</option>
-          {METAL_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      </div>
-
-      <div className="min-w-0">
-        <label htmlFor={`${prefix}-stone`} className="label-caps block">Stone</label>
-        <select
-          id={`${prefix}-stone`}
-          value={stone}
-          onChange={(e) => updateParams({ stone: e.target.value || null })}
-          className="input-base mt-2 lg:min-w-[140px]"
-        >
-          <option value="">All stones</option>
-          {STONE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      </div>
-
-      <div className="min-w-0">
-        <label htmlFor={`${prefix}-style`} className="label-caps block">Style</label>
-        <select
-          id={`${prefix}-style`}
-          value={style}
-          onChange={(e) => updateParams({ style: e.target.value || null })}
-          className="input-base mt-2 lg:min-w-[140px]"
-        >
-          <option value="">All styles</option>
-          {STYLE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
-      </div>
-
-      <div className="min-w-0">
-        <label htmlFor={`${prefix}-size`} className="label-caps block">Size</label>
-        <select
-          id={`${prefix}-size`}
-          value={size}
-          onChange={(e) => updateParams({ size: e.target.value || null })}
-          className="input-base mt-2 lg:min-w-[120px]"
-        >
-          <option value="">Any size</option>
-          {SIZE_OPTIONS.map((s) => <option key={s} value={s}>US {s}</option>)}
-        </select>
-      </div>
-
-      <fieldset className="min-w-0">
-        <legend className="label-caps">Price (USD)</legend>
-        <div className="mt-2 flex items-center gap-2">
-          <div>
-            <label htmlFor={`${prefix}-min-price`} className="sr-only">Minimum price in dollars</label>
-            <input
-              id={`${prefix}-min-price`}
-              inputMode="decimal"
-              type="text"
-              placeholder="Min"
-              value={minPriceInput}
-              onChange={(e) => setMinPriceInput(e.target.value.replace(/[^\d.]/g, ""))}
-              onBlur={applyPriceFilters}
-              onKeyDown={onPriceKeyDown}
-              className="input-base w-24"
-            />
-          </div>
-          <span aria-hidden="true" className="text-ink-500">&ndash;</span>
-          <div>
-            <label htmlFor={`${prefix}-max-price`} className="sr-only">Maximum price in dollars</label>
-            <input
-              id={`${prefix}-max-price`}
-              inputMode="decimal"
-              type="text"
-              placeholder="Max"
-              value={maxPriceInput}
-              onChange={(e) => setMaxPriceInput(e.target.value.replace(/[^\d.]/g, ""))}
-              onBlur={applyPriceFilters}
-              onKeyDown={onPriceKeyDown}
-              className="input-base w-24"
-            />
-          </div>
-        </div>
-      </fieldset>
-    </div>
-  );
-
-  const sortControl = (prefix: string) => (
-    <div className="min-w-0">
-      <label htmlFor={`${prefix}-sort`} className="label-caps block">Sort by</label>
-      <select
-        id={`${prefix}-sort`}
-        value={sort}
-        onChange={(e) => updateParams({ sort: e.target.value })}
-        className="input-base mt-2 lg:min-w-[180px]"
-      >
-        {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-      </select>
-    </div>
-  );
-
-  const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const items = data?.items ?? [];
   const displayPage = Math.min(page, totalPages);
   const pageOutOfRange = !!data && !loading && page > totalPages;
 
+  const gridCells = useMemo<GalleryCell[]>(() => {
+    const cells: GalleryCell[] = [];
+    items.forEach((product, index) => {
+      cells.push({ kind: "product", product });
+      const position = index + 1;
+      if (position % 6 === 0 && galleryTiles.length > 0) {
+        const slot = Math.floor(position / 6) - 1;
+        cells.push({
+          kind: "tile",
+          tile: galleryTiles[slot % galleryTiles.length],
+          slot,
+        });
+      }
+    });
+    return cells;
+  }, [items, galleryTiles]);
+
+  const applyButtonCount = previewCount ?? total;
+
   return (
     <Layout>
-      <main className="container-page py-10 md:py-16">
-        <div className="max-w-3xl">
-          <p className="label-caps">The collection</p>
-          <h1 className="mt-3 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">Rings</h1>
-          <p className="mt-4 text-base leading-7 text-ink-700">
-            Discover rings made to be worn, loved, and kept — crafted in precious metals and
-            finished with thoughtful detail.
-          </p>
-        </div>
+      <main className="pb-16 pt-8 md:pt-12">
+        <div className="container-page">
+          <div className="max-w-3xl">
+            <h1 className="font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">
+              Rings
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-700 md:text-base md:leading-7">
+              Fine rings in precious metals and considered stones, made to be worn and kept.
+            </p>
+          </div>
 
-        <section aria-labelledby="rings-results-heading">
-          <h2 id="rings-results-heading" className="sr-only">Ring results</h2>
+          {/* Slim toolbar: on-hand toggle, filters button, count, quick stone chips */}
+          <div className="mt-6 border-y border-line py-2.5 md:mt-8">
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
+              <button
+                type="button"
+                aria-pressed={onHandView}
+                onClick={() => setOnHandView(!onHandView)}
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-[11px] font-medium uppercase tracking-wideish text-ink-900"
+              >
+                <span
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                    onHandView ? "border-ink-900 bg-ink-900" : "border-ink-500 bg-paper"
+                  }`}
+                  aria-hidden="true"
+                >
+                  <span
+                    className={`block h-3.5 w-3.5 rounded-full transition-transform ${
+                      onHandView
+                        ? "translate-x-[18px] bg-paper"
+                        : "translate-x-[3px] bg-ink-500"
+                    }`}
+                  />
+                </span>
+                On-hand view
+              </button>
 
-          {/* Desktop filters: one slim row above the grid */}
-          <div className="mt-8 hidden border-y border-line py-4 lg:block" aria-label="Filters">
-            <div className="flex flex-wrap items-end gap-4">
-              {filterControls("desktop")}
-              <div className="ml-auto flex items-end gap-4">
-                {sortControl("desktop")}
-                {activeFilters.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearAll}
-                    className="inline-flex min-h-[44px] items-center text-[11px] font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500"
-                  >
-                    Clear all
-                  </button>
-                )}
+              <button
+                type="button"
+                onClick={() => setSidebarOpen((open) => !open)}
+                aria-expanded={sidebarOpen}
+                aria-controls="rings-sidebar"
+                className="hidden min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:inline-flex"
+              >
+                Filters &amp; sort
+                {desktopHasActiveFilters ? (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink-900 px-1 text-[10px] leading-none text-white">
+                    {activeFilters.length}
+                  </span>
+                ) : null}
+              </button>
+
+              <button
+                ref={filtersButtonRef}
+                type="button"
+                onClick={openFilters}
+                aria-expanded={filtersOpen}
+                aria-controls="mobile-filters-panel"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:hidden"
+              >
+                Filters &amp; sort
+                {desktopHasActiveFilters ? (
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink-900 px-1 text-[10px] leading-none text-white">
+                    {activeFilters.length}
+                  </span>
+                ) : null}
+              </button>
+
+              <p className="shrink-0 text-xs text-ink-500" aria-live="polite">
+                {loading ? "Loading rings..." : `${total} ${total === 1 ? "ring" : "rings"}`}
+              </p>
+
+              <div
+                className="no-scrollbar -mx-5 flex w-[calc(100%+2.5rem)] items-center gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:ml-auto lg:w-auto lg:px-0"
+                role="group"
+                aria-label="Quick stone filters"
+              >
+                {QUICK_STONE_CHIPS.map((chip) => {
+                  const active = stone === chip.value;
+                  return (
+                    <button
+                      key={chip.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => updateParams({ stone: active ? null : chip.value })}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-xs font-medium transition-colors ${
+                        active
+                          ? "border-ink-900 bg-ink-900 text-white"
+                          : "border-line bg-paper text-ink-700 hover:border-ink-900"
+                      }`}
+                    >
+                      {chip.label}
+                    </button>
+                  );
+                })}
               </div>
             </div>
           </div>
 
-          {/* Mobile toolbar */}
-          <div className="mt-8 flex items-end gap-3 border-y border-line py-4 lg:hidden">
-            <button
-              ref={filtersButtonRef}
-              type="button"
-              className="btn-secondary flex-1 px-4"
-              onClick={() => setDrawerOpen(true)}
-              aria-expanded={drawerOpen}
-              aria-controls="mobile-filters"
-            >
-              Filters{activeFilters.length > 0 ? ` (${activeFilters.length})` : ""}
-            </button>
-            <div className="flex-1">
-              <label htmlFor="mobile-sort" className="label-caps block">Sort by</label>
-              <select
-                id="mobile-sort"
-                value={sort}
-                onChange={(e) => updateParams({ sort: e.target.value })}
-                className="input-base mt-2"
-              >
-                {SORT_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-              </select>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-4 pt-6 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-ink-500" aria-live="polite">
-              {loading ? "Loading rings..." : `${total} ${total === 1 ? "ring" : "rings"}`}
-            </p>
-          </div>
-
-          {activeFilters.length > 0 && (
-            <div className="mt-4 flex flex-wrap items-center gap-2" aria-label="Active filters">
-              {activeFilters.map((f) => (
+          {activeFilters.length > 0 ? (
+            <div className="mt-3 flex flex-wrap items-center gap-2" aria-label="Active filters">
+              {activeFilters.map((filter) => (
                 <button
-                  key={f.key}
+                  key={filter.key}
                   type="button"
-                  onClick={f.onRemove}
+                  onClick={filter.onRemove}
                   className="inline-flex min-h-[44px] items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 hover:border-ink-900"
-                  aria-label={`Remove filter: ${f.label}`}
+                  aria-label={`Remove filter: ${filter.label}`}
                 >
-                  <span>{f.label}</span>
+                  <span>{filter.label}</span>
                   <span aria-hidden="true">&times;</span>
                 </button>
               ))}
@@ -429,83 +921,170 @@ export function RingsPage() {
                 Clear all
               </button>
             </div>
-          )}
+          ) : null}
+        </div>
 
-          <div className="mt-8">
-            {loading && (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-14 xl:grid-cols-4" aria-label="Loading rings">
-                {Array.from({ length: 12 }).map((_, i) => <ProductCardSkeleton key={i} />)}
+        <section aria-labelledby="rings-results-heading" className="container-page mt-6">
+          <h2 id="rings-results-heading" className="sr-only">
+            Ring results
+          </h2>
+
+          <div
+            className={
+              sidebarOpen ? "lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8" : ""
+            }
+          >
+            {sidebarOpen ? (
+              <aside
+                id="rings-sidebar"
+                aria-label="Filters and sort"
+                className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
+              >
+                <FilterPanel
+                  idPrefix="desktop"
+                  value={urlFilters}
+                  onChange={updateFiltersFromPanel}
+                  onClearAll={clearAll}
+                  availableMetals={availableMetals}
+                  priceBounds={priceBounds}
+                  hasActiveFilters={desktopHasActiveFilters}
+                />
+              </aside>
+            ) : null}
+
+            <div className="min-w-0">
+              <div className="-mx-5 lg:mx-0">
+                {loading && (
+                  <div
+                    className="grid grid-cols-2 gap-px border-y border-line bg-line lg:grid-cols-3"
+                    aria-label="Loading rings"
+                  >
+                    {Array.from({ length: 12 }).map((_, index) => (
+                      <ProductCardSkeleton key={index} />
+                    ))}
+                  </div>
+                )}
+
+                {!loading && error && (
+                  <div className="border-y border-line">
+                    <ErrorState message={error} onRetry={load} />
+                  </div>
+                )}
+
+                {!loading && !error && !pageOutOfRange && items.length === 0 && (
+                  <EmptyState
+                    title="No rings found"
+                    message="Try adjusting your filters or search to discover more pieces."
+                  />
+                )}
+
+                {!loading && !error && !pageOutOfRange && items.length > 0 && (
+                  <div className="grid grid-cols-2 gap-px border-y border-line bg-line lg:grid-cols-3">
+                    {gridCells.map((cell) =>
+                      cell.kind === "product" ? (
+                        <GalleryProductCard key={`p-${cell.product.id}`} product={cell.product} />
+                      ) : (
+                        <div
+                          key={`t-${cell.slot}-${cell.tile.id}`}
+                          className="col-span-2 aspect-[4/5] bg-paper lg:col-span-1 lg:row-span-2 lg:aspect-auto"
+                        >
+                          <EditorialTile tile={cell.tile} className="h-full w-full" />
+                        </div>
+                      )
+                    )}
+                  </div>
+                )}
               </div>
-            )}
 
-            {!loading && error && <ErrorState message={error} onRetry={load} />}
-
-            {!loading && !error && !pageOutOfRange && items.length === 0 && (
-              <EmptyState
-                title="No rings found"
-                message="Try adjusting your filters or search to discover more pieces."
-              />
-            )}
-
-            {!loading && !error && !pageOutOfRange && items.length > 0 && (
-              <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 md:gap-y-14 xl:grid-cols-4">
-                {items.map((product) => <ProductCard key={product.id} product={product} />)}
-              </div>
-            )}
+              {!loading && !error && !pageOutOfRange && totalPages > 1 && (
+                <nav
+                  className="mt-10 flex items-center justify-center gap-4"
+                  aria-label="Pagination"
+                >
+                  <button
+                    type="button"
+                    onClick={() => updateParams({ page: String(displayPage - 1) }, false)}
+                    disabled={displayPage <= 1}
+                    className="btn-secondary px-4"
+                  >
+                    Previous
+                  </button>
+                  <p className="text-xs text-ink-500">
+                    Page <span className="text-ink-900">{displayPage}</span> of{" "}
+                    <span className="text-ink-900">{totalPages}</span>
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => updateParams({ page: String(displayPage + 1) }, false)}
+                    disabled={displayPage >= totalPages}
+                    className="btn-secondary px-4"
+                  >
+                    Next
+                  </button>
+                </nav>
+              )}
+            </div>
           </div>
-
-          {!loading && !error && !pageOutOfRange && totalPages > 1 && (
-            <nav className="mt-14 flex items-center justify-center gap-4" aria-label="Pagination">
-              <button
-                type="button"
-                onClick={() => updateParams({ page: String(displayPage - 1) }, false)}
-                disabled={displayPage <= 1}
-                className="btn-secondary px-4"
-              >
-                Previous
-              </button>
-              <p className="text-xs text-ink-500">
-                Page <span className="text-ink-900">{displayPage}</span> of <span className="text-ink-900">{totalPages}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => updateParams({ page: String(displayPage + 1) }, false)}
-                disabled={displayPage >= totalPages}
-                className="btn-secondary px-4"
-              >
-                Next
-              </button>
-            </nav>
-          )}
         </section>
 
         {/* Mobile filters: full-screen panel */}
-        {drawerOpen && (
-          <div className="fixed inset-0 z-50 flex flex-col bg-paper lg:hidden" role="dialog" aria-modal="true" aria-label="Filters">
+        {filtersOpen && (
+          <div
+            id="mobile-filters-panel"
+            className="fixed inset-0 z-50 flex flex-col bg-paper lg:hidden"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Filters and sort"
+          >
             <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-line">
-              <h2 className="text-sm font-medium uppercase tracking-wideish text-ink-900">Filters</h2>
+              <h2 className="text-sm font-medium uppercase tracking-wideish text-ink-900">
+                Filters &amp; sort
+              </h2>
               <button
                 ref={closeDrawerRef}
                 type="button"
                 className="inline-flex h-11 w-11 items-center justify-center text-ink-900"
-                onClick={() => setDrawerOpen(false)}
+                onClick={() => setFiltersOpen(false)}
                 aria-label="Close filters"
               >
-                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+                <svg
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  aria-hidden="true"
+                >
                   <path d="M6 6l12 12M18 6 6 18" />
                 </svg>
               </button>
             </div>
-            <div id="mobile-filters" className="container-page flex-1 overflow-y-auto py-6">
-              {filterControls("mobile")}
-              <div className="mt-6">{sortControl("mobile")}</div>
+            <div className="container-page flex-1 overflow-y-auto py-6">
+              <FilterPanel
+                idPrefix="mobile"
+                value={draft}
+                onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+                onClearAll={() => setDraft(DEFAULT_FILTERS)}
+                availableMetals={availableMetals}
+                priceBounds={priceBounds}
+                hasActiveFilters={draftHasActiveFilters}
+              />
             </div>
             <div className="container-page flex shrink-0 gap-3 border-t border-line py-4">
-              <button type="button" onClick={clearAll} className="btn-secondary flex-1">
+              <button
+                type="button"
+                onClick={() => setDraft(DEFAULT_FILTERS)}
+                className="btn-secondary flex-1 px-3"
+              >
                 Clear all
               </button>
-              <button type="button" onClick={() => setDrawerOpen(false)} className="btn-primary flex-1">
-                Show results
+              <button
+                type="button"
+                onClick={applyDraft}
+                className="btn-primary flex-1 px-3"
+              >
+                Apply ({applyButtonCount} {applyButtonCount === 1 ? "result" : "results"})
               </button>
             </div>
           </div>

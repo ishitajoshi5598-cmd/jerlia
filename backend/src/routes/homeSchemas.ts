@@ -54,6 +54,29 @@ export const styleTileSchema = z.object({
   imageUrl: nullableMediaUrl("Style tile image"),
 });
 
+const galleryTileLinkUrl = z
+  .union([z.string(), z.null()])
+  .transform((value) => {
+    const trimmed = value === null ? "" : value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  })
+  .refine((value) => value === null || (value.length <= 300 && LINK_URL_PATTERN.test(value)), {
+    message: "Gallery tile link must be a site path or an https:// URL",
+  });
+
+export const galleryTileSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1, "Gallery tile id is required")
+    .max(64)
+    .regex(/^[A-Za-z0-9_-]+$/, "Invalid gallery tile id"),
+  imageUrl: nullableMediaUrl("Gallery tile image"),
+  linkUrl: galleryTileLinkUrl,
+  label: nullableText("Gallery tile label", 60),
+  enabled: z.boolean(),
+});
+
 export const updateHomeSettingsSchema = z
   .object({
     announcementEnabled: z.boolean().optional(),
@@ -80,6 +103,17 @@ export const updateHomeSettingsSchema = z
       .refine((tiles) => new Set(tiles.map((tile) => tile.style)).size === tiles.length, {
         message: "Each style can only be used once",
       })
+      .optional(),
+    galleryTiles: z
+      .array(galleryTileSchema)
+      .max(4, "Up to 4 gallery tiles are allowed")
+      .refine((tiles) => new Set(tiles.map((tile) => tile.id)).size === tiles.length, {
+        message: "Each gallery tile must have a unique id",
+      })
+      .refine(
+        (tiles) => tiles.every((tile) => !tile.enabled || (tile.imageUrl && tile.linkUrl && tile.label)),
+        { message: "Enabled gallery tiles need an image, a link and a label" }
+      )
       .optional(),
     craftImageUrl: nullableMediaUrl("Craftsmanship image").optional(),
     craftLabel: requiredText("Craftsmanship label", 60).optional(),

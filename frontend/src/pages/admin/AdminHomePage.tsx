@@ -16,7 +16,7 @@ import {
   type AdminNewsletterSubscriber,
   type AdminReview,
 } from "../../lib/adminApi";
-import type { HomeSettings, StyleTileSetting } from "../../lib/homeApi";
+import type { GalleryTileSetting, HomeSettings, StyleTileSetting } from "../../lib/homeApi";
 
 const labelClass = "block text-sm text-ink-900";
 const inputClass =
@@ -99,6 +99,7 @@ type ImageUploadFieldProps = {
   onChange: (url: string | null) => void;
   csrfToken: string | null;
   helperText?: string;
+  emptyText?: string;
 };
 
 function ImageUploadField({
@@ -108,6 +109,7 @@ function ImageUploadField({
   onChange,
   csrfToken,
   helperText,
+  emptyText,
 }: ImageUploadFieldProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -158,7 +160,7 @@ function ImageUploadField({
         </div>
       ) : (
         <p className="mt-2 text-xs text-ink-500">
-          No image uploaded — the built-in placeholder will be used.
+          {emptyText ?? "No image uploaded — the built-in placeholder will be used."}
         </p>
       )}
       <input
@@ -781,6 +783,53 @@ export function AdminHomePage() {
     setSaveError(null);
   }
 
+  function updateGalleryTile(id: string, patch: Partial<GalleryTileSetting>) {
+    setForm((prev) =>
+      prev
+        ? {
+            ...prev,
+            galleryTiles: prev.galleryTiles.map((tile) =>
+              tile.id === id ? { ...tile, ...patch } : tile
+            ),
+          }
+        : prev
+    );
+    setSaveSuccess(false);
+    setSaveError(null);
+  }
+
+  function addGalleryTile() {
+    setForm((prev) => {
+      if (!prev || prev.galleryTiles.length >= 4) return prev;
+      const existingIds = new Set(prev.galleryTiles.map((tile) => tile.id));
+      let nextNumber = 1;
+      while (existingIds.has(`gallery-${nextNumber}`)) nextNumber += 1;
+      return {
+        ...prev,
+        galleryTiles: [
+          ...prev.galleryTiles,
+          {
+            id: `gallery-${nextNumber}`,
+            imageUrl: null,
+            linkUrl: null,
+            label: null,
+            enabled: false,
+          },
+        ],
+      };
+    });
+    setSaveSuccess(false);
+    setSaveError(null);
+  }
+
+  function removeGalleryTile(id: string) {
+    setForm((prev) =>
+      prev ? { ...prev, galleryTiles: prev.galleryTiles.filter((tile) => tile.id !== id) } : prev
+    );
+    setSaveSuccess(false);
+    setSaveError(null);
+  }
+
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form || !csrfToken) return;
@@ -789,6 +838,14 @@ export function AdminHomePage() {
 
     if (form.heroVideoUrl && !form.heroPosterUrl) {
       setSaveError("Upload a hero poster image before saving a hero video.");
+      return;
+    }
+
+    const incompleteGalleryTile = form.galleryTiles.find(
+      (tile) => tile.enabled && (!tile.imageUrl || !tile.linkUrl || !tile.label)
+    );
+    if (incompleteGalleryTile) {
+      setSaveError("Enabled gallery tiles need an image, a link and a label.");
       return;
     }
 
@@ -1110,6 +1167,95 @@ export function AdminHomePage() {
                     </div>
                   </div>
                 ))}
+              </div>
+            </section>
+
+            <section className={sectionClass}>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className={sectionHeadingClass}>Gallery tiles</h2>
+                  <p className="mt-1 max-w-2xl text-sm text-ink-700">
+                    Up to four editorial &ldquo;Shop the look&rdquo; tiles. They appear in the rings
+                    grid after every six rings, and the first enabled tile appears on the home page.
+                  </p>
+                </div>
+                <span className="text-xs text-ink-500">{form.galleryTiles.length} of 4</span>
+              </div>
+
+              {form.galleryTiles.length === 0 ? (
+                <p className="mt-5 border border-line bg-ivory-50 p-4 text-sm text-ink-700">
+                  No gallery tiles yet. Add a tile to show a tall lifestyle image linking to a ring
+                  or filter.
+                </p>
+              ) : (
+                <div className="mt-5 grid gap-6 md:grid-cols-2">
+                  {form.galleryTiles.map((tile, index) => (
+                    <div key={tile.id} className="border border-line bg-paper p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <label className="inline-flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+                          <input
+                            type="checkbox"
+                            checked={tile.enabled}
+                            onChange={(event) =>
+                              updateGalleryTile(tile.id, { enabled: event.target.checked })
+                            }
+                            className="h-5 w-5 accent-ink-900"
+                          />
+                          Show tile {index + 1} ({tile.enabled ? "On" : "Off"})
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => removeGalleryTile(tile.id)}
+                          className="inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="mt-3 space-y-4">
+                        <ImageUploadField
+                          id={`home-gallery-${tile.id}-image`}
+                          label="Tile image"
+                          value={tile.imageUrl}
+                          onChange={(url) => updateGalleryTile(tile.id, { imageUrl: url })}
+                          csrfToken={csrfToken}
+                          emptyText="No image uploaded yet. Upload a portrait lifestyle image for this tile."
+                        />
+                        <Field
+                          id={`home-gallery-${tile.id}-label`}
+                          label="Label"
+                          value={tile.label ?? ""}
+                          onChange={(value) =>
+                            updateGalleryTile(tile.id, { label: value.trim() ? value : null })
+                          }
+                          maxLength={60}
+                          placeholder="e.g. The emerald edit"
+                        />
+                        <Field
+                          id={`home-gallery-${tile.id}-link`}
+                          label="Link"
+                          value={tile.linkUrl ?? ""}
+                          onChange={(value) =>
+                            updateGalleryTile(tile.id, { linkUrl: value.trim() ? value : null })
+                          }
+                          maxLength={300}
+                          placeholder="/rings?stone=EMERALD"
+                          helperText="A site path (for example /rings?stone=EMERALD or a ring page) or a full https:// URL. Enabled tiles need an image, a link and a label."
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={addGalleryTile}
+                  disabled={form.galleryTiles.length >= 4}
+                  className="btn-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Add tile
+                </button>
               </div>
             </section>
 

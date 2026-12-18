@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { Metal, OrderStatus, RefundDecision, Stone, Style } from "@prisma/client";
+import { Metal, OrderStatus, ProductBadge, RefundDecision, Stone, Style } from "@prisma/client";
 import { dollarsToCents } from "../lib/money";
 import { MAX_IMPORT_DUTY_RATE_BPS } from "../lib/storeSettings";
 
@@ -77,6 +77,38 @@ const productImageSchema = z.object({
   altText: z.string().trim().min(1, "Image alt text is required").max(200),
 });
 
+const nullableProductImageUrl = z
+  .union([z.string(), z.null()])
+  .transform((value) => {
+    const trimmed = value === null ? "" : value.trim();
+    return trimmed.length > 0 ? trimmed : null;
+  })
+  .refine((value) => value === null || (value.length <= 500 && value.startsWith("/") && !value.startsWith("//") && !value.includes("..")), {
+    message: "On-hand image must be an uploaded file or a local asset",
+  });
+
+const nullableProductBadge = z.preprocess(
+  (value) => (value === "" ? null : value),
+  z.union([z.enum(ProductBadge), z.null()])
+);
+
+const nullableDollars = (label: string) =>
+  z.union([z.string(), z.number(), z.null()]).transform((value, ctx) => {
+    if (value === null) return null;
+    const trimmed = typeof value === "string" ? value.trim() : value;
+    if (trimmed === "") return null;
+    const cents = parseDollars(trimmed);
+    if (cents === null) {
+      ctx.addIssue({ code: "custom", message: `${label} must be a dollar amount with up to 2 decimals` });
+      return z.NEVER;
+    }
+    if (cents < 0) {
+      ctx.addIssue({ code: "custom", message: `${label} must be zero or more` });
+      return z.NEVER;
+    }
+    return cents;
+  });
+
 const variantSchema = z.object({
   id: z.number().int().positive().optional(),
   ringSize: z
@@ -114,6 +146,9 @@ const productFields = {
   style: z.enum(Style),
   weightGrams: weightSchema,
   hsCode: hsCodeSchema,
+  onHandImageUrl: nullableProductImageUrl.optional(),
+  badge: nullableProductBadge.optional(),
+  compareAtPriceDollars: nullableDollars("Compare-at price").optional(),
   isFeatured: z.boolean(),
   isActive: z.boolean(),
 };
@@ -129,6 +164,9 @@ export const createProductSchema = z.object({
   style: productFields.style,
   weightGrams: productFields.weightGrams,
   hsCode: productFields.hsCode.optional().default("7113"),
+  onHandImageUrl: productFields.onHandImageUrl,
+  badge: productFields.badge,
+  compareAtPriceDollars: productFields.compareAtPriceDollars,
   isFeatured: productFields.isFeatured.optional().default(false),
   isActive: productFields.isActive.optional().default(true),
   images: z.array(productImageSchema).max(10).optional().default([]),
@@ -147,6 +185,9 @@ export const updateProductSchema = z
     style: productFields.style.optional(),
     weightGrams: productFields.weightGrams.optional(),
     hsCode: productFields.hsCode.optional(),
+    onHandImageUrl: productFields.onHandImageUrl,
+    badge: productFields.badge,
+    compareAtPriceDollars: productFields.compareAtPriceDollars,
     isFeatured: productFields.isFeatured.optional(),
     isActive: productFields.isActive.optional(),
     images: z.array(productImageSchema).max(10).optional(),

@@ -8,6 +8,14 @@ export type StyleTileSetting = {
   imageUrl: string | null;
 };
 
+export type GalleryTileSetting = {
+  id: string;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  label: string | null;
+  enabled: boolean;
+};
+
 export type HeroImageFocusX = "left" | "center" | "right";
 export type HeroImageFocusY = "top" | "center" | "bottom";
 
@@ -30,6 +38,7 @@ export type HomeSettings = {
   statementItalic: string;
   statementBody: string;
   styleTiles: StyleTileSetting[];
+  galleryTiles: GalleryTileSetting[];
   craftImageUrl: string | null;
   craftLabel: string;
   craftHeadline: string;
@@ -93,6 +102,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
     { style: "BAND", name: "Band", imageUrl: null },
     { style: "STACKABLE", name: "Stackable", imageUrl: null },
   ],
+  galleryTiles: [],
   craftImageUrl: null,
   craftLabel: "Craftsmanship",
   craftHeadline: "The art of the setting",
@@ -151,15 +161,47 @@ function normalizeStyleTiles(value: unknown): StyleTileSetting[] {
   return tiles.length >= 4 ? tiles : DEFAULT_HOME_SETTINGS.styleTiles;
 }
 
+function normalizeGalleryTiles(value: unknown): GalleryTileSetting[] {
+  if (!Array.isArray(value)) return [];
+  const tiles: GalleryTileSetting[] = [];
+  const seen = new Set<string>();
+  for (const item of value) {
+    if (!item || typeof item !== "object") continue;
+    const record = item as Record<string, unknown>;
+    const id = typeof record.id === "string" ? record.id.trim() : "";
+    if (!id || seen.has(id) || tiles.length >= 4) continue;
+    const imageUrl = record.imageUrl;
+    const linkUrl = record.linkUrl;
+    const label = record.label;
+    seen.add(id);
+    tiles.push({
+      id,
+      imageUrl: typeof imageUrl === "string" && imageUrl.trim() ? imageUrl.trim() : null,
+      linkUrl: typeof linkUrl === "string" && linkUrl.trim() ? linkUrl.trim() : null,
+      label: typeof label === "string" && label.trim() ? label.trim() : null,
+      enabled: record.enabled !== false,
+    });
+  }
+  return tiles;
+}
+
 function normalizeSettings(value: unknown): HomeSettings {
   if (!value || typeof value !== "object") return DEFAULT_HOME_SETTINGS;
   const record = value as Record<string, unknown>;
   const merged = { ...DEFAULT_HOME_SETTINGS } as Record<string, unknown>;
   for (const key of Object.keys(DEFAULT_HOME_SETTINGS)) {
-    if (key === "styleTiles" || key === "heroImageFocusX" || key === "heroImageFocusY") continue;
+    if (
+      key === "styleTiles" ||
+      key === "galleryTiles" ||
+      key === "heroImageFocusX" ||
+      key === "heroImageFocusY"
+    ) {
+      continue;
+    }
     if (record[key] !== undefined) merged[key] = record[key];
   }
   merged.styleTiles = normalizeStyleTiles(record.styleTiles);
+  merged.galleryTiles = normalizeGalleryTiles(record.galleryTiles);
   merged.heroImageFocusX = normalizeFocusValue(
     record.heroImageFocusX,
     HERO_FOCUS_X_VALUES,

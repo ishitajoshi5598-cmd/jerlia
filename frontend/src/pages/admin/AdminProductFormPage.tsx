@@ -24,6 +24,21 @@ const inputClass = "mt-2 w-full min-w-0 border border-line bg-ivory-50 px-3 py-2
 const cellInputClass = "w-full min-w-0 border border-line bg-ivory-50 px-2 py-2 text-sm text-ink-900";
 const cellLabelClass = "mb-1.5 block text-xs text-ink-700 md:sr-only";
 
+const BADGE_OPTIONS = [
+  { value: "", label: "None" },
+  { value: "NEW", label: "New" },
+  { value: "BEST_SELLER", label: "Best seller" },
+  { value: "LIMITED", label: "Limited" },
+] as const;
+
+function dollarsToCents(value: string): number | null {
+  const trimmed = value.trim();
+  if (!/^\d+(?:\.\d{1,2})?$/.test(trimmed)) return null;
+  const [whole, fraction = ""] = trimmed.split(".");
+  const cents = Number(whole) * 100 + Number((fraction + "00").slice(0, 2));
+  return Number.isSafeInteger(cents) ? cents : null;
+}
+
 function newVariantDefaults(): VariantForm[] {
   return SIZE_OPTIONS.map((size) => ({
     ringSize: size,
@@ -50,6 +65,9 @@ export function AdminProductFormPage() {
   const [style, setStyle] = useState<string>(STYLE_OPTIONS[0].value);
   const [weightGrams, setWeightGrams] = useState("");
   const [hsCode, setHsCode] = useState("7113");
+  const [onHandImageUrl, setOnHandImageUrl] = useState<string | null>(null);
+  const [badge, setBadge] = useState("");
+  const [compareAtPrice, setCompareAtPrice] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [images, setImages] = useState<ImageForm[]>([]);
@@ -61,6 +79,8 @@ export function AdminProductFormPage() {
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [onHandUploading, setOnHandUploading] = useState(false);
+  const [onHandUploadError, setOnHandUploadError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!id) return;
@@ -82,6 +102,9 @@ export function AdminProductFormPage() {
         setStyle(p.style);
         setWeightGrams(p.weightGrams);
         setHsCode(p.hsCode);
+        setOnHandImageUrl(p.onHandImageUrl ?? null);
+        setBadge(p.badge ?? "");
+        setCompareAtPrice(p.compareAtPrice === null ? "" : centsToDollarInput(p.compareAtPrice));
         setIsFeatured(p.isFeatured);
         setIsActive(p.isActive);
         setImages(p.images.map((img) => ({ url: img.url, altText: img.altText })));
@@ -148,6 +171,26 @@ export function AdminProductFormPage() {
     }
   }
 
+  async function onOnHandFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !csrfToken) return;
+    setOnHandUploadError(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setOnHandUploadError("Image must be 5 MB or smaller.");
+      return;
+    }
+    setOnHandUploading(true);
+    try {
+      const uploaded = await adminUploadImage(file, csrfToken);
+      setOnHandImageUrl(uploaded.url);
+    } catch (err) {
+      setOnHandUploadError(err instanceof Error ? err.message : "Unable to upload image.");
+    } finally {
+      setOnHandUploading(false);
+    }
+  }
+
   function validate(): string | null {
     if (!name.trim()) return "Name is required.";
     if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug.trim())) {
@@ -156,6 +199,17 @@ export function AdminProductFormPage() {
     if (!description.trim()) return "Description is required.";
     if (!/^\d+(\.\d{1,2})?$/.test(basePrice.trim())) {
       return "Base price must be a dollar amount, e.g. 1250.00.";
+    }
+    const trimmedCompareAt = compareAtPrice.trim();
+    if (trimmedCompareAt) {
+      const compareCents = dollarsToCents(trimmedCompareAt);
+      if (compareCents === null) {
+        return "Compare-at price must be a dollar amount, e.g. 1500.00.";
+      }
+      const baseCents = dollarsToCents(basePrice);
+      if (baseCents !== null && compareCents <= baseCents) {
+        return "Compare-at price must be higher than the base price.";
+      }
     }
     if (!/^\d{4,10}$/.test(hsCode.trim())) {
       return "HS code must be 4 to 10 digits (default 7113 for jewellery).";
@@ -214,6 +268,9 @@ export function AdminProductFormPage() {
         style,
         weightGrams: weightGrams.trim(),
         hsCode: hsCode.trim(),
+        onHandImageUrl: onHandImageUrl || null,
+        badge: badge || null,
+        compareAtPriceDollars: compareAtPrice.trim() || null,
         isFeatured,
         isActive,
         images: images.map((img) => ({
@@ -539,6 +596,104 @@ export function AdminProductFormPage() {
             {uploadError && (
               <p className="mt-2 text-sm text-red-800" role="alert">{uploadError}</p>
             )}
+          </div>
+        </fieldset>
+
+        <fieldset className="min-w-0 border-t border-line pt-8">
+          <legend className="font-serif text-2xl text-ink-900 px-2">Shop display</legend>
+          <p className="mt-3 text-xs text-ink-500">
+            Optional card details. Nothing is shown unless entered here.
+          </p>
+          <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <div className="min-w-0">
+              <label htmlFor="product-onhand-upload" className={labelClass}>
+                On-hand image
+              </label>
+              {onHandImageUrl ? (
+                <div className="mt-2 flex flex-wrap items-start gap-3">
+                  <img
+                    src={onHandImageUrl}
+                    alt="On-hand product preview"
+                    loading="lazy"
+                    decoding="async"
+                    className="h-24 w-24 border border-line bg-ivory-100 object-cover"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setOnHandImageUrl(null)}
+                    className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-ink-900 hover:border-ink-900"
+                  >
+                    Remove image
+                  </button>
+                </div>
+              ) : (
+                <p className="mt-2 text-xs text-ink-500">No on-hand image uploaded yet.</p>
+              )}
+              <input
+                id="product-onhand-upload"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => {
+                  void onOnHandFileChange(e);
+                }}
+                disabled={onHandUploading || !csrfToken}
+                className="mt-3 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
+              />
+              <p className="mt-2 text-xs text-ink-500">
+                JPG, PNG or WebP up to 5 MB. Shown on ring cards when &ldquo;On-hand view&rdquo; is
+                on; cards fall back to the main image when this is empty.
+              </p>
+              {onHandUploading && (
+                <p className="mt-2 text-sm text-ink-700" role="status">
+                  Uploading...
+                </p>
+              )}
+              {onHandUploadError && (
+                <p className="mt-2 text-sm text-red-800" role="alert">
+                  {onHandUploadError}
+                </p>
+              )}
+            </div>
+            <div className="min-w-0 space-y-5">
+              <div>
+                <label htmlFor="product-badge" className={labelClass}>
+                  Card badge
+                </label>
+                <select
+                  id="product-badge"
+                  value={badge}
+                  onChange={(e) => setBadge(e.target.value)}
+                  className={inputClass}
+                >
+                  {BADGE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-xs text-ink-500">
+                  Optional small outlined label on ring cards.
+                </p>
+              </div>
+              <div>
+                <label htmlFor="product-compare-at" className={labelClass}>
+                  Compare-at price (USD)
+                </label>
+                <input
+                  id="product-compare-at"
+                  type="text"
+                  inputMode="decimal"
+                  value={compareAtPrice}
+                  onChange={(e) => setCompareAtPrice(e.target.value)}
+                  placeholder="Leave blank for none"
+                  className={inputClass}
+                />
+                <p className="mt-1 text-xs text-ink-500">
+                  Optional. Shown only when higher than the base price. Leave blank to show no
+                  comparison price.
+                </p>
+              </div>
+            </div>
           </div>
         </fieldset>
 

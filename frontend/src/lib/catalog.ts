@@ -58,3 +58,15 @@ export function formatEnumLabel(value: string): string {
     .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 }
+
+export const METAL_SWATCH_BACKGROUNDS: Record<string, string> = {
+  YELLOW_GOLD: "linear-gradient(135deg, #f4e3ad, #b8955a)",
+  WHITE_GOLD: "linear-gradient(135deg, #fafaf8, #b9bcc2)",
+  ROSE_GOLD: "linear-gradient(135deg, #f7d6cd, #c98b7a)",
+  PLATINUM: "linear-gradient(135deg, #eef0f2, #9aa0a8)",
+  SILVER: "linear-gradient(135deg, #f2f2f2, #a8adb3)",
+};
+
+export function metalSwatchBackground(value: string): string {
+  return METAL_SWATCH_BACKGROUNDS[value] ?? METAL_SWATCH_BACKGROUNDS.WHITE_GOLD;
+}

@@ -116,6 +116,9 @@ export type AdminProduct = {
   style: string;
   weightGrams: string;
   hsCode: string;
+  onHandImageUrl: string | null;
+  badge: "NEW" | "BEST_SELLER" | "LIMITED" | null;
+  compareAtPrice: number | null;
   isFeatured: boolean;
   isActive: boolean;
   createdAt: string;

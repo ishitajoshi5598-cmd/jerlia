@@ -24,6 +24,7 @@ describe("Products API", () => {
     // newest first (Gamma 2026-03)
     expect(res.body.items[0].slug).toBe("gamma-ruby-band");
     expect(res.body.items[0].basePrice).toBe(50000);
+    expect(res.body.items[0]).toMatchObject({ onHandImageUrl: null, badge: null, compareAtPrice: null });
     expect(res.body.items[0].images).toHaveLength(2);
     expect(res.body.items[0].variants).toHaveLength(5);
   });

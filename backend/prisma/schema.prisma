@@ -33,6 +33,12 @@ enum Style {
   STACKABLE
 }
 
+enum ProductBadge {
+  NEW
+  BEST_SELLER
+  LIMITED
+}
+
 enum OrderStatus {
   PENDING
   CONFIRMED
@@ -75,9 +81,12 @@ model Product {
   stone       Stone
   style       Style
   weightGrams Decimal          @db.Decimal(6, 2)
-  hsCode      String           @default("7113")
-  isFeatured  Boolean          @default(false)
-  isActive    Boolean          @default(true)
+  hsCode          String           @default("7113")
+  onHandImageUrl  String?
+  badge           ProductBadge?
+  compareAtPrice  Int?
+  isFeatured      Boolean          @default(false)
+  isActive        Boolean          @default(true)
   categoryId  Int
   category    Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   images      ProductImage[]
@@ -289,6 +298,7 @@ model HomeSettings {
   statementItalic       String
   statementBody         String
   styleTiles            Json
+  galleryTiles          Json     @default("[]")
   craftImageUrl         String?
   craftLabel            String
   craftHeadline         String

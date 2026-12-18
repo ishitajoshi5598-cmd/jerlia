@@ -17,11 +17,22 @@ export const DEFAULT_STYLE_TILES: StyleTileSetting[] = [
   { style: "STACKABLE", name: "Stackable", imageUrl: null },
 ];
 
+export type GalleryTileSetting = {
+  id: string;
+  imageUrl: string | null;
+  linkUrl: string | null;
+  label: string | null;
+  enabled: boolean;
+};
+
+export const MAX_GALLERY_TILES = 4;
+
 export type HomeSettingsContent = Omit<
   HomeSettings,
-  "id" | "styleTiles" | "createdAt" | "updatedAt"
+  "id" | "styleTiles" | "galleryTiles" | "createdAt" | "updatedAt"
 > & {
   styleTiles: StyleTileSetting[];
+  galleryTiles: GalleryTileSetting[];
 };
 
 export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
@@ -45,6 +56,7 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   statementBody:
     "Every Jerlia ring is designed with intention — a considered setting, a stone with depth, and a band shaped to be worn every day. Handcrafted in India and made to be kept.",
   styleTiles: DEFAULT_STYLE_TILES,
+  galleryTiles: [],
   craftImageUrl: null,
   craftLabel: "Craftsmanship",
   craftHeadline: "The art of the setting",
@@ -89,6 +101,42 @@ export function parseStyleTiles(value: Prisma.JsonValue): StyleTileSetting[] {
   return tiles.length >= 4 ? tiles : DEFAULT_STYLE_TILES;
 }
 
+export function parseGalleryTiles(value: Prisma.JsonValue): GalleryTileSetting[] {
+  if (!Array.isArray(value)) return [];
+  const tiles: GalleryTileSetting[] = [];
+  const seen = new Set<string>();
+
+  for (const item of value) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const record = item as Record<string, unknown>;
+    const id = typeof record.id === "string" ? record.id.trim() : "";
+    if (!id || seen.has(id)) continue;
+    const imageUrl =
+      typeof record.imageUrl === "string" && record.imageUrl.trim().length > 0
+        ? record.imageUrl.trim()
+        : null;
+    const linkUrl =
+      typeof record.linkUrl === "string" && record.linkUrl.trim().length > 0
+        ? record.linkUrl.trim()
+        : null;
+    const label =
+      typeof record.label === "string" && record.label.trim().length > 0
+        ? record.label.trim()
+        : null;
+    if (tiles.length >= MAX_GALLERY_TILES) break;
+    seen.add(id);
+    tiles.push({
+      id,
+      imageUrl,
+      linkUrl,
+      label,
+      enabled: record.enabled !== false,
+    });
+  }
+
+  return tiles;
+}
+
 export async function getHomeSettings(): Promise<HomeSettings> {
   return prisma.homeSettings.upsert({
     where: { id: 1 },
@@ -97,6 +145,7 @@ export async function getHomeSettings(): Promise<HomeSettings> {
       id: 1,
       ...HOME_SETTINGS_DEFAULTS,
       styleTiles: HOME_SETTINGS_DEFAULTS.styleTiles as unknown as Prisma.InputJsonValue,
+      galleryTiles: HOME_SETTINGS_DEFAULTS.galleryTiles as unknown as Prisma.InputJsonValue,
     },
   });
 }
@@ -121,6 +170,7 @@ export function serializeHomeSettings(row: HomeSettings): HomeSettingsContent & 
     statementItalic: row.statementItalic,
     statementBody: row.statementBody,
     styleTiles: parseStyleTiles(row.styleTiles),
+    galleryTiles: parseGalleryTiles(row.galleryTiles),
     craftImageUrl: row.craftImageUrl,
     craftLabel: row.craftLabel,
     craftHeadline: row.craftHeadline,
@@ -183,6 +233,9 @@ export async function updateHomeSettings(input: HomeSettingsUpdate): Promise<Hom
   }
   if (input.styleTiles !== undefined) {
     data.styleTiles = input.styleTiles as unknown as Prisma.InputJsonValue;
+  }
+  if (input.galleryTiles !== undefined) {
+    data.galleryTiles = input.galleryTiles as unknown as Prisma.InputJsonValue;
   }
 
   return prisma.homeSettings.update({ where: { id: 1 }, data });

@@ -301,6 +301,109 @@
   align-items: center;
 }
 
+/* Gallery cards (Rings + home): large square image, second-image cross-fade,
+   quiet metal swatch on hover/focus. Hairline dividers come from the grid. */
+.gallery-card-img,
+.gallery-card-img-hover {
+  transition:
+    transform var(--dur-slow) var(--ease-out-soft),
+    opacity var(--dur-slow) var(--ease-out-soft);
+}
+.gallery-card-img-hover {
+  opacity: 0;
+}
+.gallery-card-swatches {
+  opacity: 1;
+  transition: opacity var(--dur-fast) linear;
+}
+@media (hover: hover) and (pointer: fine) {
+  .gallery-card-swatches {
+    opacity: 0;
+  }
+  .gallery-card:hover .gallery-card-img,
+  .gallery-card:hover .gallery-card-img-hover {
+    transform: scale(1.045);
+  }
+  .gallery-card:hover .gallery-card-img-hover {
+    opacity: 1;
+  }
+  .gallery-card:hover .gallery-card-swatches {
+    opacity: 1;
+  }
+  .editorial-tile:hover .editorial-tile-img {
+    transform: scale(1.045);
+  }
+}
+.gallery-card:focus-within .gallery-card-img-hover {
+  opacity: 1;
+}
+.gallery-card:focus-within .gallery-card-swatches {
+  opacity: 1;
+}
+.editorial-tile-img {
+  transition: transform var(--dur-slow) var(--ease-out-soft);
+  will-change: transform;
+}
+
+/* Dual-thumb price slider. Both range inputs cover the full 44px track and
+   only their thumbs receive pointer events. */
+.range-dual {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: none;
+  background: transparent;
+}
+.range-dual::-webkit-slider-runnable-track {
+  height: 44px;
+  background: transparent;
+}
+.range-dual::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  margin-top: 12px;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: rgb(var(--color-ink));
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+.range-dual::-moz-range-track {
+  height: 44px;
+  background: transparent;
+}
+.range-dual::-moz-range-thumb {
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  background: rgb(var(--color-ink));
+  box-shadow: 0 1px 5px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+.range-dual:focus-visible {
+  outline: none;
+}
+.range-dual:focus-visible::-webkit-slider-thumb {
+  outline: 2px solid rgb(var(--color-ink));
+  outline-offset: 2px;
+}
+.range-dual:focus-visible::-moz-range-thumb {
+  outline: 2px solid rgb(var(--color-ink));
+  outline-offset: 2px;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Product cards: gentle mouse tilt, image zoom, second-image cross-fade and
    a "VIEW" button that slides up. Only transform/opacity are animated. */
 .product-card-inner {
@@ -457,11 +560,21 @@
   .product-card-img-hover,
   .gem-swatch,
   .detail-zoom img,
-  .style-tile-img {
+  .style-tile-img,
+  .gallery-card-img,
+  .gallery-card-img-hover,
+  .editorial-tile-img {
     transform: none !important;
   }
-  .style-tile-img {
+  .style-tile-img,
+  .gallery-card-img,
+  .gallery-card-img-hover,
+  .gallery-card-swatches,
+  .editorial-tile-img {
     transition: none !important;
+  }
+  .gallery-card-swatches {
+    opacity: 1 !important;
   }
   .hero-shimmer {
     display: none !important;

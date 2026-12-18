@@ -455,6 +455,9 @@ describe("Admin panel API", () => {
       // Stored as integer cents in the database.
       const stored = await prisma.product.findUnique({ where: { slug: "admin-test-ring" }, include: { variants: true } });
       expect(stored?.basePrice).toBe(125050);
+      expect(stored?.onHandImageUrl).toBeNull();
+      expect(stored?.badge).toBeNull();
+      expect(stored?.compareAtPrice).toBeNull();
       expect(stored?.variants.find((v) => v.ringSize === "5")?.priceAdjustment).toBe(-5025);
 
       // Visible on the public shop.
@@ -479,6 +482,103 @@ describe("Admin panel API", () => {
           })
         )
         .expect(409);
+    });
+
+    it("stores optional on-hand image, badge and compare-at price with validation", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      const post = (body: unknown) =>
+        request(app)
+          .post("/api/admin/products")
+          .set("Cookie", cookie)
+          .set("X-CSRF-Token", csrfToken)
+          .send(body as object);
+
+      // Compare-at must be strictly higher than the selling price, and URLs/badges are validated.
+      await post(productPayload({ slug: "bad-compare-low", compareAtPriceDollars: "1000.00" })).expect(400);
+      await post(productPayload({ slug: "bad-compare-equal", compareAtPriceDollars: "1250.50" })).expect(400);
+      await post(productPayload({ slug: "bad-compare-text", compareAtPriceDollars: "abc" })).expect(400);
+      await post(productPayload({ slug: "bad-onhand-url", onHandImageUrl: "https://example.com/ring.jpg" })).expect(400);
+      await post(productPayload({ slug: "bad-onhand-path", onHandImageUrl: "/uploads/../secret.jpg" })).expect(400);
+      await post(productPayload({ slug: "bad-badge", badge: "SALE" })).expect(400);
+
+      const created = await post(
+        productPayload({
+          slug: "gallery-fields-ring",
+          onHandImageUrl: "/uploads/on-hand.jpg",
+          badge: "BEST_SELLER",
+          compareAtPriceDollars: "1500.00",
+        })
+      ).expect(201);
+      expect(created.body.product).toMatchObject({
+        onHandImageUrl: "/uploads/on-hand.jpg",
+        badge: "BEST_SELLER",
+        compareAtPrice: 150000,
+      });
+
+      // Public product and list responses expose the real fields.
+      const publicDetail = await request(app).get("/api/products/gallery-fields-ring").expect(200);
+      expect(publicDetail.body.product).toMatchObject({
+        onHandImageUrl: "/uploads/on-hand.jpg",
+        badge: "BEST_SELLER",
+        compareAtPrice: 150000,
+      });
+      const publicList = await request(app).get("/api/products?search=Admin%20Test%20Ring").expect(200);
+      expect(publicList.body.items[0]).toMatchObject({
+        badge: "BEST_SELLER",
+        compareAtPrice: 150000,
+      });
+      expect(publicList.body.items[0].onHandImageUrl).toBe("/uploads/on-hand.jpg");
+
+      const id = created.body.product.id as number;
+      const patchProduct = (body: unknown) =>
+        request(app)
+          .patch(`/api/admin/products/${id}`)
+          .set("Cookie", cookie)
+          .set("X-CSRF-Token", csrfToken)
+          .send(body as object);
+
+      // Raising the base price to or above the stored compare-at price is rejected.
+      await patchProduct({ basePriceDollars: "1500.00" }).expect(400);
+      await patchProduct({ basePriceDollars: "1400.00" }).expect(200);
+
+      const updated = await patchProduct({
+        badge: "LIMITED",
+        compareAtPriceDollars: "1600.00",
+        onHandImageUrl: "/uploads/on-hand-2.png",
+      }).expect(200);
+      expect(updated.body.product).toMatchObject({
+        basePrice: 140000,
+        compareAtPrice: 160000,
+        badge: "LIMITED",
+        onHandImageUrl: "/uploads/on-hand-2.png",
+      });
+
+      await patchProduct({ onHandImageUrl: "//evil.example/x.jpg" }).expect(400);
+      await patchProduct({ badge: "SALE" }).expect(400);
+
+      // Explicit nulls clear optional fields.
+      const cleared = await patchProduct({
+        onHandImageUrl: null,
+        badge: null,
+        compareAtPriceDollars: null,
+      }).expect(200);
+      expect(cleared.body.product).toMatchObject({
+        onHandImageUrl: null,
+        badge: null,
+        compareAtPrice: null,
+      });
+
+      // Empty strings are also treated as clearing the fields.
+      const clearedAgain = await patchProduct({
+        onHandImageUrl: "",
+        badge: "",
+        compareAtPriceDollars: "",
+      }).expect(200);
+      expect(clearedAgain.body.product).toMatchObject({
+        onHandImageUrl: null,
+        badge: null,
+        compareAtPrice: null,
+      });
     });
 
     it("rejects invalid prices and malformed product input", async () => {
