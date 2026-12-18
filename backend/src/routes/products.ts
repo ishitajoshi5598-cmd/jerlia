@@ -22,15 +22,31 @@ const listSelect = {
   badge: true,
   compareAtPrice: true,
   isFeatured: true,
+  madeToOrder: true,
+  dispatchDays: true,
   createdAt: true,
   category: { select: { name: true, slug: true } },
   images: {
-    select: { url: true, altText: true, sortOrder: true },
+    select: { url: true, altText: true, metal: true, sortOrder: true },
     orderBy: { sortOrder: "asc" as const },
   },
   variants: {
     select: { id: true, ringSize: true, stock: true, sku: true, priceAdjustment: true },
     orderBy: { ringSize: "asc" as const },
+  },
+  optionGroups: {
+    where: { options: { some: { enabled: true } } },
+    select: {
+      kind: true,
+      label: true,
+      sortOrder: true,
+      options: {
+        where: { enabled: true },
+        select: { value: true, label: true, priceAdjustment: true, sortOrder: true },
+        orderBy: { sortOrder: "asc" as const },
+      },
+    },
+    orderBy: { sortOrder: "asc" as const },
   },
 } satisfies Prisma.ProductSelect;
 

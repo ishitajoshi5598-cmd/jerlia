@@ -14,6 +14,8 @@ import {
 } from "../../lib/adminApi";
 import { formatEnumLabel } from "../../lib/catalog";
 import { formatPriceCents } from "../../lib/format";
+import { LineOptions } from "../../components/LineOptions";
+import { parseOrderOptions } from "../../lib/orderOptions";
 import { paymentBadgeClass, statusBadgeClass } from "../../lib/adminUi";
 import { paymentMethodLabel, paymentStatusLabel } from "../../lib/payment";
 
@@ -500,7 +502,13 @@ export function AdminOrderDetailPage() {
                 <tbody className="divide-y divide-line">
                   {order.items.map((item, index) => (
                     <tr key={`${item.productName}-${item.ringSize}-${index}`}>
-                      <td className="px-4 py-3 text-ink-900">{item.productName}</td>
+                      <td className="px-4 py-3 text-ink-900">
+                        {item.productName}
+                        <LineOptions
+                          options={parseOrderOptions(item.selectedOptions)}
+                          engravingText={item.engravingText}
+                        />
+                      </td>
                       <td className="px-4 py-3 text-ink-700">{item.ringSize}</td>
                       <td className="px-4 py-3 text-ink-700">{item.quantity}</td>
                       <td className="px-4 py-3 text-ink-700 whitespace-nowrap">{formatPriceCents(item.unitPriceCents)}</td>

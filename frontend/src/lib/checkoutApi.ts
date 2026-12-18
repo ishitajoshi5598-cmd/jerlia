@@ -2,12 +2,20 @@ import { API_BASE } from "./apiBase";
 
 export type PaymentProvider = "razorpay" | "fake";
 
+export type TrustIcon = "shield" | "receipt" | "hand" | "lock" | "truck" | "gem";
+
+export type PublicTrustItem = { icon: TrustIcon; label: string };
+
 export type StoreSettings = {
   configured: boolean;
   shippingFeeCents: number;
   shippingFeeDollars: string;
   importDutyRateBps: number;
   importDutyPercent: string;
+  engravingPriceCents: number;
+  engravingPriceDollars: string;
+  trustItems: PublicTrustItem[];
+  returnsLineText: string;
   onlinePaymentAvailable: boolean;
   paymentProvider: PaymentProvider;
   stockReservationMinutes: number;

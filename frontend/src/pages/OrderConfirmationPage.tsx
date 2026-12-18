@@ -5,6 +5,8 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import { formatEnumLabel } from "../lib/catalog";
+import { LineOptions } from "../components/LineOptions";
+import { parseOrderOptions } from "../lib/orderOptions";
 import { paymentMethodLabel, paymentStatusLabel } from "../lib/payment";
 
 type OrderItem = {
@@ -13,6 +15,9 @@ type OrderItem = {
   unitPriceCents: number;
   quantity: number;
   lineTotalCents: number;
+  selectedOptions?: unknown;
+  engravingText?: string | null;
+  engravingPriceCents?: number;
 };
 
 type Order = {
@@ -210,6 +215,10 @@ export function OrderConfirmationPage() {
                     <div>
                       <p className="text-ink-900">{item.productName}</p>
                       <p className="text-ink-500">Size {item.ringSize} · Qty {item.quantity}</p>
+                      <LineOptions
+                        options={parseOrderOptions(item.selectedOptions)}
+                        engravingText={item.engravingText}
+                      />
                     </div>
                     <p className="whitespace-nowrap text-ink-900">{formatPriceCents(item.lineTotalCents)}</p>
                   </li>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Layout } from "../components/Layout";
 import { FakePaymentScreen } from "../components/FakePaymentScreen";
+import { LineOptions } from "../components/LineOptions";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { readCart, clearCart } from "../lib/cart";
@@ -159,7 +160,7 @@ export function CheckoutPage() {
     setLoadingCart(true);
     setCartError(null);
     try {
-      const quotes = await fetchCartQuote(cart.map((c) => c.variantId));
+      const quotes = await fetchCartQuote(cart);
       setLines(mergeCartWithQuote(cart, quotes));
     } catch (e) {
       setCartError(e instanceof Error ? e.message : "Unable to load cart.");
@@ -255,8 +256,13 @@ export function CheckoutPage() {
           postalCode: form.postalCode.trim(),
           country: US_COUNTRY_NAME,
         },
-        // Only variantId + quantity. No prices or amounts are sent.
-        items: cart.map((c) => ({ variantId: c.variantId, quantity: c.quantity })),
+        // Only variant configuration + quantity. No prices or amounts are sent.
+        items: cart.map((c) => ({
+          variantId: c.variantId,
+          quantity: c.quantity,
+          selectedOptions: c.selectedOptions,
+          engravingText: c.engravingText,
+        })),
       }),
     });
 
@@ -747,10 +753,14 @@ export function CheckoutPage() {
                   {lines.map((line) => {
                     const q = line.quote;
                     return (
-                      <li key={line.variantId} className="py-4 flex items-start justify-between gap-4 text-sm">
+                      <li key={line.key} className="py-4 flex items-start justify-between gap-4 text-sm">
                         <div>
-                          <p className="text-ink-900">{q?.product.name ?? "Unavailable item"}</p>
-                          <p className="text-ink-500">{q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`} · Qty {line.quantity}</p>
+                          <p className="text-ink-900">{q?.product?.name ?? "Unavailable item"}</p>
+                          <p className="text-ink-500">{q?.product ? `Size ${q.ringSize}` : `Variant #${line.variantId}`} · Qty {line.quantity}</p>
+                          <LineOptions
+                            options={q?.selectedOptions ?? []}
+                            engravingText={q?.engravingText ?? line.item.engravingText}
+                          />
                           {lineIssue(line) && <p className="mt-1 text-red-800">{lineIssue(line)}</p>}
                         </div>
                         <p className="text-ink-900 whitespace-nowrap">

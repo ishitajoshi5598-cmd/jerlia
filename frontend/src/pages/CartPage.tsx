@@ -2,8 +2,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Layout } from "../components/Layout";
 import { CartQuantitySelect } from "../components/CartQuantitySelect";
+import { LineOptions } from "../components/LineOptions";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
-import { CART_UPDATED_EVENT, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
+import { CART_UPDATED_EVENT, lineKey, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
 import { formatPriceCents } from "../lib/format";
 
@@ -24,11 +25,19 @@ export function CartPage() {
     setLoading(true);
     setError(null);
     try {
-      const quotes = await fetchCartQuote(cart.map((c) => c.variantId));
+      const quotes = await fetchCartQuote(cart);
       setLines(mergeCartWithQuote(cart, quotes));
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load cart.");
-      setLines(cart.map((c) => ({ variantId: c.variantId, quantity: c.quantity, quote: null })));
+      setLines(
+        cart.map((item) => ({
+          key: lineKey(item),
+          item,
+          variantId: item.variantId,
+          quantity: item.quantity,
+          quote: null,
+        }))
+      );
     } finally {
       setLoading(false);
     }
@@ -48,11 +57,11 @@ export function CartPage() {
     };
   }, [load]);
 
-  function changeQty(variantId: number, quantity: number, maxStock?: number) {
-    setCartItemQuantity(variantId, quantity, maxStock);
+  function changeQty(key: string, quantity: number, maxStock?: number) {
+    setCartItemQuantity(key, quantity, maxStock);
   }
-  function remove(variantId: number) {
-    removeCartItem(variantId);
+  function remove(key: string) {
+    removeCartItem(key);
   }
 
   const subtotal = cartSubtotalCents(lines);
@@ -96,13 +105,13 @@ export function CartPage() {
           <div className="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-16">
             <section className="lg:col-span-8" aria-label="Cart items">
               <ul className="divide-y divide-line border-y border-line">
-                {lines.map((line) => {
+                {lines.map((line, index) => {
                   const issue = lineIssue(line);
                   const q = line.quote;
-                  const name = q?.product.name ?? "Unavailable item";
+                  const name = q?.product?.name ?? "Unavailable item";
                   const max = q?.stock ?? 0;
                   return (
-                    <li key={line.variantId} className="flex gap-5 py-6">
+                    <li key={line.key} className="flex gap-5 py-6">
                       <div className="aspect-square w-24 flex-shrink-0 overflow-hidden bg-mist sm:w-32">
                         {q?.image ? (
                           <img src={q.image.url} alt={q.image.altText} className="h-full w-full object-cover" loading="lazy" />
@@ -111,7 +120,7 @@ export function CartPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-4">
                           <div>
-                            {q ? (
+                            {q?.product ? (
                               <Link to={`/rings/${q.product.slug}`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-900 hover:text-ink-500">
                                 {name}
                               </Link>
@@ -121,6 +130,10 @@ export function CartPage() {
                             <p className="mt-1 text-sm text-ink-500">
                               {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
                             </p>
+                            <LineOptions
+                              options={q?.selectedOptions ?? []}
+                              engravingText={q?.engravingText ?? line.item.engravingText}
+                            />
                             {q && <p className="mt-1 text-xs text-ink-500">{formatPriceCents(q.unitPriceCents)} each</p>}
                           </div>
                           <p className="whitespace-nowrap text-sm text-ink-900">
@@ -132,18 +145,18 @@ export function CartPage() {
 
                         <div className="mt-4 flex items-center gap-5">
                           <div>
-                            <label htmlFor={`qty-${line.variantId}`} className="sr-only">Quantity for {name}</label>
+                            <label htmlFor={`qty-${index}`} className="sr-only">Quantity for {name}</label>
                             <CartQuantitySelect
-                              id={`qty-${line.variantId}`}
+                              id={`qty-${index}`}
                               value={line.quantity}
                               stock={max}
                               disabled={!q || !q.available}
-                              onChange={(quantity) => changeQty(line.variantId, quantity, max > 0 ? max : undefined)}
+                              onChange={(quantity) => changeQty(line.key, quantity, max > 0 ? max : undefined)}
                             />
                           </div>
                           <button
                             type="button"
-                            onClick={() => remove(line.variantId)}
+                            onClick={() => remove(line.key)}
                             className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-ink-500 underline underline-offset-4 hover:text-ink-900"
                           >
                             Remove

@@ -4,6 +4,7 @@ import { formatPriceCents } from "../lib/format";
 import type { CartLine } from "../lib/cartApi";
 import { lineIssue, cartSubtotalCents } from "../lib/cartApi";
 import { CartQuantitySelect } from "./CartQuantitySelect";
+import { LineOptions } from "./LineOptions";
 
 type Props = {
   open: boolean;
@@ -13,8 +14,8 @@ type Props = {
   loading: boolean;
   error: string | null;
   onRetry: () => void;
-  onChangeQty: (variantId: number, quantity: number, maxStock?: number) => void;
-  onRemove: (variantId: number) => void;
+  onChangeQty: (key: string, quantity: number, maxStock?: number) => void;
+  onRemove: (key: string) => void;
 };
 
 export function CartDrawer({
@@ -129,13 +130,13 @@ export function CartDrawer({
           )}
           {!loading && !error && hasLines && (
             <ul className="divide-y divide-line">
-              {lines.map((line) => {
+              {lines.map((line, index) => {
                 const issue = lineIssue(line);
                 const q = line.quote;
-                const name = q?.product.name ?? "Unavailable item";
+                const name = q?.product?.name ?? "Unavailable item";
                 const max = q?.stock ?? 0;
                 return (
-                  <li key={line.variantId} className="flex gap-4 py-5">
+                  <li key={line.key} className="flex gap-4 py-5">
                     <div className="aspect-square w-20 flex-shrink-0 overflow-hidden bg-mist">
                       {q?.image ? (
                         <img src={q.image.url} alt={q.image.altText} className="h-full w-full object-cover" loading="lazy" />
@@ -144,7 +145,7 @@ export function CartDrawer({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          {q ? (
+                          {q?.product ? (
                             <Link
                               to={`/rings/${q.product.slug}`}
                               onClick={onClose}
@@ -158,6 +159,10 @@ export function CartDrawer({
                           <p className="mt-1 text-xs text-ink-500">
                             {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
                           </p>
+                          <LineOptions
+                            options={q?.selectedOptions ?? []}
+                            engravingText={q?.engravingText ?? line.item.engravingText}
+                          />
                         </div>
                         <p className="whitespace-nowrap text-sm text-ink-900">
                           {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
@@ -172,20 +177,20 @@ export function CartDrawer({
 
                       <div className="mt-3 flex items-center justify-between gap-3">
                         <div className="flex items-center gap-2">
-                          <label htmlFor={`drawer-qty-${line.variantId}`} className="sr-only">
+                          <label htmlFor={`drawer-qty-${index}`} className="sr-only">
                             Quantity for {name}
                           </label>
                           <CartQuantitySelect
-                            id={`drawer-qty-${line.variantId}`}
+                            id={`drawer-qty-${index}`}
                             value={line.quantity}
                             stock={max}
                             disabled={!q || !q.available}
-                            onChange={(quantity) => onChangeQty(line.variantId, quantity, max > 0 ? max : undefined)}
+                            onChange={(quantity) => onChangeQty(line.key, quantity, max > 0 ? max : undefined)}
                           />
                         </div>
                         <button
                           type="button"
-                          onClick={() => onRemove(line.variantId)}
+                          onClick={() => onRemove(line.key)}
                           className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-ink-500 underline underline-offset-4 hover:text-ink-900"
                         >
                           Remove

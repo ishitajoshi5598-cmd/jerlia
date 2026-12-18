@@ -1,6 +1,6 @@
 import { Router, type Response } from "express";
 import { randomBytes } from "crypto";
-import { Prisma } from "@prisma/client";
+import { Prisma, type ProductOptionGroupKind } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { orderRateLimiter } from "../lib/orderRateLimit";
 import { ApiError } from "../middleware/errorHandler";
@@ -14,6 +14,8 @@ import {
   calculateImportDutyCents,
   getStoreSettings,
 } from "../lib/storeSettings";
+import { resolvePricedLine } from "../lib/orderLines";
+import { normalizeEngravingText } from "../lib/productOptions";
 import { getRazorpayKeys, verifyPaymentSignature } from "../lib/razorpay";
 import {
   buildPaymentSession,
@@ -59,6 +61,9 @@ const orderPublicSelect = {
       unitPriceCents: true,
       quantity: true,
       lineTotalCents: true,
+      selectedOptions: true,
+      engravingText: true,
+      engravingPriceCents: true,
     },
   },
 } as const;
@@ -204,15 +209,40 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
       throw new ApiError(503, "Online payment is not configured", { reason: "PAYMENT_NOT_CONFIGURED" });
     }
 
-    // Merge duplicate variant IDs (sum quantities) so the client can't bypass
-    // per-variant stock checks by splitting lines.
-    const qtyByVariant = new Map<number, number>();
+    // Merge duplicate lines (same variant, options and engraving) by summing
+    // quantities so the client can't bypass per-variant stock checks by
+    // splitting lines. Different configurations stay separate order lines.
+    const mergedByKey = new Map<
+      string,
+      {
+        variantId: number;
+        quantity: number;
+        selectedOptions: { kind: ProductOptionGroupKind; value: string }[];
+        engravingText: string | null;
+      }
+    >();
     for (const item of input.items) {
-      qtyByVariant.set(item.variantId, (qtyByVariant.get(item.variantId) ?? 0) + item.quantity);
+      const engravingText = normalizeEngravingText(item.engravingText);
+      const canonicalOptions = item.selectedOptions
+        .map((option) => `${option.kind}:${option.value}`)
+        .sort()
+        .join(",");
+      const key = `${item.variantId}|${canonicalOptions}|${engravingText ?? ""}`;
+      const existingLine = mergedByKey.get(key);
+      if (existingLine) {
+        existingLine.quantity += item.quantity;
+      } else {
+        mergedByKey.set(key, {
+          variantId: item.variantId,
+          quantity: item.quantity,
+          selectedOptions: item.selectedOptions,
+          engravingText,
+        });
+      }
     }
-    const mergedItems = Array.from(qtyByVariant.entries()).map(([variantId, quantity]) => ({ variantId, quantity }));
+    const mergedItems = Array.from(mergedByKey.values());
 
-    const variantIds = mergedItems.map((i) => i.variantId);
+    const variantIds = Array.from(new Set(mergedItems.map((i) => i.variantId)));
 
     // Load authoritative product/price data from DB (never trust client prices
     // or any client-sent amounts).
@@ -231,31 +261,62 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
             basePrice: true,
             hsCode: true,
             isActive: true,
+            optionGroups: {
+              select: {
+                kind: true,
+                label: true,
+                sortOrder: true,
+                options: {
+                  select: { value: true, label: true, priceAdjustment: true, enabled: true, sortOrder: true },
+                  orderBy: { sortOrder: "asc" as const },
+                },
+              },
+              orderBy: { sortOrder: "asc" as const },
+            },
           },
         },
       },
     });
 
     const byId = new Map(variants.map((v) => [v.id, v]));
+
     // Validate all items exist and are purchasable before entering the transaction.
+    const quantityByVariant = new Map<number, number>();
     for (const item of mergedItems) {
+      quantityByVariant.set(item.variantId, (quantityByVariant.get(item.variantId) ?? 0) + item.quantity);
       const v = byId.get(item.variantId);
       if (!v || !v.product.isActive) {
         throw new ApiError(400, "One or more items are unavailable", { variantId: item.variantId });
       }
-      if (item.quantity > v.stock) {
+    }
+    for (const [variantId, quantity] of quantityByVariant) {
+      const v = byId.get(variantId)!;
+      if (quantity > v.stock) {
         throw new ApiError(409, "Insufficient stock for one or more items", {
-          variantId: item.variantId,
+          variantId,
           available: v.stock,
         });
       }
     }
 
     // Compute totals on the server using integer cents, snapshotting the
-    // admin-configured shipping fee and import duty rate on the order.
+    // admin-configured shipping fee, import duty rate, selected options and
+    // engraving on the order.
     const orderItemsData = mergedItems.map((item) => {
       const v = byId.get(item.variantId)!;
-      const unitPriceCents = v.product.basePrice + (v.priceAdjustment ?? 0);
+      const priced = resolvePricedLine({
+        basePriceCents: v.product.basePrice,
+        variantAdjustmentCents: v.priceAdjustment ?? 0,
+        optionGroups: v.product.optionGroups,
+        selectedOptions: item.selectedOptions,
+        engravingText: item.engravingText,
+        engravingPriceCents: settings.engravingPriceCents,
+      });
+      if (!priced.ok) {
+        throw new ApiError(400, priced.message, { variantId: item.variantId, field: priced.field });
+      }
+
+      const unitPriceCents = priced.line.unitPriceCents;
       const lineTotalCents = unitPriceCents * item.quantity;
       return {
         productId: v.productId,
@@ -266,6 +327,12 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         unitPriceCents,
         quantity: item.quantity,
         lineTotalCents,
+        selectedOptions:
+          priced.line.snapshots.length > 0
+            ? (priced.line.snapshots as unknown as Prisma.InputJsonValue)
+            : Prisma.DbNull,
+        engravingText: priced.line.engravingText,
+        engravingPriceCents: priced.line.engravingPriceCents,
       };
     });
 

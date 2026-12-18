@@ -26,6 +26,9 @@ adminSettingsRouter.patch("/", requireCsrf, async (req, res, next) => {
       sellerIec: input.sellerIec,
       sellerLutReference: input.sellerLutReference,
       sellerCountryOfOrigin: input.sellerCountryOfOrigin,
+      engravingPriceCents: input.engravingPriceDollars,
+      trustItems: input.trustItems,
+      returnsLineText: input.returnsLineText,
     });
     res.json({ settings: serializeStoreSettings(settings) });
   } catch (err) {

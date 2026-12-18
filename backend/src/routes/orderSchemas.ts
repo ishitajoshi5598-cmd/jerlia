@@ -1,7 +1,52 @@
 import { z } from "zod";
+import { ProductOptionGroupKind } from "@prisma/client";
 import { normalizeUsState, US_COUNTRY_NAME, US_ZIP_PATTERN } from "../lib/usStates";
+import { ENGRAVING_MAX_LENGTH, isValidEngravingText } from "../lib/productOptions";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined ? undefined : v);
+
+const selectedOptionSchema = z.object({
+  kind: z.enum(ProductOptionGroupKind),
+  value: z.string().trim().min(1, "Option value is required").max(60),
+});
+
+const selectedOptionsSchema = z
+  .array(selectedOptionSchema)
+  .max(3, "Too many selected options")
+  .refine((arr) => new Set(arr.map((option) => option.kind)).size === arr.length, {
+    message: "Option kinds must be unique",
+  })
+  .optional()
+  .default([]);
+
+export const engravingTextInputSchema = z.preprocess(
+  (value) => {
+    if (value === null || value === undefined) return undefined;
+    if (typeof value !== "string") return value;
+    const trimmed = value.trim();
+    return trimmed.length === 0 ? undefined : trimmed;
+  },
+  z
+    .string()
+    .max(ENGRAVING_MAX_LENGTH, `Engraving must be ${ENGRAVING_MAX_LENGTH} characters or fewer`)
+    .refine(
+      (value) => isValidEngravingText(value),
+      "Engraving may only contain letters, numbers, spaces and basic punctuation"
+    )
+    .optional()
+);
+
+export const cartQuoteItemSchema = z.object({
+  variantId: z.number().int().positive(),
+  selectedOptions: selectedOptionsSchema,
+  engravingText: engravingTextInputSchema,
+});
+
+export const cartQuoteRequestSchema = z.object({
+  items: z.array(cartQuoteItemSchema).min(1, "At least one item is required").max(50, "Too many items"),
+});
+
+export type CartQuoteItemInput = z.infer<typeof cartQuoteItemSchema>;
 
 const intFromQuery = (label: string) =>
   z.preprocess(
@@ -78,6 +123,8 @@ export const createOrderSchema = z.object({
       z.object({
         variantId: z.number().int().positive(),
         quantity: z.number().int().min(1).max(10),
+        selectedOptions: selectedOptionsSchema,
+        engravingText: engravingTextInputSchema,
       })
     )
     .min(1, "At least one item is required")

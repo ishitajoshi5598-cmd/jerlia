@@ -1,7 +1,16 @@
 import { z } from "zod";
-import { Metal, OrderStatus, ProductBadge, RefundDecision, Shape, Stone, Style } from "@prisma/client";
+import {
+  Metal,
+  OrderStatus,
+  ProductBadge,
+  ProductOptionGroupKind,
+  RefundDecision,
+  Shape,
+  Stone,
+  Style,
+} from "@prisma/client";
 import { dollarsToCents } from "../lib/money";
-import { MAX_IMPORT_DUTY_RATE_BPS } from "../lib/storeSettings";
+import { MAX_IMPORT_DUTY_RATE_BPS, TRUST_ICON_KEYS } from "../lib/storeSettings";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined || v === null ? undefined : v);
 
@@ -75,7 +84,42 @@ const productImageSchema = z.object({
     .max(500)
     .refine((v) => v.startsWith("/") && !v.startsWith("//") && !v.includes(".."), "Invalid image URL"),
   altText: z.string().trim().min(1, "Image alt text is required").max(200),
+  metal: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? null : value),
+    z.union([z.enum(Metal), z.null()]).optional()
+  ),
 });
+
+const productOptionSchema = z.object({
+  value: z.string().trim().min(1, "Option value is required").max(60),
+  label: z.string().trim().min(1, "Option label is required").max(80),
+  priceAdjustmentDollars: optionalDollars("Option price adjustment"),
+  enabled: z.boolean().optional().default(true),
+});
+
+const productOptionGroupSchema = z
+  .object({
+    kind: z.enum(ProductOptionGroupKind),
+    label: z.string().trim().min(1, "Option group label is required").max(80),
+    options: z
+      .array(productOptionSchema)
+      .min(1, "Each option group needs at least one option")
+      .max(20)
+      .refine(
+        (arr) => {
+          const values = arr.map((o) => o.value.trim().toLowerCase());
+          return new Set(values).size === values.length;
+        },
+        { message: "Option values must be unique within a group" }
+      ),
+  });
+
+const optionGroupsSchema = z
+  .array(productOptionGroupSchema)
+  .max(3, "At most three option groups are supported")
+  .refine((arr) => new Set(arr.map((g) => g.kind)).size === arr.length, {
+    message: "Option group kinds must be unique",
+  });
 
 const nullableProductImageUrl = z
   .union([z.string(), z.null()])
@@ -157,6 +201,12 @@ const productFields = {
   compareAtPriceDollars: nullableDollars("Compare-at price").optional(),
   isFeatured: z.boolean(),
   isActive: z.boolean(),
+  madeToOrder: z.boolean(),
+  dispatchDays: z
+    .number({ error: "Dispatch days must be a number" })
+    .int("Dispatch days must be a whole number")
+    .min(1, "Dispatch days must be at least 1")
+    .max(90, "Dispatch days must be 90 or fewer"),
 };
 
 export const createProductSchema = z.object({
@@ -176,8 +226,11 @@ export const createProductSchema = z.object({
   compareAtPriceDollars: productFields.compareAtPriceDollars,
   isFeatured: productFields.isFeatured.optional().default(false),
   isActive: productFields.isActive.optional().default(true),
+  madeToOrder: productFields.madeToOrder.optional().default(false),
+  dispatchDays: productFields.dispatchDays.optional().default(3),
   images: z.array(productImageSchema).max(10).optional().default([]),
   variants: variantsSchema,
+  optionGroups: optionGroupsSchema.optional().default([]),
 });
 
 export const updateProductSchema = z
@@ -198,8 +251,11 @@ export const updateProductSchema = z
     compareAtPriceDollars: productFields.compareAtPriceDollars,
     isFeatured: productFields.isFeatured.optional(),
     isActive: productFields.isActive.optional(),
+    madeToOrder: productFields.madeToOrder.optional(),
+    dispatchDays: productFields.dispatchDays.optional(),
     images: z.array(productImageSchema).max(10).optional(),
     variants: variantsSchema.optional(),
+    optionGroups: optionGroupsSchema.optional(),
   })
   .refine((data) => Object.values(data).some((v) => v !== undefined), { message: "No changes provided" });
 
@@ -310,6 +366,36 @@ const optionalNullableText = (label: string, max: number) =>
     })
     .optional();
 
+const nonNegativeOptionalDollars = (label: string) =>
+  z.preprocess(emptyToUndefined, z.union([z.string(), z.number()]).optional()).transform((value, ctx) => {
+    if (value === undefined) return undefined;
+    const cents = parseDollars(value);
+    if (cents === null) {
+      ctx.addIssue({ code: "custom", message: `${label} must be a dollar amount with up to 2 decimals` });
+      return z.NEVER;
+    }
+    if (cents < 0) {
+      ctx.addIssue({ code: "custom", message: `${label} must be zero or more` });
+      return z.NEVER;
+    }
+    if (cents > 2_147_483_647) {
+      ctx.addIssue({ code: "custom", message: `${label} is too large` });
+      return z.NEVER;
+    }
+    return cents;
+  });
+
+const trustItemSchema = z.object({
+  icon: z.enum(TRUST_ICON_KEYS),
+  label: z.string().trim().min(1, "Trust item label is required").max(80),
+  enabled: z.boolean(),
+});
+
+const updateTrustItemsSchema = z
+  .array(trustItemSchema)
+  .length(4, "The trust row must have exactly 4 items")
+  .optional();
+
 export const updateStoreSettingsSchema = z.object({
   shippingFeeDollars: shippingFeeDollarsSchema,
   importDutyPercent: importDutyPercentSchema,
@@ -319,7 +405,16 @@ export const updateStoreSettingsSchema = z.object({
   sellerIec: optionalNullableText("IEC", 50),
   sellerLutReference: optionalNullableText("LUT reference", 100),
   sellerCountryOfOrigin: z.string().trim().min(1, "Country of origin is required").max(100).optional(),
+  engravingPriceDollars: nonNegativeOptionalDollars("Engraving price"),
+  trustItems: updateTrustItemsSchema,
+  returnsLineText: z
+    .string()
+    .trim()
+    .min(1, "Returns line text is required")
+    .max(200, "Returns line text must be 200 characters or fewer")
+    .optional(),
 });
+
 
 export const adminLoginSchema = z.object({
   email: z.string().trim().pipe(z.email("Enter a valid email address").max(254)),

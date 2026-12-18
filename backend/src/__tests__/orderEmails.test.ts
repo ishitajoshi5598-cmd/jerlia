@@ -531,4 +531,83 @@ describe("Order email outbox", () => {
     expect(mailMock.sendMail.mock.calls[0][0].subject).toContain(second.order.orderNumber);
     expect(mailMock.sendMail.mock.calls[0][0].text).toContain("Tracking number: 1Z999");
   });
+
+  it("includes selected options and engraving in the customer receipt and admin alert", async () => {
+    const product = await prisma.product.update({
+      where: { slug: "alpha-diamond-solitaire" },
+      data: {
+        optionGroups: {
+          create: [
+            {
+              kind: "METAL_COLOUR",
+              label: "Metal colour",
+              sortOrder: 1,
+              options: {
+                create: [
+                  {
+                    value: "ROSE_GOLD",
+                    label: "Rose gold",
+                    priceAdjustment: 5000,
+                    sortOrder: 1,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      include: { variants: true },
+    });
+    await prisma.storeSettings.update({
+      where: { id: 1 },
+      data: { engravingPriceCents: 2500 },
+    });
+    const variant = product.variants.find((v) => v.ringSize === "5")!;
+
+    const res = await request(app)
+      .post("/api/orders")
+      .send({
+        idempotencyKey: "idem_email_options_0001",
+        paymentMethod: "RAZORPAY",
+        customer: {
+          name: "Alice Buyer",
+          email: CUSTOMER_EMAIL,
+          phone: "+15550001111",
+        },
+        shippingAddress: {
+          line1: "123 Main St",
+          line2: "Apt 4",
+          city: "New York",
+          state: "NY",
+          postalCode: "10001",
+          country: "United States",
+        },
+        items: [
+          {
+            variantId: variant.id,
+            quantity: 1,
+            selectedOptions: [{ kind: "METAL_COLOUR", value: "ROSE_GOLD" }],
+            engravingText: "A & J",
+          },
+        ],
+      })
+      .expect(201);
+    const orderNumber = res.body.order.orderNumber as string;
+    const payment = res.body.payment as { razorpayOrderId: string };
+    await verifyPayment(orderNumber, payment, "pay_test_email_options");
+
+    expect(mailMock.sendMail).toHaveBeenCalledTimes(2);
+    const messages = mailMock.sendMail.mock.calls.map(([message]) => message);
+    const receipt = messages.find((message) => message.to === CUSTOMER_EMAIL)!;
+    const alert = messages.find((message) => message.to === ALERT_EMAIL)!;
+
+    for (const message of [receipt, alert]) {
+      expect(message.text).toContain("Metal colour: Rose gold");
+      expect(message.text).toContain('Engraving: "A & J"');
+      expect(message.html).toContain("Metal colour: Rose gold");
+      expect(message.html).toContain("Engraving: &quot;A &amp; J&quot;");
+    }
+    expect(receipt.text).toContain("Total paid: $1,070.00 USD");
+    expect(alert.text).toContain("Total paid: $1,070.00 USD");
+  });
 });

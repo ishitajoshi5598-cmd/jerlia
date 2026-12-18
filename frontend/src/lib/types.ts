@@ -1,7 +1,21 @@
 export type ProductBadge = "NEW" | "BEST_SELLER" | "LIMITED";
 
-export type ProductImage = { url: string; altText: string; sortOrder: number };
+export type ProductOptionGroupKind = "METAL_COLOUR" | "PURITY" | "CARAT";
+
+export type ProductImage = { url: string; altText: string; sortOrder: number; metal?: string | null };
 export type ProductVariant = { id: number; ringSize: string; stock: number; sku: string; priceAdjustment: number | null };
+export type ProductOption = {
+  value: string;
+  label: string;
+  priceAdjustment: number;
+  sortOrder?: number;
+};
+export type ProductOptionGroup = {
+  kind: ProductOptionGroupKind;
+  label: string;
+  sortOrder?: number;
+  options: ProductOption[];
+};
 export type Product = {
   id: number;
   name: string;
@@ -18,8 +32,11 @@ export type Product = {
   badge: ProductBadge | null;
   compareAtPrice: number | null;
   isFeatured: boolean;
+  madeToOrder: boolean;
+  dispatchDays: number;
   createdAt: string;
   category: { name: string; slug: string };
   images: ProductImage[];
   variants: ProductVariant[];
+  optionGroups: ProductOptionGroup[];
 };

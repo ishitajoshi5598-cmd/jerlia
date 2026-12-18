@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { Prisma } from "@prisma/client";
+import { Prisma, type ProductOptionGroupKind } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { requireCsrf } from "../lib/adminAuth";
@@ -30,17 +30,48 @@ const adminProductSelect = {
   compareAtPrice: true,
   isFeatured: true,
   isActive: true,
+  madeToOrder: true,
+  dispatchDays: true,
   createdAt: true,
   category: { select: { name: true, slug: true } },
   images: {
-    select: { url: true, altText: true, sortOrder: true },
+    select: { url: true, altText: true, metal: true, sortOrder: true },
     orderBy: { sortOrder: "asc" as const },
   },
   variants: {
     select: { id: true, ringSize: true, stock: true, sku: true, priceAdjustment: true },
     orderBy: { ringSize: "asc" as const },
   },
+  optionGroups: {
+    select: {
+      kind: true,
+      label: true,
+      sortOrder: true,
+      options: {
+        select: { value: true, label: true, priceAdjustment: true, enabled: true, sortOrder: true },
+        orderBy: { sortOrder: "asc" as const },
+      },
+    },
+    orderBy: { sortOrder: "asc" as const },
+  },
 } satisfies Prisma.ProductSelect;
+
+type OptionInput = {
+  value: string;
+  label: string;
+  priceAdjustmentDollars?: number;
+  enabled: boolean;
+};
+
+type OptionGroupInput = {
+  kind: ProductOptionGroupKind;
+  label: string;
+  options: OptionInput[];
+};
+
+type PriceOptionGroup = {
+  options: { priceAdjustment?: number | null; priceAdjustmentDollars?: number; enabled: boolean }[];
+};
 
 type VariantInput = {
   ringSize: string;
@@ -62,13 +93,51 @@ function variantData(v: VariantInput) {
   };
 }
 
-function validateVariantPrices(basePriceCents: number, variants: VariantInput[]) {
+function minOptionAdjustmentCents(groups: PriceOptionGroup[]): number {
+  let total = 0;
+  for (const group of groups) {
+    const enabled = group.options.filter((option) => option.enabled);
+    if (enabled.length === 0) continue;
+    const adjustments = enabled.map((option) =>
+      typeof option.priceAdjustmentDollars === "number"
+        ? option.priceAdjustmentDollars
+        : (option.priceAdjustment ?? 0)
+    );
+    const min = Math.min(...adjustments);
+    if (min < 0) total += min;
+  }
+  return total;
+}
+
+function validateVariantPrices(
+  basePriceCents: number,
+  variants: VariantInput[],
+  optionGroups: PriceOptionGroup[] = []
+) {
+  const optionFloor = minOptionAdjustmentCents(optionGroups);
   for (const v of variants) {
-    const total = basePriceCents + (v.priceAdjustmentDollars ?? 0);
+    const total = basePriceCents + (v.priceAdjustmentDollars ?? 0) + optionFloor;
     if (total < 0) {
       throw new ApiError(400, `Price for size ${v.ringSize} cannot be negative`);
     }
   }
+}
+
+function optionGroupCreateData(groups: OptionGroupInput[]) {
+  return groups.map((group, groupIndex) => ({
+    kind: group.kind,
+    label: group.label,
+    sortOrder: groupIndex + 1,
+    options: {
+      create: group.options.map((option, optionIndex) => ({
+        value: option.value.trim(),
+        label: option.label,
+        priceAdjustment: option.priceAdjustmentDollars ?? 0,
+        enabled: option.enabled,
+        sortOrder: optionIndex + 1,
+      })),
+    },
+  }));
 }
 
 function mapPrismaError(err: unknown): unknown {
@@ -137,7 +206,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
     const category = await prisma.category.findUnique({ where: { slug: "rings" }, select: { id: true } });
     if (!category) throw new ApiError(400, "Rings category not found");
 
-    validateVariantPrices(input.basePriceDollars, input.variants);
+    validateVariantPrices(input.basePriceDollars, input.variants, input.optionGroups);
 
     const compareAtPrice = input.compareAtPriceDollars ?? null;
     if (compareAtPrice !== null && compareAtPrice <= input.basePriceDollars) {
@@ -162,6 +231,8 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         compareAtPrice,
         isFeatured: input.isFeatured,
         isActive: input.isActive,
+        madeToOrder: input.madeToOrder,
+        dispatchDays: input.dispatchDays,
         categoryId: category.id,
         ...(input.images.length > 0
           ? {
@@ -169,6 +240,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
                 create: input.images.map((img, index) => ({
                   url: img.url,
                   altText: img.altText,
+                  metal: img.metal ?? null,
                   sortOrder: index + 1,
                 })),
               },
@@ -177,6 +249,9 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         variants: {
           create: input.variants.map((v) => variantData(v)),
         },
+        ...(input.optionGroups.length > 0
+          ? { optionGroups: { create: optionGroupCreateData(input.optionGroups) } }
+          : {}),
       },
       select: adminProductSelect,
     });
@@ -194,12 +269,35 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
 
     const existing = await prisma.product.findUnique({
       where: { id },
-      select: { id: true, basePrice: true, compareAtPrice: true },
+      select: {
+        id: true,
+        basePrice: true,
+        compareAtPrice: true,
+        variants: { select: { ringSize: true, priceAdjustment: true } },
+        optionGroups: {
+          select: {
+            kind: true,
+            label: true,
+            options: { select: { priceAdjustment: true, enabled: true } },
+          },
+        },
+      },
     });
     if (!existing) throw new ApiError(404, "Product not found");
 
     const basePrice = input.basePriceDollars ?? existing.basePrice;
-    if (input.variants) validateVariantPrices(basePrice, input.variants);
+    const priceGroups = input.optionGroups ?? existing.optionGroups;
+    if (input.variants || input.basePriceDollars !== undefined || input.optionGroups !== undefined) {
+      const priceVariants: VariantInput[] =
+        input.variants ??
+        existing.variants.map((v) => ({
+          ringSize: v.ringSize,
+          stock: 0,
+          sku: v.ringSize,
+          priceAdjustmentDollars: v.priceAdjustment ?? undefined,
+        }));
+      validateVariantPrices(basePrice, priceVariants, priceGroups);
+    }
 
     const compareAtPrice =
       input.compareAtPriceDollars !== undefined ? input.compareAtPriceDollars : existing.compareAtPrice;
@@ -224,6 +322,8 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     if (input.compareAtPriceDollars !== undefined) updateData.compareAtPrice = input.compareAtPriceDollars;
     if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;
     if (input.isActive !== undefined) updateData.isActive = input.isActive;
+    if (input.madeToOrder !== undefined) updateData.madeToOrder = input.madeToOrder;
+    if (input.dispatchDays !== undefined) updateData.dispatchDays = input.dispatchDays;
 
     const product = await prisma.$transaction(async (tx) => {
       await tx.product.update({ where: { id }, data: updateData });
@@ -236,8 +336,18 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
               productId: id,
               url: img.url,
               altText: img.altText,
+              metal: img.metal ?? null,
               sortOrder: index + 1,
             })),
+          });
+        }
+      }
+
+      if (input.optionGroups) {
+        await tx.productOptionGroup.deleteMany({ where: { productId: id } });
+        for (const group of optionGroupCreateData(input.optionGroups)) {
+          await tx.productOptionGroup.create({
+            data: { productId: id, ...group },
           });
         }
       }

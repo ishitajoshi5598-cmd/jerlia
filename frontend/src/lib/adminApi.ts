@@ -1,4 +1,5 @@
 import { API_BASE } from "./apiBase";
+import type { TrustIcon } from "./checkoutApi";
 import type { HomeSettings, StyleTileSetting } from "./homeApi";
 
 export const ADMIN_API_BASE = API_BASE;
@@ -104,6 +105,21 @@ export type AdminProductVariant = {
   priceAdjustment: number | null;
 };
 
+export type AdminProductOption = {
+  value: string;
+  label: string;
+  priceAdjustment: number;
+  enabled: boolean;
+  sortOrder: number;
+};
+
+export type AdminProductOptionGroup = {
+  kind: "METAL_COLOUR" | "PURITY" | "CARAT";
+  label: string;
+  sortOrder: number;
+  options: AdminProductOption[];
+};
+
 export type AdminProduct = {
   id: number;
   name: string;
@@ -122,10 +138,13 @@ export type AdminProduct = {
   compareAtPrice: number | null;
   isFeatured: boolean;
   isActive: boolean;
+  madeToOrder: boolean;
+  dispatchDays: number;
   createdAt: string;
   category: { name: string; slug: string };
-  images: { url: string; altText: string; sortOrder: number }[];
+  images: { url: string; altText: string; metal: string | null; sortOrder: number }[];
   variants: AdminProductVariant[];
+  optionGroups: AdminProductOptionGroup[];
 };
 
 export type AdminProductListResponse = {
@@ -211,9 +230,18 @@ export type AdminOrderDetail = {
     unitPriceCents: number;
     quantity: number;
     lineTotalCents: number;
+    selectedOptions: unknown;
+    engravingText: string | null;
+    engravingPriceCents: number;
   }[];
   emails: AdminOrderEmail[];
   allowedNextStatuses: AdminOrderStatus[];
+};
+
+export type AdminTrustItem = {
+  icon: TrustIcon;
+  label: string;
+  enabled: boolean;
 };
 
 export type AdminStoreSettings = {
@@ -229,6 +257,10 @@ export type AdminStoreSettings = {
   sellerLutReference: string | null;
   sellerCountryOfOrigin: string;
   sellerDetailsComplete: boolean;
+  engravingPriceCents: number;
+  engravingPriceDollars: string;
+  trustItems: AdminTrustItem[];
+  returnsLineText: string;
   updatedAt: string;
 };
 

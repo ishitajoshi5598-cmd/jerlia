@@ -681,18 +681,18 @@ describe("Admin panel API", () => {
 
       const updated = await patchProduct({ images: reordered }).expect(200);
       expect(updated.body.product.images).toEqual(
-        reordered.map((img, index) => ({ ...img, sortOrder: index + 1 }))
+        reordered.map((img, index) => ({ ...img, metal: null, sortOrder: index + 1 }))
       );
 
       const adminGet = await request(app)
         .get(`/api/admin/products/${product.id}`)
         .set("Cookie", cookie)
         .expect(200);
-      expect(adminGet.body.product.images[0]).toEqual({ ...reordered[0], sortOrder: 1 });
+      expect(adminGet.body.product.images[0]).toEqual({ ...reordered[0], metal: null, sortOrder: 1 });
 
       const publicDetail = await request(app).get("/api/products/image-order-ring").expect(200);
       expect(publicDetail.body.product.images).toEqual(
-        reordered.map((img, index) => ({ ...img, sortOrder: index + 1 }))
+        reordered.map((img, index) => ({ ...img, metal: null, sortOrder: index + 1 }))
       );
       const publicList = await request(app).get("/api/products?search=Image+Order+Ring").expect(200);
       expect(publicList.body.total).toBe(1);
@@ -701,8 +701,8 @@ describe("Admin panel API", () => {
       // Removing the main image renumbers the remaining images from 1.
       const trimmed = await patchProduct({ images: [reordered[1], reordered[2]] }).expect(200);
       expect(trimmed.body.product.images).toEqual([
-        { ...reordered[1], sortOrder: 1 },
-        { ...reordered[2], sortOrder: 2 },
+        { ...reordered[1], metal: null, sortOrder: 1 },
+        { ...reordered[2], metal: null, sortOrder: 2 },
       ]);
       await patchProduct({ images: [{ url: "https://evil.example/x.jpg", altText: "Bad" }] }).expect(400);
     });
@@ -926,6 +926,9 @@ describe("Admin panel API", () => {
           unitPriceCents: 99500,
           quantity: 1,
           lineTotalCents: 99500,
+          selectedOptions: null,
+          engravingText: null,
+          engravingPriceCents: 0,
         },
       ]);
 

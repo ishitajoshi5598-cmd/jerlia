@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router";
-import { CART_UPDATED_EVENT, cartCount, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
+import { CART_UPDATED_EVENT, cartCount, lineKey, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, type CartLine } from "../lib/cartApi";
 import { CartDrawer } from "./CartDrawer";
 
@@ -79,11 +79,19 @@ export function Header() {
     setCartLoading(true);
     setCartError(null);
     try {
-      const quotes = await fetchCartQuote(cart.map((c) => c.variantId));
+      const quotes = await fetchCartQuote(cart);
       setLines(mergeCartWithQuote(cart, quotes));
     } catch (e) {
       setCartError(e instanceof Error ? e.message : "Unable to load cart.");
-      setLines(cart.map((c) => ({ variantId: c.variantId, quantity: c.quantity, quote: null })));
+      setLines(
+        cart.map((item) => ({
+          key: lineKey(item),
+          item,
+          variantId: item.variantId,
+          quantity: item.quantity,
+          quote: null,
+        }))
+      );
     } finally {
       setCartLoading(false);
     }
@@ -113,12 +121,12 @@ export function Header() {
     setMenuOpen(false);
   }
 
-  function handleChangeQty(variantId: number, quantity: number, maxStock?: number) {
-    setCartItemQuantity(variantId, quantity, maxStock);
+  function handleChangeQty(key: string, quantity: number, maxStock?: number) {
+    setCartItemQuantity(key, quantity, maxStock);
   }
 
-  function handleRemove(variantId: number) {
-    removeCartItem(variantId);
+  function handleRemove(key: string) {
+    removeCartItem(key);
   }
 
   return (

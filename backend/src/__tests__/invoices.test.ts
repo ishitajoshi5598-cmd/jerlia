@@ -318,4 +318,87 @@ describe("Indian export invoices", () => {
       expect.objectContaining({ financialYear: "2027-28", lastNumber: 1 }),
     ]);
   });
+
+  it("prints selected options and engraving details on the export invoice", async () => {
+    const product = await prisma.product.update({
+      where: { slug: "alpha-diamond-solitaire" },
+      data: {
+        optionGroups: {
+          create: [
+            {
+              kind: "METAL_COLOUR",
+              label: "Metal colour",
+              sortOrder: 1,
+              options: {
+                create: [
+                  {
+                    value: "ROSE_GOLD",
+                    label: "Rose gold",
+                    priceAdjustment: 5000,
+                    sortOrder: 1,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      include: { variants: true },
+    });
+    await prisma.storeSettings.update({
+      where: { id: 1 },
+      data: { ...COMPLETE_SELLER, engravingPriceCents: 2500 },
+    });
+    const variant = product.variants.find((v) => v.ringSize === "5")!;
+
+    const placed = await request(app)
+      .post("/api/orders")
+      .send({
+        idempotencyKey: "idem_invoice_options_01",
+        paymentMethod: "RAZORPAY",
+        customer: {
+          name: "Alice Buyer",
+          email: "alice@example.com",
+          phone: "+15550001111",
+        },
+        shippingAddress: {
+          line1: "123 Main St",
+          line2: "Apt 4",
+          city: "New York",
+          state: "NY",
+          postalCode: "10001",
+          country: "United States",
+        },
+        items: [
+          {
+            variantId: variant.id,
+            quantity: 1,
+            selectedOptions: [{ kind: "METAL_COLOUR", value: "ROSE_GOLD" }],
+            engravingText: "A & J",
+          },
+        ],
+      })
+      .expect(201);
+    const orderNumber = placed.body.order.orderNumber as string;
+    const razorpayOrderId = placed.body.payment.razorpayOrderId as string;
+    const paymentId = "pay_test_invoice_options";
+    await request(app)
+      .post(`/api/orders/${orderNumber}/payment/verify`)
+      .send({
+        razorpay_payment_id: paymentId,
+        razorpay_order_id: razorpayOrderId,
+        razorpay_signature: paymentSignature(razorpayOrderId, paymentId),
+      })
+      .expect(200);
+
+    const { cookie } = await loginAsAdmin();
+    const res = await request(app)
+      .get(`/api/admin/orders/${orderNumber}/invoice`)
+      .set("Cookie", cookie)
+      .expect(200);
+    const html = res.text;
+    expect(html).toContain("Metal colour: Rose gold");
+    expect(html).toContain("Engraving: &quot;A &amp; J&quot;");
+    expect(html).toContain("$1,070.00");
+  });
 });

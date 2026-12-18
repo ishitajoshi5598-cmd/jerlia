@@ -5,6 +5,7 @@ import { useAdminAuth } from "../../lib/adminAuth";
 import { adminRequest, adminUploadImage, type AdminProduct } from "../../lib/adminApi";
 import { centsToDollarInput } from "../../lib/format";
 import { METAL_OPTIONS, SHAPE_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS, SIZE_OPTIONS } from "../../lib/catalog";
+import type { ProductOptionGroupKind } from "../../lib/types";
 
 type VariantForm = {
   id?: number;
@@ -18,7 +19,111 @@ type ImageForm = {
   key: string;
   url: string;
   altText: string;
+  metal: string;
 };
+
+type OptionValueForm = {
+  value: string;
+  label: string;
+  enabled: boolean;
+  priceAdjustment: string;
+};
+
+type OptionGroupForm = {
+  kind: ProductOptionGroupKind;
+  label: string;
+  enabled: boolean;
+  options: OptionValueForm[];
+};
+
+const OPTION_GROUP_PRESETS: {
+  kind: ProductOptionGroupKind;
+  label: string;
+  options: { value: string; label: string }[];
+}[] = [
+  {
+    kind: "METAL_COLOUR",
+    label: "Metal colour",
+    options: [
+      { value: "YELLOW_GOLD", label: "Yellow gold" },
+      { value: "WHITE_GOLD", label: "White gold" },
+      { value: "ROSE_GOLD", label: "Rose gold" },
+      { value: "PLATINUM", label: "Platinum" },
+    ],
+  },
+  {
+    kind: "PURITY",
+    label: "Purity",
+    options: [
+      { value: "10K", label: "10K" },
+      { value: "14K", label: "14K" },
+      { value: "18K", label: "18K" },
+      { value: "PT950", label: "PT950" },
+    ],
+  },
+  {
+    kind: "CARAT",
+    label: "Carat",
+    options: [
+      { value: "1ct", label: "1ct" },
+      { value: "1.5ct", label: "1.5ct" },
+      { value: "2ct", label: "2ct" },
+      { value: "3ct", label: "3ct" },
+      { value: "4ct", label: "4ct" },
+    ],
+  },
+];
+
+const OPTION_GROUP_KIND_LABELS: Record<ProductOptionGroupKind, string> = {
+  METAL_COLOUR: "metal colour",
+  PURITY: "purity",
+  CARAT: "carat",
+};
+
+function defaultOptionGroups(): OptionGroupForm[] {
+  return OPTION_GROUP_PRESETS.map((preset) => ({
+    kind: preset.kind,
+    label: preset.label,
+    enabled: false,
+    options: preset.options.map((option) => ({
+      ...option,
+      enabled: true,
+      priceAdjustment: "0.00",
+    })),
+  }));
+}
+
+function optionGroupsFromProduct(product: AdminProduct): OptionGroupForm[] {
+  return OPTION_GROUP_PRESETS.map((preset) => {
+    const saved = (product.optionGroups ?? []).find((group) => group.kind === preset.kind);
+    const savedOptions = saved?.options ?? [];
+    const options: OptionValueForm[] = preset.options.map((presetOption) => {
+      const savedOption = savedOptions.find((option) => option.value === presetOption.value);
+      return {
+        value: presetOption.value,
+        label: presetOption.label,
+        enabled: savedOption?.enabled ?? true,
+        priceAdjustment: centsToDollarInput(savedOption?.priceAdjustment ?? 0),
+      };
+    });
+    for (const savedOption of savedOptions) {
+      if (!options.some((option) => option.value === savedOption.value)) {
+        options.push({
+          value: savedOption.value,
+          label: savedOption.label,
+          enabled: savedOption.enabled,
+          priceAdjustment: centsToDollarInput(savedOption.priceAdjustment),
+        });
+      }
+    }
+    return {
+      kind: preset.kind,
+      label: saved?.label || preset.label,
+      enabled: Boolean(saved),
+      options,
+    };
+  });
+}
 
 let imageKeySeq = 0;
 function nextImageKey(): string {
@@ -78,8 +183,11 @@ export function AdminProductFormPage() {
   const [compareAtPrice, setCompareAtPrice] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
   const [isActive, setIsActive] = useState(true);
+  const [madeToOrder, setMadeToOrder] = useState(false);
+  const [dispatchDays, setDispatchDays] = useState("3");
   const [images, setImages] = useState<ImageForm[]>([]);
   const [variants, setVariants] = useState<VariantForm[]>(newVariantDefaults);
+  const [optionGroups, setOptionGroups] = useState<OptionGroupForm[]>(() => defaultOptionGroups());
 
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -116,7 +224,16 @@ export function AdminProductFormPage() {
         setCompareAtPrice(p.compareAtPrice === null ? "" : centsToDollarInput(p.compareAtPrice));
         setIsFeatured(p.isFeatured);
         setIsActive(p.isActive);
-        setImages(p.images.map((img) => ({ key: nextImageKey(), url: img.url, altText: img.altText })));
+        setMadeToOrder(p.madeToOrder);
+        setDispatchDays(String(p.dispatchDays));
+        setImages(
+          p.images.map((img) => ({
+            key: nextImageKey(),
+            url: img.url,
+            altText: img.altText,
+            metal: img.metal ?? "",
+          }))
+        );
         setVariants(
           p.variants.map((v) => ({
             id: v.id,
@@ -126,6 +243,7 @@ export function AdminProductFormPage() {
             priceAdjustment: v.priceAdjustment === null ? "0.00" : centsToDollarInput(v.priceAdjustment),
           }))
         );
+        setOptionGroups(optionGroupsFromProduct(p));
       } catch (err) {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : "Unable to load product.");
       } finally {
@@ -174,6 +292,20 @@ export function AdminProductFormPage() {
     });
   }
 
+  function updateOptionGroup(kind: ProductOptionGroupKind, patch: Partial<OptionGroupForm>) {
+    setOptionGroups((prev) => prev.map((group) => (group.kind === kind ? { ...group, ...patch } : group)));
+  }
+
+  function updateOptionValue(kind: ProductOptionGroupKind, index: number, patch: Partial<OptionValueForm>) {
+    setOptionGroups((prev) =>
+      prev.map((group) =>
+        group.kind === kind
+          ? { ...group, options: group.options.map((option, i) => (i === index ? { ...option, ...patch } : option)) }
+          : group
+      )
+    );
+  }
+
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
@@ -192,6 +324,7 @@ export function AdminProductFormPage() {
           key: nextImageKey(),
           url: uploaded.url,
           altText: file.name.replace(/\.[^.]+$/, "") || "Product image",
+          metal: "",
         },
       ]);
     } catch (err) {
@@ -269,6 +402,29 @@ export function AdminProductFormPage() {
     const sizes = variants.map((v) => v.ringSize.trim());
     if (new Set(sizes).size !== sizes.length) return "Ring sizes must be unique.";
 
+    if (!/^\d+$/.test(dispatchDays.trim())) {
+      return "Ships in (business days) must be a whole number from 1 to 90.";
+    }
+    const dispatchNum = Number(dispatchDays.trim());
+    if (dispatchNum < 1 || dispatchNum > 90) {
+      return "Ships in (business days) must be a whole number from 1 to 90.";
+    }
+
+    for (const group of optionGroups) {
+      if (!group.enabled) continue;
+      if (!group.label.trim()) {
+        return `Enter a heading for the ${OPTION_GROUP_KIND_LABELS[group.kind]} option group.`;
+      }
+      if (!group.options.some((option) => option.enabled)) {
+        return `Enable at least one ${OPTION_GROUP_KIND_LABELS[group.kind]} option, or switch the group off.`;
+      }
+      for (const option of group.options) {
+        if (!/^-?\d+(?:\.\d{1,2})?$/.test(option.priceAdjustment.trim())) {
+          return `Price adjustment for ${option.label} (${OPTION_GROUP_KIND_LABELS[group.kind]}) must be a dollar amount, e.g. -150.00.`;
+        }
+      }
+    }
+
     return null;
   }
 
@@ -304,9 +460,12 @@ export function AdminProductFormPage() {
         compareAtPriceDollars: compareAtPrice.trim() || null,
         isFeatured,
         isActive,
+        madeToOrder,
+        dispatchDays: Number(dispatchDays.trim()),
         images: images.map((img) => ({
           url: img.url,
           altText: img.altText.trim() || name.trim() || "Product image",
+          metal: img.metal || null,
         })),
         variants: variants.map((v) => ({
           ...(v.id !== undefined ? { id: v.id } : {}),
@@ -315,6 +474,18 @@ export function AdminProductFormPage() {
           sku: v.sku.trim(),
           priceAdjustmentDollars: v.priceAdjustment.trim(),
         })),
+        optionGroups: optionGroups
+          .filter((group) => group.enabled)
+          .map((group) => ({
+            kind: group.kind,
+            label: group.label.trim(),
+            options: group.options.map((option) => ({
+              value: option.value,
+              label: option.label,
+              priceAdjustmentDollars: option.priceAdjustment.trim(),
+              enabled: option.enabled,
+            })),
+          })),
       };
 
       if (isEdit && id) {
@@ -483,6 +654,29 @@ export function AdminProductFormPage() {
               </label>
             </div>
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
+            <div>
+              <label htmlFor="product-dispatch-days" className={labelClass}>Ships in (business days)</label>
+              <input
+                id="product-dispatch-days"
+                type="text"
+                inputMode="numeric"
+                value={dispatchDays}
+                onChange={(e) => setDispatchDays(e.target.value)}
+                placeholder="3"
+                className={inputClass}
+              />
+              <p className="mt-1 text-xs text-ink-500">
+                1 to 90 business days. Shown on the product page as the shipping estimate.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-6 sm:pb-2">
+              <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+                <input type="checkbox" checked={madeToOrder} onChange={(e) => setMadeToOrder(e.target.checked)} />
+                Made to order
+              </label>
+            </div>
+          </div>
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">
@@ -585,6 +779,85 @@ export function AdminProductFormPage() {
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">
+          <legend className="font-serif text-2xl text-ink-900 px-2">Product options (optional)</legend>
+          <p className="mt-3 text-xs text-ink-500">
+            Let customers choose metal colour, purity or carat on the product page. Leave a group off
+            for products without options. Price adjustments are in USD, may be negative, and are added
+            to the base price and size adjustment.
+          </p>
+          <div className="mt-4 space-y-4">
+            {optionGroups.map((group) => (
+              <div key={group.kind} className="border border-line bg-ivory-50 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-ink-900">
+                    <input
+                      type="checkbox"
+                      checked={group.enabled}
+                      onChange={(e) => updateOptionGroup(group.kind, { enabled: e.target.checked })}
+                    />
+                    Offer {OPTION_GROUP_KIND_LABELS[group.kind]} options
+                  </label>
+                  {group.enabled && (
+                    <div className="flex items-center gap-2">
+                      <label htmlFor={`option-group-label-${group.kind}`} className="text-xs text-ink-700">
+                        Heading
+                      </label>
+                      <input
+                        id={`option-group-label-${group.kind}`}
+                        type="text"
+                        value={group.label}
+                        onChange={(e) => updateOptionGroup(group.kind, { label: e.target.value })}
+                        maxLength={80}
+                        className="w-44 min-w-0 border border-line bg-paper px-2 py-2 text-sm text-ink-900"
+                      />
+                    </div>
+                  )}
+                </div>
+                {group.enabled && (
+                  <div className="mt-3 space-y-2">
+                    {group.options.map((option, index) => (
+                      <div
+                        key={option.value}
+                        className="grid grid-cols-1 gap-2 border-t border-line pt-3 sm:grid-cols-[1fr_11rem] sm:items-center"
+                      >
+                        <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+                          <input
+                            type="checkbox"
+                            checked={option.enabled}
+                            onChange={(e) => updateOptionValue(group.kind, index, { enabled: e.target.checked })}
+                          />
+                          {option.label}
+                        </label>
+                        <div>
+                          <label
+                            htmlFor={`option-${group.kind}-${index}-adjustment`}
+                            className="mb-1 block text-xs text-ink-700 sm:sr-only"
+                          >
+                            Price adjustment (USD) for {option.label}
+                          </label>
+                          <input
+                            id={`option-${group.kind}-${index}-adjustment`}
+                            type="text"
+                            inputMode="decimal"
+                            value={option.priceAdjustment}
+                            onChange={(e) => updateOptionValue(group.kind, index, { priceAdjustment: e.target.value })}
+                            placeholder="0.00"
+                            className={cellInputClass}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                    <p className="pt-1 text-xs text-ink-500">
+                      Price adjustment (USD) for each option. Enter 0.00 for no change.
+                    </p>
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset className="min-w-0 border-t border-line pt-8">
           <legend className="font-serif text-2xl text-ink-900 px-2">Images</legend>
           <p className="mt-3 text-xs text-ink-500">
             The first image is the main image used on cards and at the top of the product page.
@@ -631,6 +904,23 @@ export function AdminProductFormPage() {
                         onChange={(e) => updateImage(index, { altText: e.target.value })}
                         className={inputClass}
                       />
+                    </div>
+                    <div className="sm:max-w-xs">
+                      <label htmlFor={`image-metal-${index}`} className={labelClass}>Metal tag (optional)</label>
+                      <select
+                        id={`image-metal-${index}`}
+                        value={img.metal}
+                        onChange={(e) => updateImage(index, { metal: e.target.value })}
+                        className={inputClass}
+                      >
+                        <option value="">No metal tag</option>
+                        {METAL_OPTIONS.map((option) => (
+                          <option key={option.value} value={option.value}>{option.label}</option>
+                        ))}
+                      </select>
+                      <p className="mt-1 text-xs text-ink-500">
+                        Tag images with a metal so the product page can switch the gallery when that metal colour is selected.
+                      </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <p className="min-w-0 text-xs text-ink-500 break-all">{img.url}</p>

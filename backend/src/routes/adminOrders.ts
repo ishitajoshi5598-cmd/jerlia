@@ -17,6 +17,7 @@ import {
   type StoreSettingsRecord,
 } from "../lib/storeSettings";
 import { ensureInvoiceNumberForOrder } from "../lib/invoiceNumbering";
+import { formatEngravingLabel, formatOrderOptionLine, parseOrderOptionSnapshots } from "../lib/productOptions";
 import {
   dispatchNewOrderEmails,
   findOrderEmail,
@@ -111,6 +112,9 @@ const orderDetailSelect = {
       unitPriceCents: true,
       quantity: true,
       lineTotalCents: true,
+      selectedOptions: true,
+      engravingText: true,
+      engravingPriceCents: true,
     },
   },
   emails: {
@@ -209,17 +213,25 @@ function renderInvoiceHtml(
   invoiceNumber: string
 ): string {
   const rows = order.items
-    .map(
-      (item) => `
+    .map((item) => {
+      const details = [
+        ...parseOrderOptionSnapshots(item.selectedOptions).map(formatOrderOptionLine),
+        ...(formatEngravingLabel(item.engravingText) ? [formatEngravingLabel(item.engravingText)!] : []),
+      ];
+      const detailsHtml =
+        details.length > 0
+          ? `<br /><span class="muted">${details.map(escapeHtml).join("<br />")}</span>`
+          : "";
+      return `
           <tr>
-            <td>${escapeHtml(item.productName)}</td>
+            <td>${escapeHtml(item.productName)}${detailsHtml}</td>
             <td>${escapeHtml(item.hsCode)}</td>
             <td>${escapeHtml(item.ringSize)}</td>
             <td class="num">${item.quantity}</td>
             <td class="num">${formatCents(item.unitPriceCents)}</td>
             <td class="num">${formatCents(item.lineTotalCents)}</td>
-          </tr>`
-    )
+          </tr>`;
+    })
     .join("");
 
   const shipping =

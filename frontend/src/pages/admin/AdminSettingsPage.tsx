@@ -1,10 +1,29 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
-import { adminRequest, type AdminStoreSettings } from "../../lib/adminApi";
+import { adminRequest, type AdminStoreSettings, type AdminTrustItem } from "../../lib/adminApi";
+import type { TrustIcon } from "../../lib/checkoutApi";
 
 const DOLLARS_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 const PERCENT_PATTERN = /^\d{1,3}(?:\.\d{1,2})?$/;
+
+const TRUST_ICON_OPTIONS: { value: TrustIcon; label: string }[] = [
+  { value: "shield", label: "Shield" },
+  { value: "receipt", label: "Receipt" },
+  { value: "hand", label: "Hand" },
+  { value: "lock", label: "Lock" },
+  { value: "truck", label: "Truck" },
+  { value: "gem", label: "Gem" },
+];
+
+const DEFAULT_TRUST_ITEMS: AdminTrustItem[] = [
+  { icon: "shield", label: "Insured shipping to the USA", enabled: true },
+  { icon: "receipt", label: "Duties included at checkout", enabled: true },
+  { icon: "hand", label: "Handcrafted in India", enabled: true },
+  { icon: "lock", label: "Secure payment", enabled: true },
+];
+
+const DEFAULT_RETURNS_LINE = "Easy returns – see our Returns policy";
 
 export function AdminSettingsPage() {
   useDocumentTitle("Store settings | Jerlia Admin", { noindex: true });
@@ -19,6 +38,9 @@ export function AdminSettingsPage() {
   const [sellerIec, setSellerIec] = useState("");
   const [sellerLutReference, setSellerLutReference] = useState("");
   const [sellerCountryOfOrigin, setSellerCountryOfOrigin] = useState("India");
+  const [engravingPriceDollars, setEngravingPriceDollars] = useState("");
+  const [trustItems, setTrustItems] = useState<AdminTrustItem[]>(DEFAULT_TRUST_ITEMS);
+  const [returnsLineText, setReturnsLineText] = useState(DEFAULT_RETURNS_LINE);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -35,7 +57,18 @@ export function AdminSettingsPage() {
     setSellerIec(loaded.sellerIec ?? "");
     setSellerLutReference(loaded.sellerLutReference ?? "");
     setSellerCountryOfOrigin(loaded.sellerCountryOfOrigin || "India");
+    setEngravingPriceDollars(loaded.engravingPriceDollars ?? "0.00");
+    setTrustItems(
+      Array.isArray(loaded.trustItems) && loaded.trustItems.length === 4
+        ? loaded.trustItems.map((item) => ({ ...item }))
+        : DEFAULT_TRUST_ITEMS.map((item) => ({ ...item }))
+    );
+    setReturnsLineText(loaded.returnsLineText || DEFAULT_RETURNS_LINE);
   }, []);
+
+  function updateTrustItem(index: number, patch: Partial<AdminTrustItem>) {
+    setTrustItems((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -76,6 +109,28 @@ export function AdminSettingsPage() {
       setSaveError("Country of origin is required for export invoices.");
       return;
     }
+    const engraving = engravingPriceDollars.trim();
+    if (!DOLLARS_PATTERN.test(engraving)) {
+      setSaveError("Engraving price must be a dollar amount with up to 2 decimals (for example 0.00).");
+      return;
+    }
+    if (trustItems.some((item) => item.label.trim().length === 0)) {
+      setSaveError("Every trust row item needs a label.");
+      return;
+    }
+    if (trustItems.some((item) => item.label.trim().length > 80)) {
+      setSaveError("Trust row labels must be 80 characters or fewer.");
+      return;
+    }
+    const returnsLine = returnsLineText.trim();
+    if (!returnsLine) {
+      setSaveError("Returns line text is required.");
+      return;
+    }
+    if (returnsLine.length > 200) {
+      setSaveError("Returns line text must be 200 characters or fewer.");
+      return;
+    }
 
     setSaving(true);
     try {
@@ -91,10 +146,17 @@ export function AdminSettingsPage() {
           sellerIec: sellerIec.trim(),
           sellerLutReference: sellerLutReference.trim(),
           sellerCountryOfOrigin: origin,
+          engravingPriceDollars: engraving,
+          trustItems: trustItems.map((item) => ({
+            icon: item.icon,
+            label: item.label.trim(),
+            enabled: item.enabled,
+          })),
+          returnsLineText: returnsLine,
         },
       });
       applyLoadedSettings(res.settings);
-      setSavedMessage("Checkout and seller settings saved. New orders will use these amounts.");
+      setSavedMessage("Store settings saved. New orders and product pages will use these values.");
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save checkout settings.");
     } finally {
@@ -178,6 +240,113 @@ export function AdminSettingsPage() {
               <p className="mt-2 text-xs text-ink-500">
                 Up to 2 decimals, 0 to 100. Shown to customers as &ldquo;US import duties included&rdquo;.
               </p>
+            </div>
+
+            <div className="border-t border-line pt-6">
+              <h2 className="font-serif text-2xl text-ink-900">Product page configurator</h2>
+              <p className="mt-2 text-sm leading-7 text-ink-700">
+                These settings appear on every ring page: optional engraving price, the four-item trust
+                row and the returns line under the add-to-bag buttons.
+              </p>
+
+              <div className="mt-5 space-y-6">
+                <div>
+                  <label htmlFor="settings-engraving-price" className="block text-sm text-ink-900">
+                    Engraving price per ring (USD)
+                  </label>
+                  <input
+                    id="settings-engraving-price"
+                    name="engravingPriceDollars"
+                    type="text"
+                    inputMode="decimal"
+                    autoComplete="off"
+                    value={engravingPriceDollars}
+                    onChange={(e) => setEngravingPriceDollars(e.target.value)}
+                    placeholder="0.00"
+                    className="mt-2 w-full sm:max-w-xs border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                  />
+                  <p className="mt-2 text-xs text-ink-500">
+                    Added once per ring when the customer enters engraving text. Enter 0.00 for complimentary engraving.
+                  </p>
+                </div>
+
+                <div>
+                  <label htmlFor="settings-returns-line" className="block text-sm text-ink-900">
+                    Returns line
+                  </label>
+                  <input
+                    id="settings-returns-line"
+                    name="returnsLineText"
+                    type="text"
+                    value={returnsLineText}
+                    onChange={(e) => setReturnsLineText(e.target.value)}
+                    maxLength={200}
+                    className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                  />
+                  <p className="mt-2 text-xs text-ink-500">
+                    Shown on ring pages and links to your Returns page. Up to 200 characters.
+                  </p>
+                </div>
+
+                <div>
+                  <p className="text-sm text-ink-900">Trust row (4 items)</p>
+                  <p className="mt-1 text-xs text-ink-500">
+                    Choose an icon, write a short factual label and switch each item on or off. Avoid unverified claims.
+                  </p>
+                  <div className="mt-3 space-y-4">
+                    {trustItems.map((item, index) => (
+                      <div key={index} className="border border-line bg-ivory-50 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-xs font-medium uppercase tracking-wideish text-ink-500">
+                            Item {index + 1}
+                          </p>
+                          <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+                            <input
+                              id={`trust-item-${index}-enabled`}
+                              type="checkbox"
+                              checked={item.enabled}
+                              onChange={(e) => updateTrustItem(index, { enabled: e.target.checked })}
+                            />
+                            Show on product page
+                          </label>
+                        </div>
+                        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
+                          <div>
+                            <label htmlFor={`trust-item-${index}-icon`} className="block text-xs text-ink-700">
+                              Icon
+                            </label>
+                            <select
+                              id={`trust-item-${index}-icon`}
+                              value={item.icon}
+                              onChange={(e) => updateTrustItem(index, { icon: e.target.value as TrustIcon })}
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                            >
+                              {TRUST_ICON_OPTIONS.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor={`trust-item-${index}-label`} className="block text-xs text-ink-700">
+                              Label
+                            </label>
+                            <input
+                              id={`trust-item-${index}-label`}
+                              type="text"
+                              value={item.label}
+                              onChange={(e) => updateTrustItem(index, { label: e.target.value })}
+                              maxLength={80}
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
 
             <div className="border-t border-line pt-6">
