@@ -2,9 +2,23 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
-import { adminRequest, adminUploadImage, type AdminProduct } from "../../lib/adminApi";
+import {
+  adminRequest,
+  adminUploadImage,
+  adminListPairingOptions,
+  type AdminPairingOption,
+  type AdminProduct,
+} from "../../lib/adminApi";
 import { centsToDollarInput } from "../../lib/format";
-import { METAL_OPTIONS, SHAPE_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS, SIZE_OPTIONS } from "../../lib/catalog";
+import {
+  METAL_OPTIONS,
+  SHAPE_OPTIONS,
+  STONE_OPTIONS,
+  STYLE_OPTIONS,
+  SIZE_OPTIONS,
+  formatEnumLabel,
+  formatMetal,
+} from "../../lib/catalog";
 import type { ProductOptionGroupKind } from "../../lib/types";
 
 type VariantForm = {
@@ -188,6 +202,10 @@ export function AdminProductFormPage() {
   const [images, setImages] = useState<ImageForm[]>([]);
   const [variants, setVariants] = useState<VariantForm[]>(newVariantDefaults);
   const [optionGroups, setOptionGroups] = useState<OptionGroupForm[]>(() => defaultOptionGroups());
+  const [pairIds, setPairIds] = useState<number[]>([]);
+  const [pairingOptions, setPairingOptions] = useState<AdminPairingOption[]>([]);
+  const [pairingsLoading, setPairingsLoading] = useState(true);
+  const [pairingsError, setPairingsError] = useState<string | null>(null);
 
   const [loading, setLoading] = useState(isEdit);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -244,6 +262,12 @@ export function AdminProductFormPage() {
           }))
         );
         setOptionGroups(optionGroupsFromProduct(p));
+        setPairIds(
+          p.pairings
+            .filter((pairing) => pairing.pairedProduct.isActive)
+            .map((pairing) => pairing.pairedProduct.id)
+            .slice(0, 4)
+        );
       } catch (err) {
         if (!cancelled) setLoadError(err instanceof Error ? err.message : "Unable to load product.");
       } finally {
@@ -254,6 +278,33 @@ export function AdminProductFormPage() {
       cancelled = true;
     };
   }, [id]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setPairingsLoading(true);
+    setPairingsError(null);
+    adminListPairingOptions(id ? Number(id) : undefined)
+      .then((items) => {
+        if (!cancelled) setPairingOptions(items);
+      })
+      .catch((err) => {
+        if (!cancelled) setPairingsError(err instanceof Error ? err.message : "Unable to load active rings.");
+      })
+      .finally(() => {
+        if (!cancelled) setPairingsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [id]);
+
+  function togglePair(pairId: number) {
+    setPairIds((prev) => {
+      if (prev.includes(pairId)) return prev.filter((value) => value !== pairId);
+      if (prev.length >= 4) return prev;
+      return [...prev, pairId];
+    });
+  }
 
   function updateVariant(index: number, patch: Partial<VariantForm>) {
     setVariants((prev) => prev.map((v, i) => (i === index ? { ...v, ...patch } : v)));
@@ -425,6 +476,9 @@ export function AdminProductFormPage() {
       }
     }
 
+    if (pairIds.length > 4) return "Choose up to 4 rings to pair with this ring.";
+    if (id && pairIds.includes(Number(id))) return "A ring cannot be paired with itself.";
+
     return null;
   }
 
@@ -486,6 +540,7 @@ export function AdminProductFormPage() {
               enabled: option.enabled,
             })),
           })),
+        pairIds,
       };
 
       if (isEdit && id) {
@@ -855,6 +910,54 @@ export function AdminProductFormPage() {
               </div>
             ))}
           </div>
+        </fieldset>
+
+        <fieldset className="min-w-0 border-t border-line pt-8">
+          <legend className="font-serif text-2xl text-ink-900 px-2">Pairs well with (optional)</legend>
+          <p className="mt-3 text-xs leading-6 text-ink-500">
+            Choose up to 4 other active rings for the &ldquo;Pair it with&rdquo; row on this ring&apos;s page.
+            Leave none selected to fall back automatically to active BAND or STACKABLE rings in the same metal.
+          </p>
+          {pairingsLoading ? (
+            <p className="mt-4 text-sm text-ink-500">Loading active rings...</p>
+          ) : pairingsError ? (
+            <p className="mt-4 text-sm text-red-800" role="alert">{pairingsError}</p>
+          ) : pairingOptions.length === 0 ? (
+            <p className="mt-4 text-sm text-ink-500">No other active rings are available to pair.</p>
+          ) : (
+            <>
+              <div className="mt-4 max-h-80 overflow-y-auto border border-line bg-ivory-50">
+                {pairingOptions.map((option, index) => {
+                  const checked = pairIds.includes(option.id);
+                  const disabled = !checked && pairIds.length >= 4;
+                  return (
+                    <label
+                      key={option.id}
+                      className={`flex min-h-[44px] cursor-pointer items-center gap-3 px-4 py-2.5 text-sm text-ink-900 ${
+                        index > 0 ? "border-t border-line" : ""
+                      } ${disabled ? "cursor-not-allowed opacity-50" : "hover:bg-paper"}`}
+                    >
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        disabled={disabled}
+                        onChange={() => togglePair(option.id)}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate">{option.name}</span>
+                        <span className="block text-xs text-ink-500">
+                          {formatMetal(option.metal)} · {formatEnumLabel(option.style)}
+                        </span>
+                      </span>
+                    </label>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs text-ink-500" role="status">
+                {pairIds.length} of 4 selected. Rings appear in the order you select them.
+              </p>
+            </>
+          )}
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">

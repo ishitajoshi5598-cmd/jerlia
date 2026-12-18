@@ -116,10 +116,26 @@ model Product {
   images      ProductImage[]
   variants    ProductVariant[]
   optionGroups ProductOptionGroup[]
+  pairings    ProductPairing[] @relation("ProductPairings")
+  pairedBy    ProductPairing[] @relation("PairedProductPairings")
   orderItems  OrderItem[]
   createdAt   DateTime         @default(now())
 
   @@index([categoryId])
+}
+
+// Optional ordered "Pairs well with" selection (maximum four is enforced by the API).
+model ProductPairing {
+  id              Int     @id @default(autoincrement())
+  productId       Int
+  product         Product @relation("ProductPairings", fields: [productId], references: [id], onDelete: Cascade)
+  pairedProductId Int
+  pairedProduct   Product @relation("PairedProductPairings", fields: [pairedProductId], references: [id], onDelete: Cascade)
+  sortOrder       Int
+
+  @@unique([productId, pairedProductId])
+  @@unique([productId, sortOrder])
+  @@index([pairedProductId])
 }
 
 model ProductImage {
@@ -237,6 +253,7 @@ model StoreSettings {
   engravingPriceCents      Int      @default(0)
   trustItems               Json?
   returnsLineText          String   @default("Easy returns – see our Returns policy")
+  ringPageSections         Json?
   createdAt                DateTime @default(now())
   updatedAt                DateTime @updatedAt
 }

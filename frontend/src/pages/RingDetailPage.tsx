@@ -7,6 +7,7 @@ import { ProductCard } from "../components/ProductCard";
 import { ErrorState } from "../components/ErrorState";
 import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
+import { PairItWithSection, PromiseSection, TimelineSection } from "../components/RingPageSections";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
@@ -1323,6 +1324,21 @@ export function RingDetailPage() {
             </div>
           </div>
         </div>
+
+        {/* Editable ring-page sections */}
+        {settings?.ringPageSections?.promise ? (
+          <PromiseSection promise={settings.ringPageSections.promise} />
+        ) : null}
+        {settings?.ringPageSections?.timeline ? (
+          <TimelineSection
+            timeline={settings.ringPageSections.timeline}
+            madeToOrder={product.madeToOrder}
+            dispatchDays={product.dispatchDays}
+          />
+        ) : null}
+        {product.pairsWith && product.pairsWith.length > 0 ? (
+          <PairItWithSection products={product.pairsWith} />
+        ) : null}
 
         {/* You may also love */}
         {related.length > 0 && (

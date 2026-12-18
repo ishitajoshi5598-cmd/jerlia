@@ -1,6 +1,7 @@
 import { API_BASE } from "./apiBase";
 import type { TrustIcon } from "./checkoutApi";
 import type { HomeSettings, StyleTileSetting } from "./homeApi";
+import type { AdminRingPageSections } from "./ringPageTypes";
 
 export const ADMIN_API_BASE = API_BASE;
 
@@ -97,6 +98,12 @@ export async function adminUploadVideo(
   return data as { url: string; filename: string; mimeType: string };
 }
 
+export async function adminListPairingOptions(excludeId?: number): Promise<AdminPairingOption[]> {
+  const query = excludeId !== undefined ? `?excludeId=${encodeURIComponent(String(excludeId))}` : "";
+  const data = await adminRequest<{ items: AdminPairingOption[] }>(`/api/admin/products/pairing-options${query}`);
+  return data.items;
+}
+
 export type AdminProductVariant = {
   id: number;
   ringSize: string;
@@ -145,6 +152,18 @@ export type AdminProduct = {
   images: { url: string; altText: string; metal: string | null; sortOrder: number }[];
   variants: AdminProductVariant[];
   optionGroups: AdminProductOptionGroup[];
+  pairings: {
+    sortOrder: number;
+    pairedProduct: { id: number; name: string; slug: string; metal: string; style: string; isActive: boolean };
+  }[];
+};
+
+export type AdminPairingOption = {
+  id: number;
+  name: string;
+  slug: string;
+  metal: string;
+  style: string;
 };
 
 export type AdminProductListResponse = {
@@ -261,6 +280,7 @@ export type AdminStoreSettings = {
   engravingPriceDollars: string;
   trustItems: AdminTrustItem[];
   returnsLineText: string;
+  ringPageSections: AdminRingPageSections;
   updatedAt: string;
 };
 

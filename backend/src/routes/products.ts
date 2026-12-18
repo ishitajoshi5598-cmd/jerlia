@@ -149,7 +149,33 @@ productsRouter.get("/:slug", async (req, res, next) => {
     const others = related.filter((p) => p.style !== product.style);
     const relatedRings = [...sameStyle, ...others].slice(0, 4);
 
-    res.json({ product: { ...product, relatedRings } });
+    const explicitPairings = await prisma.productPairing.findMany({
+      where: {
+        productId: product.id,
+        pairedProductId: { not: product.id },
+        pairedProduct: { isActive: true },
+      },
+      orderBy: { sortOrder: "asc" },
+      take: 4,
+      select: { pairedProduct: { select: listSelect } },
+    });
+
+    let pairsWith = explicitPairings.map((pairing) => pairing.pairedProduct);
+    if (pairsWith.length === 0) {
+      pairsWith = await prisma.product.findMany({
+        where: {
+          isActive: true,
+          id: { not: product.id },
+          metal: product.metal,
+          style: { in: [Style.BAND, Style.STACKABLE] },
+        },
+        orderBy: { createdAt: "desc" },
+        take: 4,
+        select: listSelect,
+      });
+    }
+
+    res.json({ product: { ...product, relatedRings, pairsWith } });
   } catch (err) {
     next(err);
   }

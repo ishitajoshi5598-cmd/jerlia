@@ -11,6 +11,7 @@ import {
 } from "@prisma/client";
 import { dollarsToCents } from "../lib/money";
 import { MAX_IMPORT_DUTY_RATE_BPS, TRUST_ICON_KEYS } from "../lib/storeSettings";
+import { RING_BOX_ICON_KEYS } from "../lib/ringPageSections";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined || v === null ? undefined : v);
 
@@ -121,15 +122,19 @@ const optionGroupsSchema = z
     message: "Option group kinds must be unique",
   });
 
-const nullableProductImageUrl = z
-  .union([z.string(), z.null()])
-  .transform((value) => {
-    const trimmed = value === null ? "" : value.trim();
-    return trimmed.length > 0 ? trimmed : null;
-  })
-  .refine((value) => value === null || (value.length <= 500 && value.startsWith("/") && !value.startsWith("//") && !value.includes("..")), {
-    message: "On-hand image must be an uploaded file or a local asset",
-  });
+const nullableLocalImageUrl = (message: string) =>
+  z
+    .union([z.string(), z.null()])
+    .transform((value) => {
+      const trimmed = value === null ? "" : value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    })
+    .refine((value) => value === null || (value.length <= 500 && value.startsWith("/") && !value.startsWith("//") && !value.includes("..")), {
+      message,
+    });
+
+const nullableProductImageUrl = nullableLocalImageUrl("On-hand image must be an uploaded file or a local asset");
+const nullableRingSectionImageUrl = nullableLocalImageUrl("Ring section image must be an uploaded file or a local asset");
 
 const nullableProductBadge = z.preprocess(
   (value) => (value === "" ? null : value),
@@ -207,6 +212,10 @@ const productFields = {
     .int("Dispatch days must be a whole number")
     .min(1, "Dispatch days must be at least 1")
     .max(90, "Dispatch days must be 90 or fewer"),
+  pairIds: z
+    .array(z.number().int().positive())
+    .max(4, "Choose up to 4 rings")
+    .refine((ids) => new Set(ids).size === ids.length, { message: "Each paired ring can only be chosen once" }),
 };
 
 export const createProductSchema = z.object({
@@ -228,6 +237,7 @@ export const createProductSchema = z.object({
   isActive: productFields.isActive.optional().default(true),
   madeToOrder: productFields.madeToOrder.optional().default(false),
   dispatchDays: productFields.dispatchDays.optional().default(3),
+  pairIds: productFields.pairIds.optional().default([]),
   images: z.array(productImageSchema).max(10).optional().default([]),
   variants: variantsSchema,
   optionGroups: optionGroupsSchema.optional().default([]),
@@ -253,6 +263,7 @@ export const updateProductSchema = z
     isActive: productFields.isActive.optional(),
     madeToOrder: productFields.madeToOrder.optional(),
     dispatchDays: productFields.dispatchDays.optional(),
+    pairIds: productFields.pairIds.optional(),
     images: z.array(productImageSchema).max(10).optional(),
     variants: variantsSchema.optional(),
     optionGroups: optionGroupsSchema.optional(),
@@ -272,6 +283,10 @@ export const adminProductListQuerySchema = z.object({
     (v) => v >= 1 && v <= 100,
     { message: "limit must be between 1 and 100" }
   ),
+});
+
+export const adminPairingOptionsQuerySchema = z.object({
+  excludeId: z.preprocess(emptyToUndefined, z.coerce.number().int().positive().optional()),
 });
 
 export const adminOrderListQuerySchema = z.object({
@@ -396,6 +411,49 @@ const updateTrustItemsSchema = z
   .length(4, "The trust row must have exactly 4 items")
   .optional();
 
+const ringBoxItemSchema = z.object({
+  icon: z.enum(RING_BOX_ICON_KEYS),
+  label: z.string().trim().min(1, "Box item label is required").max(60, "Box item labels must be 60 characters or fewer"),
+  enabled: z.boolean(),
+});
+
+const ringBoxItemsSchema = z
+  .array(ringBoxItemSchema)
+  .max(6, "You can show up to 6 box items")
+  .refine((items) => new Set(items.map((item) => item.icon)).size === items.length, {
+    message: "Each box icon can only be used once",
+  });
+
+const ringTimelineStepSchema = z.object({
+  timing: z.string().trim().min(1, "Step timing is required").max(40, "Step timing must be 40 characters or fewer"),
+  title: z.string().trim().min(1, "Step title is required").max(80, "Step title must be 80 characters or fewer"),
+  text: z.string().trim().min(1, "Step text is required").max(200, "Step text must be 200 characters or fewer"),
+});
+
+const ringPageSectionsSchema = z.object({
+  promise: z.object({
+    imageUrl: nullableRingSectionImageUrl,
+    caption: z.string().trim().max(200, "Caption must be 200 characters or fewer"),
+    label: z.string().trim().min(1, "Label is required").max(60, "Label must be 60 characters or fewer"),
+    heading: z.string().trim().min(1, "Heading is required").max(120, "Heading must be 120 characters or fewer"),
+    text: z.string().trim().min(1, "Text is required").max(200, "Text must be 200 characters or fewer"),
+    boxItems: ringBoxItemsSchema,
+  }),
+  timeline: z.object({
+    steps: z.array(ringTimelineStepSchema).length(4, "The timeline must have four steps"),
+    deliveryDaysText: z
+      .string()
+      .trim()
+      .min(1, "Delivery estimate is required")
+      .max(60, "Delivery estimate must be 60 characters or fewer"),
+    defaultDispatchDays: z
+      .number({ error: "Default dispatch days must be a number" })
+      .int("Default dispatch days must be a whole number")
+      .min(1, "Default dispatch days must be at least 1")
+      .max(90, "Default dispatch days must be 90 or fewer"),
+  }),
+});
+
 export const updateStoreSettingsSchema = z.object({
   shippingFeeDollars: shippingFeeDollarsSchema,
   importDutyPercent: importDutyPercentSchema,
@@ -413,6 +471,7 @@ export const updateStoreSettingsSchema = z.object({
     .min(1, "Returns line text is required")
     .max(200, "Returns line text must be 200 characters or fewer")
     .optional(),
+  ringPageSections: ringPageSectionsSchema.optional(),
 });
 
 

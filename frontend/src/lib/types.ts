@@ -39,4 +39,5 @@ export type Product = {
   images: ProductImage[];
   variants: ProductVariant[];
   optionGroups: ProductOptionGroup[];
+  pairsWith?: Product[];
 };

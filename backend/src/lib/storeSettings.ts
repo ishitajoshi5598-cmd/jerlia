@@ -1,6 +1,13 @@
 import type { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { centsToDollars } from "./money";
+import {
+  DEFAULT_RING_PAGE_SECTIONS,
+  parseRingPageSections,
+  serializeAdminRingPageSections,
+  serializePublicRingPageSections,
+  type RingPageSections,
+} from "./ringPageSections";
 
 export const STORE_SETTINGS_ID = 1;
 export const MAX_IMPORT_DUTY_RATE_BPS = 10_000; // 100.00%
@@ -37,6 +44,7 @@ export type StoreSettingsRecord = {
   engravingPriceCents: number;
   trustItems: unknown;
   returnsLineText: string;
+  ringPageSections: unknown;
   createdAt: Date;
   updatedAt: Date;
 };
@@ -134,6 +142,7 @@ export type UpdateStoreSettingsInput = {
   engravingPriceCents?: number;
   trustItems?: TrustItem[];
   returnsLineText?: string;
+  ringPageSections?: RingPageSections;
 };
 
 export async function updateStoreSettings(input: UpdateStoreSettingsInput): Promise<StoreSettingsRecord> {
@@ -157,6 +166,9 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
         ? { trustItems: input.trustItems as unknown as Prisma.InputJsonValue }
         : {}),
       ...(input.returnsLineText !== undefined ? { returnsLineText: input.returnsLineText } : {}),
+      ...(input.ringPageSections !== undefined
+        ? { ringPageSections: input.ringPageSections as unknown as Prisma.InputJsonValue }
+        : {}),
     },
     create: {
       id: STORE_SETTINGS_ID,
@@ -172,6 +184,7 @@ export async function updateStoreSettings(input: UpdateStoreSettingsInput): Prom
       engravingPriceCents: input.engravingPriceCents ?? 0,
       trustItems: (input.trustItems ?? DEFAULT_TRUST_ITEMS) as unknown as Prisma.InputJsonValue,
       returnsLineText: input.returnsLineText ?? DEFAULT_RETURNS_LINE_TEXT,
+      ringPageSections: (input.ringPageSections ?? DEFAULT_RING_PAGE_SECTIONS) as unknown as Prisma.InputJsonValue,
     },
   });
 }
@@ -188,6 +201,7 @@ export function serializePublicStoreSettings(settings: StoreSettingsRecord) {
     engravingPriceDollars: centsToDollars(settings.engravingPriceCents),
     trustItems: enabledTrustItems(parseTrustItems(settings.trustItems)),
     returnsLineText: settings.returnsLineText?.trim() || DEFAULT_RETURNS_LINE_TEXT,
+    ringPageSections: serializePublicRingPageSections(parseRingPageSections(settings.ringPageSections)),
     updatedAt: settings.updatedAt,
   };
 }
@@ -210,6 +224,7 @@ export function serializeStoreSettings(settings: StoreSettingsRecord) {
     engravingPriceDollars: centsToDollars(settings.engravingPriceCents),
     trustItems: parseTrustItems(settings.trustItems),
     returnsLineText: settings.returnsLineText?.trim() || DEFAULT_RETURNS_LINE_TEXT,
+    ringPageSections: serializeAdminRingPageSections(parseRingPageSections(settings.ringPageSections)),
     updatedAt: settings.updatedAt,
   };
 }

@@ -1,8 +1,20 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
-import { adminRequest, type AdminStoreSettings, type AdminTrustItem } from "../../lib/adminApi";
+import {
+  adminRequest,
+  adminUploadImage,
+  type AdminStoreSettings,
+  type AdminTrustItem,
+} from "../../lib/adminApi";
 import type { TrustIcon } from "../../lib/checkoutApi";
+import {
+  DEFAULT_ADMIN_RING_PAGE_SECTIONS,
+  RING_BOX_ICON_OPTIONS,
+  type AdminRingPageSections,
+  type RingBoxIcon,
+  type RingBoxItem,
+} from "../../lib/ringPageTypes";
 
 const DOLLARS_PATTERN = /^\d+(?:\.\d{1,2})?$/;
 const PERCENT_PATTERN = /^\d{1,3}(?:\.\d{1,2})?$/;
@@ -23,6 +35,13 @@ const DEFAULT_TRUST_ITEMS: AdminTrustItem[] = [
   { icon: "lock", label: "Secure payment", enabled: true },
 ];
 
+function cloneRingSections(value: AdminRingPageSections): AdminRingPageSections {
+  return {
+    promise: { ...value.promise, boxItems: value.promise.boxItems.map((item) => ({ ...item })) },
+    timeline: { ...value.timeline, steps: value.timeline.steps.map((step) => ({ ...step })) },
+  };
+}
+
 const DEFAULT_RETURNS_LINE = "Easy returns – see our Returns policy";
 
 export function AdminSettingsPage() {
@@ -41,6 +60,11 @@ export function AdminSettingsPage() {
   const [engravingPriceDollars, setEngravingPriceDollars] = useState("");
   const [trustItems, setTrustItems] = useState<AdminTrustItem[]>(DEFAULT_TRUST_ITEMS);
   const [returnsLineText, setReturnsLineText] = useState(DEFAULT_RETURNS_LINE);
+  const [ringSections, setRingSections] = useState<AdminRingPageSections>(() =>
+    cloneRingSections(DEFAULT_ADMIN_RING_PAGE_SECTIONS)
+  );
+  const [ringImageUploading, setRingImageUploading] = useState(false);
+  const [ringImageError, setRingImageError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -64,10 +88,72 @@ export function AdminSettingsPage() {
         : DEFAULT_TRUST_ITEMS.map((item) => ({ ...item }))
     );
     setReturnsLineText(loaded.returnsLineText || DEFAULT_RETURNS_LINE);
+    setRingSections(
+      cloneRingSections(loaded.ringPageSections ?? DEFAULT_ADMIN_RING_PAGE_SECTIONS)
+    );
   }, []);
 
   function updateTrustItem(index: number, patch: Partial<AdminTrustItem>) {
     setTrustItems((prev) => prev.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  }
+
+  function updatePromise(patch: Partial<AdminRingPageSections["promise"]>) {
+    setRingSections((prev) => ({ ...prev, promise: { ...prev.promise, ...patch } }));
+  }
+
+  function updatePromiseBoxItems(updater: (items: RingBoxItem[]) => RingBoxItem[]) {
+    setRingSections((prev) => ({
+      ...prev,
+      promise: { ...prev.promise, boxItems: updater(prev.promise.boxItems) },
+    }));
+  }
+
+  function updateBoxItem(index: number, patch: Partial<RingBoxItem>) {
+    updatePromiseBoxItems((items) => items.map((item, i) => (i === index ? { ...item, ...patch } : item)));
+  }
+
+  function addBoxItem() {
+    updatePromiseBoxItems((items) => {
+      if (items.length >= 6) return items;
+      const used = new Set(items.map((item) => item.icon));
+      const nextIcon = RING_BOX_ICON_OPTIONS.find((option) => !used.has(option.value));
+      if (!nextIcon) return items;
+      return [...items, { icon: nextIcon.value, label: nextIcon.label, enabled: false }];
+    });
+  }
+
+  function removeBoxItem(index: number) {
+    updatePromiseBoxItems((items) => items.filter((_, i) => i !== index));
+  }
+
+  function updateTimeline(patch: Partial<AdminRingPageSections["timeline"]>) {
+    setRingSections((prev) => ({ ...prev, timeline: { ...prev.timeline, ...patch } }));
+  }
+
+  function updateTimelineStep(index: number, patch: Partial<AdminRingPageSections["timeline"]["steps"][number]>) {
+    updateTimeline({
+      steps: ringSections.timeline.steps.map((step, i) => (i === index ? { ...step, ...patch } : step)),
+    });
+  }
+
+  async function onRingImageChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !csrfToken) return;
+    setRingImageError(null);
+    if (file.size > 5 * 1024 * 1024) {
+      setRingImageError("Image must be 5 MB or smaller.");
+      return;
+    }
+    setRingImageUploading(true);
+    try {
+      const uploaded = await adminUploadImage(file, csrfToken);
+      updatePromise({ imageUrl: uploaded.url });
+    } catch (err) {
+      setRingImageError(err instanceof Error ? err.message : "Unable to upload image.");
+    } finally {
+      setRingImageUploading(false);
+    }
   }
 
   const load = useCallback(async () => {
@@ -132,6 +218,54 @@ export function AdminSettingsPage() {
       return;
     }
 
+    const promise = ringSections.promise;
+    if (!promise.label.trim()) {
+      setSaveError("Ring page label is required.");
+      return;
+    }
+    if (!promise.heading.trim()) {
+      setSaveError("Ring page heading is required.");
+      return;
+    }
+    if (!promise.text.trim()) {
+      setSaveError("Ring page text is required.");
+      return;
+    }
+    if (promise.caption.length > 200) {
+      setSaveError("Ring page image caption must be 200 characters or fewer.");
+      return;
+    }
+    if (promise.boxItems.length > 6) {
+      setSaveError("You can show up to 6 box items.");
+      return;
+    }
+    if (promise.boxItems.some((item) => !item.label.trim())) {
+      setSaveError("Every box item needs a label.");
+      return;
+    }
+    if (new Set(promise.boxItems.map((item) => item.icon)).size !== promise.boxItems.length) {
+      setSaveError("Each box icon can only be used once.");
+      return;
+    }
+    const timeline = ringSections.timeline;
+    if (timeline.steps.length !== 4) {
+      setSaveError("The timeline must have four steps.");
+      return;
+    }
+    if (timeline.steps.some((step) => !step.timing.trim() || !step.title.trim() || !step.text.trim())) {
+      setSaveError("Every timeline step needs timing, a title and a line of text.");
+      return;
+    }
+    if (!timeline.deliveryDaysText.trim()) {
+      setSaveError("Delivery estimate text is required.");
+      return;
+    }
+    const defaultDispatch = String(timeline.defaultDispatchDays).trim();
+    if (!/^\d+$/.test(defaultDispatch) || Number(defaultDispatch) < 1 || Number(defaultDispatch) > 90) {
+      setSaveError("Default dispatch days must be a whole number from 1 to 90.");
+      return;
+    }
+
     setSaving(true);
     try {
       const res = await adminRequest<{ settings: AdminStoreSettings }>("/api/admin/settings", {
@@ -153,6 +287,29 @@ export function AdminSettingsPage() {
             enabled: item.enabled,
           })),
           returnsLineText: returnsLine,
+          ringPageSections: {
+            promise: {
+              imageUrl: promise.imageUrl,
+              caption: promise.caption.trim(),
+              label: promise.label.trim(),
+              heading: promise.heading.trim(),
+              text: promise.text.trim(),
+              boxItems: promise.boxItems.map((item) => ({
+                icon: item.icon,
+                label: item.label.trim(),
+                enabled: item.enabled,
+              })),
+            },
+            timeline: {
+              steps: timeline.steps.map((step) => ({
+                timing: step.timing.trim(),
+                title: step.title.trim(),
+                text: step.text.trim(),
+              })),
+              deliveryDaysText: timeline.deliveryDaysText.trim(),
+              defaultDispatchDays: Number(defaultDispatch),
+            },
+          },
         },
       });
       applyLoadedSettings(res.settings);
@@ -345,6 +502,281 @@ export function AdminSettingsPage() {
                       </div>
                     ))}
                   </div>
+                </div>
+              </div>
+            </div>
+
+            <div className="border-t border-line pt-6">
+              <h2 className="font-serif text-2xl text-ink-900">Ring page sections</h2>
+              <p className="mt-2 text-sm leading-7 text-ink-700">
+                Content for the two editable sections below the ring configurator: what arrives with your
+                ring and how your ring reaches you. The timeline label, heading and contact line are fixed
+                copy; edit the step timings, titles, lines, delivery estimate and default dispatch days
+                below. The &ldquo;Pair it with&rdquo; cards are chosen on each product in Admin &rarr; Products.
+              </p>
+
+              <div className="mt-7">
+                <h3 className="font-serif text-xl text-ink-900">What arrives with your ring</h3>
+                <p className="mt-1 text-xs leading-6 text-ink-500">
+                  Hidden when there is no image and no switched-on box item. A certificate is never shown
+                  unless you switch it on.
+                </p>
+
+                <div className="mt-5">
+                  <p className="text-sm text-ink-900">Portrait image</p>
+                  <div className="mt-3 flex flex-wrap items-start gap-4">
+                    {ringSections.promise.imageUrl ? (
+                      <img
+                        src={ringSections.promise.imageUrl}
+                        alt="Ring page section preview"
+                        width={96}
+                        height={120}
+                        loading="lazy"
+                        decoding="async"
+                        className="aspect-[4/5] w-24 border border-line bg-ivory-50 object-cover"
+                      />
+                    ) : (
+                      <div className="flex aspect-[4/5] w-24 items-center justify-center border border-dashed border-line bg-ivory-50 px-2 text-center text-[11px] leading-4 text-ink-500">
+                        No image yet
+                      </div>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <label htmlFor="ring-promise-image-upload" className="block text-sm text-ink-900">
+                        Upload image
+                      </label>
+                      <input
+                        id="ring-promise-image-upload"
+                        type="file"
+                        accept="image/jpeg,image/png,image/webp"
+                        onChange={(e) => { void onRingImageChange(e); }}
+                        disabled={ringImageUploading || !csrfToken}
+                        className="mt-2 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
+                      />
+                      <p className="mt-2 text-xs text-ink-500">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
+                      {ringImageUploading && <p className="mt-2 text-sm text-ink-700" role="status">Uploading...</p>}
+                      {ringImageError && <p className="mt-2 text-sm text-red-800" role="alert">{ringImageError}</p>}
+                      {ringSections.promise.imageUrl && (
+                        <button
+                          type="button"
+                          onClick={() => updatePromise({ imageUrl: null })}
+                          className="mt-2 inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
+                        >
+                          Remove image
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="ring-promise-caption" className="block text-sm text-ink-900">Image caption</label>
+                    <input
+                      id="ring-promise-caption"
+                      type="text"
+                      value={ringSections.promise.caption}
+                      onChange={(e) => updatePromise({ caption: e.target.value })}
+                      maxLength={200}
+                      placeholder="Optional tiny caption under the image"
+                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="ring-promise-label" className="block text-sm text-ink-900">Small gold label</label>
+                    <input
+                      id="ring-promise-label"
+                      type="text"
+                      value={ringSections.promise.label}
+                      onChange={(e) => updatePromise({ label: e.target.value })}
+                      maxLength={60}
+                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-5">
+                  <div>
+                    <label htmlFor="ring-promise-heading" className="block text-sm text-ink-900">Heading</label>
+                    <input
+                      id="ring-promise-heading"
+                      type="text"
+                      value={ringSections.promise.heading}
+                      onChange={(e) => updatePromise({ heading: e.target.value })}
+                      maxLength={120}
+                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="ring-promise-text" className="block text-sm text-ink-900">One line of text</label>
+                    <input
+                      id="ring-promise-text"
+                      type="text"
+                      value={ringSections.promise.text}
+                      onChange={(e) => updatePromise({ text: e.target.value })}
+                      maxLength={200}
+                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    />
+                  </div>
+                </div>
+
+                <div className="mt-6">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm text-ink-900">In the box items ({ringSections.promise.boxItems.length} of 6)</p>
+                      <p className="mt-1 text-xs text-ink-500">Switch items on to show them. Each icon can be used once.</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={addBoxItem}
+                      disabled={ringSections.promise.boxItems.length >= 6}
+                      className="inline-flex min-h-[44px] items-center border border-ink-900 bg-paper px-4 text-xs font-medium uppercase tracking-wideish text-ink-900 hover:bg-ivory-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      Add box item
+                    </button>
+                  </div>
+                  <div className="mt-3 space-y-4">
+                    {ringSections.promise.boxItems.map((item, index) => (
+                      <div key={index} className="border border-line bg-ivory-50 p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <p className="text-xs font-medium uppercase tracking-wideish text-ink-500">Item {index + 1}</p>
+                          <div className="flex flex-wrap items-center gap-3">
+                            <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+                              <input
+                                id={`ring-box-item-${index}-enabled`}
+                                type="checkbox"
+                                checked={item.enabled}
+                                onChange={(e) => updateBoxItem(index, { enabled: e.target.checked })}
+                              />
+                              Show on ring page
+                            </label>
+                            <button
+                              type="button"
+                              onClick={() => removeBoxItem(index)}
+                              className="inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
+                            >
+                              Remove
+                            </button>
+                          </div>
+                        </div>
+                        <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-[12rem_1fr]">
+                          <div>
+                            <label htmlFor={`ring-box-item-${index}-icon`} className="block text-xs text-ink-700">Icon</label>
+                            <select
+                              id={`ring-box-item-${index}-icon`}
+                              value={item.icon}
+                              onChange={(e) => updateBoxItem(index, { icon: e.target.value as RingBoxIcon })}
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                            >
+                              {RING_BOX_ICON_OPTIONS.map((option) => (
+                                <option
+                                  key={option.value}
+                                  value={option.value}
+                                  disabled={ringSections.promise.boxItems.some(
+                                    (other, otherIndex) => otherIndex !== index && other.icon === option.value
+                                  )}
+                                >
+                                  {option.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div>
+                            <label htmlFor={`ring-box-item-${index}-label`} className="block text-xs text-ink-700">Label</label>
+                            <input
+                              id={`ring-box-item-${index}-label`}
+                              type="text"
+                              value={item.label}
+                              onChange={(e) => updateBoxItem(index, { label: e.target.value })}
+                              maxLength={60}
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                            />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="mt-8 border-t border-line pt-6">
+                <h3 className="font-serif text-xl text-ink-900">How your ring reaches you</h3>
+                <p className="mt-1 text-xs leading-6 text-ink-500">
+                  Use <code>{"{dispatchDays}"}</code> in a step to insert the product&apos;s dispatch days
+                  (or the store default below) and <code>{"{deliveryDaysText}"}</code> to insert the delivery estimate.
+                  Ready-to-ship products hide the &ldquo;We make it&rdquo; step automatically.
+                </p>
+
+                <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
+                  <div>
+                    <label htmlFor="ring-timeline-delivery" className="block text-sm text-ink-900">Delivery estimate text</label>
+                    <input
+                      id="ring-timeline-delivery"
+                      type="text"
+                      value={ringSections.timeline.deliveryDaysText}
+                      onChange={(e) => updateTimeline({ deliveryDaysText: e.target.value })}
+                      maxLength={60}
+                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="ring-timeline-default-days" className="block text-sm text-ink-900">Default dispatch days</label>
+                    <input
+                      id="ring-timeline-default-days"
+                      type="number"
+                      min={1}
+                      max={90}
+                      step={1}
+                      value={ringSections.timeline.defaultDispatchDays}
+                      onChange={(e) => updateTimeline({ defaultDispatchDays: Number(e.target.value) })}
+                      className="mt-2 min-h-[44px] w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    />
+                    <p className="mt-1 text-xs text-ink-500">Used when a product has no valid dispatch days.</p>
+                  </div>
+                </div>
+
+                <div className="mt-5 space-y-4">
+                  {ringSections.timeline.steps.map((step, index) => (
+                    <div key={index} className="border border-line bg-ivory-50 p-4">
+                      <p className="text-xs font-medium uppercase tracking-wideish text-ink-500">
+                        Step {String(index + 1).padStart(2, "0")}
+                      </p>
+                      <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[14rem_1fr]">
+                        <div>
+                          <label htmlFor={`ring-timeline-step-${index}-timing`} className="block text-xs text-ink-700">Gold timing label</label>
+                          <input
+                            id={`ring-timeline-step-${index}-timing`}
+                            type="text"
+                            value={step.timing}
+                            onChange={(e) => updateTimelineStep(index, { timing: e.target.value })}
+                            maxLength={40}
+                            className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor={`ring-timeline-step-${index}-title`} className="block text-xs text-ink-700">Bold title</label>
+                          <input
+                            id={`ring-timeline-step-${index}-title`}
+                            type="text"
+                            value={step.title}
+                            onChange={(e) => updateTimelineStep(index, { title: e.target.value })}
+                            maxLength={80}
+                            className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-3">
+                        <label htmlFor={`ring-timeline-step-${index}-text`} className="block text-xs text-ink-700">Short line</label>
+                        <input
+                          id={`ring-timeline-step-${index}-text`}
+                          type="text"
+                          value={step.text}
+                          onChange={(e) => updateTimelineStep(index, { text: e.target.value })}
+                          maxLength={200}
+                          className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                        />
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </div>
             </div>

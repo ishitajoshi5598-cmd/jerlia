@@ -1,4 +1,5 @@
 import { API_BASE } from "./apiBase";
+import type { PublicRingPageSections } from "./ringPageTypes";
 
 export type PaymentProvider = "razorpay" | "fake";
 
@@ -16,6 +17,7 @@ export type StoreSettings = {
   engravingPriceDollars: string;
   trustItems: PublicTrustItem[];
   returnsLineText: string;
+  ringPageSections: PublicRingPageSections;
   onlinePaymentAvailable: boolean;
   paymentProvider: PaymentProvider;
   stockReservationMinutes: number;

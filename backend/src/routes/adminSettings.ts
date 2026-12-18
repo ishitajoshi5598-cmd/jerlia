@@ -29,6 +29,7 @@ adminSettingsRouter.patch("/", requireCsrf, async (req, res, next) => {
       engravingPriceCents: input.engravingPriceDollars,
       trustItems: input.trustItems,
       returnsLineText: input.returnsLineText,
+      ringPageSections: input.ringPageSections,
     });
     res.json({ settings: serializeStoreSettings(settings) });
   } catch (err) {

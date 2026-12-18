@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { requireCsrf } from "../lib/adminAuth";
 import {
+  adminPairingOptionsQuerySchema,
   adminProductListQuerySchema,
   adminProductParamsSchema,
   createProductSchema,
@@ -51,6 +52,13 @@ const adminProductSelect = {
         select: { value: true, label: true, priceAdjustment: true, enabled: true, sortOrder: true },
         orderBy: { sortOrder: "asc" as const },
       },
+    },
+    orderBy: { sortOrder: "asc" as const },
+  },
+  pairings: {
+    select: {
+      sortOrder: true,
+      pairedProduct: { select: { id: true, name: true, slug: true, metal: true, style: true, isActive: true } },
     },
     orderBy: { sortOrder: "asc" as const },
   },
@@ -140,6 +148,30 @@ function optionGroupCreateData(groups: OptionGroupInput[]) {
   }));
 }
 
+async function validatePairIds(pairIds: number[], productId?: number) {
+  if (productId !== undefined && pairIds.includes(productId)) {
+    throw new ApiError(400, "A ring cannot be paired with itself");
+  }
+  if (pairIds.length === 0) return;
+  const products = await prisma.product.findMany({
+    where: { id: { in: pairIds } },
+    select: { id: true, isActive: true },
+  });
+  if (products.length !== pairIds.length) {
+    throw new ApiError(400, "One or more paired rings could not be found");
+  }
+  if (products.some((product) => !product.isActive)) {
+    throw new ApiError(400, "Only active rings can be paired");
+  }
+}
+
+function pairingCreateData(pairIds: number[]) {
+  return pairIds.map((pairedProductId, index) => ({
+    pairedProduct: { connect: { id: pairedProductId } },
+    sortOrder: index + 1,
+  }));
+}
+
 function mapPrismaError(err: unknown): unknown {
   if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
     const target = Array.isArray(err.meta?.target)
@@ -189,6 +221,20 @@ adminProductsRouter.get("/", async (req, res, next) => {
   }
 });
 
+adminProductsRouter.get("/pairing-options", async (req, res, next) => {
+  try {
+    const q = adminPairingOptionsQuerySchema.parse(req.query);
+    const items = await prisma.product.findMany({
+      where: { isActive: true, ...(q.excludeId !== undefined ? { id: { not: q.excludeId } } : {}) },
+      orderBy: { name: "asc" },
+      select: { id: true, name: true, slug: true, metal: true, style: true },
+    });
+    res.json({ items });
+  } catch (err) {
+    next(err);
+  }
+});
+
 adminProductsRouter.get("/:id", async (req, res, next) => {
   try {
     const { id } = adminProductParamsSchema.parse(req.params);
@@ -207,6 +253,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
     if (!category) throw new ApiError(400, "Rings category not found");
 
     validateVariantPrices(input.basePriceDollars, input.variants, input.optionGroups);
+    await validatePairIds(input.pairIds);
 
     const compareAtPrice = input.compareAtPriceDollars ?? null;
     if (compareAtPrice !== null && compareAtPrice <= input.basePriceDollars) {
@@ -252,6 +299,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         ...(input.optionGroups.length > 0
           ? { optionGroups: { create: optionGroupCreateData(input.optionGroups) } }
           : {}),
+        ...(input.pairIds.length > 0 ? { pairings: { create: pairingCreateData(input.pairIds) } } : {}),
       },
       select: adminProductSelect,
     });
@@ -305,6 +353,10 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
       throw new ApiError(400, "Compare-at price must be higher than the base price");
     }
 
+    if (input.pairIds !== undefined) {
+      await validatePairIds(input.pairIds, id);
+    }
+
     const updateData: Prisma.ProductUpdateInput = {};
     if (input.name !== undefined) updateData.name = input.name;
     if (input.slug !== undefined) updateData.slug = input.slug;
@@ -348,6 +400,19 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
         for (const group of optionGroupCreateData(input.optionGroups)) {
           await tx.productOptionGroup.create({
             data: { productId: id, ...group },
+          });
+        }
+      }
+
+      if (input.pairIds) {
+        await tx.productPairing.deleteMany({ where: { productId: id } });
+        if (input.pairIds.length > 0) {
+          await tx.productPairing.createMany({
+            data: input.pairIds.map((pairedProductId, index) => ({
+              productId: id,
+              pairedProductId,
+              sortOrder: index + 1,
+            })),
           });
         }
       }
