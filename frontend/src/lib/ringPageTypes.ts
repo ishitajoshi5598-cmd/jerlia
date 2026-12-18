@@ -31,6 +31,7 @@ export type PublicRingTimelineSection = {
   readyLabel: string;
   heading: string;
   contactLine: string;
+  readyContactLine: string;
   steps: RingTimelineStep[];
   deliveryDaysText: string;
   defaultDispatchDays: number;

@@ -38,6 +38,8 @@ export const RING_PAGE_TIMELINE_READY_LABEL = "READY TO SHIP";
 export const RING_PAGE_TIMELINE_HEADING = "From your choice to your hand";
 export const RING_PAGE_TIMELINE_CONTACT_LINE =
   "Need a different size or a change? Contact us before production starts.";
+export const RING_PAGE_TIMELINE_READY_CONTACT_LINE =
+  "Need a different size or a change? Contact us before your ring is dispatched.";
 
 export const DEFAULT_RING_PAGE_SECTIONS: RingPageSections = {
   promise: {
@@ -217,7 +219,7 @@ export function resolveTimelineSteps(
     if (!madeToOrder && index === 2) return [];
     return [
       {
-        timing: replace(!madeToOrder && index === 1 ? RING_PAGE_TIMELINE_READY_LABEL : step.timing),
+        timing: replace(step.timing),
         title: replace(step.title),
         text: replace(step.text),
       },
@@ -251,6 +253,7 @@ export function serializePublicRingPageSections(sections: RingPageSections) {
       readyLabel: RING_PAGE_TIMELINE_READY_LABEL,
       heading: RING_PAGE_TIMELINE_HEADING,
       contactLine: RING_PAGE_TIMELINE_CONTACT_LINE,
+      readyContactLine: RING_PAGE_TIMELINE_READY_CONTACT_LINE,
       steps: sections.timeline.steps.map((step) => ({ ...step })),
       deliveryDaysText: sections.timeline.deliveryDaysText,
       defaultDispatchDays: sections.timeline.defaultDispatchDays,

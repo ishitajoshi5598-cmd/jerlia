@@ -191,8 +191,30 @@ describe("Ring page sections and pairing", () => {
       const steps = resolveTimelineSteps(sections, false, 12);
       expect(steps).toHaveLength(3);
       expect(steps.map((step) => step.title)).toEqual(["You choose", "We confirm", "It travels to you"]);
-      expect(steps[1].timing).toBe("READY TO SHIP");
+      expect(steps.map((step) => step.timing)).toEqual(["TODAY", "WITHIN 24 HOURS", "INSURED & TRACKED"]);
       expect(steps.some((step) => step.title === "We make it")).toBe(false);
+    });
+
+    it("keeps made-to-order steps intact and exposes the ready-to-ship contact line only for in-stock rings", () => {
+      const sections = parseRingPageSections(null);
+      const made = resolveTimelineSteps(sections, true, 12);
+      expect(made.map((step) => step.timing)).toEqual(["TODAY", "WITHIN 24 HOURS", "12 DAYS", "INSURED & TRACKED"]);
+      expect(made.map((step) => step.title)).toEqual(["You choose", "We confirm", "We make it", "It travels to you"]);
+
+      const publicTimeline = serializePublicRingPageSections(sections).timeline;
+      expect(publicTimeline.readyLabel).toBe("READY TO SHIP");
+      expect(publicTimeline.contactLine).toBe(
+        "Need a different size or a change? Contact us before production starts."
+      );
+      expect(publicTimeline.readyContactLine).toBe(
+        "Need a different size or a change? Contact us before your ring is dispatched."
+      );
+      expect(publicTimeline.steps.map((step) => step.timing)).toEqual([
+        "TODAY",
+        "WITHIN 24 HOURS",
+        "{dispatchDays} DAYS",
+        "INSURED & TRACKED",
+      ]);
     });
   });
 
@@ -204,6 +226,12 @@ describe("Ring page sections and pairing", () => {
       expect(sections.promise.boxItems).toEqual([{ icon: "box", label: "Ring box" }]);
       expect(sections.timeline.label).toBe("MADE TO ORDER");
       expect(sections.timeline.readyLabel).toBe("READY TO SHIP");
+      expect(sections.timeline.contactLine).toBe(
+        "Need a different size or a change? Contact us before production starts."
+      );
+      expect(sections.timeline.readyContactLine).toBe(
+        "Need a different size or a change? Contact us before your ring is dispatched."
+      );
       expect(sections.timeline.heading).toBe("From your choice to your hand");
       expect(sections.timeline.deliveryDaysText).toBe("7–10 business days");
     });

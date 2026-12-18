@@ -18,6 +18,7 @@ import {
   STYLE_OPTIONS,
   SIZE_OPTIONS,
   SORT_OPTIONS,
+  isCaratValue,
   labelForMetal,
   labelForShape,
   labelForStone,
@@ -490,6 +491,8 @@ export function RingsPage() {
   const styleRaw = params.get("style") || "";
   const sizeRaw = params.get("size") || "";
   const sortRaw = params.get("sort") || "";
+  const caratRaw = params.get("carat") || "";
+  const carat = isCaratValue(caratRaw) ? caratRaw : "";
 
   const metal = METAL_OPTIONS.some((o) => o.value === metalRaw)
     ? (metalRaw as (typeof METAL_OPTIONS)[number]["value"])
@@ -1071,7 +1074,11 @@ export function RingsPage() {
                   <div className="grid grid-cols-2 gap-px border-y border-line bg-line lg:grid-cols-3">
                     {gridCells.map((cell) =>
                       cell.kind === "product" ? (
-                        <GalleryProductCard key={`p-${cell.product.id}`} product={cell.product} />
+                        <GalleryProductCard
+                          key={`p-${cell.product.id}`}
+                          product={cell.product}
+                          carat={carat || null}
+                        />
                       ) : (
                         <div
                           key={`t-${cell.slot}-${cell.tile.id}`}

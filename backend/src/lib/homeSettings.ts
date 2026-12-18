@@ -1,4 +1,12 @@
 import { Prisma, Style, type HomeSettings } from "@prisma/client";
+import {
+  DEFAULT_BUDGET_TILES,
+  DEFAULT_GIFT_GUIDE_LINKS,
+  parseBudgetTiles,
+  parseGiftGuideLinks,
+  type BudgetTile,
+  type GiftGuideLink,
+} from "./homeSections";
 import { prisma } from "./prisma";
 
 export type StyleTileSetting = {
@@ -29,10 +37,18 @@ export const MAX_GALLERY_TILES = 4;
 
 export type HomeSettingsContent = Omit<
   HomeSettings,
-  "id" | "styleTiles" | "galleryTiles" | "createdAt" | "updatedAt"
+  | "id"
+  | "styleTiles"
+  | "galleryTiles"
+  | "budgetTiles"
+  | "giftGuideLinks"
+  | "createdAt"
+  | "updatedAt"
 > & {
   styleTiles: StyleTileSetting[];
   galleryTiles: GalleryTileSetting[];
+  budgetTiles: BudgetTile[];
+  giftGuideLinks: GiftGuideLink[];
 };
 
 export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
@@ -55,8 +71,12 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   statementItalic: "not performative.",
   statementBody:
     "Every Jerlia ring is designed with intention — a considered setting, a stone with depth, and a band shaped to be worn every day. Handcrafted in India and made to be kept.",
+  createRingLabel: "CREATE YOUR RING",
+  createRingHeading: "Three choices. One ring that's yours.",
+  createRingCtaLabel: "SEE YOUR RINGS",
   styleTiles: DEFAULT_STYLE_TILES,
   galleryTiles: [],
+  budgetTiles: DEFAULT_BUDGET_TILES,
   craftImageUrl: null,
   craftLabel: "Craftsmanship",
   craftHeadline: "The art of the setting",
@@ -65,11 +85,21 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   craftParagraphTwo:
     "Our artisans set each stone by hand, finishing every surface with care. The result is a ring that feels considered in the hand and made to be worn for years.",
   craftCtaLabel: "Learn more",
+  journeyPromiseEnabled: true,
   valuesImageUrl: null,
   valuesHeadline: "Made with care, shipped with confidence",
   valuesItemOne: "Handcrafted in India",
   valuesItemTwo: "Insured shipping to the USA",
   valuesItemThree: "Duties included at checkout",
+  engravingEnabled: true,
+  engravingLabel: "ENGRAVING",
+  engravingHeading: "Engrave a name, a date, a promise.",
+  engravingLine: "A few words inside the band, finished by hand — yours alone.",
+  engravingCtaLabel: "SHOP ENGRAVABLE RINGS",
+  giftGuideImageUrl: null,
+  giftGuideLabel: "GIFT GUIDE",
+  giftGuideHeading: "For the moments that matter",
+  giftGuideLinks: DEFAULT_GIFT_GUIDE_LINKS,
   aboutTitle: "About Jerlia",
   aboutDraft:
     "Jerlia was founded on a simple belief: fine jewellery should feel personal, considered and made to last. Each ring is designed in-house and handcrafted in India by artisans who care about every setting, surface and stone.\n\nWe work in precious metals and thoughtfully chosen stones, making pieces meant for everyday wear and for keeping. Our collections are released slowly, with attention to proportion, comfort and detail.\n\nThis page is a working draft and will be expanded as our story grows.",
@@ -146,6 +176,8 @@ export async function getHomeSettings(): Promise<HomeSettings> {
       ...HOME_SETTINGS_DEFAULTS,
       styleTiles: HOME_SETTINGS_DEFAULTS.styleTiles as unknown as Prisma.InputJsonValue,
       galleryTiles: HOME_SETTINGS_DEFAULTS.galleryTiles as unknown as Prisma.InputJsonValue,
+      budgetTiles: HOME_SETTINGS_DEFAULTS.budgetTiles as unknown as Prisma.InputJsonValue,
+      giftGuideLinks: HOME_SETTINGS_DEFAULTS.giftGuideLinks as unknown as Prisma.InputJsonValue,
     },
   });
 }
@@ -169,19 +201,33 @@ export function serializeHomeSettings(row: HomeSettings): HomeSettingsContent & 
     statementLead: row.statementLead,
     statementItalic: row.statementItalic,
     statementBody: row.statementBody,
+    createRingLabel: row.createRingLabel,
+    createRingHeading: row.createRingHeading,
+    createRingCtaLabel: row.createRingCtaLabel,
     styleTiles: parseStyleTiles(row.styleTiles),
     galleryTiles: parseGalleryTiles(row.galleryTiles),
+    budgetTiles: parseBudgetTiles(row.budgetTiles),
     craftImageUrl: row.craftImageUrl,
     craftLabel: row.craftLabel,
     craftHeadline: row.craftHeadline,
     craftParagraphOne: row.craftParagraphOne,
     craftParagraphTwo: row.craftParagraphTwo,
     craftCtaLabel: row.craftCtaLabel,
+    journeyPromiseEnabled: row.journeyPromiseEnabled,
     valuesImageUrl: row.valuesImageUrl,
     valuesHeadline: row.valuesHeadline,
     valuesItemOne: row.valuesItemOne,
     valuesItemTwo: row.valuesItemTwo,
     valuesItemThree: row.valuesItemThree,
+    engravingEnabled: row.engravingEnabled,
+    engravingLabel: row.engravingLabel,
+    engravingHeading: row.engravingHeading,
+    engravingLine: row.engravingLine,
+    engravingCtaLabel: row.engravingCtaLabel,
+    giftGuideImageUrl: row.giftGuideImageUrl,
+    giftGuideLabel: row.giftGuideLabel,
+    giftGuideHeading: row.giftGuideHeading,
+    giftGuideLinks: parseGiftGuideLinks(row.giftGuideLinks),
     aboutTitle: row.aboutTitle,
     aboutDraft: row.aboutDraft,
     updatedAt: row.updatedAt.toISOString(),
@@ -211,17 +257,29 @@ export async function updateHomeSettings(input: HomeSettingsUpdate): Promise<Hom
     "statementLead",
     "statementItalic",
     "statementBody",
+    "createRingLabel",
+    "createRingHeading",
+    "createRingCtaLabel",
     "craftImageUrl",
     "craftLabel",
     "craftHeadline",
     "craftParagraphOne",
     "craftParagraphTwo",
     "craftCtaLabel",
+    "journeyPromiseEnabled",
     "valuesImageUrl",
     "valuesHeadline",
     "valuesItemOne",
     "valuesItemTwo",
     "valuesItemThree",
+    "engravingEnabled",
+    "engravingLabel",
+    "engravingHeading",
+    "engravingLine",
+    "engravingCtaLabel",
+    "giftGuideImageUrl",
+    "giftGuideLabel",
+    "giftGuideHeading",
     "aboutTitle",
     "aboutDraft",
   ] as const;
@@ -236,6 +294,12 @@ export async function updateHomeSettings(input: HomeSettingsUpdate): Promise<Hom
   }
   if (input.galleryTiles !== undefined) {
     data.galleryTiles = input.galleryTiles as unknown as Prisma.InputJsonValue;
+  }
+  if (input.budgetTiles !== undefined) {
+    data.budgetTiles = input.budgetTiles as unknown as Prisma.InputJsonValue;
+  }
+  if (input.giftGuideLinks !== undefined) {
+    data.giftGuideLinks = input.giftGuideLinks as unknown as Prisma.InputJsonValue;
   }
 
   return prisma.homeSettings.update({ where: { id: 1 }, data });

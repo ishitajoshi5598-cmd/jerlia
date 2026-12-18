@@ -13,13 +13,17 @@ const BADGE_LABELS: Record<ProductBadge, string> = {
 type Props = {
   product: Product;
   className?: string;
+  carat?: string | null;
 };
 
 /**
  * Large-image, edge-to-edge gallery card: square image on #F5F5F5, hairline
  * cell borders come from the grid, second image + metal swatch on hover/focus.
  */
-export function GalleryProductCard({ product, className = "" }: Props) {
+export function GalleryProductCard({ product, className = "", carat = null }: Props) {
+  const ringDetailPath = carat
+    ? `/rings/${product.slug}?carat=${encodeURIComponent(carat)}`
+    : `/rings/${product.slug}`;
   const onHandView = useOnHandView();
   const mainImage = product.images[0];
   const primaryUrl =
@@ -43,7 +47,7 @@ export function GalleryProductCard({ product, className = "" }: Props) {
       className={`gallery-card group relative flex min-w-0 flex-col bg-paper ${className}`}
     >
       <Link
-        to={`/rings/${product.slug}`}
+        to={ringDetailPath}
         className="flex h-full flex-col focus-visible:outline-offset-[-2px]"
         aria-label={accessibleLabel}
       >

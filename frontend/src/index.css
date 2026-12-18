@@ -199,6 +199,19 @@
   transform: translate3d(0, 0, 0);
 }
 
+/* Home ring builder preview cross-fade (opacity only). */
+@keyframes previewFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.home-preview-fade {
+  animation: previewFade var(--dur-slow) var(--ease-out-soft) both;
+}
+
 /* Hero word-by-word headline reveal. */
 @keyframes heroWord {
   from {
@@ -538,6 +551,7 @@
     scroll-behavior: auto !important;
   }
   .page-enter,
+  .home-preview-fade,
   .hero-word,
   .hero-ring-float,
   .hero-orbit,

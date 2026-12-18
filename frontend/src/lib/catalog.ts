@@ -39,6 +39,13 @@ export const STYLE_OPTIONS = [
 
 export const SIZE_OPTIONS = ["5", "6", "7", "8", "9"] as const;
 
+export const CARAT_OPTIONS = ["1ct", "1.5ct", "2ct", "3ct"] as const;
+export type CaratValue = (typeof CARAT_OPTIONS)[number];
+
+export function isCaratValue(value: string | null | undefined): value is CaratValue {
+  return typeof value === "string" && (CARAT_OPTIONS as readonly string[]).includes(value);
+}
+
 export const SORT_OPTIONS = [
   { value: "newest", label: "Newest" },
   { value: "price_asc", label: "Price: low to high" },

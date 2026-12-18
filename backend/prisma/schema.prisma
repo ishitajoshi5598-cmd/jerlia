@@ -373,19 +373,33 @@ model HomeSettings {
   statementLead         String
   statementItalic       String
   statementBody         String
+  createRingLabel       String   @default("CREATE YOUR RING")
+  createRingHeading     String   @default("Three choices. One ring that's yours.")
+  createRingCtaLabel    String   @default("SEE YOUR RINGS")
   styleTiles            Json
   galleryTiles          Json     @default("[]")
+  budgetTiles           Json     @default("[]")
   craftImageUrl         String?
   craftLabel            String
   craftHeadline         String
   craftParagraphOne     String
   craftParagraphTwo     String
   craftCtaLabel         String
+  journeyPromiseEnabled Boolean  @default(true)
   valuesImageUrl        String?
   valuesHeadline        String
   valuesItemOne         String
   valuesItemTwo         String
   valuesItemThree       String
+  engravingEnabled      Boolean  @default(true)
+  engravingLabel        String   @default("ENGRAVING")
+  engravingHeading      String   @default("Engrave a name, a date, a promise.")
+  engravingLine         String   @default("A few words inside the band, finished by hand — yours alone.")
+  engravingCtaLabel     String   @default("SHOP ENGRAVABLE RINGS")
+  giftGuideImageUrl     String?
+  giftGuideLabel        String   @default("GIFT GUIDE")
+  giftGuideHeading      String   @default("For the moments that matter")
+  giftGuideLinks        Json     @default("[]")
   aboutTitle            String
   aboutDraft            String
   createdAt             DateTime @default(now())

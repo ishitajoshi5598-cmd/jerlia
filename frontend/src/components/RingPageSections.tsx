@@ -122,15 +122,24 @@ function stepNumber(number: number): string {
   return String(number).padStart(2, "0");
 }
 
-export function PromiseSection({ promise }: { promise: PublicRingPromiseSection }) {
+export function PromiseSection({
+  promise,
+  embedded = false,
+}: {
+  promise: PublicRingPromiseSection;
+  embedded?: boolean;
+}) {
   const reveal = useReveal<HTMLElement>();
   const hasImage = Boolean(promise.imageUrl);
   const hasBoxItems = promise.boxItems.length > 0;
+  const frameClass = embedded
+    ? ""
+    : "-mx-5 mt-20 border-y border-line bg-ivory-50 px-5 py-12 sm:-mx-8 sm:px-8 md:py-16 lg:-mx-12 lg:px-12";
 
   return (
     <section
       ref={reveal.ref}
-      className={`${reveal.className} -mx-5 mt-20 border-y border-line bg-ivory-50 px-5 py-12 sm:-mx-8 sm:px-8 md:py-16 lg:-mx-12 lg:px-12`}
+      className={`${reveal.className} ${frameClass}`.trim()}
       style={reveal.style}
       aria-labelledby="ring-promise-heading"
     >
@@ -194,7 +203,7 @@ export function PromiseSection({ promise }: { promise: PublicRingPromiseSection 
   );
 }
 
-type DisplayTimelineStep = RingTimelineStep & { number: number };
+type DisplayTimelineStep = RingTimelineStep & { number: number; iconIndex: number };
 
 function resolveSteps(
   timeline: PublicRingTimelineSection,
@@ -206,17 +215,16 @@ function resolveSteps(
     value
       .replace(/\{dispatchDays\}/g, String(days))
       .replace(/\{deliveryDaysText\}/g, timeline.deliveryDaysText);
-  return timeline.steps.flatMap((step, index) => {
-    if (!madeToOrder && index === 2) return [];
-    return [
-      {
-        number: index + 1,
-        timing: replace(!madeToOrder && index === 1 ? timeline.readyLabel : step.timing),
-        title: replace(step.title),
-        text: replace(step.text),
-      },
-    ];
-  });
+  return timeline.steps
+    .map((step, index) => ({ step, index }))
+    .filter(({ index }) => madeToOrder || index !== 2)
+    .map(({ step, index }, visibleIndex) => ({
+      number: visibleIndex + 1,
+      iconIndex: index,
+      timing: replace(step.timing),
+      title: replace(step.title),
+      text: replace(step.text),
+    }));
 }
 
 function StepCopy({ step }: { step: DisplayTimelineStep }) {
@@ -236,20 +244,23 @@ export function TimelineSection({
   timeline,
   madeToOrder,
   dispatchDays,
+  embedded = false,
 }: {
   timeline: PublicRingTimelineSection;
   madeToOrder: boolean;
   dispatchDays: number;
+  embedded?: boolean;
 }) {
   const reveal = useReveal<HTMLElement>();
   const steps = resolveSteps(timeline, madeToOrder, dispatchDays);
-  const contactLine = timeline.contactLine;
+  const contactLine = madeToOrder ? timeline.contactLine : timeline.readyContactLine;
   const contactIndex = contactLine.indexOf("Contact us");
+  const frameClass = embedded ? "" : "mt-20 border-t border-line pt-12 md:pt-16";
 
   return (
     <section
       ref={reveal.ref}
-      className={`${reveal.className} mt-20 border-t border-line pt-12 md:pt-16`}
+      className={`${reveal.className} ${frameClass}`.trim()}
       style={reveal.style}
       aria-labelledby="ring-timeline-heading"
     >
@@ -284,7 +295,7 @@ export function TimelineSection({
           <li key={step.number} className="min-w-0 flex-1 pr-6 last:pr-0">
             <div className="flex items-center">
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-paper text-ink-900">
-                <StepIcon index={step.number - 1} />
+                <StepIcon index={step.iconIndex} />
               </span>
               {index < steps.length - 1 ? (
                 <span className="ml-3 h-px min-w-6 flex-1 bg-line" aria-hidden="true" />
@@ -302,7 +313,7 @@ export function TimelineSection({
           <li key={step.number} className="flex gap-4">
             <div className="flex flex-col items-center">
               <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-paper text-ink-900">
-                <StepIcon index={step.number - 1} />
+                <StepIcon index={step.iconIndex} />
               </span>
               {index < steps.length - 1 ? (
                 <span className="mt-2 w-px flex-1 bg-line" aria-hidden="true" />

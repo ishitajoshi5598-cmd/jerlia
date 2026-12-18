@@ -35,15 +35,71 @@ const nullableMediaUrl = (label: string) =>
       message: `${label} must be an uploaded file or a local asset`,
     });
 
-const nullableLinkUrl = z
-  .union([z.string(), z.null()])
-  .transform((value) => {
-    const trimmed = value === null ? "" : value.trim();
-    return trimmed.length > 0 ? trimmed : null;
+const nullableLinkUrlFor = (label: string) =>
+  z
+    .union([z.string(), z.null()])
+    .transform((value) => {
+      const trimmed = value === null ? "" : value.trim();
+      return trimmed.length > 0 ? trimmed : null;
+    })
+    .refine((value) => value === null || (value.length <= 300 && LINK_URL_PATTERN.test(value)), {
+      message: `${label} must be a site path or an https:// URL`,
+    });
+
+const nullableLinkUrl = nullableLinkUrlFor("Announcement link");
+const giftGuideLinkUrl = nullableLinkUrlFor("Gift guide link");
+
+const priceBound = (min: number, label: string) =>
+  z
+    .union([
+      z
+        .number({ error: `${label} must be a whole number of cents` })
+        .int(`${label} must be a whole number of cents`)
+        .min(min, `${label} must be at least ${min}`)
+        .max(10_000_000_000, `${label} is too large`),
+      z.null(),
+    ]);
+
+const budgetTileIdPattern = /^[A-Za-z0-9_-]+$/;
+
+export const budgetTileSchema = z
+  .object({
+    id: z
+      .string()
+      .trim()
+      .min(1, "Budget tile id is required")
+      .max(64)
+      .regex(budgetTileIdPattern, "Invalid budget tile id"),
+    label: requiredText("Budget tile label", 60),
+    minPriceCents: priceBound(0, "Minimum price"),
+    maxPriceCents: priceBound(1, "Upper limit"),
   })
-  .refine((value) => value === null || (value.length <= 300 && LINK_URL_PATTERN.test(value)), {
-    message: "Announcement link must be a site path or an https:// URL",
-  });
+  .refine((tile) => tile.minPriceCents !== null || tile.maxPriceCents !== null, {
+    message: "Each budget tile needs a minimum or upper price limit",
+  })
+  .refine(
+    (tile) =>
+      tile.minPriceCents === null ||
+      tile.maxPriceCents === null ||
+      tile.minPriceCents < tile.maxPriceCents,
+    { message: "Minimum price must be lower than the upper limit" }
+  );
+
+const giftGuideLinkIdPattern = /^[A-Za-z0-9_-]+$/;
+
+export const giftGuideLinkSchema = z.object({
+  id: z
+    .string()
+    .trim()
+    .min(1, "Gift guide link id is required")
+    .max(64)
+    .regex(giftGuideLinkIdPattern, "Invalid gift guide link id"),
+  title: requiredText("Gift guide link title", 60),
+  text: requiredText("Gift guide link line", 160),
+  url: nullableLinkUrlFor("Gift guide link").refine((value) => value !== null, {
+    message: "Gift guide link URL is required",
+  }),
+});
 
 const heroFocusX = z.enum(["left", "center", "right"]);
 const heroFocusY = z.enum(["top", "center", "bottom"]);
@@ -96,6 +152,9 @@ export const updateHomeSettingsSchema = z
     statementLead: requiredText("Brand statement lead", 120).optional(),
     statementItalic: requiredText("Brand statement italic phrase", 80).optional(),
     statementBody: requiredText("Brand statement paragraph", 500).optional(),
+    createRingLabel: requiredText("Create Your Ring label", 60).optional(),
+    createRingHeading: requiredText("Create Your Ring heading", 120).optional(),
+    createRingCtaLabel: requiredText("Create Your Ring button label", 40).optional(),
     styleTiles: z
       .array(styleTileSchema)
       .min(4, "Choose between 4 and 5 style tiles")
@@ -115,17 +174,40 @@ export const updateHomeSettingsSchema = z
         { message: "Enabled gallery tiles need an image, a link and a label" }
       )
       .optional(),
+    budgetTiles: z
+      .array(budgetTileSchema)
+      .length(3, "Budget section must have three tiles")
+      .refine((tiles) => new Set(tiles.map((tile) => tile.id)).size === tiles.length, {
+        message: "Each budget tile must have a unique id",
+      })
+      .optional(),
     craftImageUrl: nullableMediaUrl("Craftsmanship image").optional(),
     craftLabel: requiredText("Craftsmanship label", 60).optional(),
     craftHeadline: requiredText("Craftsmanship headline", 120).optional(),
     craftParagraphOne: requiredText("Craftsmanship paragraph one", 800).optional(),
     craftParagraphTwo: requiredText("Craftsmanship paragraph two", 800).optional(),
     craftCtaLabel: requiredText("Craftsmanship button label", 40).optional(),
+    journeyPromiseEnabled: z.boolean().optional(),
     valuesImageUrl: nullableMediaUrl("Values banner image").optional(),
     valuesHeadline: requiredText("Values headline", 120).optional(),
     valuesItemOne: requiredText("Values item one", 80).optional(),
     valuesItemTwo: requiredText("Values item two", 80).optional(),
     valuesItemThree: requiredText("Values item three", 80).optional(),
+    engravingEnabled: z.boolean().optional(),
+    engravingLabel: requiredText("Engraving label", 60).optional(),
+    engravingHeading: requiredText("Engraving heading", 120).optional(),
+    engravingLine: requiredText("Engraving line", 200).optional(),
+    engravingCtaLabel: requiredText("Engraving button label", 40).optional(),
+    giftGuideImageUrl: nullableMediaUrl("Gift guide image").optional(),
+    giftGuideLabel: requiredText("Gift guide label", 60).optional(),
+    giftGuideHeading: requiredText("Gift guide heading", 120).optional(),
+    giftGuideLinks: z
+      .array(giftGuideLinkSchema)
+      .length(3, "Gift guide must have three links")
+      .refine((links) => new Set(links.map((link) => link.id)).size === links.length, {
+        message: "Each gift guide link must have a unique id",
+      })
+      .optional(),
     aboutTitle: requiredText("About page title", 120).optional(),
     aboutDraft: requiredText("About page text", 4000).optional(),
   })

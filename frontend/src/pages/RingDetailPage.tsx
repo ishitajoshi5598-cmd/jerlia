@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { Button } from "../components/Button";
 import { LinkButton } from "../components/LinkButton";
@@ -20,6 +20,7 @@ import {
   metalSwatchBackground,
 } from "../lib/catalog";
 import { addToCart, lineKey, readCart, type SelectedOption } from "../lib/cart";
+import { validateEngravingInput, ENGRAVING_MAX_LENGTH } from "../lib/engraving";
 import {
   fetchStoreSettings,
   type PublicTrustItem,
@@ -40,9 +41,6 @@ const DEFAULT_TRUST_ITEMS: PublicTrustItem[] = [
 
 const DEFAULT_RETURNS_LINE = "Easy returns – see our Returns policy";
 
-const ENGRAVING_MAX_LENGTH = 20;
-const ENGRAVING_PATTERN = /^[A-Za-z0-9 .,'&!?()\-]+$/;
-
 function adjustmentSuffix(cents: number): string {
   if (!cents) return "";
   if (cents > 0) return ` (+${formatPriceCents(cents)})`;
@@ -51,16 +49,30 @@ function adjustmentSuffix(cents: number): string {
 
 // Default to the base-price choice (zero adjustment) when there is one so the
 // first price a shopper sees matches the product's listed base price; otherwise
-// fall back to the first enabled option.
+// fall back to the first enabled option. A carat passed in the URL wins when
+// the ring offers that carat.
 function defaultOptionValue(options: ProductOptionGroup["options"]): string {
   const zero = options.find((o) => o.priceAdjustment === 0);
   return (zero ?? options[0]).value;
 }
 
-function defaultOptionSelections(product: Product): Record<string, string> {
+function defaultOptionSelections(
+  product: Product,
+  requestedCarat?: string | null
+): Record<string, string> {
   const selections: Record<string, string> = {};
   for (const group of product.optionGroups ?? []) {
-    if (group.options.length > 0) selections[group.kind] = defaultOptionValue(group.options);
+    if (group.options.length === 0) continue;
+    if (group.kind === "CARAT" && requestedCarat) {
+      const match = group.options.find(
+        (option) => option.value === requestedCarat || option.label === requestedCarat
+      );
+      if (match) {
+        selections[group.kind] = match.value;
+        continue;
+      }
+    }
+    selections[group.kind] = defaultOptionValue(group.options);
   }
   return selections;
 }
@@ -413,6 +425,8 @@ function DropHintDialog({
 export function RingDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedCarat = searchParams.get("carat");
   const [data, setData] = useState<DetailResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -456,7 +470,7 @@ export function RingDetailPage() {
       setData(json);
       setSelectedImage(0);
       setSelectedVariantId(null);
-      setSelectedOptions(defaultOptionSelections(json.product));
+      setSelectedOptions(defaultOptionSelections(json.product, requestedCarat));
       setEngravingText("");
       setEngravingOpen(false);
       setSizeGuideOpen(false);
@@ -470,7 +484,7 @@ export function RingDetailPage() {
     } finally {
       setLoading(false);
     }
-  }, [slug]);
+  }, [slug, requestedCarat]);
 
   useEffect(() => {
     void load();
@@ -542,11 +556,13 @@ export function RingDetailPage() {
     return total;
   }, [product, selectedOptions]);
 
-  const engravingTrimmed = engravingText.trim();
-  const engravingInvalid = engravingTrimmed.length > 0 && !ENGRAVING_PATTERN.test(engravingTrimmed);
-  const normalizedEngraving = engravingTrimmed.length > 0 ? engravingTrimmed : null;
-  const engravingPriceCents =
-    normalizedEngraving && !engravingInvalid ? (settings?.engravingPriceCents ?? 0) : 0;
+  const engravingValidation = validateEngravingInput(engravingText);
+  const engravingTrimmed = engravingValidation.trimmed;
+  const engravingInvalid = engravingValidation.invalid;
+  const normalizedEngraving = engravingValidation.normalized;
+  const engravingPriceCents = normalizedEngraving
+    ? (settings?.engravingPriceCents ?? 0)
+    : 0;
 
   const displayPriceCents = product
     ? product.basePrice + (selectedVariant?.priceAdjustment ?? 0) + optionAdjustmentCents + engravingPriceCents

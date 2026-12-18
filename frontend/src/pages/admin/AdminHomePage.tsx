@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
 import {
@@ -16,7 +17,14 @@ import {
   type AdminNewsletterSubscriber,
   type AdminReview,
 } from "../../lib/adminApi";
-import type { GalleryTileSetting, HomeSettings, StyleTileSetting } from "../../lib/homeApi";
+import { centsToDollarInput } from "../../lib/format";
+import type {
+  BudgetTile,
+  GalleryTileSetting,
+  GiftGuideLink,
+  HomeSettings,
+  StyleTileSetting,
+} from "../../lib/homeApi";
 
 const labelClass = "block text-sm text-ink-900";
 const inputClass =
@@ -27,6 +35,27 @@ const sectionHeadingClass = "font-serif text-2xl font-medium text-ink-900";
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
+const DOLLAR_DRAFT_PATTERN = /^\d+(?:\.\d{0,2})?$/;
+const GIFT_GUIDE_URL_PATTERN = /^(?:\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/;
+const MAX_PRICE_CENTS = 10_000_000_000;
+
+type BudgetDraft = { min: string; max: string };
+
+function dollarsToCents(value: string): number | null {
+  const trimmed = value.trim();
+  if (!trimmed || !DOLLAR_DRAFT_PATTERN.test(trimmed)) return null;
+  const [whole, frac = ""] = trimmed.split(".");
+  const cents = Number(whole) * 100 + Number((frac + "00").slice(0, 2));
+  if (!Number.isInteger(cents) || cents < 0 || cents > MAX_PRICE_CENTS) return null;
+  return cents;
+}
+
+function budgetDraftsFromTiles(tiles: BudgetTile[]): BudgetDraft[] {
+  return tiles.map((tile) => ({
+    min: tile.minPriceCents === null ? "" : centsToDollarInput(tile.minPriceCents),
+    max: tile.maxPriceCents === null ? "" : centsToDollarInput(tile.maxPriceCents),
+  }));
+}
 
 function formatDateTime(iso: string): string {
   return new Date(iso).toLocaleString("en-US", {
@@ -729,6 +758,7 @@ export function AdminHomePage() {
 
   const [tab, setTab] = useState<Tab>("content");
   const [form, setForm] = useState<AdminHomeSettings | null>(null);
+  const [budgetDrafts, setBudgetDrafts] = useState<BudgetDraft[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [subscribers, setSubscribers] = useState<AdminNewsletterSubscriber[]>([]);
   const [subscriberTotal, setSubscriberTotal] = useState(0);
@@ -748,6 +778,7 @@ export function AdminHomePage() {
         adminListNewsletterSubscribers(),
       ]);
       setForm(home);
+      setBudgetDrafts(budgetDraftsFromTiles(home.budgetTiles));
       setReviews(reviewList);
       setSubscribers(newsletter.subscribers);
       setSubscriberTotal(newsletter.total);
@@ -830,6 +861,44 @@ export function AdminHomePage() {
     setSaveError(null);
   }
 
+  function updateBudgetTile(index: number, patch: Partial<BudgetTile>) {
+    setForm((prev) =>
+      prev
+        ? {
+            ...prev,
+            budgetTiles: prev.budgetTiles.map((tile, i) =>
+              i === index ? { ...tile, ...patch } : tile
+            ),
+          }
+        : prev
+    );
+    setSaveSuccess(false);
+    setSaveError(null);
+  }
+
+  function updateBudgetDraft(index: number, patch: Partial<BudgetDraft>) {
+    setBudgetDrafts((prev) =>
+      prev.map((draft, i) => (i === index ? { ...draft, ...patch } : draft))
+    );
+    setSaveSuccess(false);
+    setSaveError(null);
+  }
+
+  function updateGiftGuideLink(index: number, patch: Partial<GiftGuideLink>) {
+    setForm((prev) =>
+      prev
+        ? {
+            ...prev,
+            giftGuideLinks: prev.giftGuideLinks.map((link, i) =>
+              i === index ? { ...link, ...patch } : link
+            ),
+          }
+        : prev
+    );
+    setSaveSuccess(false);
+    setSaveError(null);
+  }
+
   async function handleSave(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!form || !csrfToken) return;
@@ -849,12 +918,91 @@ export function AdminHomePage() {
       return;
     }
 
+    if (form.budgetTiles.length !== 3 || budgetDrafts.length !== 3) {
+      setSaveError("Budget section must have three tiles.");
+      return;
+    }
+    const budgetTiles: BudgetTile[] = [];
+    for (let index = 0; index < form.budgetTiles.length; index += 1) {
+      const tile = form.budgetTiles[index];
+      const draft = budgetDrafts[index] ?? { min: "", max: "" };
+      const label = tile.label.trim();
+      if (!label || label.length > 60) {
+        setSaveError(`Budget tile ${index + 1} needs a label of 60 characters or fewer.`);
+        return;
+      }
+      const minRaw = draft.min.trim();
+      const maxRaw = draft.max.trim();
+      if (
+        (minRaw && !DOLLAR_DRAFT_PATTERN.test(minRaw)) ||
+        (maxRaw && !DOLLAR_DRAFT_PATTERN.test(maxRaw))
+      ) {
+        setSaveError(
+          `Budget tile ${index + 1} amounts must be dollar values with up to 2 decimals, or left blank.`
+        );
+        return;
+      }
+      if (!minRaw && !maxRaw) {
+        setSaveError(`Budget tile ${index + 1} needs a minimum or upper limit.`);
+        return;
+      }
+      const minPriceCents = minRaw ? dollarsToCents(minRaw) : null;
+      const maxPriceCents = maxRaw ? dollarsToCents(maxRaw) : null;
+      if ((minRaw && minPriceCents === null) || (maxRaw && maxPriceCents === null)) {
+        setSaveError(`Budget tile ${index + 1} amount is too large.`);
+        return;
+      }
+      if (maxPriceCents !== null && maxPriceCents < 1) {
+        setSaveError(`Budget tile ${index + 1} upper limit must be greater than $0.`);
+        return;
+      }
+      if (minPriceCents !== null && maxPriceCents !== null && minPriceCents >= maxPriceCents) {
+        setSaveError(`Budget tile ${index + 1} minimum must be lower than the upper limit.`);
+        return;
+      }
+      budgetTiles.push({
+        id: tile.id,
+        label,
+        minPriceCents,
+        maxPriceCents,
+      });
+    }
+
+    if (form.giftGuideLinks.length !== 3) {
+      setSaveError("Gift guide needs three links.");
+      return;
+    }
+    const giftGuideLinks: GiftGuideLink[] = [];
+    for (let index = 0; index < form.giftGuideLinks.length; index += 1) {
+      const link = form.giftGuideLinks[index];
+      const title = link.title.trim();
+      const text = link.text.trim();
+      const url = link.url.trim();
+      if (!title || title.length > 60) {
+        setSaveError(`Gift guide link ${index + 1} needs a title of 60 characters or fewer.`);
+        return;
+      }
+      if (!text || text.length > 160) {
+        setSaveError(`Gift guide link ${index + 1} needs a line of 160 characters or fewer.`);
+        return;
+      }
+      if (!url || url.length > 300 || !GIFT_GUIDE_URL_PATTERN.test(url)) {
+        setSaveError(`Gift guide link ${index + 1} needs a site path or an https:// URL.`);
+        return;
+      }
+      giftGuideLinks.push({ id: link.id, title, text, url });
+    }
+
     setSaving(true);
     try {
       const { updatedAt: _updatedAt, ...payload } = form;
       void _updatedAt;
-      const updated = await adminUpdateHome(payload, csrfToken);
+      const updated = await adminUpdateHome(
+        { ...payload, budgetTiles, giftGuideLinks },
+        csrfToken
+      );
       setForm(updated);
+      setBudgetDrafts(budgetDraftsFromTiles(updated.budgetTiles));
       setSaveSuccess(true);
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save home page settings.");
@@ -1260,6 +1408,100 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Create Your Ring</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+                The three-choice ring builder shown between Shop by style and New arrivals. Shape
+                options come from active catalogue rings automatically; the live match count, image
+                preview and /rings links use those choices.
+              </p>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <Field
+                    id="home-create-ring-heading"
+                    label="Heading"
+                    value={form.createRingHeading}
+                    onChange={(value) => setField("createRingHeading", value)}
+                    maxLength={120}
+                  />
+                </div>
+                <Field
+                  id="home-create-ring-label"
+                  label="Label"
+                  value={form.createRingLabel}
+                  onChange={(value) => setField("createRingLabel", value)}
+                  maxLength={60}
+                />
+                <Field
+                  id="home-create-ring-cta"
+                  label="Button label"
+                  value={form.createRingCtaLabel}
+                  onChange={(value) => setField("createRingCtaLabel", value)}
+                  maxLength={40}
+                />
+              </div>
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Shop by budget</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+                Three price tiles shown between New arrivals and Craftsmanship. Leave a minimum or
+                upper limit blank for an open-ended range. A tile hides automatically when no active
+                rings fall in its range.
+              </p>
+              <div className="mt-5 grid gap-4 lg:grid-cols-3">
+                {form.budgetTiles.map((tile, index) => (
+                  <div key={tile.id} className="border border-line bg-paper p-4">
+                    <Field
+                      id={`home-budget-${index}-label`}
+                      label={`Tile ${index + 1} label`}
+                      value={tile.label}
+                      onChange={(value) => updateBudgetTile(index, { label: value })}
+                      maxLength={60}
+                    />
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor={`home-budget-${index}-min`} className={labelClass}>
+                          Minimum (USD)
+                        </label>
+                        <input
+                          id={`home-budget-${index}-min`}
+                          type="text"
+                          inputMode="decimal"
+                          value={budgetDrafts[index]?.min ?? ""}
+                          onChange={(event) =>
+                            updateBudgetDraft(index, { min: event.target.value })
+                          }
+                          placeholder="No minimum"
+                          className={inputClass}
+                        />
+                      </div>
+                      <div>
+                        <label htmlFor={`home-budget-${index}-max`} className={labelClass}>
+                          Upper limit (USD)
+                        </label>
+                        <input
+                          id={`home-budget-${index}-max`}
+                          type="text"
+                          inputMode="decimal"
+                          value={budgetDrafts[index]?.max ?? ""}
+                          onChange={(event) =>
+                            updateBudgetDraft(index, { max: event.target.value })
+                          }
+                          placeholder="No maximum"
+                          className={inputClass}
+                        />
+                      </div>
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-ink-500">
+                      Upper limit is exclusive: $1,500 starts the next tile at $1,500. Links filter
+                      /rings with these dollar limits.
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Craftsmanship feature</h2>
               <div className="mt-4 grid gap-4 md:grid-cols-2">
                 <Field
@@ -1315,6 +1557,164 @@ export function AdminHomePage() {
                   onChange={(url) => setField("craftImageUrl", url)}
                   csrfToken={csrfToken}
                 />
+              </div>
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Journey + Promise</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+                Reuses the ring page promise and timeline sections from{" "}
+                <Link
+                  to="/admin/settings"
+                  className="text-ink-900 underline underline-offset-4"
+                >
+                  Store settings
+                </Link>
+                . The home page uses the made-to-order timeline with the store default dispatch
+                days; wording, images and box items stay in one place.
+              </p>
+              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+                <input
+                  type="checkbox"
+                  checked={form.journeyPromiseEnabled}
+                  onChange={(event) =>
+                    setField("journeyPromiseEnabled", event.target.checked)
+                  }
+                  className="h-5 w-5 accent-ink-900"
+                />
+                Show Journey + Promise on the home page
+              </label>
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Make It Yours (engraving)</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+                Dark engraving preview shown after Journey + Promise. Visitors can type up to 20
+                letters, numbers, spaces or basic punctuation; the text is only previewed locally
+                and is never saved or sent. The engraving price comes from{" "}
+                <Link
+                  to="/admin/settings"
+                  className="text-ink-900 underline underline-offset-4"
+                >
+                  Store settings
+                </Link>{" "}
+                and shows Free when it is 0.
+              </p>
+              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+                <input
+                  type="checkbox"
+                  checked={form.engravingEnabled}
+                  onChange={(event) => setField("engravingEnabled", event.target.checked)}
+                  className="h-5 w-5 accent-ink-900"
+                />
+                Show Make It Yours on the home page
+              </label>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <Field
+                    id="home-engraving-heading"
+                    label="Heading"
+                    value={form.engravingHeading}
+                    onChange={(value) => setField("engravingHeading", value)}
+                    maxLength={120}
+                  />
+                </div>
+                <Field
+                  id="home-engraving-label"
+                  label="Label"
+                  value={form.engravingLabel}
+                  onChange={(value) => setField("engravingLabel", value)}
+                  maxLength={60}
+                />
+                <Field
+                  id="home-engraving-cta"
+                  label="Button label"
+                  value={form.engravingCtaLabel}
+                  onChange={(value) => setField("engravingCtaLabel", value)}
+                  maxLength={40}
+                  helperText="Links to /rings."
+                />
+                <div className="md:col-span-2">
+                  <Field
+                    id="home-engraving-line"
+                    label="Short line"
+                    value={form.engravingLine}
+                    onChange={(value) => setField("engravingLine", value)}
+                    maxLength={200}
+                    multiline
+                    rows={2}
+                  />
+                </div>
+              </div>
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Gift guide</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+                Split section after Shop by shape. The image area is hidden until an image is
+                uploaded. Each link needs a title, one short line and a site path or https:// URL.
+              </p>
+              <div className="mt-4 grid gap-4 md:grid-cols-2">
+                <Field
+                  id="home-gift-guide-label"
+                  label="Label"
+                  value={form.giftGuideLabel}
+                  onChange={(value) => setField("giftGuideLabel", value)}
+                  maxLength={60}
+                />
+                <Field
+                  id="home-gift-guide-heading"
+                  label="Heading"
+                  value={form.giftGuideHeading}
+                  onChange={(value) => setField("giftGuideHeading", value)}
+                  maxLength={120}
+                />
+              </div>
+              <div className="mt-6 max-w-xl">
+                <ImageUploadField
+                  id="home-gift-guide-image"
+                  label="Gift guide image"
+                  value={form.giftGuideImageUrl}
+                  onChange={(url) => setField("giftGuideImageUrl", url)}
+                  csrfToken={csrfToken}
+                  emptyText="No image uploaded yet — the gift guide links will use the full width."
+                />
+              </div>
+              <div className="mt-5 grid gap-4 lg:grid-cols-3">
+                {form.giftGuideLinks.map((link, index) => (
+                  <div key={link.id} className="border border-line bg-paper p-4">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+                      Link {index + 1}
+                    </p>
+                    <div className="mt-3 space-y-3">
+                      <Field
+                        id={`home-gift-link-${link.id}-title`}
+                        label="Title"
+                        value={link.title}
+                        onChange={(value) => updateGiftGuideLink(index, { title: value })}
+                        maxLength={60}
+                      />
+                      <Field
+                        id={`home-gift-link-${link.id}-text`}
+                        label="Short line"
+                        value={link.text}
+                        onChange={(value) => updateGiftGuideLink(index, { text: value })}
+                        maxLength={160}
+                        multiline
+                        rows={2}
+                      />
+                      <Field
+                        id={`home-gift-link-${link.id}-url`}
+                        label="Link URL"
+                        value={link.url}
+                        onChange={(value) => updateGiftGuideLink(index, { url: value })}
+                        maxLength={300}
+                        placeholder="/rings?style=HALO or https://..."
+                        helperText="A site path beginning with / or a full https:// URL."
+                      />
+                    </div>
+                  </div>
+                ))}
               </div>
             </section>
 

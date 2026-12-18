@@ -9,8 +9,16 @@ import { ShapeIcon } from "../components/ShapeIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { NewsletterSignup } from "../components/NewsletterSignup";
+import {
+  BudgetSection,
+  CreateYourRingSection,
+  EngravingSection,
+  GiftGuideSection,
+  JourneyPromiseSection,
+} from "../components/HomeShopSections";
 import type { Product } from "../lib/types";
 import { API_BASE } from "../lib/apiBase";
+import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import { SHAPE_OPTIONS } from "../lib/catalog";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useReveal } from "../lib/useReveal";
@@ -233,6 +241,7 @@ export function HomePage() {
   const [products, setProducts] = useState<Product[]>([]);
   const [productsLoading, setProductsLoading] = useState(true);
   const [productsError, setProductsError] = useState<string | null>(null);
+  const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
 
   const statementReveal = useReveal<HTMLDivElement>();
   const styleReveal = useReveal<HTMLDivElement>();
@@ -282,12 +291,26 @@ export function HomePage() {
   }, [loadContent, loadProducts]);
 
   useEffect(() => {
+    let cancelled = false;
+    fetchStoreSettings()
+      .then((settings) => {
+        if (!cancelled) setStoreSettings(settings);
+      })
+      .catch(() => {
+        // The journey/promise block and engraving price stay hidden until settings load.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     return () => {
       document.head.querySelectorAll(`link[${HERO_PRELOAD_ATTR}]`).forEach((el) => el.remove());
     };
   }, []);
 
-  const { settings, reviews } = content;
+  const { settings, reviews, budgetTiles, builderShapes } = content;
   const tileColsClass = settings.styleTiles.length === 4 ? "md:grid-cols-4" : "md:grid-cols-5";
   const homeGalleryTile = settings.galleryTiles.find(isRenderableGalleryTile) ?? null;
 
@@ -400,6 +423,9 @@ export function HomePage() {
           </div>
         </section>
 
+        {/* Create Your Ring builder */}
+        <CreateYourRingSection settings={settings} shapes={builderShapes} />
+
         {/* 5. New arrivals gallery */}
         <section
           id="new-rings"
@@ -477,6 +503,9 @@ export function HomePage() {
           </div>
         </section>
 
+        {/* Shop by budget */}
+        <BudgetSection tiles={budgetTiles} />
+
         {/* 6. Craftsmanship split */}
         <section className="bg-ivory-50 py-16 md:py-24" aria-labelledby="craft-heading">
           <div className="container-page grid items-center gap-10 md:grid-cols-12 md:gap-14">
@@ -525,6 +554,19 @@ export function HomePage() {
             </div>
           </div>
         </section>
+
+        {/* Journey + Promise: reuses ring page sections and settings */}
+        {settings.journeyPromiseEnabled && storeSettings?.ringPageSections ? (
+          <JourneyPromiseSection sections={storeSettings.ringPageSections} />
+        ) : null}
+
+        {/* Make It Yours engraving */}
+        {settings.engravingEnabled ? (
+          <EngravingSection
+            settings={settings}
+            engravingPriceCents={storeSettings ? storeSettings.engravingPriceCents : null}
+          />
+        ) : null}
 
         {/* 7. Values banner */}
         <section
@@ -616,6 +658,9 @@ export function HomePage() {
             </ul>
           </div>
         </section>
+
+        {/* Gift guide */}
+        <GiftGuideSection settings={settings} />
 
         {/* 9. Reviews — only rendered once approved reviews exist */}
         {reviews.length > 0 && <ReviewsSection reviews={reviews} />}
