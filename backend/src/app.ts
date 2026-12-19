@@ -19,6 +19,7 @@ import { newsletterRouter } from "./routes/newsletter";
 import { adminHomeRouter } from "./routes/adminHome";
 import { adminReviewsRouter } from "./routes/adminReviews";
 import { adminNewsletterRouter } from "./routes/adminNewsletter";
+import { trackingRouter } from "./routes/tracking";
 import { seoRouter } from "./routes/seo";
 import { requireAdmin } from "./lib/adminAuth";
 import { getUploadDir } from "./lib/uploads";
@@ -64,6 +65,7 @@ export function createApp() {
   app.use("/api/settings", settingsRouter);
   app.use("/api/policies", policiesRouter);
   app.use("/api/orders", ordersRouter);
+  app.use("/api/track", trackingRouter);
   app.use("/api/home", homeRouter);
   app.use("/api/shapes", shapesRouter);
   app.use("/api/about", aboutRouter);

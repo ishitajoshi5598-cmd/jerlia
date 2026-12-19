@@ -41,6 +41,8 @@ clearTestMailEnv();
 // example PAYMENT_PROVIDER=fake used for manual testing). The fake provider
 // test sets PAYMENT_PROVIDER explicitly and restores it afterwards.
 process.env.NODE_ENV = "test";
+export const TEST_TRACKING_LINK_SECRET = "test-tracking-link-secret-0123456789abcdef";
+process.env.TRACKING_LINK_SECRET = TEST_TRACKING_LINK_SECRET;
 for (const key of [
   "PAYMENT_PROVIDER",
   "RAZORPAY_KEY_ID",
@@ -64,6 +66,10 @@ export async function resetAndSeedTestDb() {
     stdio: "pipe",
   });
 
+  // OrderEvent is append-only (DELETE is blocked by a trigger), so tests clear
+  // it with TRUNCATE, which does not fire row-level triggers.
+  await prisma.$executeRawUnsafe('TRUNCATE TABLE "OrderEvent" RESTART IDENTITY CASCADE');
+
   // Clean in dependency order (test DB only).
   await prisma.adminSession.deleteMany();
   await prisma.adminUser.deleteMany();
@@ -72,6 +78,7 @@ export async function resetAndSeedTestDb() {
   await prisma.homeSettings.deleteMany();
   await prisma.paymentWebhookEvent.deleteMany();
   await prisma.orderEmail.deleteMany();
+  await prisma.orderRefund.deleteMany();
   await prisma.orderItem.deleteMany();
   await prisma.order.deleteMany();
   await prisma.invoiceSequence.deleteMany();

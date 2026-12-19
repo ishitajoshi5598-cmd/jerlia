@@ -2,13 +2,14 @@ import { Router } from "express";
 import { OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
-import { requireCsrf } from "../lib/adminAuth";
+import { getAdmin, requireCsrf } from "../lib/adminAuth";
 import {
   adminOrderEmailParamsSchema,
   adminOrderListQuerySchema,
   adminOrderParamsSchema,
   adminOrderStatusSchema,
 } from "./adminSchemas";
+import { fulfillmentTransitionSchema, recordRefundSchema } from "./fulfillmentSchemas";
 import { releaseExpiredReservations } from "../lib/stockReservations";
 import {
   getStoreSettings,
@@ -26,6 +27,16 @@ import {
   retryOrderEmail,
   SHIPPED_ORDER_EMAIL_TYPE,
 } from "../lib/orderEmails";
+import {
+  ACTIVE_PRE_SHIPMENT_STATUSES,
+  allowedFulfillmentTransitions,
+  computeDispatchBy,
+  isOrderLate,
+  isPartiallyRefunded,
+  isRefundDue,
+} from "../lib/fulfillmentState";
+import { performFulfillmentTransition, recordOrderRefund } from "../lib/fulfillmentService";
+import { adminActionRateLimiter } from "../lib/adminActionRateLimit";
 
 export const adminOrdersRouter = Router();
 
@@ -50,6 +61,7 @@ export function allowedNextStatuses(order: { status: OrderStatus; paymentStatus:
 }
 
 const orderListSelect = {
+  id: true,
   orderNumber: true,
   status: true,
   paymentStatus: true,
@@ -63,6 +75,14 @@ const orderListSelect = {
   currency: true,
   createdAt: true,
   paidAt: true,
+  fulfillmentStatus: true,
+  version: true,
+  dispatchDays: true,
+  trackingNumber: true,
+  carrier: true,
+  shippedAt: true,
+  expectedDeliveryDate: true,
+  refunds: { select: { amountCents: true } },
   _count: { select: { items: true } },
 } satisfies Prisma.OrderSelect;
 
@@ -80,7 +100,14 @@ const orderDetailSelect = {
   expiryCancelledAt: true,
   trackingNumber: true,
   carrier: true,
+  trackingUrl: true,
   shippedAt: true,
+  expectedDeliveryDate: true,
+  fulfillmentStatus: true,
+  version: true,
+  dispatchDays: true,
+  preHoldStatus: true,
+  cancellationReason: true,
   invoiceNumber: true,
   invoiceFinancialYear: true,
   refundDecision: true,
@@ -117,6 +144,32 @@ const orderDetailSelect = {
       engravingPriceCents: true,
     },
   },
+  refunds: {
+    select: {
+      id: true,
+      amountCents: true,
+      providerReference: true,
+      note: true,
+      createdByAdminId: true,
+      createdAt: true,
+    },
+    orderBy: { createdAt: "desc" as const },
+  },
+  events: {
+    select: {
+      id: true,
+      type: true,
+      fromStatus: true,
+      toStatus: true,
+      actorType: true,
+      actorAdminId: true,
+      internalNote: true,
+      customerNote: true,
+      metadata: true,
+      createdAt: true,
+    },
+    orderBy: [{ createdAt: "desc" as const }, { id: "desc" as const }],
+  },
   emails: {
     select: orderEmailSelect,
     orderBy: { id: "asc" as const },
@@ -125,6 +178,69 @@ const orderDetailSelect = {
 
 const invoiceOrderSelect = orderDetailSelect;
 
+type OrderListRow = Prisma.OrderGetPayload<{ select: typeof orderListSelect }>;
+
+function summarizeOrderRow(row: OrderListRow) {
+  const { _count, refunds, ...order } = row;
+  const refundedCents = refunds.reduce((sum, refund) => sum + refund.amountCents, 0);
+  const dispatchBy = order.fulfillmentStatus
+    ? computeDispatchBy(order.createdAt, order.dispatchDays)
+    : null;
+  return {
+    ...order,
+    itemCount: _count.items,
+    refundedCents,
+    dispatchBy,
+    isLate: isOrderLate(order),
+    refundDue: isRefundDue({
+      paymentStatus: order.paymentStatus,
+      fulfillmentStatus: order.fulfillmentStatus,
+      refundedCents,
+      totalCents: order.totalCents,
+    }),
+    partiallyRefunded: isPartiallyRefunded({
+      fulfillmentStatus: order.fulfillmentStatus,
+      refundedCents,
+    }),
+  };
+}
+
+async function getAdminOrderCounts() {
+  const [statusGroups, preShipmentOrders, cancelledPaidOrders] = await Promise.all([
+    prisma.order.groupBy({
+      by: ["fulfillmentStatus"],
+      _count: { _all: true },
+    }),
+    prisma.order.findMany({
+      where: { fulfillmentStatus: { in: ACTIVE_PRE_SHIPMENT_STATUSES } },
+      select: { createdAt: true, dispatchDays: true, fulfillmentStatus: true },
+    }),
+    prisma.order.findMany({
+      where: { paymentStatus: "PAID", fulfillmentStatus: "CANCELLED" },
+      select: { totalCents: true, refunds: { select: { amountCents: true } } },
+    }),
+  ]);
+
+  const counts: Record<string, number> = {};
+  for (const group of statusGroups) {
+    if (group.fulfillmentStatus) counts[group.fulfillmentStatus] = group._count._all;
+  }
+  const late = preShipmentOrders.filter((order) => isOrderLate(order)).length;
+  const refundDue = cancelledPaidOrders.filter((order) => {
+    const refundedCents = order.refunds.reduce((sum, refund) => sum + refund.amountCents, 0);
+    return refundedCents < order.totalCents;
+  }).length;
+
+  return {
+    counts,
+    toAccept: counts.PLACED ?? 0,
+    inProduction: counts.IN_PRODUCTION ?? 0,
+    readyToShip: counts.READY_TO_SHIP ?? 0,
+    late,
+    refundDue,
+  };
+}
+
 adminOrdersRouter.get("/", async (req, res, next) => {
   try {
     const q = adminOrderListQuerySchema.parse(req.query);
@@ -132,6 +248,7 @@ adminOrdersRouter.get("/", async (req, res, next) => {
 
     const where: Prisma.OrderWhereInput = {
       ...(q.status ? { status: q.status } : {}),
+      ...(q.fulfillmentStatus ? { fulfillmentStatus: q.fulfillmentStatus } : {}),
       ...(q.search
         ? {
             OR: [
@@ -144,25 +261,60 @@ adminOrdersRouter.get("/", async (req, res, next) => {
     };
 
     const skip = (q.page - 1) * q.limit;
-    const [total, rows] = await Promise.all([
-      prisma.order.count({ where }),
-      prisma.order.findMany({
-        where,
-        orderBy: { createdAt: "desc" },
-        skip,
-        take: q.limit,
-        select: orderListSelect,
-      }),
-    ]);
+    let items: ReturnType<typeof summarizeOrderRow>[];
+    let total: number;
+    let counts: Awaited<ReturnType<typeof getAdminOrderCounts>>;
 
-    const items = rows.map(({ _count, ...order }) => ({ ...order, itemCount: _count.items }));
+    if (q.filter) {
+      const [rows, orderCounts] = await Promise.all([
+        prisma.order.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          select: orderListSelect,
+        }),
+        getAdminOrderCounts(),
+      ]);
+      counts = orderCounts;
+      const filtered = rows
+        .map(summarizeOrderRow)
+        .filter((order) => (q.filter === "LATE" ? order.isLate : order.refundDue));
+      total = filtered.length;
+      items = filtered.slice(skip, skip + q.limit);
+    } else {
+      const [rowCount, rows, orderCounts] = await Promise.all([
+        prisma.order.count({ where }),
+        prisma.order.findMany({
+          where,
+          orderBy: { createdAt: "desc" },
+          skip,
+          take: q.limit,
+          select: orderListSelect,
+        }),
+        getAdminOrderCounts(),
+      ]);
+      total = rowCount;
+      items = rows.map(summarizeOrderRow);
+      counts = orderCounts;
+    }
 
     res.json({
       items,
       total,
       page: q.page,
       totalPages: Math.max(1, Math.ceil(total / q.limit)),
+      counts: counts.counts,
+      dashboard: counts,
     });
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminOrdersRouter.get("/dashboard", async (_req, res, next) => {
+  try {
+    await releaseExpiredReservations();
+    const counts = await getAdminOrderCounts();
+    res.json(counts);
   } catch (err) {
     next(err);
   }
@@ -364,6 +516,67 @@ function renderInvoiceHtml(
 `;
 }
 
+type OrderDetailRow = Prisma.OrderGetPayload<{ select: typeof orderDetailSelect }>;
+
+async function buildAdminOrderDetail(order: OrderDetailRow) {
+  const adminIds = Array.from(
+    new Set(
+      [
+        ...order.events.map((event) => event.actorAdminId),
+        ...order.refunds.map((refund) => refund.createdByAdminId),
+      ].filter((id): id is number => typeof id === "number")
+    )
+  );
+  const admins = adminIds.length
+    ? await prisma.adminUser.findMany({
+        where: { id: { in: adminIds } },
+        select: { id: true, email: true },
+      })
+    : [];
+  const adminEmailById = new Map(admins.map((admin) => [admin.id, admin.email]));
+
+  const refundedCents = order.refunds.reduce((sum, refund) => sum + refund.amountCents, 0);
+  const dispatchBy = order.fulfillmentStatus
+    ? computeDispatchBy(order.createdAt, order.dispatchDays)
+    : null;
+  const isPaid = order.paymentStatus === "PAID";
+  const { id: _id, ...orderResponse } = order;
+
+  return {
+    ...orderResponse,
+    allowedNextStatuses: allowedNextStatuses(order),
+    allowedFulfillmentTransitions: order.fulfillmentStatus
+      ? allowedFulfillmentTransitions(order.fulfillmentStatus, {
+          preHoldStatus: order.preHoldStatus,
+          isPaid,
+        })
+      : [],
+    refundedCents,
+    dispatchBy,
+    isLate: isOrderLate(order),
+    refundDue: isRefundDue({
+      paymentStatus: order.paymentStatus,
+      fulfillmentStatus: order.fulfillmentStatus,
+      refundedCents,
+      totalCents: order.totalCents,
+    }),
+    partiallyRefunded: isPartiallyRefunded({
+      fulfillmentStatus: order.fulfillmentStatus,
+      refundedCents,
+    }),
+    events: order.events.map((event) => ({
+      ...event,
+      actorEmail: event.actorAdminId ? adminEmailById.get(event.actorAdminId) ?? null : null,
+    })),
+    refunds: order.refunds.map((refund) => ({
+      ...refund,
+      createdByEmail: refund.createdByAdminId
+        ? adminEmailById.get(refund.createdByAdminId) ?? null
+        : null,
+    })),
+  };
+}
+
 adminOrdersRouter.get("/:orderNumber/invoice", async (req, res, next) => {
   try {
     const { orderNumber } = adminOrderParamsSchema.parse(req.params);
@@ -411,12 +624,75 @@ adminOrdersRouter.get("/:orderNumber", async (req, res, next) => {
     });
     if (!order) throw new ApiError(404, "Order not found");
 
-    const { id: _id, ...orderResponse } = order;
-    res.json({ order: { ...orderResponse, allowedNextStatuses: allowedNextStatuses(order) } });
+    res.json({ order: await buildAdminOrderDetail(order) });
   } catch (err) {
     next(err);
   }
 });
+
+adminOrdersRouter.post(
+  "/:orderNumber/fulfillment",
+  requireCsrf,
+  adminActionRateLimiter,
+  async (req, res, next) => {
+    try {
+      const { orderNumber } = adminOrderParamsSchema.parse(req.params);
+      const input = fulfillmentTransitionSchema.parse(req.body);
+      const admin = getAdmin(req);
+      if (!admin) throw new ApiError(401, "Authentication required");
+
+      const result = await performFulfillmentTransition({
+        orderNumber,
+        input,
+        adminId: admin.id,
+      });
+      if (result.queuedEmailTypes.length > 0) {
+        await dispatchNewOrderEmails(result.orderId, result.queuedEmailTypes);
+      }
+
+      const order = await prisma.order.findUnique({
+        where: { orderNumber },
+        select: orderDetailSelect,
+      });
+      if (!order) throw new ApiError(404, "Order not found");
+      res.json({ idempotent: result.idempotent, order: await buildAdminOrderDetail(order) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+adminOrdersRouter.post(
+  "/:orderNumber/refunds",
+  requireCsrf,
+  adminActionRateLimiter,
+  async (req, res, next) => {
+    try {
+      const { orderNumber } = adminOrderParamsSchema.parse(req.params);
+      const input = recordRefundSchema.parse(req.body);
+      const admin = getAdmin(req);
+      if (!admin) throw new ApiError(401, "Authentication required");
+
+      const result = await recordOrderRefund({
+        orderNumber,
+        input,
+        adminId: admin.id,
+      });
+      if (result.queuedEmailTypes.length > 0) {
+        await dispatchNewOrderEmails(result.orderId, result.queuedEmailTypes);
+      }
+
+      const order = await prisma.order.findUnique({
+        where: { orderNumber },
+        select: orderDetailSelect,
+      });
+      if (!order) throw new ApiError(404, "Order not found");
+      res.json({ idempotent: result.idempotent, order: await buildAdminOrderDetail(order) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
 
 adminOrdersRouter.patch("/:orderNumber/status", requireCsrf, async (req, res, next) => {
   try {

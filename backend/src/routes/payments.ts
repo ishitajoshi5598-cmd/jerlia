@@ -83,7 +83,7 @@ async function processWebhookEvent(
         throw new ApiError(400, "Payment does not match order");
       }
     }
-    const paid = await markOrderPaidInTx(tx, { razorpayOrderId: orderEntity.id }, paymentEntity?.id ?? null);
+    const paid = await markOrderPaidInTx(tx, { razorpayOrderId: orderEntity.id }, paymentEntity?.id ?? null, new Date(), "WEBHOOK");
     return paid.changed && paid.orderId ? { paidOrderId: paid.orderId } : {};
   }
 
@@ -98,7 +98,7 @@ async function processWebhookEvent(
     if (!local) return { ignored: true };
 
     validatePaidAmount(payment.amount, payment.currency, local.totalCents);
-    const paid = await markOrderPaidInTx(tx, { razorpayOrderId: payment.order_id }, payment.id);
+    const paid = await markOrderPaidInTx(tx, { razorpayOrderId: payment.order_id }, payment.id, new Date(), "WEBHOOK");
     return paid.changed && paid.orderId ? { paidOrderId: paid.orderId } : {};
   }
 

@@ -34,11 +34,14 @@ export function AdminShell() {
             <Link to="/admin" className="font-serif text-2xl tracking-[0.08em] text-ink-900">
               Jerlia <span className="font-sans text-xs uppercase tracking-wideish text-ink-500">Admin</span>
             </Link>
-            <nav className="flex items-center gap-5" aria-label="Admin">
+            <nav className="flex flex-wrap items-center gap-5" aria-label="Admin">
+              <NavLink to="/admin" end className={navClass}>
+                Dashboard
+              </NavLink>
               <NavLink to="/admin/products" className={navClass}>
                 Products
               </NavLink>
-              <NavLink to="/admin/orders" className={navClass}>
+              <NavLink to="/admin/orders" end className={navClass}>
                 Orders
               </NavLink>
               <NavLink to="/admin/home" className={navClass}>

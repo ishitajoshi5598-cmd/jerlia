@@ -262,8 +262,13 @@ export function OrderConfirmationPage() {
               )}
             </div>
 
-            <div className="mt-10">
-              <Link to="/rings" className="btn-primary">Continue shopping</Link>
+            <div className="mt-10 flex flex-wrap items-center gap-4">
+              <Link to="/track" className="btn-primary">
+                Track your order
+              </Link>
+              <Link to="/rings" className="btn-secondary">
+                Continue shopping
+              </Link>
             </div>
           </div>
         )}

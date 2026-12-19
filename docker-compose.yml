@@ -28,6 +28,7 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
+      target: development
     restart: unless-stopped
     environment:
       DATABASE_URL: ${DATABASE_URL}
@@ -44,6 +45,7 @@ services:
       RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
       RAZORPAY_WEBHOOK_SECRET: ${RAZORPAY_WEBHOOK_SECRET:-}
       PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-razorpay}
+      TRACKING_LINK_SECRET: ${TRACKING_LINK_SECRET:-}
       # Order emails. Development captures all mail in Mailpit (http://localhost:8025)
       # instead of sending it. Leave SMTP_USER/SMTP_PASSWORD empty for Mailpit.
       SMTP_HOST: "${SMTP_HOST:-mailpit}"
@@ -69,6 +71,7 @@ services:
     build:
       context: ./frontend
       dockerfile: Dockerfile
+      target: development
     restart: unless-stopped
     environment:
       VITE_PROXY_TARGET: http://backend:4000

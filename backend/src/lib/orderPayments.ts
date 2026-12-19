@@ -13,11 +13,14 @@ export type PaidOrderResult = {
 
 type OrderUniqueWhere = { orderNumber: string } | { razorpayOrderId: string };
 
+type PaymentActorType = "SYSTEM" | "WEBHOOK";
+
 export async function markOrderPaidInTx(
   tx: Prisma.TransactionClient,
   where: OrderUniqueWhere,
   paymentId: string | null,
-  now: Date = new Date()
+  now: Date = new Date(),
+  actorType: PaymentActorType = "SYSTEM"
 ): Promise<PaidOrderResult> {
   const current = await tx.order.findUnique({
     where,
@@ -27,6 +30,7 @@ export async function markOrderPaidInTx(
       stockReleasedAt: true,
       status: true,
       invoiceNumber: true,
+      fulfillmentStatus: true,
     },
   });
   if (!current) return { found: false, changed: false, alreadyPaid: false, orderId: null };
@@ -45,12 +49,27 @@ export async function markOrderPaidInTx(
       ...(paymentId ? { razorpayPaymentId: paymentId } : {}),
       paidAt: now,
       stockReleaseAt: null,
+      fulfillmentStatus: "PLACED",
+      version: { increment: 1 },
     },
   });
   if (updated.count !== 1) {
     // Another concurrent verification/webhook marked it paid first.
     return { found: true, changed: false, alreadyPaid: true, orderId: current.id };
   }
+
+  // The audit trail records the payment verification and entry into the
+  // fulfilment workflow in the same transaction as the payment itself.
+  const paymentEvent = await tx.orderEvent.create({
+    data: {
+      orderId: current.id,
+      type: "PAYMENT_VERIFIED",
+      fromStatus: null,
+      toStatus: "PLACED",
+      actorType,
+      metadata: {},
+    },
+  });
 
   // Allocate this paid order's own sequential invoice number for the Indian
   // financial year inside the same transaction as the payment record.
@@ -66,9 +85,9 @@ export async function markOrderPaidInTx(
   }
 
   // Queue the customer receipt and admin alert once per paid order. The
-  // unique (orderId, type) constraint plus skipDuplicates keeps this safe
-  // even if a duplicate payment notification arrives.
-  await queueOrderEmailsInTx(tx, current.id, PAID_ORDER_EMAIL_TYPES);
+  // unique (orderId, type, orderEventId) constraint plus skipDuplicates keeps
+  // this safe even if a duplicate payment notification arrives.
+  await queueOrderEmailsInTx(tx, current.id, PAID_ORDER_EMAIL_TYPES, paymentEvent.id);
 
   // Re-read after the guarded update: an expiry sweep may have released the
   // reservation (and auto-cancelled the order) between our first read and
@@ -98,16 +117,26 @@ export async function markOrderPaidInTx(
   return { found: true, changed: true, alreadyPaid: false, orderId: current.id };
 }
 
-export async function markOrderPaidByOrderNumber(orderNumber: string, paymentId: string | null) {
-  const result = await prisma.$transaction((tx) => markOrderPaidInTx(tx, { orderNumber }, paymentId));
+export async function markOrderPaidByOrderNumber(
+  orderNumber: string,
+  paymentId: string | null,
+  actorType: PaymentActorType = "SYSTEM"
+) {
+  const result = await prisma.$transaction((tx) => markOrderPaidInTx(tx, { orderNumber }, paymentId, new Date(), actorType));
   if (result.changed && result.orderId !== null) {
     await dispatchNewOrderEmails(result.orderId, PAID_ORDER_EMAIL_TYPES);
   }
   return result;
 }
 
-export async function markOrderPaidByRazorpayOrderId(razorpayOrderId: string, paymentId: string | null) {
-  const result = await prisma.$transaction((tx) => markOrderPaidInTx(tx, { razorpayOrderId }, paymentId));
+export async function markOrderPaidByRazorpayOrderId(
+  razorpayOrderId: string,
+  paymentId: string | null,
+  actorType: PaymentActorType = "SYSTEM"
+) {
+  const result = await prisma.$transaction((tx) =>
+    markOrderPaidInTx(tx, { razorpayOrderId }, paymentId, new Date(), actorType)
+  );
   if (result.changed && result.orderId !== null) {
     await dispatchNewOrderEmails(result.orderId, PAID_ORDER_EMAIL_TYPES);
   }

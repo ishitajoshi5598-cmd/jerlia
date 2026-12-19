@@ -2,16 +2,25 @@ import { OrderEmailStatus, OrderEmailType, Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { MailConfigurationError, safeMailError, sendMail } from "./mailer";
 import { formatEngravingLabel, formatOrderOptionLine, parseOrderOptionSnapshots } from "./productOptions";
+import { isValidHttpsUrl } from "./fulfillmentState";
+import { buildTrackingUrl } from "./trackingToken";
 
 export const PAID_ORDER_EMAIL_TYPES: OrderEmailType[] = ["ORDER_RECEIPT", "ADMIN_PAID_ALERT"];
 export const SHIPPED_ORDER_EMAIL_TYPE: OrderEmailType = "ORDER_SHIPPED";
 
 export type OrderWithItems = Prisma.OrderGetPayload<{ include: { items: true } }>;
 
+export type RenderableOrderEvent = {
+  customerNote: string | null;
+  metadata: Prisma.JsonValue | null;
+  createdAt?: Date;
+};
+
 export const orderEmailSelect = {
   id: true,
   type: true,
   status: true,
+  orderEventId: true,
   attempts: true,
   lastAttemptAt: true,
   sentAt: true,
@@ -207,27 +216,90 @@ function renderAdminPaidAlert(order: OrderWithItems): { subject: string; text: s
   return { subject: `New paid order ${order.orderNumber}`, text, html };
 }
 
-function renderShipped(order: OrderWithItems): { subject: string; text: string; html: string } {
+function metadataRecord(event: RenderableOrderEvent | null | undefined): Record<string, unknown> {
+  if (!event || !event.metadata || typeof event.metadata !== "object" || Array.isArray(event.metadata)) {
+    return {};
+  }
+  return event.metadata as Record<string, unknown>;
+}
+
+function refundAmountCents(event: RenderableOrderEvent | null | undefined): number | null {
+  const value = metadataRecord(event).amountCents;
+  return typeof value === "number" && Number.isInteger(value) && value > 0 ? value : null;
+}
+
+function customerNoteTextLines(event: RenderableOrderEvent | null | undefined): string[] {
+  const note = event?.customerNote?.trim();
+  if (!note) return [];
+  return ["", `Message from Jerlia: ${note}`];
+}
+
+function customerNoteHtml(event: RenderableOrderEvent | null | undefined): string {
+  const note = event?.customerNote?.trim();
+  if (!note) return "";
+  return `<div style="margin:0 0 16px;padding:12px 14px;border-left:3px solid #7a6937;background:#faf7f0;font-size:14px;line-height:1.6;"><strong>Message from Jerlia</strong><br />${escapeHtml(
+    note
+  ).replace(/\r?\n/g, "<br />")}</div>`;
+}
+
+function trackOrderUrl(order: OrderWithItems): string | null {
+  return buildTrackingUrl(order.id);
+}
+
+function trackOrderTextLines(order: OrderWithItems): string[] {
+  const url = trackOrderUrl(order);
+  return url ? ["", `Track your order: ${url}`] : [];
+}
+
+function trackOrderButtonHtml(order: OrderWithItems): string {
+  const url = trackOrderUrl(order);
+  if (!url) return "";
+  return `<p style="margin:20px 0 8px;font-size:14px;"><a href="${escapeHtml(
+    url
+  )}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:12px 22px;background:#2f2607;color:#faf7f0;text-decoration:none;border:1px solid #7a6937;letter-spacing:0.12em;text-transform:uppercase;font-size:12px;font-weight:bold;">Track your order</a></p>`;
+}
+
+function externalTrackingUrl(order: OrderWithItems): string | null {
+  const url = order.trackingUrl?.trim();
+  return url && isValidHttpsUrl(url) ? url : null;
+}
+
+function externalTrackingButtonHtml(order: OrderWithItems): string {
+  const url = externalTrackingUrl(order);
+  if (!url) return "";
+  return `<p style="margin:12px 0 8px;font-size:14px;"><a href="${escapeHtml(
+    url
+  )}" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 18px;background:#7a6937;color:#faf7f0;text-decoration:none;border:1px solid #3d320a;letter-spacing:0.12em;text-transform:uppercase;font-size:12px;font-weight:bold;">Track shipment</a></p>`;
+}
+
+function renderShipped(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
   const address = shippingAddressLines(order);
   const trackingParts: string[] = [];
   if (order.carrier) trackingParts.push(`Carrier: ${order.carrier}`);
   if (order.trackingNumber) trackingParts.push(`Tracking number: ${order.trackingNumber}`);
+  const trackingUrl = externalTrackingUrl(order);
+  if (trackingUrl) trackingParts.push(`Track shipment: ${trackingUrl}`);
   const trackingText = trackingParts.join("\n");
-  const trackingHtml = trackingParts.map(escapeHtml).join("<br />");
+  const trackingHtml = trackingParts
+    .filter((part) => !part.startsWith("Track shipment:"))
+    .map(escapeHtml)
+    .join("<br />");
 
   const text = [
     `Hello ${order.customerName},`,
     "",
     `Your Jerlia order ${order.orderNumber} has shipped.`,
     trackingText,
+    ...customerNoteTextLines(event),
     "",
     "Items:",
     itemsText(order),
     "",
     "Shipping address:",
     ...address,
+    ...trackOrderTextLines(order),
   ]
-    .filter((line) => line !== "")
+    .filter((line, index, lines) => !(line === "" && lines[index - 1] === ""))
     .join("\n");
 
   const html = emailFrame(
@@ -235,6 +307,8 @@ function renderShipped(order: OrderWithItems): { subject: string; text: string; 
     `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has shipped</h1>
     <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has shipped.</p>
     ${trackingHtml ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;">${trackingHtml}</p>` : ""}
+    ${externalTrackingButtonHtml(order)}
+    ${customerNoteHtml(event)}
     <p style="margin:0 0 4px;font-size:14px;"><strong>Items</strong></p>
     <p style="margin:0 0 16px;font-size:14px;line-height:1.7;">${order.items
       .map((item) => {
@@ -245,15 +319,127 @@ function renderShipped(order: OrderWithItems): { subject: string; text: string; 
       })
       .join("<br />")}</p>
     <p style="margin:0 0 4px;font-size:14px;"><strong>Shipping address</strong></p>
-    <p style="margin:0;font-size:14px;line-height:1.6;">${address.map(escapeHtml).join("<br />")}</p>`
+    <p style="margin:0;font-size:14px;line-height:1.6;">${address.map(escapeHtml).join("<br />")}</p>
+    ${trackOrderButtonHtml(order)}`
   );
 
   return { subject: `Your Jerlia order ${order.orderNumber} has shipped`, text, html };
 }
 
+function renderAccepted(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
+  const text = [
+    `Hello ${order.customerName},`,
+    "",
+    `Good news — your Jerlia order ${order.orderNumber} has been accepted and is now being prepared.`,
+    ...customerNoteTextLines(event),
+    ...trackOrderTextLines(order),
+  ]
+    .filter((line, index, lines) => !(line === "" && lines[index - 1] === ""))
+    .join("\n");
+
+  const html = emailFrame(
+    `Your order ${order.orderNumber} has been accepted`,
+    `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has been accepted</h1>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, good news — your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has been accepted and is now being prepared.</p>
+    ${customerNoteHtml(event)}
+    ${trackOrderButtonHtml(order)}`
+  );
+
+  return { subject: `Your Jerlia order ${order.orderNumber} has been accepted`, text, html };
+}
+
+function renderDelivered(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
+  const text = [
+    `Hello ${order.customerName},`,
+    "",
+    `Your Jerlia order ${order.orderNumber} has been delivered.`,
+    ...customerNoteTextLines(event),
+    ...trackOrderTextLines(order),
+  ]
+    .filter((line, index, lines) => !(line === "" && lines[index - 1] === ""))
+    .join("\n");
+
+  const html = emailFrame(
+    `Your order ${order.orderNumber} has been delivered`,
+    `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has been delivered</h1>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has been delivered.</p>
+    ${customerNoteHtml(event)}
+    ${trackOrderButtonHtml(order)}`
+  );
+
+  return { subject: `Your Jerlia order ${order.orderNumber} has been delivered`, text, html };
+}
+
+function renderCancelled(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
+  const visibleReason = event?.customerNote?.trim() || null;
+  const refundLine =
+    order.paymentStatus === "PAID"
+      ? "This order was paid. Your refund will follow separately."
+      : null;
+  const text = [
+    `Hello ${order.customerName},`,
+    "",
+    `Your Jerlia order ${order.orderNumber} has been cancelled.`,
+    visibleReason ? `Reason: ${visibleReason}` : "",
+    refundLine ?? "",
+    ...trackOrderTextLines(order),
+  ]
+    .filter((line, index, lines) => !(line === "" && lines[index - 1] === ""))
+    .join("\n");
+
+  const html = emailFrame(
+    `Your order ${order.orderNumber} has been cancelled`,
+    `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has been cancelled</h1>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has been cancelled.</p>
+    ${
+      visibleReason
+        ? `<div style="margin:0 0 16px;padding:12px 14px;border-left:3px solid #7a6937;background:#faf7f0;font-size:14px;line-height:1.6;"><strong>Reason</strong><br />${escapeHtml(
+            visibleReason
+          ).replace(/\r?\n/g, "<br />")}</div>`
+        : ""
+    }
+    ${refundLine ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;">${escapeHtml(refundLine)}</p>` : ""}
+    ${trackOrderButtonHtml(order)}`
+  );
+
+  return { subject: `Your Jerlia order ${order.orderNumber} has been cancelled`, text, html };
+}
+
+function renderRefundRecorded(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
+  const amountCents = refundAmountCents(event);
+  const amountLine =
+    amountCents !== null
+      ? `A refund of ${formatUsd(amountCents)} has been recorded for your Jerlia order ${order.orderNumber}.`
+      : `A refund has been recorded for your Jerlia order ${order.orderNumber}.`;
+  const amountHtml =
+    amountCents !== null
+      ? `A refund of <strong>${escapeHtml(formatUsd(amountCents))}</strong> has been recorded for your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong>.`
+      : `A refund has been recorded for your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong>.`;
+  const text = [
+    `Hello ${order.customerName},`,
+    "",
+    amountLine,
+    ...customerNoteTextLines(event),
+    ...trackOrderTextLines(order),
+  ]
+    .filter((line, index, lines) => !(line === "" && lines[index - 1] === ""))
+    .join("\n");
+
+  const html = emailFrame(
+    `Refund recorded for order ${order.orderNumber}`,
+    `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Refund recorded</h1>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, ${amountHtml}</p>
+    ${customerNoteHtml(event)}
+    ${trackOrderButtonHtml(order)}`
+  );
+
+  return { subject: `Refund recorded for order ${order.orderNumber}`, text, html };
+}
+
 export function renderOrderEmail(
   type: OrderEmailType,
-  order: OrderWithItems
+  order: OrderWithItems,
+  event?: RenderableOrderEvent | null
 ): { subject: string; text: string; html: string } {
   switch (type) {
     case "ORDER_RECEIPT":
@@ -261,7 +447,15 @@ export function renderOrderEmail(
     case "ADMIN_PAID_ALERT":
       return renderAdminPaidAlert(order);
     case "ORDER_SHIPPED":
-      return renderShipped(order);
+      return renderShipped(order, event);
+    case "ORDER_ACCEPTED":
+      return renderAccepted(order, event);
+    case "ORDER_DELIVERED":
+      return renderDelivered(order, event);
+    case "ORDER_CANCELLED":
+      return renderCancelled(order, event);
+    case "REFUND_RECORDED":
+      return renderRefundRecorded(order, event);
   }
 }
 
@@ -279,10 +473,11 @@ function resolveRecipient(type: OrderEmailType, order: OrderWithItems): string {
 export async function queueOrderEmailsInTx(
   tx: Tx,
   orderId: number,
-  types: OrderEmailType[]
+  types: OrderEmailType[],
+  orderEventId?: number | null
 ): Promise<void> {
   await tx.orderEmail.createMany({
-    data: types.map((type) => ({ orderId, type })),
+    data: types.map((type) => ({ orderId, type, orderEventId: orderEventId ?? null })),
     skipDuplicates: true,
   });
 }
@@ -314,6 +509,26 @@ export async function findOrderEmail(emailId: number, orderId: number) {
  * cannot send the same email twice. Errors are recorded without customer
  * details or message contents and are never rethrown to payment code.
  */
+async function recordEmailOutcomeEvent(
+  orderId: number,
+  emailId: number,
+  emailType: OrderEmailType,
+  status: "SENT" | "FAILED"
+): Promise<void> {
+  try {
+    await prisma.orderEvent.create({
+      data: {
+        orderId,
+        type: status === "SENT" ? "EMAIL_SENT" : "EMAIL_FAILED",
+        actorType: "SYSTEM",
+        metadata: { emailId, emailType, status },
+      },
+    });
+  } catch {
+    // Email bookkeeping events must never affect delivery or order state.
+  }
+}
+
 export async function dispatchOrderEmailById(emailId: number): Promise<void> {
   const claimed = await prisma.orderEmail.updateMany({
     where: { id: emailId, status: { in: ["PENDING", "FAILED"] } },
@@ -325,11 +540,14 @@ export async function dispatchOrderEmailById(emailId: number): Promise<void> {
   });
   if (claimed.count !== 1) return;
 
+  let emailMeta: { orderId: number; type: OrderEmailType } | null = null;
   try {
     const record = await prisma.orderEmail.findUnique({
       where: { id: emailId },
       select: {
+        orderId: true,
         type: true,
+        orderEventId: true,
         order: { include: { items: true } },
       },
     });
@@ -340,15 +558,23 @@ export async function dispatchOrderEmailById(emailId: number): Promise<void> {
       });
       return;
     }
+    emailMeta = { orderId: record.orderId, type: record.type };
 
+    const event = record.orderEventId
+      ? await prisma.orderEvent.findUnique({
+          where: { id: record.orderEventId },
+          select: { customerNote: true, metadata: true, createdAt: true },
+        })
+      : null;
     const recipient = resolveRecipient(record.type, record.order);
-    const message = renderOrderEmail(record.type, record.order);
+    const message = renderOrderEmail(record.type, record.order, event);
     await sendMail({ to: recipient, ...message });
 
     await prisma.orderEmail.update({
       where: { id: emailId },
       data: { status: "SENT", sentAt: new Date(), lastError: null },
     });
+    await recordEmailOutcomeEvent(record.orderId, emailId, record.type, "SENT");
   } catch (err) {
     try {
       await prisma.orderEmail.update({
@@ -357,6 +583,9 @@ export async function dispatchOrderEmailById(emailId: number): Promise<void> {
       });
     } catch {
       // Never surface email bookkeeping failures to payment or status routes.
+    }
+    if (emailMeta) {
+      await recordEmailOutcomeEvent(emailMeta.orderId, emailId, emailMeta.type, "FAILED");
     }
   }
 }

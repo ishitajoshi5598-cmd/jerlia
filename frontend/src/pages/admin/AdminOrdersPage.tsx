@@ -1,20 +1,62 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { adminRequest, type AdminOrderListResponse, type AdminOrderStatus } from "../../lib/adminApi";
-import { formatEnumLabel } from "../../lib/catalog";
+import {
+  adminRequest,
+  buildAdminOrderListQuery,
+  type AdminFulfillmentStatus,
+  type AdminOrderListResponse,
+} from "../../lib/adminApi";
+import {
+  FULFILLMENT_STATUSES,
+  fulfillmentStatusLabel,
+  isFulfillmentStatus,
+} from "../../lib/fulfillment";
 import { formatPriceCents } from "../../lib/format";
-import { paymentBadgeClass, statusBadgeClass } from "../../lib/adminUi";
+import {
+  LATE_BADGE_CLASS,
+  PARTIALLY_REFUNDED_BADGE_CLASS,
+  REFUND_DUE_BADGE_CLASS,
+  fulfillmentBadgeClass,
+  paymentBadgeClass,
+} from "../../lib/adminUi";
 import { paymentStatusLabel } from "../../lib/payment";
 
-const STATUS_OPTIONS: { value: "" | AdminOrderStatus; label: string }[] = [
-  { value: "", label: "All statuses" },
-  { value: "PENDING", label: "Pending" },
-  { value: "CONFIRMED", label: "Confirmed" },
-  { value: "SHIPPED", label: "Shipped" },
-  { value: "DELIVERED", label: "Delivered" },
-  { value: "CANCELLED", label: "Cancelled" },
+type OrderFilter =
+  | { kind: "all" }
+  | { kind: "status"; status: AdminFulfillmentStatus }
+  | { kind: "late" }
+  | { kind: "refundDue" };
+
+type FilterChip = {
+  key: string;
+  label: string;
+  filter: OrderFilter;
+};
+
+const FILTER_CHIPS: FilterChip[] = [
+  { key: "all", label: "All", filter: { kind: "all" } },
+  ...FULFILLMENT_STATUSES.map((status) => ({
+    key: status,
+    label: fulfillmentStatusLabel(status),
+    filter: { kind: "status", status } as OrderFilter,
+  })),
+  { key: "late", label: "Late", filter: { kind: "late" } },
+  { key: "refund-due", label: "Refund due", filter: { kind: "refundDue" } },
 ];
+
+function filterKey(filter: OrderFilter): string {
+  switch (filter.kind) {
+    case "all":
+      return "all";
+    case "status":
+      return filter.status;
+    case "late":
+      return "late";
+    case "refundDue":
+      return "refund-due";
+  }
+}
 
 function formatOrderDate(iso: string): string {
   return new Date(iso).toLocaleDateString("en-US", {
@@ -24,239 +66,409 @@ function formatOrderDate(iso: string): string {
   });
 }
 
+function formatDispatchDate(iso: string | null): string {
+  return iso ? formatOrderDate(iso) : "—";
+}
+
+function filterLabel(filter: OrderFilter): string {
+  switch (filter.kind) {
+    case "all":
+      return "all orders";
+    case "status":
+      return `${fulfillmentStatusLabel(filter.status).toLowerCase()} orders`;
+    case "late":
+      return "late orders";
+    case "refundDue":
+      return "orders with a refund due";
+  }
+}
+
 export function AdminOrdersPage() {
   useDocumentTitle("Orders | Jerlia Admin", { noindex: true });
+  const [searchParams] = useSearchParams();
 
-  const [status, setStatus] = useState<"" | AdminOrderStatus>("");
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const [filter, setFilter] = useState<OrderFilter>(() => {
+    const queryFilter = searchParams.get("filter");
+    if (queryFilter === "LATE") return { kind: "late" };
+    if (queryFilter === "REFUND_DUE") return { kind: "refundDue" };
+    const status = searchParams.get("fulfillmentStatus");
+    if (isFulfillmentStatus(status)) return { kind: "status", status };
+    return { kind: "all" };
+  });
+  const [searchInput, setSearchInput] = useState(() => searchParams.get("search") ?? "");
+  const [search, setSearch] = useState(() => (searchParams.get("search") ?? "").trim());
+  const [page, setPage] = useState(() => {
+    const raw = Number(searchParams.get("page") ?? "1");
+    return Number.isInteger(raw) && raw >= 1 ? raw : 1;
+  });
   const [data, setData] = useState<AdminOrderListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestIdRef = useRef(0);
 
   const load = useCallback(async () => {
+    const requestId = ++requestIdRef.current;
     setLoading(true);
     setError(null);
     try {
-      const q = new URLSearchParams();
-      q.set("page", String(page));
-      q.set("limit", "20");
-      if (status) q.set("status", status);
-      if (search) q.set("search", search);
-      const res = await adminRequest<AdminOrderListResponse>(`/api/admin/orders?${q.toString()}`);
+      const query = buildAdminOrderListQuery({
+        page,
+        limit: 20,
+        search,
+        fulfillmentStatus: filter.kind === "status" ? filter.status : "",
+        filter: filter.kind === "late" ? "LATE" : filter.kind === "refundDue" ? "REFUND_DUE" : "",
+      });
+      const res = await adminRequest<AdminOrderListResponse>(`/api/admin/orders?${query}`);
+      if (requestId !== requestIdRef.current) return;
       setData(res);
     } catch (err) {
+      if (requestId !== requestIdRef.current) return;
       setError(err instanceof Error ? err.message : "Unable to load orders.");
       setData(null);
     } finally {
-      setLoading(false);
+      if (requestId === requestIdRef.current) setLoading(false);
     }
-  }, [page, search, status]);
+  }, [page, search, filter]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  function onSearchSubmit(e: React.FormEvent) {
+  function applySearch(e: React.FormEvent) {
     e.preventDefault();
     setPage(1);
     setSearch(searchInput.trim());
   }
 
+  function clearSearch() {
+    setSearchInput("");
+    setSearch("");
+    setPage(1);
+  }
+
   const total = data?.total ?? 0;
   const totalPages = data?.totalPages ?? 1;
   const items = data?.items ?? [];
+  const counts = data?.counts ?? {};
+  const dashboard = data?.dashboard;
+
+  function chipCount(chip: FilterChip): number | null {
+    if (chip.filter.kind === "all") return null;
+    if (chip.filter.kind === "status") return counts[chip.filter.status] ?? 0;
+    if (chip.filter.kind === "late") return dashboard?.late ?? 0;
+    return dashboard?.refundDue ?? 0;
+  }
 
   return (
     <div>
-      <div>
-        <p className="text-xs tracking-wideish uppercase text-ink-500">Sales</p>
-        <h1 className="mt-2 font-serif text-4xl text-ink-900">Orders</h1>
-      </div>
-
-      <div className="mt-8 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-        <form onSubmit={onSearchSubmit} className="flex flex-col gap-3 sm:flex-row max-w-xl w-full" role="search">
-          <label htmlFor="admin-order-search" className="sr-only">
-            Search orders
-          </label>
-          <input
-            id="admin-order-search"
-            type="search"
-            value={searchInput}
-            onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Order number, customer name or email..."
-            className="w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900 placeholder:text-ink-500"
-          />
-          <button
-            type="submit"
-            className="px-5 py-3 text-sm border border-ink-900 text-ink-900 hover:bg-ivory-100 whitespace-nowrap"
-          >
-            Search
-          </button>
-        </form>
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <label htmlFor="admin-order-status" className="sr-only">
-            Filter by status
-          </label>
-          <select
-            id="admin-order-status"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value as "" | AdminOrderStatus);
-              setPage(1);
-            }}
-            className="border border-line bg-ivory-50 px-3 py-3 text-sm text-ink-900"
-          >
-            {STATUS_OPTIONS.map((o) => (
-              <option key={o.value || "all"} value={o.value}>
-                {o.label}
-              </option>
-            ))}
-          </select>
+          <p className="label-caps">Sales</p>
+          <h1 className="mt-2 font-serif text-4xl text-ink-900">Orders</h1>
         </div>
+        <Link
+          to="/admin"
+          className="text-sm text-ink-700 underline decoration-brass underline-offset-4 hover:text-olive"
+        >
+          Fulfilment dashboard
+        </Link>
       </div>
 
-      {loading && <p className="mt-8 text-sm text-ink-700">Loading orders...</p>}
+      <div
+        className="no-scrollbar -mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-2"
+        role="group"
+        aria-label="Filter orders by fulfilment status"
+      >
+        {FILTER_CHIPS.map((chip) => {
+          const active = filterKey(filter) === chip.key;
+          const count = chipCount(chip);
+          const isAlertChip = chip.filter.kind === "late" || chip.filter.kind === "refundDue";
+          return (
+            <button
+              key={chip.key}
+              type="button"
+              aria-pressed={active}
+              onClick={() => {
+                setFilter(chip.filter);
+                setPage(1);
+              }}
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap border px-3.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+                active
+                  ? "border-olive bg-olive text-linen"
+                  : isAlertChip
+                    ? "border-hairline bg-linen text-brass hover:border-brass hover:text-olive"
+                    : "border-hairline bg-linen text-stone hover:border-brass hover:text-olive"
+              }`}
+            >
+              <span>{chip.label}</span>
+              {count !== null && (
+                <span
+                  className={`tabular-nums ${active ? "text-lime" : "text-brass"}`}
+                  aria-label={`${count} ${count === 1 ? "order" : "orders"}`}
+                >
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
 
-      {!loading && error && (
-        <div className="mt-8 border border-line bg-ivory-100 p-6 max-w-2xl">
+      <form
+        onSubmit={applySearch}
+        className="mt-4 flex w-full max-w-2xl flex-col gap-3 sm:flex-row"
+        role="search"
+      >
+        <label htmlFor="admin-order-search" className="sr-only">
+          Search orders by order number or customer email
+        </label>
+        <input
+          id="admin-order-search"
+          type="search"
+          value={searchInput}
+          onChange={(e) => setSearchInput(e.target.value)}
+          placeholder="Order number or customer email..."
+          className="min-h-[44px] w-full border border-hairline bg-linen px-4 py-3 text-sm text-olive placeholder:text-stone focus-visible:border-brass"
+        />
+        <button
+          type="submit"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border border-olive px-5 text-sm text-olive transition-colors hover:bg-parchment"
+        >
+          Search
+        </button>
+        {(search || searchInput) && (
+          <button
+            type="button"
+            onClick={clearSearch}
+            className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-2 text-sm text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
+          >
+            Clear
+          </button>
+        )}
+      </form>
+
+      {loading && !data && <p className="mt-8 text-sm text-stone">Loading orders...</p>}
+
+      {error && (
+        <div className="mt-8 max-w-2xl border border-hairline bg-linen p-6">
           <p className="text-sm text-ink-900">{error}</p>
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-3 text-sm text-emerald-800 underline underline-offset-4"
+            className="mt-3 text-sm text-brass underline underline-offset-4 hover:text-olive"
           >
             Try again
           </button>
         </div>
       )}
 
-      {!loading && !error && (
+      {!error && (data || !loading) && (
         <>
-          <p className="mt-6 text-sm text-ink-700" aria-live="polite">
-            {total} {total === 1 ? "order" : "orders"}
+          <p className="mt-6 text-sm text-stone" aria-live="polite">
+            {loading ? "Updating orders…" : (
+              <>
+                Showing <span className="text-olive">{total}</span>{" "}
+                {total === 1 ? "order" : "orders"} · {filterLabel(filter)}
+                {search ? ` · matching “${search}”` : ""}
+              </>
+            )}
           </p>
 
-          {items.length === 0 ? (
-            <div className="mt-6 border border-line bg-ivory-100 px-6 py-10 text-center">
+          {!loading && items.length === 0 ? (
+            <div className="mt-4 border border-hairline bg-linen px-6 py-10 text-center">
               <p className="font-serif text-2xl text-ink-900">No orders found</p>
-              <p className="mt-2 text-sm text-ink-700">Try a different status or search.</p>
+              <p className="mt-2 text-sm text-stone">
+                Try a different status filter or search by order number or customer email.
+              </p>
             </div>
-          ) : (
+          ) : items.length > 0 ? (
             <>
-              <ul className="mt-4 space-y-4 lg:hidden">
-                {items.map((order) => (
-                  <li key={order.orderNumber} className="border border-line bg-ivory-50 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <p className="font-medium text-ink-900 break-all">{order.orderNumber}</p>
-                        <p className="mt-1 text-xs text-ink-500">{formatOrderDate(order.createdAt)}</p>
-                      </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1">
-                        <span className={`inline-block px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
-                          {formatEnumLabel(order.status)}
-                        </span>
-                        <span className={`inline-block px-2 py-1 text-xs ${paymentBadgeClass(order.paymentStatus)}`}>
-                          {paymentStatusLabel(order.paymentStatus)}
-                        </span>
-                      </div>
-                    </div>
-                    <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
-                      <div className="min-w-0">
-                        <dt className="text-xs text-ink-500">Customer</dt>
-                        <dd className="mt-0.5 text-ink-900 break-words">{order.customerName}</dd>
-                        <dd className="text-xs text-ink-500 break-all">{order.email}</dd>
-                      </div>
-                      <div>
-                        <dt className="text-xs text-ink-500">Items</dt>
-                        <dd className="mt-0.5 text-ink-900">{order.itemCount}</dd>
-                        <dt className="mt-2 text-xs text-ink-500">Total</dt>
-                        <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.totalCents)}</dd>
-                      </div>
-                    </dl>
-                    <div className="mt-4 border-t border-line pt-3">
-                      <Link
-                        to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                        className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
-                      >
-                        Details
-                      </Link>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-
-              <div className="mt-4 hidden overflow-x-auto border border-line lg:block">
-                <table className="w-full text-sm border-collapse min-w-[760px]">
-                  <caption className="sr-only">Admin order list</caption>
-                  <thead>
-                    <tr className="border-b border-line bg-ivory-100 text-left">
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Order</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Date</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Customer</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Items</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Total</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Status</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Payment</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {items.map((order) => (
-                      <tr key={order.orderNumber} className="align-top">
-                        <td className="px-4 py-4 font-medium text-ink-900 whitespace-nowrap">{order.orderNumber}</td>
-                        <td className="px-4 py-4 text-ink-700 whitespace-nowrap">{formatOrderDate(order.createdAt)}</td>
-                        <td className="px-4 py-4">
-                          <p className="text-ink-900">{order.customerName}</p>
-                          <p className="mt-1 text-xs text-ink-500">{order.email}</p>
-                        </td>
-                        <td className="px-4 py-4 text-ink-700">{order.itemCount}</td>
-                        <td className="px-4 py-4 text-ink-900 whitespace-nowrap">{formatPriceCents(order.totalCents)}</td>
-                        <td className="px-4 py-4">
-                          <span className={`inline-block px-2 py-1 text-xs ${statusBadgeClass(order.status)}`}>
-                            {formatEnumLabel(order.status)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span className={`inline-block px-2 py-1 text-xs ${paymentBadgeClass(order.paymentStatus)}`}>
-                            {paymentStatusLabel(order.paymentStatus)}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4">
+              <ul className="mt-4 space-y-4 lg:hidden" aria-busy={loading}>
+                  {items.map((order) => (
+                    <li key={order.orderNumber} className="border border-hairline bg-linen p-4">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="min-w-0">
                           <Link
                             to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                            className="text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
+                            className="font-medium text-olive underline decoration-brass/50 underline-offset-4 break-all hover:text-brass"
                           >
-                            Details
+                            {order.orderNumber}
                           </Link>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+                          <p className="mt-1 text-xs text-stone">
+                            Placed {formatOrderDate(order.createdAt)}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center justify-end gap-1.5">
+                          <span
+                            className={`inline-block px-2 py-1 text-xs ${fulfillmentBadgeClass(order.fulfillmentStatus)}`}
+                          >
+                            {fulfillmentStatusLabel(order.fulfillmentStatus)}
+                          </span>
+                          {order.isLate && (
+                            <span
+                              className={`inline-block px-2 py-1 text-[11px] font-semibold uppercase tracking-wide ${LATE_BADGE_CLASS}`}
+                            >
+                              Late
+                            </span>
+                          )}
+                          {order.refundDue && (
+                            <span
+                              className={`inline-block px-2 py-1 text-[11px] font-semibold ${REFUND_DUE_BADGE_CLASS}`}
+                            >
+                              Refund due
+                            </span>
+                          )}
+                          {order.partiallyRefunded && (
+                            <span
+                              className={`inline-block px-2 py-1 text-[11px] font-semibold ${PARTIALLY_REFUNDED_BADGE_CLASS}`}
+                            >
+                              Partially refunded
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
+                        <div className="min-w-0">
+                          <dt className="text-xs text-stone">Customer</dt>
+                          <dd className="mt-0.5 break-words text-ink-900">{order.customerName}</dd>
+                          <dd className="break-all text-xs text-stone">{order.email}</dd>
+                        </div>
+                        <div>
+                          <dt className="text-xs text-stone">Dispatch by</dt>
+                          <dd className="mt-0.5 text-ink-900">
+                            {formatDispatchDate(order.dispatchBy)}
+                          </dd>
+                          <dt className="mt-2 text-xs text-stone">Total</dt>
+                          <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.totalCents)}</dd>
+                        </div>
+                      </dl>
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
+                        <span
+                          className={`inline-block px-2 py-0.5 text-xs ${paymentBadgeClass(order.paymentStatus)}`}
+                        >
+                          {paymentStatusLabel(order.paymentStatus)}
+                        </span>
+                        <Link
+                          to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
+                          className="text-sm text-brass underline underline-offset-4 hover:text-olive"
+                        >
+                          View order
+                        </Link>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
 
-          {totalPages > 1 && (
+                <div className="mt-4 hidden overflow-x-auto border border-hairline bg-linen lg:block">
+                  <table className="w-full min-w-[960px] border-collapse text-sm">
+                    <caption className="sr-only">Admin order list</caption>
+                    <thead>
+                      <tr className="border-b border-hairline bg-parchment text-left">
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Order</th>
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Placed</th>
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Dispatch by</th>
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Customer</th>
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Items</th>
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Total</th>
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Status</th>
+                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-hairline">
+                      {items.map((order) => (
+                        <tr key={order.orderNumber} className="align-top">
+                          <td className="px-4 py-4 font-medium text-ink-900 whitespace-nowrap">
+                            <Link
+                              to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
+                              className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
+                            >
+                              {order.orderNumber}
+                            </Link>
+                          </td>
+                          <td className="px-4 py-4 text-ink-700 whitespace-nowrap">
+                            {formatOrderDate(order.createdAt)}
+                          </td>
+                          <td className="px-4 py-4 whitespace-nowrap">
+                            <span className="text-ink-700">{formatDispatchDate(order.dispatchBy)}</span>
+                            {order.isLate && (
+                              <span
+                                className={`ml-2 inline-block px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${LATE_BADGE_CLASS}`}
+                              >
+                                Late
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-4 py-4">
+                            <p className="text-ink-900">{order.customerName}</p>
+                            <p className="mt-1 text-xs text-stone break-all">{order.email}</p>
+                          </td>
+                          <td className="px-4 py-4 text-ink-700">{order.itemCount}</td>
+                          <td className="px-4 py-4 whitespace-nowrap">
+                            <p className="text-ink-900">{formatPriceCents(order.totalCents)}</p>
+                            <span
+                              className={`mt-1 inline-block px-2 py-0.5 text-[11px] ${paymentBadgeClass(order.paymentStatus)}`}
+                            >
+                              {paymentStatusLabel(order.paymentStatus)}
+                            </span>
+                          </td>
+                          <td className="px-4 py-4">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span
+                                className={`inline-block px-2 py-1 text-xs ${fulfillmentBadgeClass(order.fulfillmentStatus)}`}
+                              >
+                                {fulfillmentStatusLabel(order.fulfillmentStatus)}
+                              </span>
+                              {order.refundDue && (
+                                <span
+                                  className={`inline-block px-2 py-1 text-[11px] font-semibold ${REFUND_DUE_BADGE_CLASS}`}
+                                >
+                                  Refund due
+                                </span>
+                              )}
+                              {order.partiallyRefunded && (
+                                <span
+                                  className={`inline-block px-2 py-1 text-[11px] font-semibold ${PARTIALLY_REFUNDED_BADGE_CLASS}`}
+                                >
+                                  Partially refunded
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-4 py-4">
+                            <Link
+                              to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
+                              className="text-brass underline underline-offset-4 hover:text-olive"
+                            >
+                              Details
+                            </Link>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+            </>
+          ) : null}
+
+          {totalPages > 1 && !loading && (
             <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination">
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="px-4 py-2 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="min-h-[44px] border border-hairline bg-linen px-4 text-sm text-ink-900 hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Previous
               </button>
-              <p className="text-sm text-ink-700 px-2">
-                Page <span className="text-ink-900">{page}</span> of <span className="text-ink-900">{totalPages}</span>
+              <p className="px-2 text-sm text-stone">
+                Page <span className="text-olive">{page}</span> of{" "}
+                <span className="text-olive">{totalPages}</span>
               </p>
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="px-4 py-2 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
+                className="min-h-[44px] border border-hairline bg-linen px-4 text-sm text-ink-900 hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
               </button>

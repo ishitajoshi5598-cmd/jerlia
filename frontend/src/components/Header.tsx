@@ -292,6 +292,7 @@ export function Header() {
   const isSizeGuideActive = pathname === "/ring-size-guide";
   const isAboutActive = pathname === "/about";
   const isContactActive = pathname === "/contact";
+  const isTrackActive = pathname === "/track" || pathname.startsWith("/track/");
 
   function closeMenus() {
     setMegaOpen(null);
@@ -395,6 +396,12 @@ export function Header() {
       to: "/ring-size-guide",
       active: isSizeGuideActive,
     },
+    {
+      key: "track",
+      label: "Track your order",
+      to: "/track",
+      active: isTrackActive,
+    },
   ];
 
   const mobileGroups: Array<{
@@ -474,6 +481,7 @@ export function Header() {
     { label: "Size guide", to: "/ring-size-guide" },
     { label: "About", to: "/about" },
     { label: "Contact", to: "/contact" },
+    { label: "Track your order", to: "/track" },
   ];
 
   return (
@@ -728,6 +736,14 @@ export function Header() {
                 onClick={closeMenus}
               >
                 Contact
+              </Link>
+              <Link
+                to="/track"
+                className={navLinkClass(isTrackActive)}
+                aria-current={isTrackActive ? "page" : undefined}
+                onClick={closeMenus}
+              >
+                Track your order
               </Link>
             </nav>
           </div>

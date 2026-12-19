@@ -291,6 +291,26 @@ export const adminPairingOptionsQuerySchema = z.object({
 
 export const adminOrderListQuerySchema = z.object({
   status: z.preprocess(emptyToUndefined, z.enum(OrderStatus).optional()),
+  fulfillmentStatus: z.preprocess(
+    emptyToUndefined,
+    z
+      .enum([
+        "PLACED",
+        "ACCEPTED",
+        "IN_PRODUCTION",
+        "QUALITY_CHECK",
+        "READY_TO_SHIP",
+        "SHIPPED",
+        "DELIVERED",
+        "ON_HOLD",
+        "CANCELLED",
+        "RETURN_REQUESTED",
+        "RETURNED",
+        "REFUNDED",
+      ])
+      .optional()
+  ),
+  filter: z.preprocess(emptyToUndefined, z.enum(["LATE", "REFUND_DUE"]).optional()),
   search: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
   page: z.preprocess((v) => (v === "" || v === undefined ? "1" : v), intFromQuery("page")).refine((v) => v >= 1, {
     message: "page must be >= 1",

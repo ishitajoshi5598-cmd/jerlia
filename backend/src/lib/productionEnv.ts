@@ -132,6 +132,15 @@ export function getProductionEnvErrors(env: NodeJS.ProcessEnv = process.env): st
     }
   }
 
+  const trackingSecret = env.TRACKING_LINK_SECRET?.trim() ?? "";
+  if (!trackingSecret) {
+    errors.push("TRACKING_LINK_SECRET is required");
+  } else if (trackingSecret.length < 32) {
+    errors.push("TRACKING_LINK_SECRET must be at least 32 characters");
+  } else if (/(change-me|changeme|placeholder|your[-_ ]?secret|replace[-_ ]?me|^secret$)/i.test(trackingSecret)) {
+    errors.push("TRACKING_LINK_SECRET must not use a placeholder value");
+  }
+
   // SMTP is optional (failed order emails are recorded for admin retry), but
   // when any SMTP value is supplied the required host/port/from must be valid.
   const smtpHost = env.SMTP_HOST?.trim() ?? "";

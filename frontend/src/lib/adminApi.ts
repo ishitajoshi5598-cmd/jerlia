@@ -2,6 +2,7 @@ import { API_BASE } from "./apiBase";
 import type { TrustIcon } from "./checkoutApi";
 import type { HomeSettings, StyleTileSetting } from "./homeApi";
 import type { AdminRingPageSections } from "./ringPageTypes";
+import type { CancellationReasonCategory, Carrier, FulfillmentStatus } from "./fulfillment";
 
 export const ADMIN_API_BASE = API_BASE;
 
@@ -176,6 +177,52 @@ export type AdminProductListResponse = {
 export type AdminOrderStatus = "PENDING" | "CONFIRMED" | "SHIPPED" | "DELIVERED" | "CANCELLED";
 export type AdminPaymentStatus = "AWAITING_PAYMENT" | "PAID" | "PAYMENT_FAILED" | null;
 export type AdminRefundDecision = "REFUND" | "NO_REFUND";
+export type AdminFulfillmentStatus = FulfillmentStatus;
+
+export type AdminOrderEventType =
+  | "STATUS_CHANGE"
+  | "NOTE"
+  | "TRACKING_UPDATED"
+  | "REFUND_RECORDED"
+  | "EMAIL_SENT"
+  | "EMAIL_FAILED"
+  | "PAYMENT_VERIFIED"
+  | "AUTO_CANCELLED";
+
+export type AdminOrderEventActorType = "ADMIN" | "SYSTEM" | "WEBHOOK";
+
+export type AdminOrderEvent = {
+  id: number;
+  type: AdminOrderEventType;
+  fromStatus: AdminFulfillmentStatus | null;
+  toStatus: AdminFulfillmentStatus | null;
+  actorType: AdminOrderEventActorType;
+  actorAdminId: number | null;
+  actorEmail: string | null;
+  internalNote: string | null;
+  customerNote: string | null;
+  metadata: unknown;
+  createdAt: string;
+};
+
+export type AdminOrderRefund = {
+  id: number;
+  amountCents: number;
+  providerReference: string;
+  note: string;
+  createdByAdminId: number | null;
+  createdByEmail: string | null;
+  createdAt: string;
+};
+
+export type AdminOrderEmailType =
+  | "ORDER_RECEIPT"
+  | "ADMIN_PAID_ALERT"
+  | "ORDER_SHIPPED"
+  | "ORDER_ACCEPTED"
+  | "ORDER_DELIVERED"
+  | "ORDER_CANCELLED"
+  | "REFUND_RECORDED";
 
 export type AdminOrderListItem = {
   orderNumber: string;
@@ -192,11 +239,23 @@ export type AdminOrderListItem = {
   createdAt: string;
   paidAt: string | null;
   itemCount: number;
+  fulfillmentStatus: AdminFulfillmentStatus | null;
+  version: number;
+  dispatchDays: number;
+  trackingNumber: string | null;
+  carrier: string | null;
+  shippedAt: string | null;
+  expectedDeliveryDate: string | null;
+  refundedCents: number;
+  dispatchBy: string | null;
+  isLate: boolean;
+  refundDue: boolean;
+  partiallyRefunded: boolean;
 };
 
 export type AdminOrderEmail = {
   id: number;
-  type: "ORDER_RECEIPT" | "ADMIN_PAID_ALERT" | "ORDER_SHIPPED";
+  type: AdminOrderEmailType;
   status: "PENDING" | "SENDING" | "SENT" | "FAILED";
   attempts: number;
   lastAttemptAt: string | null;
@@ -218,7 +277,14 @@ export type AdminOrderDetail = {
   expiryCancelledAt: string | null;
   trackingNumber: string | null;
   carrier: string | null;
+  trackingUrl: string | null;
   shippedAt: string | null;
+  expectedDeliveryDate: string | null;
+  fulfillmentStatus: AdminFulfillmentStatus | null;
+  version: number;
+  dispatchDays: number;
+  preHoldStatus: AdminFulfillmentStatus | null;
+  cancellationReason: string | null;
   invoiceNumber: string | null;
   invoiceFinancialYear: string | null;
   refundDecision: AdminRefundDecision | null;
@@ -253,9 +319,89 @@ export type AdminOrderDetail = {
     engravingText: string | null;
     engravingPriceCents: number;
   }[];
+  refunds: AdminOrderRefund[];
+  events: AdminOrderEvent[];
   emails: AdminOrderEmail[];
   allowedNextStatuses: AdminOrderStatus[];
+  allowedFulfillmentTransitions: AdminFulfillmentStatus[];
+  refundedCents: number;
+  dispatchBy: string | null;
+  isLate: boolean;
+  refundDue: boolean;
+  partiallyRefunded: boolean;
 };
+
+export type AdminOrderDashboard = {
+  counts: Record<string, number>;
+  toAccept: number;
+  inProduction: number;
+  readyToShip: number;
+  late: number;
+  refundDue: number;
+};
+
+export type AdminFulfillmentTransitionInput = {
+  toStatus: AdminFulfillmentStatus;
+  version: number;
+  internalNote?: string;
+  customerNote?: string;
+  notifyCustomer?: boolean;
+  confirmOrderNumber?: string;
+  carrier?: Carrier;
+  trackingNumber?: string;
+  trackingUrl?: string;
+  shippedDate?: string;
+  expectedDeliveryDate?: string;
+  reason?: string;
+  reasonCategory?: CancellationReasonCategory;
+  refund?: {
+    amountCents: number;
+    providerReference: string;
+    note: string;
+  };
+};
+
+export type AdminRefundInput = {
+  version: number;
+  confirmOrderNumber: string;
+  amountCents: number;
+  providerReference: string;
+  note: string;
+  notifyCustomer?: boolean;
+  customerNote?: string;
+  internalNote?: string;
+};
+
+export type AdminOrderActionResult = {
+  idempotent: boolean;
+  order: AdminOrderDetail;
+};
+
+export async function adminGetOrderDashboard(): Promise<AdminOrderDashboard> {
+  return adminRequest<AdminOrderDashboard>("/api/admin/orders/dashboard");
+}
+
+export async function adminTransitionOrderFulfillment(
+  orderNumber: string,
+  input: AdminFulfillmentTransitionInput,
+  csrfToken: string
+): Promise<AdminOrderActionResult> {
+  return adminRequest<AdminOrderActionResult>(
+    `/api/admin/orders/${encodeURIComponent(orderNumber)}/fulfillment`,
+    { method: "POST", csrfToken, body: input }
+  );
+}
+
+export async function adminRecordOrderRefund(
+  orderNumber: string,
+  input: AdminRefundInput,
+  csrfToken: string
+): Promise<AdminOrderActionResult> {
+  return adminRequest<AdminOrderActionResult>(
+    `/api/admin/orders/${encodeURIComponent(orderNumber)}/refunds`,
+    { method: "POST", csrfToken, body: input }
+  );
+}
 
 export type AdminTrustItem = {
   icon: TrustIcon;
@@ -356,11 +502,32 @@ export async function adminDownloadOrderInvoice(orderNumber: string): Promise<vo
   URL.revokeObjectURL(url);
 }
 
+export type AdminOrderListQuery = {
+  fulfillmentStatus?: "" | AdminFulfillmentStatus;
+  filter?: "" | "LATE" | "REFUND_DUE";
+  search?: string;
+  page?: number;
+  limit?: number;
+};
+
+/** Builds the admin order list URL query string. */
+export function buildAdminOrderListQuery(query: AdminOrderListQuery): string {
+  const q = new URLSearchParams();
+  q.set("page", String(query.page ?? 1));
+  q.set("limit", String(query.limit ?? 20));
+  if (query.fulfillmentStatus) q.set("fulfillmentStatus", query.fulfillmentStatus);
+  if (query.filter) q.set("filter", query.filter);
+  if (query.search) q.set("search", query.search);
+  return q.toString();
+}
+
 export type AdminOrderListResponse = {
   items: AdminOrderListItem[];
   total: number;
   page: number;
   totalPages: number;
+  counts: Record<string, number>;
+  dashboard: AdminOrderDashboard;
 };
 
 export type AdminHomeSettings = HomeSettings & { updatedAt: string };

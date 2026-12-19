@@ -26,6 +26,10 @@ const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default:
 const AdminLoginPage = lazy(() =>
   import("./pages/admin/AdminLoginPage").then((m) => ({ default: m.AdminLoginPage }))
 );
+const AdminDashboardPage = lazy(() =>
+  import("./pages/admin/AdminDashboardPage").then((m) => ({ default: m.AdminDashboardPage }))
+);
+const TrackPage = lazy(() => import("./pages/TrackPage").then((m) => ({ default: m.TrackPage })));
 const AdminProductsPage = lazy(() =>
   import("./pages/admin/AdminProductsPage").then((m) => ({ default: m.AdminProductsPage }))
 );
@@ -81,6 +85,8 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/ring-size-guide" element={<RingSizeGuidePage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/track" element={<TrackPage />} />
+        <Route path="/track/:token" element={<TrackPage />} />
 
         <Route
           path="/admin"
@@ -92,7 +98,7 @@ export default function App() {
         >
           <Route path="login" element={<AdminLoginPage />} />
           <Route element={<AdminShell />}>
-            <Route index element={<Navigate to="/admin/products" replace />} />
+            <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
             <Route path="products/new" element={<AdminProductFormPage />} />
             <Route path="products/:id/edit" element={<AdminProductFormPage />} />
@@ -103,7 +109,7 @@ export default function App() {
             <Route path="policies" element={<AdminPoliciesPage />} />
             <Route path="policies/:slug" element={<AdminPolicyEditPage />} />
           </Route>
-          <Route path="*" element={<Navigate to="/admin/products" replace />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
         </Route>
 
         <Route path="*" element={<NotFoundPage />} />

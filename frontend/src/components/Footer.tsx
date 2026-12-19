@@ -20,6 +20,7 @@ const FOOTER_COLUMNS = [
   {
     heading: "Help",
     links: [
+      { to: "/track", label: "Track your order" },
       { to: "/contact", label: "Contact" },
       { to: "/shipping", label: "Shipping" },
       { to: "/returns", label: "Returns" },

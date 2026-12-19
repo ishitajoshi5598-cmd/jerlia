@@ -49,9 +49,22 @@ export async function releaseExpiredReservations(now: Date = new Date()): Promis
             paymentStatus: "PAYMENT_FAILED",
             stockReleasedAt: now,
             expiryCancelledAt: now,
+            version: { increment: 1 },
           },
         });
         if (updated.count !== 1) return false;
+
+        await tx.orderEvent.create({
+          data: {
+            orderId: id,
+            type: "AUTO_CANCELLED",
+            fromStatus: null,
+            toStatus: null,
+            actorType: "SYSTEM",
+            internalNote: "Payment hold expired",
+            metadata: { reason: "RESERVATION_EXPIRED" },
+          },
+        });
 
         const items = await tx.orderItem.findMany({
           where: { orderId: id },

@@ -84,6 +84,38 @@ enum RefundDecision {
   NO_REFUND
 }
 
+enum FulfillmentStatus {
+  PLACED
+  ACCEPTED
+  IN_PRODUCTION
+  QUALITY_CHECK
+  READY_TO_SHIP
+  SHIPPED
+  DELIVERED
+  ON_HOLD
+  CANCELLED
+  RETURN_REQUESTED
+  RETURNED
+  REFUNDED
+}
+
+enum OrderEventType {
+  STATUS_CHANGE
+  NOTE
+  TRACKING_UPDATED
+  REFUND_RECORDED
+  EMAIL_SENT
+  EMAIL_FAILED
+  PAYMENT_VERIFIED
+  AUTO_CANCELLED
+}
+
+enum OrderEventActorType {
+  ADMIN
+  SYSTEM
+  WEBHOOK
+}
+
 model Category {
   id       Int       @id @default(autoincrement())
   name     String
@@ -227,14 +259,56 @@ model Order {
   refundDecision    RefundDecision?
   refundNote        String?
   refundDecidedAt   DateTime?
+  fulfillmentStatus    FulfillmentStatus?
+  version              Int               @default(1)
+  dispatchDays         Int               @default(3)
+  preHoldStatus        FulfillmentStatus?
+  trackingUrl          String?
+  expectedDeliveryDate DateTime?
+  cancellationReason   String?
   items             OrderItem[]
   emails            OrderEmail[]
+  refunds           OrderRefund[]
+  events            OrderEvent[]
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
   @@index([createdAt])
   @@index([paymentStatus])
   @@index([stockReleaseAt])
+  @@index([fulfillmentStatus])
+}
+
+model OrderRefund {
+  id                Int      @id @default(autoincrement())
+  orderId           Int
+  order             Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  amountCents       Int
+  providerReference String
+  note              String
+  createdByAdminId  Int?
+  createdAt         DateTime @default(now())
+
+  @@unique([orderId, providerReference])
+  @@index([orderId])
+}
+
+model OrderEvent {
+  id             Int                 @id @default(autoincrement())
+  orderId        Int
+  order          Order               @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  type           OrderEventType
+  fromStatus     FulfillmentStatus?
+  toStatus       FulfillmentStatus?
+  actorType      OrderEventActorType
+  actorAdminId   Int?
+  internalNote   String?
+  customerNote   String?
+  metadata       Json?
+  createdAt      DateTime            @default(now())
+
+  @@index([orderId, createdAt])
+  @@index([type])
 }
 
 // Singleton row (id = 1). Rates start at zero and remain unconfigured until an
@@ -262,6 +336,10 @@ enum OrderEmailType {
   ORDER_RECEIPT
   ADMIN_PAID_ALERT
   ORDER_SHIPPED
+  ORDER_ACCEPTED
+  ORDER_DELIVERED
+  ORDER_CANCELLED
+  REFUND_RECORDED
 }
 
 enum OrderEmailStatus {
@@ -275,6 +353,7 @@ model OrderEmail {
   id            Int              @id @default(autoincrement())
   orderId       Int
   order         Order            @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  orderEventId  Int?
   type          OrderEmailType
   status        OrderEmailStatus @default(PENDING)
   attempts      Int              @default(0)
@@ -284,7 +363,7 @@ model OrderEmail {
   createdAt     DateTime         @default(now())
   updatedAt     DateTime         @updatedAt
 
-  @@unique([orderId, type])
+  @@unique([orderId, type, orderEventId])
   @@index([orderId])
 }
 

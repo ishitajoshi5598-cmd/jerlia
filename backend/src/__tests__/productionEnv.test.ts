@@ -10,12 +10,35 @@ const validEnv = {
   FRONTEND_URL: "https://shop.jerlia.test",
   ADMIN_EMAIL: "admin@jerlia.test",
   ADMIN_PASSWORD: "another-strong-admin-password",
+  TRACKING_LINK_SECRET: "production-tracking-signing-key-0123456789abcdef",
 };
 
 describe("production environment validation", () => {
   it("accepts strong production values", () => {
     expect(getProductionEnvErrors(validEnv as NodeJS.ProcessEnv)).toEqual([]);
     expect(() => assertProductionEnv(validEnv as NodeJS.ProcessEnv)).not.toThrow();
+  });
+
+  it("requires a strong TRACKING_LINK_SECRET and refuses placeholders", () => {
+    const missing = getProductionEnvErrors({
+      ...validEnv,
+      TRACKING_LINK_SECRET: "",
+    } as NodeJS.ProcessEnv);
+    expect(missing).toContain("TRACKING_LINK_SECRET is required");
+
+    const shortSecret = "too-short-secret";
+    const short = getProductionEnvErrors({
+      ...validEnv,
+      TRACKING_LINK_SECRET: shortSecret,
+    } as NodeJS.ProcessEnv);
+    expect(short).toContain("TRACKING_LINK_SECRET must be at least 32 characters");
+    expect(short.join("\n")).not.toContain(shortSecret);
+
+    const placeholder = getProductionEnvErrors({
+      ...validEnv,
+      TRACKING_LINK_SECRET: "change-me-tracking-secret-0123456789abcdef",
+    } as NodeJS.ProcessEnv);
+    expect(placeholder).toContain("TRACKING_LINK_SECRET must not use a placeholder value");
   });
 
   it("refuses missing database secrets", () => {
