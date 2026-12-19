@@ -245,5 +245,7 @@ test("Track your order links exist in the footer, header and order confirmation 
   assert.match(header, /to="\/track"[\s\S]*?Track your order\s*<\/Link>/);
 
   const confirmation = read("src/pages/OrderConfirmationPage.tsx");
-  assert.match(confirmation, /<Link to="\/track" className="btn-primary">\s*Track your order\s*<\/Link>/);
+  assert.match(confirmation, /Fulfilment status/);
+  assert.match(confirmation, /fulfillmentStatusLabel\(order\.fulfillmentStatus\)/);
+  assert.match(confirmation, /<Link to=\{order\.trackingPath \|\| "\/track"\} className="btn-primary">/);
 });

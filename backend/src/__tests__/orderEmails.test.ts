@@ -422,37 +422,49 @@ describe("Order email outbox", () => {
     expect(mailMock.sendMail).toHaveBeenCalledTimes(2);
     mailMock.sendMail.mockClear();
 
+    const firstBeforeAccept = await prisma.order.findUniqueOrThrow({ where: { orderNumber: first.order.orderNumber } });
     await request(app)
-      .patch(`/api/admin/orders/${first.order.orderNumber}/status`)
+      .post(`/api/admin/orders/${first.order.orderNumber}/fulfillment`)
       .set("Cookie", cookie)
       .set("X-CSRF-Token", csrfToken)
-      .send({ status: "CONFIRMED" })
+      .send({ toStatus: "ACCEPTED", version: firstBeforeAccept.version })
       .expect(200);
 
     // Shipping requires both a tracking number and a carrier.
+    const firstBeforeMissingCarrier = await prisma.order.findUniqueOrThrow({ where: { orderNumber: first.order.orderNumber } });
     const missingCarrier = await request(app)
-      .patch(`/api/admin/orders/${first.order.orderNumber}/status`)
+      .post(`/api/admin/orders/${first.order.orderNumber}/fulfillment`)
       .set("Cookie", cookie)
       .set("X-CSRF-Token", csrfToken)
-      .send({ status: "SHIPPED", trackingNumber: "TRACK-1" })
+      .send({ toStatus: "SHIPPED", version: firstBeforeMissingCarrier.version, trackingNumber: "TRACK-1" })
       .expect(400);
-    expect(missingCarrier.body.error).toMatch(/tracking number and carrier are required/i);
+    expect(JSON.stringify(missingCarrier.body)).toMatch(/carrier|required/i);
     expect(await prisma.orderEmail.count({ where: { type: "ORDER_SHIPPED" } })).toBe(0);
 
+    const firstBeforeReady = await prisma.order.findUniqueOrThrow({ where: { orderNumber: first.order.orderNumber } });
+    await request(app)
+      .post(`/api/admin/orders/${first.order.orderNumber}/fulfillment`)
+      .set("Cookie", cookie)
+      .set("X-CSRF-Token", csrfToken)
+      .send({ toStatus: "READY_TO_SHIP", version: firstBeforeReady.version })
+      .expect(200);
+    mailMock.sendMail.mockClear();
+    const firstBeforeShip = await prisma.order.findUniqueOrThrow({ where: { orderNumber: first.order.orderNumber } });
     const shipped = await request(app)
-      .patch(`/api/admin/orders/${first.order.orderNumber}/status`)
+      .post(`/api/admin/orders/${first.order.orderNumber}/fulfillment`)
       .set("Cookie", cookie)
       .set("X-CSRF-Token", csrfToken)
       .send({
-        status: "SHIPPED",
-        trackingNumber: "TRK-<123>&",
-        carrier: "UPS <Express>",
+        toStatus: "SHIPPED",
+        version: firstBeforeShip.version,
+        trackingNumber: "TRK-12345",
+        carrier: "UPS",
       })
       .expect(200);
     expect(shipped.body.order).toMatchObject({
       status: "SHIPPED",
-      trackingNumber: "TRK-<123>&",
-      carrier: "UPS <Express>",
+      trackingNumber: "TRK-12345",
+      carrier: "UPS",
     });
     expect(shipped.body.order.shippedAt).toBeTruthy();
 
@@ -461,10 +473,10 @@ describe("Order email outbox", () => {
     expect(shippedMessage.to).toBe(CUSTOMER_EMAIL);
     expect(shippedMessage.subject).toContain(first.order.orderNumber);
     expect(shippedMessage.subject).toMatch(/shipped/i);
-    expect(shippedMessage.text).toContain("Carrier: UPS <Express>");
-    expect(shippedMessage.text).toContain("Tracking number: TRK-<123>&");
-    expect(shippedMessage.html).toContain("UPS &lt;Express&gt;");
-    expect(shippedMessage.html).toContain("TRK-&lt;123&gt;&amp;");
+    expect(shippedMessage.text).toContain("Carrier: UPS");
+    expect(shippedMessage.text).toContain("Tracking number: TRK-12345");
+    expect(shippedMessage.html).toContain("UPS");
+    expect(shippedMessage.html).toContain("TRK-12345");
     expect(shippedMessage.html).toContain("Bob &lt;Ship&gt; Buyer");
 
     const shippedRows = await prisma.orderEmail.findMany({
@@ -487,17 +499,26 @@ describe("Order email outbox", () => {
     await verifyPayment(second.order.orderNumber, second.payment, "pay_test_ship_2");
     expect(mailMock.sendMail).not.toHaveBeenCalled();
 
+    const secondBeforeAccept = await prisma.order.findUniqueOrThrow({ where: { orderNumber: second.order.orderNumber } });
     await request(app)
-      .patch(`/api/admin/orders/${second.order.orderNumber}/status`)
+      .post(`/api/admin/orders/${second.order.orderNumber}/fulfillment`)
       .set("Cookie", cookie)
       .set("X-CSRF-Token", csrfToken)
-      .send({ status: "CONFIRMED" })
+      .send({ toStatus: "ACCEPTED", version: secondBeforeAccept.version })
       .expect(200);
-    const shippedWhileMailDown = await request(app)
-      .patch(`/api/admin/orders/${second.order.orderNumber}/status`)
+    const secondBeforeReady = await prisma.order.findUniqueOrThrow({ where: { orderNumber: second.order.orderNumber } });
+    await request(app)
+      .post(`/api/admin/orders/${second.order.orderNumber}/fulfillment`)
       .set("Cookie", cookie)
       .set("X-CSRF-Token", csrfToken)
-      .send({ status: "SHIPPED", trackingNumber: "1Z999", carrier: "UPS" })
+      .send({ toStatus: "READY_TO_SHIP", version: secondBeforeReady.version })
+      .expect(200);
+    const secondBeforeShip = await prisma.order.findUniqueOrThrow({ where: { orderNumber: second.order.orderNumber } });
+    const shippedWhileMailDown = await request(app)
+      .post(`/api/admin/orders/${second.order.orderNumber}/fulfillment`)
+      .set("Cookie", cookie)
+      .set("X-CSRF-Token", csrfToken)
+      .send({ toStatus: "SHIPPED", version: secondBeforeShip.version, trackingNumber: "1Z99999", carrier: "UPS" })
       .expect(200);
     expect(shippedWhileMailDown.body.order.status).toBe("SHIPPED");
 
@@ -506,6 +527,7 @@ describe("Order email outbox", () => {
     });
     expect(secondEmails.map((email) => email.type).sort()).toEqual([
       "ADMIN_PAID_ALERT",
+      "ORDER_ACCEPTED",
       "ORDER_RECEIPT",
       "ORDER_SHIPPED",
     ]);

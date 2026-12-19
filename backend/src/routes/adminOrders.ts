@@ -7,7 +7,6 @@ import {
   adminOrderEmailParamsSchema,
   adminOrderListQuerySchema,
   adminOrderParamsSchema,
-  adminOrderStatusSchema,
 } from "./adminSchemas";
 import { fulfillmentTransitionSchema, recordRefundSchema } from "./fulfillmentSchemas";
 import { releaseExpiredReservations } from "../lib/stockReservations";
@@ -23,9 +22,7 @@ import {
   dispatchNewOrderEmails,
   findOrderEmail,
   orderEmailSelect,
-  queueOrderEmailsInTx,
   retryOrderEmail,
-  SHIPPED_ORDER_EMAIL_TYPE,
 } from "../lib/orderEmails";
 import {
   ACTIVE_PRE_SHIPMENT_STATUSES,
@@ -693,110 +690,6 @@ adminOrdersRouter.post(
     }
   }
 );
-
-adminOrdersRouter.patch("/:orderNumber/status", requireCsrf, async (req, res, next) => {
-  try {
-    const { orderNumber } = adminOrderParamsSchema.parse(req.params);
-    const input = adminOrderStatusSchema.parse(req.body);
-    const nextStatus = input.status;
-    const hasTrackingInput = input.trackingNumber !== undefined || input.carrier !== undefined;
-
-    if (nextStatus === "SHIPPED") {
-      if (!input.trackingNumber || !input.carrier) {
-        throw new ApiError(400, "Tracking number and carrier are required when marking an order shipped");
-      }
-    } else if (hasTrackingInput) {
-      throw new ApiError(400, "Tracking number and carrier can only be added when marking an order shipped");
-    }
-
-    const result = await prisma.$transaction(async (tx) => {
-      const current = await tx.order.findUnique({
-        where: { orderNumber },
-        select: {
-          id: true,
-          status: true,
-          paymentStatus: true,
-          stockReleasedAt: true,
-          items: { select: { variantId: true, quantity: true } },
-        },
-      });
-      if (!current) throw new ApiError(404, "Order not found");
-
-      const allowed = allowedNextStatuses(current);
-      if (!allowed.includes(nextStatus)) {
-        throw new ApiError(409, `Cannot change order status from ${current.status} to ${nextStatus}`);
-      }
-
-      const isPaid = current.paymentStatus === "PAID";
-      const hasRefundInput = input.refundDecision !== undefined || input.refundNote !== undefined;
-      if (nextStatus === "CANCELLED" && isPaid) {
-        if (!input.refundDecision) {
-          throw new ApiError(400, "A refund decision is required to cancel a paid order");
-        }
-      } else if (hasRefundInput) {
-        throw new ApiError(400, "A refund decision can only be recorded when cancelling a paid order");
-      }
-
-      const now = new Date();
-      const updateData: Prisma.OrderUpdateManyMutationInput = { status: nextStatus };
-      let restoreStock = false;
-      if (nextStatus === "SHIPPED") {
-        updateData.trackingNumber = input.trackingNumber;
-        updateData.carrier = input.carrier;
-        updateData.shippedAt = now;
-      }
-      if (nextStatus === "CANCELLED") {
-        if (isPaid) {
-          updateData.refundDecision = input.refundDecision;
-          updateData.refundNote = input.refundNote ?? null;
-          updateData.refundDecidedAt = now;
-        }
-        // Only restore stock if it is still held by this order (expired
-        // reservations have already been returned to inventory).
-        if (current.stockReleasedAt === null) {
-          restoreStock = true;
-          updateData.stockReleasedAt = now;
-        }
-      }
-
-      // Guarded update: only the request that actually changes the status may
-      // restore stock, so a double click cannot restore it twice.
-      const updated = await tx.order.updateMany({
-        where: { id: current.id, status: current.status },
-        data: updateData,
-      });
-      if (updated.count !== 1) {
-        throw new ApiError(409, "Order status changed. Please refresh and try again.");
-      }
-
-      if (restoreStock) {
-        for (const item of current.items) {
-          await tx.productVariant.update({
-            where: { id: item.variantId },
-            data: { stock: { increment: item.quantity } },
-          });
-        }
-      }
-
-      if (nextStatus === "SHIPPED") {
-        // Unique (orderId, type) means the shipped email is queued once per order.
-        await queueOrderEmailsInTx(tx, current.id, [SHIPPED_ORDER_EMAIL_TYPE]);
-      }
-
-      const order = await tx.order.findUniqueOrThrow({ where: { id: current.id }, select: orderDetailSelect });
-      return { order, shippedOrderId: nextStatus === "SHIPPED" ? current.id : null };
-    });
-
-    if (result.shippedOrderId !== null) {
-      await dispatchNewOrderEmails(result.shippedOrderId, [SHIPPED_ORDER_EMAIL_TYPE]);
-    }
-
-    const { id: _id, ...orderResponse } = result.order;
-    res.json({ order: { ...orderResponse, allowedNextStatuses: allowedNextStatuses(result.order) } });
-  } catch (err) {
-    next(err);
-  }
-});
 
 adminOrdersRouter.post("/:orderNumber/emails/:emailId/retry", requireCsrf, async (req, res, next) => {
   try {

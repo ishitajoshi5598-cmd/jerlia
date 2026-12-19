@@ -8,6 +8,7 @@ import { formatEnumLabel } from "../lib/catalog";
 import { LineOptions } from "../components/LineOptions";
 import { parseOrderOptions } from "../lib/orderOptions";
 import { paymentMethodLabel, paymentStatusLabel } from "../lib/payment";
+import { fulfillmentStatusLabel } from "../lib/fulfillment";
 
 type OrderItem = {
   productName: string;
@@ -23,6 +24,8 @@ type OrderItem = {
 type Order = {
   orderNumber: string;
   status: string;
+  fulfillmentStatus: string | null;
+  trackingPath?: string | null;
   paymentStatus: string | null;
   paymentMethod: string;
   subtotalCents: number;
@@ -193,8 +196,12 @@ export function OrderConfirmationPage() {
                   <dd className="mt-1 text-olive">{paymentStatusLabel(order.paymentStatus)}</dd>
                 </div>
                 <div>
-                  <dt className="text-stone">Order status</dt>
-                  <dd className="mt-1 text-olive">{formatEnumLabel(order.status)}</dd>
+                  <dt className="text-stone">Fulfilment status</dt>
+                  <dd className="mt-1 text-olive">
+                    {order.fulfillmentStatus
+                      ? fulfillmentStatusLabel(order.fulfillmentStatus)
+                      : formatEnumLabel(order.status)}
+                  </dd>
                 </div>
                 {order.paidAt && (
                   <div>
@@ -263,7 +270,7 @@ export function OrderConfirmationPage() {
             </div>
 
             <div className="mt-10 flex flex-wrap items-center gap-4">
-              <Link to="/track" className="btn-primary">
+              <Link to={order.trackingPath || "/track"} className="btn-primary">
                 Track your order
               </Link>
               <Link to="/rings" className="btn-secondary">

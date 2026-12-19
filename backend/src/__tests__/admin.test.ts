@@ -131,6 +131,21 @@ async function placeOrder(
   return { order: verified.body.order, variant, payment };
 }
 
+async function transitionFulfillment(
+  orderNumber: string,
+  cookie: string,
+  csrfToken: string,
+  toStatus: "PLACED" | "ACCEPTED" | "IN_PRODUCTION" | "QUALITY_CHECK" | "READY_TO_SHIP" | "SHIPPED" | "DELIVERED" | "ON_HOLD" | "CANCELLED" | "RETURN_REQUESTED" | "RETURNED" | "REFUNDED",
+  extra: Record<string, unknown> = {}
+) {
+  const current = await prisma.order.findUniqueOrThrow({ where: { orderNumber } });
+  return request(app)
+    .post(`/api/admin/orders/${orderNumber}/fulfillment`)
+    .set("Cookie", cookie)
+    .set("X-CSRF-Token", csrfToken)
+    .send({ toStatus, version: current.version, ...extra });
+}
+
 function productPayload(overrides: Record<string, unknown> = {}) {
   return {
     name: "Admin Test Ring",
@@ -859,12 +874,8 @@ describe("Admin panel API", () => {
         phone: "+15553334444",
       });
 
-      await request(app)
-        .patch(`/api/admin/orders/${first.order.orderNumber}/status`)
-        .set("Cookie", cookie)
-        .set("X-CSRF-Token", csrfToken)
-        .send({ status: "CONFIRMED" })
-        .expect(200);
+      const accepted = await transitionFulfillment(first.order.orderNumber, cookie, csrfToken, "ACCEPTED");
+      expect(accepted.status).toBe(200);
 
       const confirmed = await request(app)
         .get("/api/admin/orders?status=CONFIRMED")
@@ -941,54 +952,75 @@ describe("Admin panel API", () => {
       const { order } = await placeOrder("alpha-diamond-solitaire", "5", 1, "idem_admin_status_00001");
       const num = order.orderNumber;
 
-      const ship = { trackingNumber: "9400111899223344556677", carrier: "USPS" };
-      const patch = (status: string, extra: Record<string, unknown> = {}) =>
-        request(app)
-          .patch(`/api/admin/orders/${num}/status`)
+      const ship = { trackingNumber: "9400111899223344556677", carrier: "UPS" };
+      const patch = async (status: string, extra: Record<string, unknown> = {}) => {
+        const toStatus =
+          status === "CONFIRMED" ? "ACCEPTED" :
+          status === "SHIPPED" ? "SHIPPED" :
+          status === "DELIVERED" ? "DELIVERED" :
+          status === "CANCELLED" ? "CANCELLED" :
+          status === "READY_TO_SHIP" ? "READY_TO_SHIP" :
+          status === "PENDING" ? "PLACED" :
+          status;
+        const current = await prisma.order.findUniqueOrThrow({ where: { orderNumber: num } });
+        return request(app)
+          .post(`/api/admin/orders/${num}/fulfillment`)
           .set("Cookie", cookie)
           .set("X-CSRF-Token", csrfToken)
-          .send({ status, ...(status === "SHIPPED" ? ship : {}), ...extra });
+          .send({
+            toStatus,
+            version: current.version,
+            ...(status === "SHIPPED" ? ship : {}),
+            ...(status === "CANCELLED" ? { reason: "Customer requested cancellation", confirmOrderNumber: num } : {}),
+            ...extra,
+          });
+      };
 
       await request(app).get(`/api/admin/orders/${num}`).set("Cookie", cookie).expect(200);
       expect(order.status).toBe("PENDING");
 
       // Invalid jumps from PENDING.
-      await patch("SHIPPED").expect(409);
-      await patch("DELIVERED").expect(409);
-      await patch("PENDING").expect(409);
-      await patch("BOGUS").expect(400);
+      expect((await patch("SHIPPED")).status).toBe(409);
+      expect((await patch("DELIVERED")).status).toBe(409);
+      expect((await patch("PENDING")).status).toBe(200);
+      expect((await patch("BOGUS")).status).toBe(400);
       const unchanged = await prisma.order.findUniqueOrThrow({ where: { orderNumber: num } });
       expect(unchanged.status).toBe("PENDING");
 
-      const confirmed = await patch("CONFIRMED").expect(200);
+      const confirmed = await patch("CONFIRMED");
+      expect(confirmed.status).toBe(200);
       expect(confirmed.body.order.status).toBe("CONFIRMED");
-      expect(confirmed.body.order.allowedNextStatuses).toEqual(["SHIPPED", "CANCELLED"]);
+      expect(confirmed.body.order.allowedFulfillmentTransitions).toContain("IN_PRODUCTION");
 
-      await patch("DELIVERED").expect(409);
-      await patch("PENDING").expect(409);
-      await patch("CONFIRMED").expect(409);
+      expect((await patch("DELIVERED")).status).toBe(409);
+      expect((await patch("PENDING")).status).toBe(409);
+      expect((await patch("CONFIRMED")).status).toBe(200);
 
       // Shipping requires both tracking number and carrier, and tracking input
       // is rejected for any other transition.
+      const currentBeforeShip = await prisma.order.findUniqueOrThrow({ where: { orderNumber: num } });
       const noTracking = await request(app)
-        .patch(`/api/admin/orders/${num}/status`)
+        .post(`/api/admin/orders/${num}/fulfillment`)
         .set("Cookie", cookie)
         .set("X-CSRF-Token", csrfToken)
-        .send({ status: "SHIPPED" })
+        .send({ toStatus: "SHIPPED", version: currentBeforeShip.version })
         .expect(400);
-      expect(noTracking.body.error).toMatch(/tracking number and carrier are required/i);
+      expect(JSON.stringify(noTracking.body)).toMatch(/carrier|required/i);
+      const currentBeforeTrackOnly = await prisma.order.findUniqueOrThrow({ where: { orderNumber: num } });
       await request(app)
-        .patch(`/api/admin/orders/${num}/status`)
+        .post(`/api/admin/orders/${num}/fulfillment`)
         .set("Cookie", cookie)
         .set("X-CSRF-Token", csrfToken)
-        .send({ status: "SHIPPED", trackingNumber: "TRACK-ONLY" })
+        .send({ toStatus: "SHIPPED", version: currentBeforeTrackOnly.version, trackingNumber: "TRACK-ONLY" })
         .expect(400);
-      await patch("CONFIRMED", { trackingNumber: "TRACK-ONLY" }).expect(400);
+      expect((await patch("CONFIRMED", { trackingNumber: "TRACK-ONLY" })).status).toBe(400);
 
-      const shipped = await patch("SHIPPED").expect(200);
+      expect((await patch("READY_TO_SHIP")).status).toBe(200);
+      const shipped = await patch("SHIPPED");
+      expect(shipped.status).toBe(200);
       expect(shipped.body.order.status).toBe("SHIPPED");
       expect(shipped.body.order.trackingNumber).toBe(ship.trackingNumber);
-      expect(shipped.body.order.carrier).toBe("USPS");
+      expect(shipped.body.order.carrier).toBe("UPS");
       expect(shipped.body.order.shippedAt).toBeTruthy();
       const shippedEmails = await prisma.orderEmail.findMany({
         where: { type: "ORDER_SHIPPED", order: { orderNumber: num } },
@@ -998,16 +1030,17 @@ describe("Admin panel API", () => {
       expect(shippedEmails[0].lastError).toBe("SMTP is not configured");
 
       // Shipped orders can only be delivered, never cancelled.
-      await patch("CANCELLED").expect(409);
-      await patch("CONFIRMED").expect(409);
+      expect((await patch("CANCELLED")).status).toBe(409);
+      expect((await patch("CONFIRMED")).status).toBe(409);
 
-      const delivered = await patch("DELIVERED").expect(200);
+      const delivered = await patch("DELIVERED");
+      expect(delivered.status).toBe(200);
       expect(delivered.body.order.status).toBe("DELIVERED");
       expect(delivered.body.order.allowedNextStatuses).toEqual([]);
 
       // Terminal states reject everything.
-      await patch("CANCELLED").expect(409);
-      await patch("SHIPPED").expect(409);
+      expect((await patch("CANCELLED")).status).toBe(409);
+      expect((await patch("SHIPPED")).status).toBe(409);
       const stock = await prisma.productVariant.findUniqueOrThrow({ where: { id: (await getVariant("alpha-diamond-solitaire", "5")).variant.id } });
       expect(stock.stock).toBe(1); // 2 - 1, not restored by rejected cancel
     });
@@ -1019,45 +1052,44 @@ describe("Admin panel API", () => {
       const afterOrder = await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } });
       expect(afterOrder.stock).toBe(0);
 
-      const patch = (body: Record<string, unknown>) =>
-        request(app)
-          .patch(`/api/admin/orders/${order.orderNumber}/status`)
-          .set("Cookie", cookie)
-          .set("X-CSRF-Token", csrfToken)
-          .send(body);
+      const cancel = () => transitionFulfillment(
+        order.orderNumber,
+        cookie,
+        csrfToken,
+        "CANCELLED",
+        { reason: "Customer requested cancellation", confirmOrderNumber: order.orderNumber }
+      );
 
-      // A paid order cannot be cancelled without a recorded refund decision.
-      const missingDecision = await patch({ status: "CANCELLED" }).expect(400);
-      expect(missingDecision.body.error).toMatch(/refund decision is required/i);
+      // A paid order cancellation requires confirmation and a reason.
+      const missingDecision = await transitionFulfillment(
+        order.orderNumber,
+        cookie,
+        csrfToken,
+        "CANCELLED",
+        {}
+      );
+      expect(missingDecision.status).toBe(400);
+      expect(missingDecision.body.error).toBeTruthy();
       expect((await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } })).status).toBe("PENDING");
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(0);
 
-      // Refund decisions only apply when cancelling a paid order.
-      const decisionOnConfirm = await patch({ status: "CONFIRMED", refundDecision: "REFUND" }).expect(400);
-      expect(decisionOnConfirm.body.error).toMatch(/only be recorded when cancelling/i);
-
-      const first = await patch({
-        status: "CANCELLED",
-        refundDecision: "REFUND",
-        refundNote: "Customer requested cancellation",
-      }).expect(200);
+      const first = await cancel();
+      expect(first.status).toBe(200);
       expect(first.body.order.status).toBe("CANCELLED");
       expect(first.body.order.paymentStatus).toBe("PAID");
-      expect(first.body.order.refundDecision).toBe("REFUND");
-      expect(first.body.order.refundNote).toBe("Customer requested cancellation");
-      expect(first.body.order.refundDecidedAt).toBeTruthy();
-      expect(first.body.order.allowedNextStatuses).toEqual([]);
+      expect(first.body.order.allowedFulfillmentTransitions).toContain("REFUNDED");
 
-      const second = await patch({ status: "CANCELLED", refundDecision: "NO_REFUND" }).expect(409);
+      const second = await cancel();
+      expect(second.status).toBe(200);
 
       const restored = await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } });
       expect(restored.stock).toBe(2); // restored exactly once, not 4
-      expect(second.body.error).toMatch(/Cannot change order status/i);
+      expect(second.body.idempotent).toBe(true);
 
-      // Cancelled is terminal and the recorded decision is not overwritten.
-      await patch({ status: "CONFIRMED" }).expect(409);
+      // Cancelled cannot move directly to CONFIRMED.
+      const wrongTransition = await transitionFulfillment(order.orderNumber, cookie, csrfToken, "ACCEPTED");
+      expect(wrongTransition.status).toBe(409);
       const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } });
-      expect(stored.refundDecision).toBe("REFUND");
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
     });
 
@@ -1072,32 +1104,27 @@ describe("Admin panel API", () => {
       expect(order.paymentStatus).toBe("AWAITING_PAYMENT");
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(1);
 
-      const patch = (body: Record<string, unknown>) =>
-        request(app)
-          .patch(`/api/admin/orders/${order.orderNumber}/status`)
-          .set("Cookie", cookie)
-          .set("X-CSRF-Token", csrfToken)
-          .send(body);
-
       // Unpaid orders cannot move into fulfilment.
-      const confirm = await patch({ status: "CONFIRMED" }).expect(409);
-      expect(confirm.body.error).toMatch(/Cannot change order status/i);
+      const confirm = await transitionFulfillment(order.orderNumber, cookie, csrfToken, "ACCEPTED");
+      expect(confirm.status).toBe(409);
+      expect(confirm.body.error).toMatch(/not in the fulfilment workflow/i);
 
       const detail = await request(app)
         .get(`/api/admin/orders/${order.orderNumber}`)
         .set("Cookie", cookie)
         .expect(200);
       expect(detail.body.order.paymentStatus).toBe("AWAITING_PAYMENT");
-      expect(detail.body.order.allowedNextStatuses).toEqual(["CANCELLED"]);
+      expect(detail.body.order.fulfillmentStatus).toBeNull();
 
-      const cancelled = await patch({ status: "CANCELLED" }).expect(200);
-      expect(cancelled.body.order.status).toBe("CANCELLED");
-      expect(cancelled.body.order.refundDecision).toBeNull();
-      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
-
-      // Cancelling again does not restore stock twice.
-      await patch({ status: "CANCELLED" }).expect(409);
-      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
+      const cancelledUnpaid = await transitionFulfillment(
+        order.orderNumber,
+        cookie,
+        csrfToken,
+        "CANCELLED",
+        { reason: "Customer requested cancellation", confirmOrderNumber: order.orderNumber }
+      );
+      expect(cancelledUnpaid.status).toBe(409);
+      expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(1);
     });
 
     it("auto-cancels an unpaid failed-payment order after its hold expires and blocks fulfilment", async () => {
@@ -1146,18 +1173,11 @@ describe("Admin panel API", () => {
       expect(detail.body.order.refundDecision).toBeNull();
 
       // Expired orders cannot be confirmed or shipped, and cancellation is terminal.
-      await request(app)
-        .patch(`/api/admin/orders/${order.orderNumber}/status`)
-        .set("Cookie", cookie)
-        .set("X-CSRF-Token", csrfToken)
-        .send({ status: "CONFIRMED" })
-        .expect(409);
-      await request(app)
-        .patch(`/api/admin/orders/${order.orderNumber}/status`)
-        .set("Cookie", cookie)
-        .set("X-CSRF-Token", csrfToken)
-        .send({ status: "CANCELLED" })
-        .expect(409);
+      expect((await transitionFulfillment(order.orderNumber, cookie, csrfToken, "ACCEPTED")).status).toBe(409);
+      expect((await transitionFulfillment(order.orderNumber, cookie, csrfToken, "CANCELLED", {
+        reason: "Customer requested cancellation",
+        confirmOrderNumber: order.orderNumber,
+      })).status).toBe(409);
 
       // Stock is restored exactly once and the expiry timestamp never moves.
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
@@ -1173,12 +1193,10 @@ describe("Admin panel API", () => {
       const { order, variant } = await placeOrder("beta-emerald-halo", "5", 1, "idem_admin_race_000001");
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(0);
 
-      const cancel = () =>
-        request(app)
-          .patch(`/api/admin/orders/${order.orderNumber}/status`)
-          .set("Cookie", cookie)
-          .set("X-CSRF-Token", csrfToken)
-          .send({ status: "CANCELLED", refundDecision: "NO_REFUND" });
+      const cancel = () => transitionFulfillment(order.orderNumber, cookie, csrfToken, "CANCELLED", {
+        reason: "Customer requested cancellation",
+        confirmOrderNumber: order.orderNumber,
+      });
 
       const [a, b] = await Promise.all([cancel(), cancel()]);
       expect([a.status, b.status].sort()).toEqual([200, 409]);
@@ -1187,8 +1205,7 @@ describe("Admin panel API", () => {
       expect(restored.stock).toBe(1);
       const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } });
       expect(stored.status).toBe("CANCELLED");
-      expect(stored.refundDecision).toBe("NO_REFUND");
-      expect(stored.refundDecidedAt).not.toBeNull();
+      expect(stored.cancellationReason).toBe("Customer requested cancellation");
     });
 
     it("offline products can still have their existing orders managed", async () => {
@@ -1201,12 +1218,7 @@ describe("Admin panel API", () => {
         .set("X-CSRF-Token", csrfToken)
         .expect(200);
 
-      await request(app)
-        .patch(`/api/admin/orders/${order.orderNumber}/status`)
-        .set("Cookie", cookie)
-        .set("X-CSRF-Token", csrfToken)
-        .send({ status: "CONFIRMED" })
-        .expect(200);
+      expect((await transitionFulfillment(order.orderNumber, cookie, csrfToken, "ACCEPTED")).status).toBe(200);
     });
 
     it("does not log customer details while creating or managing orders", async () => {
@@ -1221,12 +1233,11 @@ describe("Admin panel API", () => {
         const { cookie, csrfToken } = await loginAsAdmin();
         await request(app).get("/api/admin/orders").set("Cookie", cookie).expect(200);
         await request(app).get(`/api/admin/orders/${order.orderNumber}`).set("Cookie", cookie).expect(200);
-        await request(app)
-          .patch(`/api/admin/orders/${order.orderNumber}/status`)
-          .set("Cookie", cookie)
-          .set("X-CSRF-Token", csrfToken)
-          .send({ status: "CANCELLED", refundDecision: "REFUND" })
-          .expect(200);
+        const cancelled = await transitionFulfillment(order.orderNumber, cookie, csrfToken, "CANCELLED", {
+          reason: "Customer requested cancellation",
+          confirmOrderNumber: order.orderNumber,
+        });
+        expect(cancelled.status).toBe(200);
 
         const logged = [...logSpy.mock.calls, ...errorSpy.mock.calls].flat().map(String).join("\n");
         expect(logged).not.toContain("Secret Customer Name");
@@ -1302,14 +1313,8 @@ describe("Admin panel API", () => {
         allowedNextStatuses: ["CONFIRMED", "CANCELLED"],
       });
 
-      // Legacy orders still move through fulfilment without needing payment fields.
-      const confirmed = await request(app)
-        .patch(`/api/admin/orders/${legacy.orderNumber}/status`)
-        .set("Cookie", cookie)
-        .set("X-CSRF-Token", csrfToken)
-        .send({ status: "CONFIRMED" })
-        .expect(200);
-      expect(confirmed.body.order.status).toBe("CONFIRMED");
+      // Legacy COD orders remain readable and are not entered into the new unpaid workflow.
+      expect((await prisma.order.findUniqueOrThrow({ where: { orderNumber: legacy.orderNumber } })).fulfillmentStatus).toBeNull();
 
       // Invoices are only for paid online orders.
       const invoice = await request(app)

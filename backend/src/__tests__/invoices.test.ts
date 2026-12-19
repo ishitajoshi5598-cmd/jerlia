@@ -257,11 +257,17 @@ describe("Indian export invoices", () => {
     expect(first.stored.invoiceNumber).toBe(`JER/${currentFy}/0001`);
 
     // Cancelling the paid order does not release its invoice number.
+    const beforeCancel = await prisma.order.findUniqueOrThrow({ where: { orderNumber: first.orderNumber } });
     await request(app)
-      .patch(`/api/admin/orders/${first.orderNumber}/status`)
+      .post(`/api/admin/orders/${first.orderNumber}/fulfillment`)
       .set("Cookie", cookie)
       .set("X-CSRF-Token", csrfToken)
-      .send({ status: "CANCELLED", refundDecision: "NO_REFUND" })
+      .send({
+        toStatus: "CANCELLED",
+        version: beforeCancel.version,
+        reason: "Customer requested cancellation",
+        confirmOrderNumber: first.orderNumber,
+      })
       .expect(200);
     const cancelled = await prisma.order.findUniqueOrThrow({
       where: { orderNumber: first.orderNumber },

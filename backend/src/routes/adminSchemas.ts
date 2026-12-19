@@ -4,7 +4,6 @@ import {
   OrderStatus,
   ProductBadge,
   ProductOptionGroupKind,
-  RefundDecision,
   Shape,
   Stone,
   Style,
@@ -323,17 +322,6 @@ export const adminOrderListQuerySchema = z.object({
 
 export const adminOrderParamsSchema = z.object({
   orderNumber: z.string().trim().regex(/^JER-[A-Z0-9]{10,24}$/, "Invalid order number"),
-});
-
-export const adminOrderStatusSchema = z.object({
-  status: z.enum(OrderStatus),
-  refundDecision: z.enum(RefundDecision).optional(),
-  refundNote: z.preprocess(emptyToUndefined, z.string().trim().max(500).optional()),
-  trackingNumber: z.preprocess(
-    emptyToUndefined,
-    z.string().trim().min(1, "Tracking number is required").max(100).optional()
-  ),
-  carrier: z.preprocess(emptyToUndefined, z.string().trim().min(1, "Carrier is required").max(100).optional()),
 });
 
 export const adminOrderEmailParamsSchema = adminOrderParamsSchema.extend({

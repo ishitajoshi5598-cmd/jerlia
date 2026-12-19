@@ -510,6 +510,16 @@ describe("signed customer tracking tokens", () => {
 });
 
 describe("order fulfilment workflow API, history and tracking", () => {
+  it("returns 404 for the removed legacy order status route", async () => {
+    const { cookie, csrfToken } = await loginAsAdmin();
+    await request(app)
+      .patch("/api/admin/orders/JER-0123456789/status")
+      .set("Cookie", cookie)
+      .set("X-CSRF-Token", csrfToken)
+      .send({ status: "CONFIRMED" })
+      .expect(404);
+  });
+
   beforeAll(async () => {
     setTestPaymentEnv();
     razorpay = installMockRazorpayFetch();

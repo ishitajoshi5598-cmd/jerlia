@@ -31,6 +31,7 @@ import {
   releaseExpiredReservations,
   reservationExpiry,
 } from "../lib/stockReservations";
+import { buildTrackingPath } from "../lib/trackingToken";
 
 export const ordersRouter = Router();
 
@@ -43,6 +44,7 @@ function generateOrderNumber(): string {
 const orderPublicSelect = {
   orderNumber: true,
   status: true,
+  fulfillmentStatus: true,
   paymentStatus: true,
   paymentMethod: true,
   subtotalCents: true,
@@ -639,7 +641,7 @@ ordersRouter.get("/:orderNumber", async (req, res, next) => {
     await releaseExpiredReservations();
     const order = await prisma.order.findUnique({
       where: { orderNumber },
-      select: orderPublicSelect,
+      select: { id: true, ...orderPublicSelect },
     });
     if (!order) {
       throw new ApiError(404, "Order not found");
@@ -650,7 +652,14 @@ ordersRouter.get("/:orderNumber", async (req, res, next) => {
       select: { id: true },
     });
     // Only return safe order fields (no customer PII).
-    res.json({ order: { ...order, receiptEmailSent: receipt !== null } });
+    const { id, ...publicOrder } = order;
+    res.json({
+      order: {
+        ...publicOrder,
+        receiptEmailSent: receipt !== null,
+        trackingPath: buildTrackingPath(id),
+      },
+    });
   } catch (err) {
     next(err);
   }
