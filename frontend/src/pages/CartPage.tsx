@@ -86,19 +86,23 @@ export function CartPage() {
         )}
 
         {!loading && !error && !hasLines && (
-          <div className="mt-10 max-w-2xl border-t border-gold/60 pt-8">
-            <p className="font-display text-3xl leading-tight text-olive md:text-4xl">
+          <section className="mt-10 max-w-3xl border border-hairline bg-parchment p-6 md:p-10" aria-labelledby="empty-bag-heading">
+            <p className="label-caps">Your bag</p>
+            <h2 id="empty-bag-heading" className="mt-3 max-w-xl font-display text-3xl leading-tight text-olive md:text-4xl">
               Your bag is waiting for something beautiful
+            </h2>
+            <p className="mt-3 max-w-xl text-base leading-7 text-stone">
+              Explore the collection and find a ring made to be kept. You can add, compare and return to it at any time.
             </p>
-            <p className="mt-3 text-base leading-7 text-stone">
-              Explore the collection and find a ring made to be kept.
-            </p>
-            <div className="mt-8">
+            <div className="mt-7 flex flex-wrap gap-3">
               <Link to="/rings" className="btn-primary">
                 Shop rings
               </Link>
+              <Link to="/shapes" className="btn-secondary">
+                Browse by shape
+              </Link>
             </div>
-          </div>
+          </section>
         )}
 
         {!loading && !error && hasLines && (

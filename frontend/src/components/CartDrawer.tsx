@@ -90,7 +90,7 @@ export function CartDrawer({
       />
       <div
         id="cart-drawer"
-        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-paper"
+        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-hairline bg-linen"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-5">
           <h2 className="font-display text-2xl font-medium text-ink-900">Your bag</h2>

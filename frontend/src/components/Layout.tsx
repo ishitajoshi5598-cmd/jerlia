@@ -26,7 +26,7 @@ export function Layout({
         Skip to content
       </a>
       <Header />
-      <div id="main-content" className="flex-1">
+      <div id="main-content" className="flex-1 scroll-mt-20" tabIndex={-1}>
         <div key={pathname} className={fade ? "page-enter" : ""}>
           {pathname !== "/" && !hideBackLink ? (
             <div className="container-page pt-3 md:pt-4">

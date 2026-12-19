@@ -249,3 +249,17 @@ test("Track your order links exist in the footer, header and order confirmation 
   assert.match(confirmation, /fulfillmentStatusLabel\(order\.fulfillmentStatus\)/);
   assert.match(confirmation, /<Link to=\{order\.trackingPath \|\| "\/track"\} className="btn-primary">/);
 });
+
+test("cart and checkout use actionable empty states and mobile-safe form sizing", () => {
+  const cart = read("src/pages/CartPage.tsx");
+  assert.match(cart, /Your bag is waiting for something beautiful/);
+  assert.match(cart, /Browse by shape/);
+
+  const checkout = read("src/pages/CheckoutPage.tsx");
+  assert.match(checkout, /Add a ring before checkout/);
+  assert.match(checkout, /View bag/);
+
+  const css = read("src/index.css");
+  assert.match(css, /font-size:\s*16px/);
+  assert.match(css, /scroll-margin-top:\s*5rem/);
+});

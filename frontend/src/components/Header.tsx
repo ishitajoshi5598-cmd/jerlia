@@ -806,7 +806,7 @@ export function Header() {
       <div className="border-t border-hairline bg-linen lg:hidden">
         <nav
           aria-label="Quick links"
-          className="no-scrollbar flex items-center overflow-x-auto px-2 sm:px-5"
+          className="snap-row no-scrollbar flex items-center overflow-x-auto px-2 sm:px-5"
         >
           {quickLinks.map((link, index) => (
             <span key={link.key} className="flex shrink-0 items-center">

@@ -602,17 +602,23 @@ export function CheckoutPage() {
         )}
 
         {!loadingCart && !cartError && !hasLines && (
-          <div className="mt-10 max-w-2xl border-t border-gold/60 pt-8">
-            <p className="font-display text-3xl leading-tight text-olive md:text-4xl">
-              Your bag is waiting for something beautiful
+          <section className="mt-10 max-w-3xl border border-hairline bg-parchment p-6 md:p-10" aria-labelledby="checkout-empty-heading">
+            <p className="label-caps">Checkout</p>
+            <h2 id="checkout-empty-heading" className="mt-3 max-w-xl font-display text-3xl leading-tight text-olive md:text-4xl">
+              Add a ring before checkout
+            </h2>
+            <p className="mt-3 max-w-xl text-base leading-7 text-stone">
+              Your bag is empty. Choose a ring, select your details and return here when you are ready.
             </p>
-            <p className="mt-3 text-base leading-7 text-stone">
-              Explore the collection and find a ring made to be kept.
-            </p>
-            <Link to="/rings" className="btn-primary mt-8">
-              Shop rings
-            </Link>
-          </div>
+            <div className="mt-7 flex flex-wrap gap-3">
+              <Link to="/rings" className="btn-primary">
+                Shop rings
+              </Link>
+              <Link to="/cart" className="btn-secondary">
+                View bag
+              </Link>
+            </div>
+          </section>
         )}
 
         {!loadingCart && !cartError && hasLines && (

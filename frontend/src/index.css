@@ -63,6 +63,8 @@
     font-family: var(--font-sans);
     letter-spacing: 0.005em;
     overflow-x: clip;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
   }
   h1,
   h2,
@@ -689,6 +691,31 @@
 }
 .engraving-input::placeholder {
   color: rgb(var(--color-linen) / 0.45);
+}
+
+/* Shared mobile/keyboard ergonomics for storefront and admin forms. */
+#main-content {
+  scroll-margin-top: 5rem;
+}
+
+h1,
+h2,
+.text-balance {
+  text-wrap: balance;
+}
+
+@media (max-width: 639px) {
+  .input-base,
+  input:not([type="range"]):not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .container-page {
+    padding-left: 1.25rem;
+    padding-right: 1.25rem;
+  }
 }
 
 /* Reduced motion: static first slide, no movement, everything visible. */
