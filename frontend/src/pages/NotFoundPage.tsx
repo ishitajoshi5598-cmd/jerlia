@@ -8,10 +8,10 @@ export function NotFoundPage() {
     <Layout>
       <main className="container-page py-14 md:py-24">
         <p className="label-caps">Page not found</p>
-        <h1 className="mt-4 max-w-3xl font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">
+        <h1 className="mt-4 max-w-3xl font-display text-5xl leading-[1.04] text-olive md:text-6xl">
           This page has wandered off.
         </h1>
-        <p className="mt-5 max-w-2xl text-base leading-7 text-ink-700">
+        <p className="mt-5 max-w-2xl text-base leading-7 text-stone">
           The page you&rsquo;re looking for may have moved, or it may never have existed.
           Let&rsquo;s get you back to something beautiful.
         </p>

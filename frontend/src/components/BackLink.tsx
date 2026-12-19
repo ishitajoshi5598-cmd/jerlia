@@ -13,7 +13,7 @@ export function BackLink() {
   const navigate = useNavigate();
   const destination = resolveBackDestination(location.pathname, currentHistoryIndex());
   const className =
-    "inline-flex min-h-[44px] min-w-[44px] items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-ink-600 transition-colors hover:text-ink-900";
+    "inline-flex min-h-[44px] min-w-[44px] items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-stone transition-colors hover:text-brass";
 
   if (destination.type === "history") {
     return (

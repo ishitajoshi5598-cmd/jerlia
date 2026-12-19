@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router";
 import { Layout } from "../components/Layout";
 import { NewsletterSignup } from "../components/NewsletterSignup";
 import { EngravingSection, GiftGuideSection } from "../components/HomeShopSections";
@@ -7,11 +8,10 @@ import {
   HeroSlider,
   JerliaWaySection,
   KnowBeforeYouSay,
-  MomentsMosaic,
   ProductTabsSection,
+  QuoteBand,
   ShapesSection,
   ShopByStyle,
-  SignatureSpotlight,
   TrustMarquee,
 } from "../components/HomeSections";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
@@ -55,7 +55,7 @@ function StarRating({ rating }: { rating: number }) {
   const rounded = Math.max(1, Math.min(5, Math.round(rating)));
   return (
     <div
-      className="flex items-center gap-1 text-gold"
+      className="flex items-center gap-1 text-brass"
       role="img"
       aria-label={`${rounded} out of 5 stars`}
     >
@@ -82,25 +82,25 @@ function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
   const reveal = useReveal<HTMLDivElement>();
   if (reviews.length === 0) return null;
   return (
-    <section className="bg-paper py-16 md:py-24" aria-labelledby="reviews-heading">
+    <section className="bg-parchment py-16 md:py-24" aria-labelledby="reviews-heading">
       <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
         <div className="mx-auto max-w-2xl text-center">
-          <p className="label-gold">In their words</p>
+          <p className="label-caps">In their words</p>
           <h2
             id="reviews-heading"
-            className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
+            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            Loved &amp; <em className="font-accent italic">worn</em>
+            Loved &amp; <em className="font-accent text-brass">worn</em>
           </h2>
         </div>
         <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {reviews.slice(0, 6).map((review) => (
-            <li key={review.id} className="flex h-full flex-col border border-line bg-ivory-50 p-6">
+            <li key={review.id} className="flex h-full flex-col border border-hairline bg-linen p-6">
               <StarRating rating={review.rating} />
-              <blockquote className="mt-4 flex-1 text-sm leading-7 text-ink-700">
+              <blockquote className="mt-4 flex-1 text-sm leading-7 text-stone">
                 &ldquo;{review.text}&rdquo;
               </blockquote>
-              <p className="mt-5 text-[11px] font-medium uppercase tracking-[0.16em] text-ink-900">
+              <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-olive">
                 {review.name}
                 {review.city ? ` \u00b7 ${review.city}` : ""}
               </p>
@@ -113,8 +113,10 @@ function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
 }
 
 export function HomePage() {
-  useDocumentTitle("Jerlia | Fine rings", { canonicalPath: "/" });
+  useDocumentTitle("Jerlia | Heirloom Rings, Made to Order", { canonicalPath: "/" });
   const reducedMotion = usePrefersReducedMotion();
+  const location = useLocation();
+  const deepLinkHandledRef = useRef(false);
 
   const [content, setContent] = useState<HomeContent>(DEFAULT_HOME_CONTENT);
   const [storeSettings, setStoreSettings] = useState<StoreSettings | null>(null);
@@ -148,7 +150,7 @@ export function HomePage() {
         if (!cancelled) setStoreSettings(settings);
       })
       .catch(() => {
-        // The engraving price stays hidden until settings load.
+        // Lead time falls back to the default 15 days until settings load.
       });
     return () => {
       cancelled = true;
@@ -161,12 +163,26 @@ export function HomePage() {
     };
   }, []);
 
-  const { settings, reviews, productTabs, signatureProduct } = content;
+  // Deep links such as /#gift-guide and /#engraving arrive before the editable
+  // sections below the fold have mounted, so ScrollToTop cannot find them yet.
+  // Once the content is ready, scroll to the linked section on first load.
+  // Later hash changes on this page are scrolled by Header's own handler.
+  useEffect(() => {
+    if (!belowFoldReady || deepLinkHandledRef.current) return;
+    deepLinkHandledRef.current = true;
+    if (!location.hash) return;
+    const id = decodeURIComponent(location.hash.slice(1));
+    const target = id ? document.getElementById(id) : null;
+    if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
+  }, [belowFoldReady, location.hash]);
+
+  const { settings, reviews, productTabs } = content;
+  const dispatchDays = storeSettings?.ringPageSections.timeline.defaultDispatchDays ?? 15;
 
   return (
     <Layout>
       <main>
-        {/* 1. Announcement bar: rotating messages on sapphire */}
+        {/* 1. Announcement bar: rotating messages on brass */}
         {settings.announcementEnabled ? (
           <AnnouncementBar
             messages={settings.announcementMessages}
@@ -174,33 +190,30 @@ export function HomePage() {
           />
         ) : null}
 
-        {/* 2. Full-bleed hero slider */}
-        <HeroSlider slides={settings.heroSlides} reducedMotion={reducedMotion} />
+        {/* 2. Arch hero on linen with rotating badge */}
+        <HeroSlider slides={settings.heroSlides} reducedMotion={reducedMotion} settings={settings} />
 
-        {/* 3. Trust marquee on pearl */}
+        {/* 3. Trust ribbon on olive-night */}
         <TrustMarquee items={settings.trustItems} />
 
         {belowFoldReady ? (
           <>
-            {/* 4. Shop by style */}
-            <ShopByStyle tiles={settings.styleTiles} />
+            {/* 4. Chapter I: Choose your silhouette */}
+            <ShapesSection shapes={content.shapes} shapeProducts={content.shapeProducts} />
 
-            {/* 5. Signature ring spotlight on sapphire */}
-            <SignatureSpotlight settings={settings} product={signatureProduct} />
-
-            {/* 6. Product tabs: New in / Best sellers / Engagement / Bands */}
+            {/* 5. Chapter II: The collection */}
             <ProductTabsSection tabs={productTabs} />
 
-            {/* 7. Shapes on sapphire */}
-            <ShapesSection shapes={content.shapes} />
+            {/* 6. Quote band with slow parallax */}
+            <QuoteBand imageUrl={settings.quoteImageUrl} text={settings.quoteText} />
 
-            {/* 8. Moments mosaic (hidden until at least three photos have images) */}
-            <MomentsMosaic photos={settings.momentsMosaic} />
+            {/* 7. Chapter III: Shop by style */}
+            <ShopByStyle tiles={settings.styleTiles} />
 
-            {/* 9. The Jerlia Way */}
-            <JerliaWaySection steps={settings.jerliaWay} />
+            {/* 8. Chapter IV: From our atelier */}
+            <JerliaWaySection steps={settings.jerliaWay} dispatchDays={dispatchDays} />
 
-            {/* 10. Engraving */}
+            {/* 9. Engraving on olive-night */}
             {settings.engravingEnabled ? (
               <EngravingSection
                 settings={settings}
@@ -208,17 +221,17 @@ export function HomePage() {
               />
             ) : null}
 
-            {/* 11. Gift guide */}
+            {/* 10. Gift guide */}
             <GiftGuideSection settings={settings} />
 
-            {/* 12. Know before you say yes: education cards + FAQ */}
-            <KnowBeforeYouSay faqs={settings.faqs} />
+            {/* 11. Know before you say yes: education cards + FAQ */}
+            <KnowBeforeYouSay faqs={settings.faqs} dispatchDays={dispatchDays} />
 
-            {/* 13. Reviews: only once approved reviews exist */}
+            {/* 12. Reviews: only once approved reviews exist */}
             {reviews.length > 0 ? <ReviewsSection reviews={reviews} /> : null}
 
-            {/* 14. Newsletter on sapphire */}
-            <NewsletterSignup />
+            {/* 13. Newsletter on brass */}
+            <NewsletterSignup imageUrl={settings.newsletterImageUrl} />
           </>
         ) : null}
       </main>

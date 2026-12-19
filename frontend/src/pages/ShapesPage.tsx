@@ -4,6 +4,7 @@ import { Layout } from "../components/Layout";
 import { ShapeIcon } from "../components/ShapeIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
+import { ChapterLabel, Ornament } from "../components/Atelier";
 import { labelForShape } from "../lib/catalog";
 import { fetchShapes, type PublicShapeCount } from "../lib/homeApi";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -32,28 +33,36 @@ export function ShapesPage() {
 
   return (
     <Layout>
-      <main className="container-page pb-16 pt-6 md:pb-24 md:pt-10">
-        <div className="max-w-3xl">
-          <p className="label-caps">Find your shape</p>
-          <h1 className="mt-3 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">
-            Shop by <em className="font-normal italic">shape</em>
-          </h1>
-          <p className="mt-4 text-base leading-7 text-ink-700">
-            From the soft curve of an oval to the clean lines of an emerald cut — find the
-            silhouette that feels like yours.
-          </p>
-        </div>
+      <main className="pb-16 md:pb-24">
+        <section className="border-b border-hairline bg-parchment py-10 md:py-16">
+          <div className="container-page">
+            <div className="max-w-3xl">
+              <ChapterLabel>SHAPES</ChapterLabel>
+              <h1 className="mt-4 font-display text-4xl leading-[1.05] text-olive sm:text-5xl md:text-6xl">
+                Shop by <em className="font-accent text-brass">shape</em>
+              </h1>
+              <div className="mt-5">
+                <Ornament />
+              </div>
+              <p className="mt-4 max-w-xl text-base leading-7 text-stone">
+                From the soft curve of an oval to the clean lines of an emerald cut, find the
+                silhouette that feels like yours.
+              </p>
+            </div>
+          </div>
+        </section>
 
-        <div className="mt-10 md:mt-14">
+        <div className="container-page mt-10 md:mt-14">
           {loading && (
             <div
-              className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-6"
+              className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-6"
               aria-label="Loading shapes"
             >
               {Array.from({ length: 6 }).map((_, index) => (
-                <div key={index} className="flex flex-col items-center gap-3 sm:items-start">
-                  <div className="h-28 w-28 animate-pulse rounded-full bg-ivory-100" />
-                  <div className="h-4 w-20 animate-pulse bg-ivory-100" />
+                <div key={index} className="flex flex-col items-center gap-3">
+                  <div className="aspect-square w-full max-w-[180px] animate-pulse rounded-full border border-hairline bg-parchment" />
+                  <div className="h-4 w-20 animate-pulse bg-parchment" />
+                  <div className="h-3 w-14 animate-pulse bg-parchment" />
                 </div>
               ))}
             </div>
@@ -69,28 +78,29 @@ export function ShapesPage() {
           )}
 
           {!loading && !error && shapes.length > 0 && (
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-6">
+            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-6">
               {shapes.map((shape) => {
                 const label = labelForShape(shape.value);
                 return (
                   <li key={shape.value} className="min-w-0">
                     <Link
                       to={shape.href}
-                      className="group flex min-h-[44px] flex-col items-center gap-3 text-center sm:items-start sm:text-left"
+                      className="group flex min-h-[44px] flex-col items-center gap-4 text-center focus-visible:outline-offset-4"
                       aria-label={`Shop ${label} rings, ${shape.count} ${
                         shape.count === 1 ? "ring" : "rings"
                       }`}
                     >
-                      <span className="flex h-28 w-28 items-center justify-center rounded-full border border-line bg-ivory-50 p-3 text-ink-900 transition-colors group-hover:border-gold">
-                        <span className="gem-swatch flex h-full w-full items-center justify-center rounded-full">
-                          <ShapeIcon shape={shape.value} className="h-16 w-16" />
-                        </span>
+                      <span className="flex aspect-square w-full max-w-[170px] items-center justify-center rounded-full border border-hairline bg-parchment p-6 text-olive transition-colors duration-300 group-hover:border-brass group-hover:bg-linen">
+                        <ShapeIcon
+                          shape={shape.value}
+                          className="h-16 w-16 text-olive transition-colors group-hover:text-brass sm:h-20 sm:w-20"
+                        />
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-xs font-medium uppercase leading-5 tracking-[0.12em] text-ink-900">
+                        <span className="block font-display text-lg leading-tight text-olive transition-colors group-hover:text-brass">
                           {label}
                         </span>
-                        <span className="mt-1 block text-xs text-ink-500">
+                        <span className="mt-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-stone">
                           {shape.count} {shape.count === 1 ? "ring" : "rings"}
                         </span>
                       </span>

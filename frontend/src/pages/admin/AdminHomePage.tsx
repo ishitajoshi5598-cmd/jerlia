@@ -42,9 +42,7 @@ import {
   FaqEditor,
   HeroSlidesEditor,
   JerliaWayEditor,
-  MomentsMosaicEditor,
   ProductTabsEditor,
-  SignatureSpotlightEditor,
   TrustItemsEditor,
 } from "./AdminHomeEditors";
 
@@ -640,29 +638,6 @@ export function AdminHomePage() {
     setSaveError(null);
   }
 
-  function updateBudgetTile(index: number, patch: Partial<BudgetTile>) {
-    setForm((prev) =>
-      prev
-        ? {
-            ...prev,
-            budgetTiles: prev.budgetTiles.map((tile, i) =>
-              i === index ? { ...tile, ...patch } : tile
-            ),
-          }
-        : prev
-    );
-    setSaveSuccess(false);
-    setSaveError(null);
-  }
-
-  function updateBudgetDraft(index: number, patch: Partial<BudgetDraft>) {
-    setBudgetDrafts((prev) =>
-      prev.map((draft, i) => (i === index ? { ...draft, ...patch } : draft))
-    );
-    setSaveSuccess(false);
-    setSaveError(null);
-  }
-
   function updateGiftGuideLink(index: number, patch: Partial<GiftGuideLink>) {
     setForm((prev) =>
       prev
@@ -803,6 +778,17 @@ export function AdminHomePage() {
       announcementMessages.push({ id: message.id, text, linkLabel, linkUrl });
     }
 
+    const badgeText = form.badgeText.trim();
+    if (!badgeText || badgeText.length > 140) {
+      setSaveError("Hero badge text needs 1 to 140 characters.");
+      return;
+    }
+    const quoteText = form.quoteText.trim();
+    if (!quoteText || quoteText.length > 200) {
+      setSaveError("Quote band text needs 1 to 200 characters.");
+      return;
+    }
+
     if (form.heroSlides.length < 1 || form.heroSlides.length > 3) {
       setSaveError("Add between 1 and 3 hero slides.");
       return;
@@ -883,15 +869,15 @@ export function AdminHomePage() {
     const signatureStory = form.signatureStory.trim();
     const signatureCtaLabel = form.signatureCtaLabel.trim();
     if (!signatureLabel || signatureLabel.length > 60) {
-      setSaveError("Signature spotlight needs a gold label of 60 characters or fewer.");
+      setSaveError("Signatures settings needs a gold label of 60 characters or fewer.");
       return;
     }
     if (!signatureStory || signatureStory.length > 300) {
-      setSaveError("Signature spotlight needs a story of 300 characters or fewer.");
+      setSaveError("Signatures settings needs a story of 300 characters or fewer.");
       return;
     }
     if (!signatureCtaLabel || signatureCtaLabel.length > 40) {
-      setSaveError("Signature spotlight button label must be 40 characters or fewer.");
+      setSaveError("Signatures settings button label must be 40 characters or fewer.");
       return;
     }
     if (
@@ -1025,6 +1011,8 @@ export function AdminHomePage() {
       const updated = await adminUpdateHome(
         {
           ...payload,
+          badgeText,
+          quoteText,
           budgetTiles,
           giftGuideLinks,
           announcementMessages,
@@ -1139,6 +1127,25 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Hero slider</h2>
+              <HeroSlidesEditor
+                slides={form.heroSlides}
+                onChange={(next) => setField("heroSlides", next)}
+                csrfToken={csrfToken}
+              />
+              <div className="mt-6 max-w-2xl">
+                <Field
+                  id="home-badge-text"
+                  label="Rotating badge text"
+                  value={form.badgeText}
+                  onChange={(value) => setField("badgeText", value)}
+                  maxLength={140}
+                  helperText="Shown around the circular lime-gold badge overlapping the hero image. Separate phrases with a bullet (•)."
+                />
+              </div>
+            </section>
+
+            <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Trust marquee</h2>
               <TrustItemsEditor
                 items={form.trustItems}
@@ -1147,12 +1154,42 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Hero slider</h2>
-              <HeroSlidesEditor
-                slides={form.heroSlides}
-                onChange={(next) => setField("heroSlides", next)}
-                csrfToken={csrfToken}
+              <h2 className={sectionHeadingClass}>Product tabs</h2>
+              <ProductTabsEditor
+                tabs={form.productTabs}
+                onChange={(next) => setField("productTabs", next)}
+                rings={ringOptions}
               />
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Quote band</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+                Full-width lifestyle photo with a slow parallax and the large italic quote shown
+                between the collection tabs and Shop by style. Leave the image empty to show a
+                parchment placeholder.
+              </p>
+              <div className="mt-4 grid max-w-3xl gap-4 md:grid-cols-2">
+                <div className="md:col-span-2">
+                  <Field
+                    id="home-quote-text"
+                    label="Quote text"
+                    value={form.quoteText}
+                    onChange={(value) => setField("quoteText", value)}
+                    maxLength={200}
+                    multiline
+                    rows={2}
+                  />
+                </div>
+                <ImageUploadField
+                  id="home-quote-image"
+                  label="Quote band image"
+                  value={form.quoteImageUrl ?? ""}
+                  onChange={(url) => setField("quoteImageUrl", url)}
+                  csrfToken={csrfToken}
+                  emptyText="No image uploaded yet - a parchment placeholder is shown."
+                />
+              </div>
             </section>
 
             <section className={sectionClass}>
@@ -1191,230 +1228,12 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Signature ring spotlight</h2>
-              <SignatureSpotlightEditor
-                form={form}
-                onChange={setField}
+              <h2 className={sectionHeadingClass}>The Jerlia Way</h2>
+              <JerliaWayEditor
+                steps={form.jerliaWay}
+                onChange={(next) => setField("jerliaWay", next)}
                 csrfToken={csrfToken}
-                rings={ringOptions}
               />
-            </section>
-
-            <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Product tabs</h2>
-              <ProductTabsEditor
-                tabs={form.productTabs}
-                onChange={(next) => setField("productTabs", next)}
-                rings={ringOptions}
-              />
-            </section>
-
-            <section className={sectionClass}>
-              <div className="flex flex-wrap items-end justify-between gap-4">
-                <div>
-                  <h2 className={sectionHeadingClass}>Gallery tiles</h2>
-                  <p className="mt-1 max-w-2xl text-sm text-ink-700">
-                    Up to four editorial &ldquo;Shop the look&rdquo; tiles. They appear in the rings
-                    grid after every six rings, and the first enabled tile appears on the home page.
-                  </p>
-                </div>
-                <span className="text-xs text-ink-500">{form.galleryTiles.length} of 4</span>
-              </div>
-
-              {form.galleryTiles.length === 0 ? (
-                <p className="mt-5 border border-line bg-ivory-50 p-4 text-sm text-ink-700">
-                  No gallery tiles yet. Add a tile to show a tall lifestyle image linking to a ring
-                  or filter.
-                </p>
-              ) : (
-                <div className="mt-5 grid gap-6 md:grid-cols-2">
-                  {form.galleryTiles.map((tile, index) => (
-                    <div key={tile.id} className="border border-line bg-paper p-4">
-                      <div className="flex flex-wrap items-center justify-between gap-3">
-                        <label className="inline-flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
-                          <input
-                            type="checkbox"
-                            checked={tile.enabled}
-                            onChange={(event) =>
-                              updateGalleryTile(tile.id, { enabled: event.target.checked })
-                            }
-                            className="h-5 w-5 accent-ink-900"
-                          />
-                          Show tile {index + 1} ({tile.enabled ? "On" : "Off"})
-                        </label>
-                        <button
-                          type="button"
-                          onClick={() => removeGalleryTile(tile.id)}
-                          className="inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
-                        >
-                          Remove
-                        </button>
-                      </div>
-                      <div className="mt-3 space-y-4">
-                        <ImageUploadField
-                          id={`home-gallery-${tile.id}-image`}
-                          label="Tile image"
-                          value={tile.imageUrl}
-                          onChange={(url) => updateGalleryTile(tile.id, { imageUrl: url })}
-                          csrfToken={csrfToken}
-                          emptyText="No image uploaded yet. Upload a portrait lifestyle image for this tile."
-                        />
-                        <Field
-                          id={`home-gallery-${tile.id}-label`}
-                          label="Label"
-                          value={tile.label ?? ""}
-                          onChange={(value) =>
-                            updateGalleryTile(tile.id, { label: value.trim() ? value : null })
-                          }
-                          maxLength={60}
-                          placeholder="e.g. The emerald edit"
-                        />
-                        <Field
-                          id={`home-gallery-${tile.id}-link`}
-                          label="Link"
-                          value={tile.linkUrl ?? ""}
-                          onChange={(value) =>
-                            updateGalleryTile(tile.id, { linkUrl: value.trim() ? value : null })
-                          }
-                          maxLength={300}
-                          placeholder="/rings?stone=EMERALD"
-                          helperText="A site path (for example /rings?stone=EMERALD or a ring page) or a full https:// URL. Enabled tiles need an image, a link and a label."
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="mt-5">
-                <button
-                  type="button"
-                  onClick={addGalleryTile}
-                  disabled={form.galleryTiles.length >= 4}
-                  className="btn-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  Add tile
-                </button>
-              </div>
-            </section>
-
-            <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Shop by budget</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
-                Three price tiles shown between New arrivals and Craftsmanship. Leave a minimum or
-                upper limit blank for an open-ended range. A tile hides automatically when no active
-                rings fall in its range.
-              </p>
-              <div className="mt-5 grid gap-4 lg:grid-cols-3">
-                {form.budgetTiles.map((tile, index) => (
-                  <div key={tile.id} className="border border-line bg-paper p-4">
-                    <Field
-                      id={`home-budget-${index}-label`}
-                      label={`Tile ${index + 1} label`}
-                      value={tile.label}
-                      onChange={(value) => updateBudgetTile(index, { label: value })}
-                      maxLength={60}
-                    />
-                    <div className="mt-4 grid grid-cols-2 gap-3">
-                      <div>
-                        <label htmlFor={`home-budget-${index}-min`} className={labelClass}>
-                          Minimum (USD)
-                        </label>
-                        <input
-                          id={`home-budget-${index}-min`}
-                          type="text"
-                          inputMode="decimal"
-                          value={budgetDrafts[index]?.min ?? ""}
-                          onChange={(event) =>
-                            updateBudgetDraft(index, { min: event.target.value })
-                          }
-                          placeholder="No minimum"
-                          className={inputClass}
-                        />
-                      </div>
-                      <div>
-                        <label htmlFor={`home-budget-${index}-max`} className={labelClass}>
-                          Upper limit (USD)
-                        </label>
-                        <input
-                          id={`home-budget-${index}-max`}
-                          type="text"
-                          inputMode="decimal"
-                          value={budgetDrafts[index]?.max ?? ""}
-                          onChange={(event) =>
-                            updateBudgetDraft(index, { max: event.target.value })
-                          }
-                          placeholder="No maximum"
-                          className={inputClass}
-                        />
-                      </div>
-                    </div>
-                    <p className="mt-2 text-xs leading-5 text-ink-500">
-                      Upper limit is exclusive: $1,500 starts the next tile at $1,500. Links filter
-                      /rings with these dollar limits.
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Craftsmanship feature</h2>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <Field
-                  id="home-craft-label"
-                  label="Label"
-                  value={form.craftLabel}
-                  onChange={(value) => setField("craftLabel", value)}
-                  maxLength={60}
-                />
-                <Field
-                  id="home-craft-headline"
-                  label="Headline"
-                  value={form.craftHeadline}
-                  onChange={(value) => setField("craftHeadline", value)}
-                  maxLength={120}
-                />
-                <div className="md:col-span-2">
-                  <Field
-                    id="home-craft-paragraph-one"
-                    label="First paragraph"
-                    value={form.craftParagraphOne}
-                    onChange={(value) => setField("craftParagraphOne", value)}
-                    maxLength={800}
-                    multiline
-                    rows={3}
-                  />
-                </div>
-                <div className="md:col-span-2">
-                  <Field
-                    id="home-craft-paragraph-two"
-                    label="Second paragraph"
-                    value={form.craftParagraphTwo}
-                    onChange={(value) => setField("craftParagraphTwo", value)}
-                    maxLength={800}
-                    multiline
-                    rows={3}
-                  />
-                </div>
-                <Field
-                  id="home-craft-cta"
-                  label="Button label"
-                  value={form.craftCtaLabel}
-                  onChange={(value) => setField("craftCtaLabel", value)}
-                  maxLength={40}
-                  helperText="Links to /about."
-                />
-              </div>
-              <div className="mt-6 max-w-xl">
-                <ImageUploadField
-                  id="home-craft-image"
-                  label="Craftsmanship image"
-                  value={form.craftImageUrl}
-                  onChange={(url) => setField("craftImageUrl", url)}
-                  csrfToken={csrfToken}
-                />
-              </div>
             </section>
 
             <section className={sectionClass}>
@@ -1550,27 +1369,115 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Moments mosaic</h2>
-              <MomentsMosaicEditor
-                photos={form.momentsMosaic}
-                onChange={(next) => setField("momentsMosaic", next)}
-                csrfToken={csrfToken}
-                rings={ringOptions}
-              />
-            </section>
-
-            <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>The Jerlia Way</h2>
-              <JerliaWayEditor
-                steps={form.jerliaWay}
-                onChange={(next) => setField("jerliaWay", next)}
-                csrfToken={csrfToken}
-              />
-            </section>
-
-            <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>FAQ accordion</h2>
               <FaqEditor faqs={form.faqs} onChange={(next) => setField("faqs", next)} />
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Newsletter signup</h2>
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+                Brass newsletter strip at the bottom of the home page. Upload an optional
+                lifestyle image for its arch frame; leave empty for a parchment arch placeholder.
+              </p>
+              <div className="mt-4 max-w-xl">
+                <ImageUploadField
+                  id="home-newsletter-image"
+                  label="Newsletter image"
+                  value={form.newsletterImageUrl ?? ""}
+                  onChange={(url) => setField("newsletterImageUrl", url)}
+                  csrfToken={csrfToken}
+                  emptyText="No image uploaded yet - a parchment arch placeholder is shown."
+                />
+              </div>
+            </section>
+
+            <section className={sectionClass}>
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <h2 className={sectionHeadingClass}>Rings gallery tiles</h2>
+                  <p className="mt-1 max-w-2xl text-sm text-ink-700">
+                    Up to four editorial &ldquo;Shop the look&rdquo; arch tiles. They appear in the
+                    rings page grid after every six rings.
+                  </p>
+                </div>
+                <span className="text-xs text-ink-500">{form.galleryTiles.length} of 4</span>
+              </div>
+
+              {form.galleryTiles.length === 0 ? (
+                <p className="mt-5 border border-line bg-ivory-50 p-4 text-sm text-ink-700">
+                  No gallery tiles yet. Add a tile to show a tall lifestyle image linking to a ring
+                  or filter.
+                </p>
+              ) : (
+                <div className="mt-5 grid gap-6 md:grid-cols-2">
+                  {form.galleryTiles.map((tile, index) => (
+                    <div key={tile.id} className="border border-line bg-paper p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <label className="inline-flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+                          <input
+                            type="checkbox"
+                            checked={tile.enabled}
+                            onChange={(event) =>
+                              updateGalleryTile(tile.id, { enabled: event.target.checked })
+                            }
+                            className="h-5 w-5 accent-ink-900"
+                          />
+                          Show tile {index + 1} ({tile.enabled ? "On" : "Off"})
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => removeGalleryTile(tile.id)}
+                          className="inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                      <div className="mt-3 space-y-4">
+                        <ImageUploadField
+                          id={`home-gallery-${tile.id}-image`}
+                          label="Tile image"
+                          value={tile.imageUrl}
+                          onChange={(url) => updateGalleryTile(tile.id, { imageUrl: url })}
+                          csrfToken={csrfToken}
+                          emptyText="No image uploaded yet. Upload a portrait lifestyle image for this tile."
+                        />
+                        <Field
+                          id={`home-gallery-${tile.id}-label`}
+                          label="Label"
+                          value={tile.label ?? ""}
+                          onChange={(value) =>
+                            updateGalleryTile(tile.id, { label: value.trim() ? value : null })
+                          }
+                          maxLength={60}
+                          placeholder="e.g. The emerald edit"
+                        />
+                        <Field
+                          id={`home-gallery-${tile.id}-link`}
+                          label="Link"
+                          value={tile.linkUrl ?? ""}
+                          onChange={(value) =>
+                            updateGalleryTile(tile.id, { linkUrl: value.trim() ? value : null })
+                          }
+                          maxLength={300}
+                          placeholder="/rings?stone=EMERALD"
+                          helperText="A site path (for example /rings?stone=EMERALD or a ring page) or a full https:// URL. Enabled tiles need an image, a link and a label."
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="mt-5">
+                <button
+                  type="button"
+                  onClick={addGalleryTile}
+                  disabled={form.galleryTiles.length >= 4}
+                  className="btn-secondary disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  Add tile
+                </button>
+              </div>
             </section>
 
             <section className={sectionClass}>

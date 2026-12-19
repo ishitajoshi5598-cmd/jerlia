@@ -1,32 +1,29 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Link } from "react-router";
 import type { Product } from "../lib/types";
-import { labelForMetal, metalSwatchBackground } from "../lib/catalog";
-import { formatPriceCents } from "../lib/format";
-import { fromPriceCents } from "../lib/productPrice";
-import { buildRingDetailHref } from "../lib/productFilterRules";
-import { useReveal } from "../lib/useReveal";
-import type {
-  AnnouncementMessage,
-  HeroSlide,
-  HomeSettings,
-  JerliaWayStep,
-  MomentPhoto,
-  PublicProductTab,
-  PublicShapeCount,
-  StyleTileSetting,
+import { labelForShape } from "../lib/catalog";
+import {
+  DEFAULT_BADGE_TEXT,
+  type AnnouncementMessage,
+  type HeroSlide,
+  type HomeSettings,
+  type JerliaWayStep,
+  type PublicProductTab,
+  type PublicShapeCount,
+  type StyleTileSetting,
 } from "../lib/homeApi";
+import { useParallax, useReveal } from "../lib/useReveal";
+import { ArchFrame, ArchPlaceholder, ChapterLabel, HeroHeadline, Ornament } from "./Atelier";
 import { GalleryProductCard } from "./GalleryProductCard";
 import { ShapeIcon } from "./ShapeIcon";
 
-const FALLBACK_HERO_IMAGE = "/images/rings/aurora-solitaire-diamond-ring-1.svg";
-const STYLE_TILE_PLACEHOLDERS: Record<string, string> = {
-  SOLITAIRE: "/images/rings/aurora-solitaire-diamond-ring-1.svg",
-  HALO: "/images/rings/dawn-diamond-halo-ring-1.svg",
-  VINTAGE: "/images/rings/opalina-vintage-diamond-ring-1.svg",
-  BAND: "/images/rings/aria-classic-band-ring-1.svg",
-  STACKABLE: "/images/rings/nova-stackable-diamond-ring-1.svg",
-};
+const ROMAN_NUMERALS = ["I", "II", "III", "IV"];
+
+/** Replace the editable {dispatchDays} token with the configured lead time. */
+export function formatLeadTime(text: string, dispatchDays: number): string {
+  const days = Number.isFinite(dispatchDays) && dispatchDays > 0 ? Math.round(dispatchDays) : 15;
+  return text.replace(/\{dispatchDays\}/g, String(days));
+}
 
 function SmartLink({
   to,
@@ -62,7 +59,7 @@ function SmartLink({
   );
 }
 
-/* 1. Announcement bar: sapphire, rotating editable messages. */
+/* 1. Announcement bar: brass, linen text, rotating editable messages. */
 export function AnnouncementBar({
   messages,
   reducedMotion,
@@ -78,7 +75,7 @@ export function AnnouncementBar({
     if (reducedMotion || count <= 1 || paused) return;
     const timer = window.setInterval(() => {
       setIndex((current) => (current + 1) % count);
-    }, 4200);
+    }, 4800);
     return () => window.clearInterval(timer);
   }, [count, paused, reducedMotion]);
 
@@ -91,7 +88,7 @@ export function AnnouncementBar({
 
   return (
     <section
-      className="border-b border-gold/25 bg-sapphire text-pearl"
+      className="bg-brass text-linen"
       aria-label="Announcements"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
@@ -101,7 +98,7 @@ export function AnnouncementBar({
       <div className="container-page flex min-h-[44px] items-center justify-center gap-3 py-1.5 text-center">
         <p
           key={message.id}
-          className={`flex flex-wrap items-center justify-center gap-x-3 gap-y-0 text-[10px] font-medium uppercase tracking-[0.2em] text-pearl/95 sm:text-[11px] ${
+          className={`flex flex-wrap items-center justify-center gap-x-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-linen sm:text-[11px] ${
             reducedMotion ? "" : "home-preview-fade"
           }`}
           aria-live="polite"
@@ -110,7 +107,7 @@ export function AnnouncementBar({
           {message.linkUrl && message.linkLabel ? (
             <SmartLink
               to={message.linkUrl}
-              className="inline-flex min-h-[44px] items-center text-gold underline decoration-gold/50 underline-offset-4 transition-colors hover:text-gold-soft"
+              className="inline-flex min-h-[44px] items-center text-linen underline decoration-linen/60 underline-offset-4 transition-colors hover:decoration-linen"
             >
               {message.linkLabel}
             </SmartLink>
@@ -121,351 +118,440 @@ export function AnnouncementBar({
   );
 }
 
-/* 2. Hero slider: full-bleed photo or MP4 slides, Ken Burns, crossfade,
-   paused on hover, static first slide under reduced motion. */
+/* 2. Arch hero on linen: Marcellus headline left, tall arch slider right with
+   a rotating lime-gold badge overlapping its lower corner. */
 export function HeroSlider({
   slides,
   reducedMotion,
+  settings,
 }: {
   slides: HeroSlide[];
   reducedMotion: boolean;
+  settings: HomeSettings;
 }) {
-  const usableSlides = useMemo(() => slides.slice(0, 3), [slides]);
   const [active, setActive] = useState(0);
   const [paused, setPaused] = useState(false);
-  const heroRef = useRef<HTMLElement | null>(null);
-
-  const count = usableSlides.length;
-  const shownCount = reducedMotion ? 1 : count;
-  const activeIndex = reducedMotion ? 0 : Math.min(active, Math.max(0, count - 1));
+  const count = slides.length;
 
   useEffect(() => {
-    if (count <= 1 || reducedMotion || paused) return;
+    if (reducedMotion || count <= 1 || paused) return;
     const timer = window.setInterval(() => {
       setActive((current) => (current + 1) % count);
-    }, 6000);
+    }, 6800);
     return () => window.clearInterval(timer);
   }, [count, paused, reducedMotion]);
 
   useEffect(() => {
-    if (reducedMotion) setActive(0);
-  }, [reducedMotion]);
+    if (active >= count) setActive(0);
+  }, [active, count]);
 
-  if (count === 0) return null;
-  const slide = usableSlides[activeIndex];
-  const objectPosition = `${slide.focusX} ${slide.focusY}`;
+  const slide: HeroSlide | null = slides.length > 0 ? slides[Math.min(active, count - 1)] : null;
+  const headline = slide?.headline ?? settings.heroHeadline;
+  const line = slide?.line ?? settings.heroLine;
+  const primaryLabel = slide?.primaryCtaLabel ?? settings.heroPrimaryCtaLabel;
+  const primaryUrl = slide?.primaryCtaUrl ?? "/rings";
+  const secondaryLabel = slide?.secondaryCtaLabel ?? settings.heroSecondaryCtaLabel;
+  const secondaryUrl = slide?.secondaryCtaUrl ?? "/shapes";
+  const label = slide?.label ?? settings.heroLabel;
+  const badge = settings.badgeText.trim() || DEFAULT_BADGE_TEXT;
 
   return (
     <section
-      ref={heroRef}
-      className="relative isolate h-[80vh] min-h-[540px] w-full overflow-hidden bg-sapphire md:h-screen md:min-h-[640px]"
+      className="relative overflow-hidden bg-linen"
       aria-label="Featured rings"
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
     >
-      {usableSlides.slice(0, Math.max(1, shownCount)).map((item, index) => {
-        const isActive = index === activeIndex;
-        const isVideo = Boolean(item.videoUrl) && isActive && !reducedMotion;
-        const imageSrc = item.videoUrl
-          ? item.posterUrl ?? item.imageUrl
-          : item.imageUrl ?? item.posterUrl ?? FALLBACK_HERO_IMAGE;
-        return (
-          <div
-            key={item.id}
-            className={`hero-slide absolute inset-0 bg-sapphire ${isActive ? "is-active" : ""}`}
-            aria-hidden="true"
+      <div className="container-page grid items-center gap-10 py-10 sm:py-14 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-16 lg:py-20">
+        <div className="order-2 min-w-0 lg:order-1">
+          <div key={slide?.id ?? "hero"} className={reducedMotion ? "" : "hero-rise"}>
+            <p className="label-caps">{label}</p>
+            <h1 className="mt-4 max-w-xl font-display text-[2.6rem] leading-[1.02] text-olive sm:text-6xl lg:text-[4.35rem]">
+              <HeroHeadline text={headline} />
+            </h1>
+          </div>
+          <p
+            key={`${slide?.id ?? "hero"}-line`}
+            className={`mt-5 max-w-md text-sm leading-7 text-stone sm:text-base ${
+              reducedMotion ? "" : "hero-rise hero-rise-delay-1"
+            }`}
           >
-            {isVideo ? (
-              <video
-                className="hero-slide-img h-full w-full object-cover"
-                style={{ objectPosition }}
-                autoPlay
-                muted
-                loop
-                playsInline
-                poster={item.posterUrl ?? item.imageUrl ?? FALLBACK_HERO_IMAGE}
-              >
-                <source src={item.videoUrl ?? undefined} type="video/mp4" />
-              </video>
-            ) : imageSrc ? (
-              <img
-                src={imageSrc}
-                alt=""
-                width={1920}
-                height={1280}
-                loading={index === 0 ? "eager" : "lazy"}
-                decoding={index === 0 ? "sync" : "async"}
-                {...(index === 0 ? { fetchpriority: "high" } : {})}
-                style={{ objectPosition }}
-                className="hero-slide-img h-full w-full object-cover"
-              />
-            ) : (
-              <div className="hero-slide-img h-full w-full bg-sapphire-deep" />
-            )}
-          </div>
-        );
-      })}
-
-      <div
-        className="absolute inset-0 z-[2] bg-[linear-gradient(to_top,rgba(8,17,42,0.92)_0%,rgba(8,17,42,0.62)_42%,rgba(8,17,42,0.18)_78%,rgba(8,17,42,0.32)_100%)]"
-        aria-hidden="true"
-      />
-      <div
-        className="absolute inset-0 z-[2] hidden bg-[linear-gradient(to_right,rgba(8,17,42,0.78)_0%,rgba(8,17,42,0.32)_48%,rgba(8,17,42,0.06)_100%)] md:block"
-        aria-hidden="true"
-      />
-
-      <div className="container-page pointer-events-none absolute inset-x-0 bottom-0 z-10 pb-16 md:pb-24">
-        <div key={slide.id}>
-          <p className="label-gold flex items-center gap-3 text-gold-soft">
-            <span className="h-px w-8 shrink-0 bg-gold" aria-hidden="true" />
-            {slide.label}
+            {line}
           </p>
-          <h1 className="mt-4 max-w-4xl font-display text-[2.75rem] font-medium leading-[0.96] tracking-[-0.02em] text-ivory-50 sm:text-6xl lg:text-7xl xl:text-[5.4rem]">
-            {slide.headline}
-          </h1>
-          <p className="mt-5 max-w-xl text-[15px] leading-7 text-pearl/90 md:text-lg md:leading-8">
-            {slide.line}
-          </p>
-          <div className="pointer-events-auto mt-7 flex flex-col gap-3 sm:flex-row">
-            <SmartLink
-              to={slide.primaryCtaUrl}
-              className="btn-primary border-gold-soft/60 shadow-[0_10px_30px_rgba(8,17,42,0.35)]"
-            >
-              {slide.primaryCtaLabel}
+          <div
+            className={`mt-8 flex flex-wrap gap-3 ${
+              reducedMotion ? "" : "hero-rise hero-rise-delay-2"
+            }`}
+          >
+            <SmartLink to={primaryUrl} className="btn-primary">
+              {primaryLabel}
             </SmartLink>
-            <SmartLink
-              to={slide.secondaryCtaUrl}
-              className="btn-secondary btn-outline-dark"
-            >
-              {slide.secondaryCtaLabel}
+            <SmartLink to={secondaryUrl} className="btn-secondary">
+              {secondaryLabel}
             </SmartLink>
           </div>
-        </div>
-      </div>
 
-      {count > 1 && !reducedMotion ? (
-        <div className="container-page pointer-events-none absolute inset-x-0 bottom-3 z-20 flex justify-end md:bottom-5">
-          <div className="pointer-events-auto flex items-center" role="tablist" aria-label="Hero slides">
-            {usableSlides.map((item, index) => {
-              const selected = index === activeIndex;
-              return (
+          {count > 1 ? (
+            <div className="mt-8 flex items-center gap-2" role="group" aria-label="Hero slides">
+              {slides.map((item, index) => (
                 <button
                   key={item.id}
                   type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  aria-label={`Show slide ${index + 1}: ${item.headline}`}
+                  aria-label={`Show slide ${index + 1} of ${count}`}
+                  aria-current={index === active}
                   onClick={() => setActive(index)}
-                  className="inline-flex h-11 w-11 items-center justify-center"
+                  className="inline-flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-offset-2"
                 >
                   <span
-                    className={`block h-2 w-2 rounded-full border transition-all ${
-                      selected
-                        ? "scale-125 border-gold-soft bg-gold-soft"
-                        : "border-pearl/70 bg-transparent hover:bg-pearl/40"
-                    }`}
                     aria-hidden="true"
+                    className={`block h-[3px] rounded-full transition-all duration-300 ${
+                      index === active ? "w-7 bg-brass" : "w-4 bg-hairline"
+                    }`}
                   />
                 </button>
-              );
-            })}
+              ))}
+            </div>
+          ) : null}
+        </div>
+
+        <div className="order-1 min-w-0 lg:order-2">
+          <div className="relative mx-auto w-full max-w-[330px] sm:max-w-[400px] lg:max-w-[460px]">
+            <ArchFrame className="aspect-[4/5] w-full shadow-[0_24px_60px_-32px_rgba(61,50,10,0.45)]">
+              {slides.length === 0 ? (
+                <ArchPlaceholder label={label} />
+              ) : (
+                slides.map((item, index) => {
+                  const isActive = index === active;
+                  const focusStyle: CSSProperties = {
+                    objectPosition: `${item.focusX} ${item.focusY}`,
+                  };
+                  return (
+                    <div
+                      key={item.id}
+                      className={`hero-slide absolute inset-0 bg-parchment ${
+                        isActive ? "is-active" : ""
+                      }`}
+                      aria-hidden={!isActive}
+                    >
+                      {item.videoUrl ? (
+                        <video
+                          className="hero-slide-img h-full w-full object-cover"
+                          poster={item.posterUrl ?? item.imageUrl ?? undefined}
+                          width={1200}
+                          height={1500}
+                          autoPlay
+                          muted
+                          loop
+                          playsInline
+                          preload={index === 0 ? "auto" : "metadata"}
+                          style={focusStyle}
+                        >
+                          <source src={item.videoUrl} type="video/mp4" />
+                        </video>
+                      ) : item.imageUrl ? (
+                        <img
+                          src={item.imageUrl}
+                          alt={
+                            index === 0
+                              ? `${item.headline} — Jerlia fine rings`
+                              : ""
+                          }
+                          width={1200}
+                          height={1500}
+                          loading={index === 0 ? "eager" : "lazy"}
+                          decoding="async"
+                          {...(index === 0 ? { fetchpriority: "high" } : {})}
+                          className="hero-slide-img h-full w-full object-cover"
+                          style={focusStyle}
+                        />
+                      ) : (
+                        <ArchPlaceholder label={item.label} />
+                      )}
+                    </div>
+                  );
+                })
+              )}
+            </ArchFrame>
+
+            <div className="absolute -bottom-8 -left-5 flex h-28 w-28 items-center justify-center rounded-full bg-lime text-olive shadow-[0_12px_30px_-12px_rgba(61,50,10,0.55)] sm:-left-9 sm:h-32 sm:w-32">
+              <svg
+                viewBox="0 0 120 120"
+                className={`orbit-spin absolute inset-0 h-full w-full ${reducedMotion ? "!animate-none" : ""}`}
+                aria-hidden="true"
+              >
+                <defs>
+                  <path
+                    id="hero-badge-circle"
+                    d="M 60,60 m -44,0 a 44,44 0 1,1 88,0 a 44,44 0 1,1 -88,0"
+                  />
+                </defs>
+                <text
+                  fill="currentColor"
+                  fontSize="6.7"
+                  fontWeight="700"
+                  letterSpacing="1.25"
+                  fontFamily="Manrope, ui-sans-serif, sans-serif"
+                >
+                  <textPath href="#hero-badge-circle" startOffset="0">
+                    {badge}
+                  </textPath>
+                </text>
+              </svg>
+              <span aria-hidden="true" className="font-display text-2xl leading-none">
+                &#9670;
+              </span>
+              <span className="sr-only">{badge}</span>
+            </div>
           </div>
         </div>
-      ) : null}
+      </div>
     </section>
   );
 }
 
-/* 3. Trust marquee: pearl strip, slow scroll, editable items. */
+/* 3. Olive-night trust ribbon with lime text and a slow marquee. */
 export function TrustMarquee({ items }: { items: string[] }) {
   if (items.length === 0) return null;
-  const group = (hidden: boolean) => (
+  const renderGroup = (hidden: boolean) => (
     <div className="marquee-group" aria-hidden={hidden ? "true" : undefined}>
       {items.map((item, index) => (
         <span
           key={`${item}-${index}`}
-          className="inline-flex shrink-0 items-center gap-8 px-8 py-4 text-[11px] font-medium uppercase tracking-[0.2em] text-ink-700"
+          className="inline-flex items-center gap-8 px-8 text-[11px] font-semibold uppercase tracking-[0.24em] text-lime"
         >
           <span>{item}</span>
-          <span className="text-gold" aria-hidden="true">
-            &#10022;
+          <span aria-hidden="true" className="text-[8px] text-lime/80">
+            &#9670;
           </span>
         </span>
       ))}
     </div>
   );
-
   return (
-    <section
-      className="marquee border-y border-gold/25 bg-pearl py-1"
-      aria-label="Store promises"
-    >
+    <section className="marquee bg-olive py-4 text-lime" aria-label="Why shop with Jerlia">
       <div className="marquee-track">
-        {group(false)}
-        {group(true)}
+        {renderGroup(false)}
+        {renderGroup(true)}
       </div>
     </section>
   );
 }
 
-/* 4. Shop by style: portrait tiles with labels underneath. */
-export function ShopByStyle({ tiles }: { tiles: StyleTileSetting[] }) {
-  const reveal = useReveal<HTMLDivElement>();
-  if (tiles.length === 0) return null;
-
-  return (
-    <section className="bg-paper py-16 md:py-24" aria-labelledby="shop-by-style-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
-        <div className="max-w-2xl">
-          <p className="label-gold">Shop by style</p>
-          <h2
-            id="shop-by-style-heading"
-            className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
-          >
-            A silhouette for <em className="font-accent italic">every hand</em>
-          </h2>
-        </div>
-
-        <div
-          className={`-mx-5 mt-9 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:mt-12 md:grid md:gap-6 md:overflow-visible md:px-0 md:pb-0 ${
-            tiles.length === 4 ? "md:grid-cols-4" : "md:grid-cols-5"
-          }`}
-        >
-          {tiles.map((tile) => (
-            <Link
-              key={tile.style}
-              to={`/rings?style=${tile.style}`}
-              className="style-tile group block w-[70vw] max-w-[280px] shrink-0 snap-start focus-visible:outline-offset-4 md:w-auto md:max-w-none"
-            >
-              <div className="relative aspect-[3/4] overflow-hidden bg-pearl">
-                <img
-                  src={tile.imageUrl ?? STYLE_TILE_PLACEHOLDERS[tile.style]}
-                  alt={`${tile.name} rings`}
-                  width={600}
-                  height={800}
-                  loading="lazy"
-                  decoding="async"
-                  className="style-tile-img h-full w-full object-cover"
-                />
-                <div
-                  className="absolute inset-0 bg-gradient-to-t from-sapphire-deep/55 via-transparent to-transparent opacity-70 transition-opacity duration-320 group-hover:opacity-100"
-                  aria-hidden="true"
-                />
-              </div>
-              <div className="flex min-h-[44px] items-center justify-between gap-2 pt-3">
-                <h3 className="font-display text-xl font-medium leading-tight text-ink-900 md:text-2xl">
-                  {tile.name}
-                </h3>
-                <span
-                  aria-hidden="true"
-                  className="text-lg text-gold transition-transform duration-320 group-hover:translate-x-1"
-                >
-                  &rarr;
-                </span>
-              </div>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* 5. Signature ring spotlight: sapphire split layout. */
-export function SignatureSpotlight({
-  settings,
+/* 4. Chapter I: Choose your silhouette, shapes orbiting a central arch. */
+function ShapeCentre({
   product,
+  shapeLabel,
+  shapeValue,
+  className = "",
 }: {
-  settings: HomeSettings;
-  product: Product | null;
+  product: Product | undefined;
+  shapeLabel: string;
+  shapeValue: string;
+  className?: string;
+}) {
+  const productImageUrl = product
+    ? product.images[0]?.url ?? product.onHandImageUrl ?? null
+    : null;
+  return (
+    <div className={`flex flex-col items-center ${className}`}>
+      <ArchFrame className="aspect-[4/5] w-full bg-linen shadow-[0_18px_44px_-28px_rgba(61,50,10,0.5)]">
+        {product && productImageUrl ? (
+          <img
+            src={productImageUrl}
+            alt={product.name}
+            width={600}
+            height={750}
+            loading="lazy"
+            decoding="async"
+            className="h-full w-full object-cover"
+          />
+        ) : (
+          <ArchPlaceholder label={product?.name ?? shapeLabel} />
+        )}
+      </ArchFrame>
+      <p className="mt-3 line-clamp-2 text-center font-display text-base leading-tight text-olive sm:text-lg">
+        {product?.name ?? `${shapeLabel} rings`}
+      </p>
+      <Link
+        to={`/rings?shape=${encodeURIComponent(shapeValue)}`}
+        className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-brass underline underline-offset-4 transition-colors hover:text-olive"
+      >
+        Shop {shapeLabel.toLowerCase()} rings <span aria-hidden="true">&rarr;</span>
+      </Link>
+    </div>
+  );
+}
+
+export function ShapesSection({
+  shapes,
+  shapeProducts,
+}: {
+  shapes: PublicShapeCount[];
+  shapeProducts: Record<string, Product>;
 }) {
   const reveal = useReveal<HTMLDivElement>();
-  if (!product) return null;
-  const imageUrl =
-    settings.signatureImageUrl ?? product.images[0]?.url ?? FALLBACK_HERO_IMAGE;
-  const price = fromPriceCents(product);
-  const metalGroup = product.optionGroups.find((group) => group.kind === "METAL_COLOUR");
-  const metals =
-    metalGroup && metalGroup.options.length > 0
-      ? metalGroup.options.map((option) => ({ value: option.value, label: option.label }))
-      : [{ value: product.metal, label: labelForMetal(product.metal) }];
+  const [selected, setSelected] = useState(shapes[0]?.value ?? "");
+  const [hovered, setHovered] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!shapes.some((shape) => shape.value === selected)) {
+      setSelected(shapes[0]?.value ?? "");
+    }
+  }, [selected, shapes]);
+
+  if (shapes.length === 0) return null;
+  const activeValue = hovered && shapes.some((s) => s.value === hovered) ? hovered : selected;
+  const activeShape = shapes.find((shape) => shape.value === activeValue) ?? shapes[0];
+  const activeLabel = labelForShape(activeShape.value);
+  const activeProduct = shapeProducts[activeShape.value];
+  const visible = reveal.className.includes("is-visible");
 
   return (
-    <section
-      className="grain-sapphire relative isolate overflow-hidden bg-sapphire py-16 text-pearl md:py-24"
-      aria-labelledby="signature-heading"
-    >
-      <div
-        ref={reveal.ref}
-        className={`container-page grid items-center gap-10 md:grid-cols-2 md:gap-16 ${reveal.className}`}
-        style={reveal.style}
-      >
-        <div className="min-w-0">
-          <div className="relative aspect-[4/5] overflow-hidden border border-gold/25 bg-sapphire-deep">
-            <img
-              src={imageUrl}
-              alt={product.name}
-              width={1000}
-              height={1250}
-              loading="lazy"
-              decoding="async"
-              className="h-full w-full object-cover"
-            />
+    <section className="bg-parchment py-16 md:py-24" aria-labelledby="silhouette-heading">
+      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+        <div className="mx-auto max-w-2xl text-center">
+          <div className="flex justify-center">
+            <ChapterLabel>CHAPTER I</ChapterLabel>
           </div>
+          <h2
+            id="silhouette-heading"
+            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+          >
+            Choose your <em className="font-accent text-brass">silhouette</em>
+          </h2>
+          <div className="mt-5 flex justify-center">
+            <Ornament />
+          </div>
+          <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-stone">
+            Start with the shape that catches your eye. Every silhouette opens onto rings made to
+            order in your metal and size.
+          </p>
         </div>
 
-        <div className="min-w-0">
-          <p className="label-gold text-gold-soft">{settings.signatureLabel}</p>
-          <h2
-            id="signature-heading"
-            className="mt-4 font-display text-4xl font-medium leading-[1.02] text-ivory-50 md:text-5xl lg:text-6xl"
+        {/* Phone: horizontal chips above the centre arch */}
+        <div
+          className="no-scrollbar -mx-5 mt-7 flex gap-2 overflow-x-auto px-5 pb-2 md:hidden"
+          role="group"
+          aria-label="Ring shapes"
+        >
+          {shapes.map((shape) => {
+            const isSelected = shape.value === selected;
+            return (
+              <button
+                key={shape.value}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => {
+                  setSelected(shape.value);
+                  setHovered(null);
+                }}
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+                  isSelected
+                    ? "border-brass bg-brass text-linen"
+                    : "border-hairline bg-linen text-olive"
+                }`}
+              >
+                <ShapeIcon shape={shape.value} className="h-4 w-4" />
+                {labelForShape(shape.value)}
+              </button>
+            );
+          })}
+        </div>
+
+        <ShapeCentre
+          product={activeProduct}
+          shapeLabel={activeLabel}
+          shapeValue={activeShape.value}
+          className="mx-auto mt-6 w-[72%] max-w-[280px] md:hidden"
+        />
+
+        {/* Tablet and desktop: shapes around a drawn brass circle */}
+        <div className="relative mx-auto mt-10 hidden aspect-square w-full max-w-[580px] md:block lg:max-w-[640px]">
+          <svg
+            viewBox="0 0 100 100"
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            aria-hidden="true"
           >
-            {product.name}
-          </h2>
-          <p className="mt-5 max-w-lg font-accent text-2xl italic leading-snug text-pearl/90 md:text-[1.7rem]">
-            {settings.signatureStory}
-          </p>
-          <p className="mt-5 text-sm uppercase tracking-[0.18em] text-gold-soft">
-            from {formatPriceCents(price)}
-          </p>
+            <circle
+              cx="50"
+              cy="50"
+              r="43"
+              fill="none"
+              stroke="rgb(var(--color-brass))"
+              strokeWidth="0.28"
+              pathLength={1}
+              className={`ring-draw ${visible ? "is-visible" : ""}`}
+            />
+            <circle
+              cx="50"
+              cy="50"
+              r="38.5"
+              fill="none"
+              stroke="rgb(var(--color-brass) / 0.28)"
+              strokeWidth="0.18"
+              strokeDasharray="0.6 1.4"
+            />
+          </svg>
 
-          <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-4" aria-label="Available metals">
-            {metals.map((metal) => (
-              <li key={metal.value}>
-                <Link
-                  to={buildRingDetailHref(product.slug, { metal: metal.value })}
-                  className="group inline-flex min-h-[44px] items-center gap-2.5 text-[11px] uppercase tracking-[0.14em] text-pearl/80 transition-colors hover:text-gold-soft"
-                  aria-label={`View ${product.name} in ${metal.label}`}
+          {shapes.map((shape, index) => {
+            const angle = ((-90 + (index * 360) / shapes.length) * Math.PI) / 180;
+            const x = 50 + 43 * Math.cos(angle);
+            const y = 50 + 43 * Math.sin(angle);
+            const isSelected = shape.value === selected;
+            const shapeLabel = labelForShape(shape.value);
+            return (
+              <button
+                key={shape.value}
+                type="button"
+                aria-pressed={isSelected}
+                aria-label={`${shapeLabel} rings, ${shape.count} ${shape.count === 1 ? "ring" : "rings"}`}
+                onClick={() => setSelected(shape.value)}
+                onMouseEnter={() => setHovered(shape.value)}
+                onMouseLeave={() => setHovered(null)}
+                onFocus={() => setHovered(shape.value)}
+                onBlur={() => setHovered(null)}
+                style={{ left: `${x}%`, top: `${y}%` }}
+                className="group absolute flex min-h-[64px] w-[84px] -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 rounded-sm focus-visible:outline-offset-4"
+              >
+                <span
+                  className={`flex h-11 w-11 items-center justify-center rounded-full border bg-linen transition-all duration-300 lg:h-12 lg:w-12 ${
+                    isSelected
+                      ? "border-brass text-brass ring-2 ring-brass ring-offset-2 ring-offset-parchment"
+                      : "border-hairline text-olive group-hover:border-brass"
+                  }`}
                 >
-                  <span
-                    className="block h-7 w-7 rounded-full border border-pearl/40 shadow-[0_0_0_2px_transparent] transition-shadow group-hover:shadow-[0_0_0_2px_rgba(228,211,168,0.55)]"
-                    style={{ background: metalSwatchBackground(metal.value) }}
-                    aria-hidden="true"
-                  />
-                  <span>{metal.label}</span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+                  <ShapeIcon shape={shape.value} className="h-6 w-6" />
+                </span>
+                <span
+                  className={`text-center text-[10px] font-semibold uppercase leading-3 tracking-[0.12em] ${
+                    isSelected ? "text-olive" : "text-stone"
+                  }`}
+                >
+                  {shapeLabel}
+                </span>
+              </button>
+            );
+          })}
 
-          <div className="mt-8">
-            <Link
-              to={buildRingDetailHref(product.slug, {})}
-              className="btn-primary border-gold-soft/60"
-            >
-              {settings.signatureCtaLabel}
-            </Link>
-          </div>
+          <ShapeCentre
+            product={activeProduct}
+            shapeLabel={activeLabel}
+            shapeValue={activeShape.value}
+            className="absolute left-1/2 top-1/2 w-[32%] -translate-x-1/2 -translate-y-1/2"
+          />
+        </div>
+
+        <div className="mt-10 flex justify-center md:mt-12">
+          <Link to="/shapes" className="btn-secondary">
+            View all shapes
+          </Link>
         </div>
       </div>
     </section>
   );
 }
 
-/* 6. Product tabs: editable labels and filters or hand-picked rings. */
+/* 5. Chapter II: The collection with editable tabs and swipeable cards. */
 export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
   const reveal = useReveal<HTMLDivElement>();
   const [activeId, setActiveId] = useState(tabs[0]?.id ?? "");
@@ -477,30 +563,30 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
 
   return (
-    <section className="bg-pearl py-16 md:py-24" aria-labelledby="product-tabs-heading">
+    <section className="bg-linen py-16 md:py-24" aria-labelledby="product-tabs-heading">
       <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
-        <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
-            <p className="label-gold">Curated for you</p>
+            <ChapterLabel>CHAPTER II</ChapterLabel>
             <h2
               id="product-tabs-heading"
-              className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
+              className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
             >
-              The ring <em className="font-accent italic">edit</em>
+              The <em className="font-accent text-brass">collection</em>
             </h2>
           </div>
           <Link
             to="/rings"
-            className="inline-flex min-h-[44px] items-center gap-2 self-start text-[11px] font-medium uppercase tracking-[0.18em] text-ink-900 underline decoration-gold underline-offset-4 transition-colors hover:text-gold-ink md:self-auto"
+            className="inline-flex min-h-[44px] items-center gap-2 self-start text-[11px] font-semibold uppercase tracking-[0.18em] text-brass underline underline-offset-4 transition-colors hover:text-olive md:self-auto"
           >
             View all rings <span aria-hidden="true">&rarr;</span>
           </Link>
         </div>
 
         <div
-          className="no-scrollbar mt-7 flex gap-2 overflow-x-auto border-b border-line"
+          className="no-scrollbar tabs-lime mt-7 flex gap-2 overflow-x-auto border-b border-hairline"
           role="tablist"
-          aria-label="Ring edits"
+          aria-label="Ring collections"
         >
           {tabs.map((tab) => {
             const selected = tab.id === activeTab.id;
@@ -514,7 +600,7 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
                 aria-controls={`home-tab-panel-${tab.id}`}
                 onClick={() => setActiveId(tab.id)}
                 className={`tab-btn shrink-0 px-4 ${
-                  selected ? "text-sapphire" : "text-ink-600 hover:text-ink-900"
+                  selected ? "text-olive" : "text-stone hover:text-olive"
                 }`}
               >
                 {tab.label}
@@ -528,7 +614,7 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
           id={`home-tab-panel-${activeTab.id}`}
           role="tabpanel"
           aria-labelledby={`home-tab-${activeTab.id}`}
-          className={`mt-8 ${reveal.className ? "" : ""}`}
+          className="mt-8"
         >
           <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4">
             {activeTab.products.slice(0, 8).map((product) => (
@@ -546,191 +632,178 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
   );
 }
 
-/* 7. Shapes on sapphire: glowing pearl line icons. */
-export function ShapesSection({ shapes }: { shapes: PublicShapeCount[] }) {
-  const reveal = useReveal<HTMLDivElement>();
-  if (shapes.length === 0) return null;
+/* 6. Quote band: full-width photo under a 55% olive overlay with slow
+   transform-only parallax and a large italic lime line. */
+export function QuoteBand({
+  imageUrl,
+  text,
+}: {
+  imageUrl: string | null;
+  text: string;
+}) {
+  const parallaxRef = useParallax<HTMLImageElement>(28);
+  const quote = text.trim() || "Some things are meant to be kept.";
 
   return (
     <section
-      className="grain-sapphire relative isolate overflow-hidden bg-sapphire py-16 text-pearl md:py-24"
-      aria-labelledby="find-your-shape-heading"
+      className="grain-olive relative isolate flex min-h-[360px] items-center overflow-hidden bg-olive-deep py-24 text-lime md:min-h-[460px] md:py-32"
+      aria-label="From the atelier"
     >
-      <div ref={reveal.ref} className={`container-page text-center ${reveal.className}`} style={reveal.style}>
-        <p className="label-gold text-gold-soft">Shapes</p>
-        <h2
-          id="find-your-shape-heading"
-          className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ivory-50 md:text-5xl"
-        >
-          Find your <em className="font-accent italic">shape</em>
-        </h2>
+      {imageUrl ? (
+        <img
+          ref={parallaxRef}
+          src={imageUrl}
+          alt=""
+          aria-hidden="true"
+          width={2400}
+          height={1350}
+          loading="lazy"
+          decoding="async"
+          className="quote-parallax-img absolute inset-0 -z-10 h-full w-full object-cover"
+        />
+      ) : null}
+      <div className="absolute inset-0 -z-10 bg-olive/[0.55]" aria-hidden="true" />
+      <div className="container-page relative text-center">
+        <span aria-hidden="true" className="font-display text-2xl text-lime">
+          &#9670;
+        </span>
+        <figure className="mx-auto mt-5 max-w-4xl">
+          <blockquote>
+            <p className="font-accent text-3xl italic leading-[1.2] text-lime sm:text-4xl md:text-5xl lg:text-[3.6rem]">
+              &ldquo;{quote}&rdquo;
+            </p>
+          </blockquote>
+        </figure>
+        <div className="mt-7 flex justify-center">
+          <Ornament tone="lime" />
+        </div>
+      </div>
+    </section>
+  );
+}
 
-        <ul className="mx-auto mt-10 grid max-w-5xl grid-cols-3 gap-x-3 gap-y-8 sm:grid-cols-4 md:mt-12 md:gap-x-6 md:gap-y-10 lg:grid-cols-6">
-          {shapes.map((shape) => (
-            <li key={shape.value} className="flex justify-center">
+/* 7. Chapter III: Shop by style, staggered arch tiles. */
+export function ShopByStyle({ tiles }: { tiles: StyleTileSetting[] }) {
+  const reveal = useReveal<HTMLDivElement>();
+  if (tiles.length === 0) return null;
+
+  return (
+    <section className="bg-linen py-16 md:py-24" aria-labelledby="shop-by-style-heading">
+      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+        <div className="max-w-2xl">
+          <ChapterLabel>CHAPTER III</ChapterLabel>
+          <h2
+            id="shop-by-style-heading"
+            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+          >
+            Shop by <em className="font-accent text-brass">style</em>
+          </h2>
+        </div>
+
+        <ul className="style-stagger -mx-5 mt-9 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:grid md:grid-cols-5 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
+          {tiles.map((tile, index) => (
+            <li
+              key={tile.style}
+              className="min-w-0 w-[64vw] max-w-[270px] shrink-0 snap-start md:w-auto md:max-w-none"
+            >
               <Link
-                to={`/rings?shape=${encodeURIComponent(shape.value)}`}
-                className="shape-tile group relative flex min-h-[44px] min-w-[44px] flex-col items-center gap-3 text-center focus-visible:outline-offset-4"
-                aria-label={`Shop ${shape.value.toLowerCase()} shape rings (${shape.count})`}
+                to={`/rings?style=${encodeURIComponent(tile.style)}`}
+                className="editorial-tile group flex h-full flex-col focus-visible:outline-offset-4"
               >
-                <span className="flex h-[74px] w-[74px] items-center justify-center rounded-full border border-pearl/25 bg-white/[0.04] transition-colors group-hover:border-gold-soft/80 md:h-[92px] md:w-[92px]">
-                  <ShapeIcon
-                    shape={shape.value}
-                    className="shape-glow h-9 w-9 text-pearl md:h-11 md:w-11"
-                  />
-                </span>
-                <span className="text-[10px] font-medium uppercase leading-4 tracking-[0.16em] text-pearl/85 md:text-[11px]">
-                  {shape.value
-                    .toLowerCase()
-                    .split("_")
-                    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-                    .join(" ")}
+                <ArchFrame
+                  className={`w-full ${index % 2 === 0 ? "aspect-[3/4]" : "aspect-[4/5]"}`}
+                >
+                  {tile.imageUrl ? (
+                    <img
+                      src={tile.imageUrl}
+                      alt={`${tile.name} rings`}
+                      width={640}
+                      height={800}
+                      loading="lazy"
+                      decoding="async"
+                      className="editorial-tile-img h-full w-full object-cover"
+                    />
+                  ) : (
+                    <ArchPlaceholder label={tile.name} />
+                  )}
+                </ArchFrame>
+                <span className="mt-4 flex items-center justify-between gap-3">
+                  <span className="font-display text-xl leading-tight text-olive transition-colors group-hover:text-brass">
+                    {tile.name}
+                  </span>
+                  <span
+                    aria-hidden="true"
+                    className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brass/40 text-base text-brass transition-transform duration-300 group-hover:translate-x-1"
+                  >
+                    &rarr;
+                  </span>
                 </span>
               </Link>
             </li>
           ))}
         </ul>
-
-        <div className="mt-10 flex justify-center md:mt-12">
-          <Link to="/shapes" className="btn-secondary btn-outline-dark">
-            View all shapes
-          </Link>
-        </div>
       </div>
     </section>
   );
 }
 
-/* 8. Moments mosaic: asymmetric 5-photo grid, hidden below 3 photos. */
-export function MomentsMosaic({ photos }: { photos: MomentPhoto[] }) {
+/* 8. Chapter IV: From our atelier, four numbered steps with photos. */
+export function JerliaWaySection({
+  steps,
+  dispatchDays = 15,
+}: {
+  steps: JerliaWayStep[];
+  dispatchDays?: number;
+}) {
   const reveal = useReveal<HTMLDivElement>();
-  const withImages = photos.filter((photo) => Boolean(photo.imageUrl)).slice(0, 5);
-  if (withImages.length < 3) return null;
-  const count = withImages.length;
+  if (steps.length === 0) return null;
 
   return (
-    <section className="bg-paper py-16 md:py-24" aria-labelledby="moments-heading">
+    <section className="bg-parchment py-16 md:py-24" aria-labelledby="atelier-steps-heading">
       <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
         <div className="max-w-2xl">
-          <p className="label-gold">Moments</p>
+          <ChapterLabel>CHAPTER IV</ChapterLabel>
           <h2
-            id="moments-heading"
-            className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
+            id="atelier-steps-heading"
+            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            Moments worth <em className="font-accent italic">keeping</em>
+            From our <em className="font-accent text-brass">atelier</em>
           </h2>
         </div>
 
-        <div
-          className={`mt-9 grid grid-cols-1 gap-3 md:mt-12 md:auto-rows-[210px] ${
-            count === 3
-              ? "md:grid-cols-3"
-              : count === 4
-                ? "md:grid-cols-3"
-                : "md:grid-cols-4"
-          }`}
-        >
-          {withImages.map((photo, index) => {
-            const extra =
-              index === 0
-                ? "md:col-span-2 md:row-span-2"
-                : count === 4 && index === 3
-                  ? "md:col-span-2"
-                  : "";
-            const media = (
-              <img
-                src={photo.imageUrl ?? ""}
-                alt={photo.alt}
-                width={800}
-                height={1000}
-                loading="lazy"
-                decoding="async"
-                className="h-full w-full object-cover transition-transform duration-700 ease-soft group-hover:scale-[1.04]"
-              />
-            );
-            return (
-              <div
-                key={photo.id}
-                className={`group relative aspect-[4/5] min-w-0 overflow-hidden bg-pearl md:aspect-auto ${extra}`}
-              >
-                {photo.linkUrl ? (
-                  <SmartLink
-                    to={photo.linkUrl}
-                    className="block h-full w-full focus-visible:outline-offset-[-2px]"
-                    ariaLabel={photo.alt}
-                  >
-                    {media}
-                  </SmartLink>
-                ) : (
-                  media
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* 9. The Jerlia Way: four numbered steps with optional small photos. */
-export function JerliaWaySection({ steps }: { steps: JerliaWayStep[] }) {
-  const reveal = useReveal<HTMLDivElement>();
-  if (steps.length !== 4) return null;
-
-  return (
-    <section className="bg-pearl py-16 md:py-24" aria-labelledby="jerlia-way-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
-        <div className="max-w-2xl">
-          <p className="label-gold">Our process</p>
-          <h2
-            id="jerlia-way-heading"
-            className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
-          >
-            The Jerlia <em className="font-accent italic">Way</em>
-          </h2>
-        </div>
-
-        <ol className="mt-10 grid gap-8 sm:grid-cols-2 md:mt-12 lg:grid-cols-4">
+        <ol className="-mx-5 mt-9 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 md:pb-0">
           {steps.map((step, index) => (
-            <li key={step.id} className="min-w-0">
-              <div className="relative aspect-[4/3] overflow-hidden border border-gold/25 bg-sapphire-deep">
+            <li
+              key={step.id}
+              className="min-w-0 w-[74vw] max-w-[300px] shrink-0 snap-start md:w-auto md:max-w-none"
+            >
+              <ArchFrame className="aspect-[4/5] w-full">
                 {step.imageUrl ? (
                   <img
                     src={step.imageUrl}
-                    alt={step.title}
+                    alt=""
                     width={640}
-                    height={480}
+                    height={800}
                     loading="lazy"
                     decoding="async"
                     className="h-full w-full object-cover"
                   />
                 ) : (
-                  <div className="grain-sapphire flex h-full w-full items-center justify-center bg-sapphire">
-                    <svg
-                      width="72"
-                      height="72"
-                      viewBox="0 0 72 72"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1"
-                      aria-hidden="true"
-                      className="text-gold-soft"
-                    >
-                      <circle cx="36" cy="38" r="22" />
-                      <circle cx="36" cy="38" r="17" opacity="0.5" />
-                      <path d="M36 8l3.5 6.5L36 21l-3.5-6.5L36 8Z" fill="currentColor" stroke="none" />
-                    </svg>
-                  </div>
+                  <ArchPlaceholder label={`Step ${ROMAN_NUMERALS[index] ?? index + 1}`} />
                 )}
-                <span className="absolute left-3 top-3 inline-flex h-8 min-w-8 items-center justify-center border border-gold-soft/60 bg-sapphire-deep/85 px-2 font-accent text-base italic text-gold-soft">
-                  {String(index + 1).padStart(2, "0")}
+              </ArchFrame>
+              <p className="mt-4 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-brass">
+                <span className="font-display text-base tracking-normal text-olive">
+                  {ROMAN_NUMERALS[index] ?? index + 1}
                 </span>
-              </div>
-              <h3 className="mt-4 font-display text-xl font-medium leading-snug text-ink-900 md:text-2xl">
-                {step.title}
+                <span className="block h-px w-6 bg-brass/40" aria-hidden="true" />
+              </p>
+              <h3 className="mt-2 font-display text-xl leading-snug text-olive">
+                {formatLeadTime(step.title, dispatchDays)}
               </h3>
-              <p className="mt-2 text-sm leading-6 text-ink-700">{step.text}</p>
+              <p className="mt-2 text-sm leading-6 text-stone">
+                {formatLeadTime(step.text, dispatchDays)}
+              </p>
             </li>
           ))}
         </ol>
@@ -739,10 +812,22 @@ export function JerliaWaySection({ steps }: { steps: JerliaWayStep[] }) {
   );
 }
 
-/* 12. Know Before You Say Yes: three education cards + editable FAQ accordion. */
-export function KnowBeforeYouSay({ faqs }: { faqs: { id: string; question: string; answer: string }[] }) {
+/* 11. Know Before You Say Yes: three education cards + editable FAQ. */
+export function KnowBeforeYouSay({
+  faqs,
+  dispatchDays = 15,
+}: {
+  faqs: { id: string; question: string; answer: string }[];
+  dispatchDays?: number;
+}) {
   const reveal = useReveal<HTMLDivElement>();
   const [openId, setOpenId] = useState<string | null>(faqs[0]?.id ?? null);
+
+  useEffect(() => {
+    if (openId && !faqs.some((faq) => faq.id === openId)) {
+      setOpenId(faqs[0]?.id ?? null);
+    }
+  }, [faqs, openId]);
 
   const educationCards = [
     {
@@ -785,15 +870,15 @@ export function KnowBeforeYouSay({ faqs }: { faqs: { id: string; question: strin
   ];
 
   return (
-    <section className="bg-ivory-50 py-16 md:py-24" aria-labelledby="know-before-heading">
+    <section className="bg-parchment py-16 md:py-24" aria-labelledby="know-before-heading">
       <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
         <div className="max-w-2xl">
-          <p className="label-gold">Good to know</p>
+          <p className="label-caps">Good to know</p>
           <h2
             id="know-before-heading"
-            className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
+            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            Know before you <em className="font-accent italic">say yes</em>
+            Know before you <em className="font-accent text-brass">say yes</em>
           </h2>
         </div>
 
@@ -802,16 +887,16 @@ export function KnowBeforeYouSay({ faqs }: { faqs: { id: string; question: strin
             <li key={card.title} className="min-w-0">
               <Link
                 to={card.href}
-                className="group flex h-full flex-col border border-gold/30 bg-pearl p-6 transition-colors hover:border-gold md:p-8"
+                className="group flex h-full flex-col border border-hairline bg-linen p-6 transition-colors hover:border-brass md:p-8"
               >
-                <span className="text-gold-ink" aria-hidden="true">
+                <span className="text-brass" aria-hidden="true">
                   {card.icon}
                 </span>
-                <h3 className="mt-5 font-display text-2xl font-medium leading-tight text-ink-900">
+                <h3 className="mt-5 font-display text-2xl leading-tight text-olive">
                   {card.title}
                 </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-ink-700">{card.text}</p>
-                <span className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-gold-ink">
+                <p className="mt-2 flex-1 text-sm leading-6 text-stone">{card.text}</p>
+                <span className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
                   {card.cta}
                   <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>
                 </span>
@@ -820,23 +905,24 @@ export function KnowBeforeYouSay({ faqs }: { faqs: { id: string; question: strin
           ))}
         </ul>
 
-        <div className="mt-14 grid gap-8 border-t border-line pt-10 md:mt-20 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
+        <div className="mt-14 grid gap-8 border-t border-hairline pt-10 md:mt-20 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
           <div>
-            <p className="label-gold">Questions, answered</p>
-            <h3 className="mt-3 font-display text-3xl font-medium leading-[1.08] text-ink-900 md:text-4xl">
-              A few things to <em className="font-accent italic">know</em>
+            <p className="label-caps">Questions, answered</p>
+            <h3 className="mt-3 font-display text-3xl leading-[1.08] text-olive md:text-4xl">
+              A few things to <em className="font-accent text-brass">know</em>
             </h3>
-            <p className="mt-4 max-w-sm text-sm leading-7 text-ink-700">
+            <p className="mt-4 max-w-sm text-sm leading-7 text-stone">
               Still unsure about something? Our team is happy to help before you order.
             </p>
           </div>
 
           {faqs.length > 0 ? (
-            <ul className="border-t border-line">
+            <ul className="border-t border-hairline">
               {faqs.map((faq) => {
                 const open = openId === faq.id;
+                const answer = formatLeadTime(faq.answer, dispatchDays);
                 return (
-                  <li key={faq.id} className="border-b border-line">
+                  <li key={faq.id} className="border-b border-hairline">
                     <h4>
                       <button
                         type="button"
@@ -844,12 +930,12 @@ export function KnowBeforeYouSay({ faqs }: { faqs: { id: string; question: strin
                         aria-controls={`faq-panel-${faq.id}`}
                         id={`faq-button-${faq.id}`}
                         onClick={() => setOpenId(open ? null : faq.id)}
-                        className="flex min-h-[56px] w-full items-center justify-between gap-4 py-3 text-left font-display text-lg font-medium leading-snug text-ink-900 transition-colors hover:text-gold-ink md:text-xl"
+                        className="flex min-h-[56px] w-full items-center justify-between gap-4 py-3 text-left font-display text-lg leading-snug text-olive transition-colors hover:text-brass md:text-xl"
                       >
                         <span>{faq.question}</span>
                         <span
                           aria-hidden="true"
-                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center border border-gold/50 text-gold-ink transition-transform duration-300 ${
+                          className={`inline-flex h-8 w-8 shrink-0 items-center justify-center border border-brass/50 text-brass transition-transform duration-300 ${
                             open ? "rotate-45" : ""
                           }`}
                         >
@@ -862,9 +948,9 @@ export function KnowBeforeYouSay({ faqs }: { faqs: { id: string; question: strin
                       role="region"
                       aria-labelledby={`faq-button-${faq.id}`}
                       hidden={!open}
-                      className="pb-5 pr-10 text-sm leading-7 text-ink-700"
+                      className="pb-5 pr-10 text-sm leading-7 text-stone"
                     >
-                      {faq.answer}
+                      {answer}
                     </div>
                   </li>
                 );

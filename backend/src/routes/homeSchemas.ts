@@ -176,7 +176,7 @@ export const productTabSchema = z
   .object({
     id: contentId("Product tab"),
     label: requiredText("Product tab label", 40),
-    source: z.enum(["NEWEST", "BEST_SELLERS", "STYLE", "PICKS"]),
+    source: z.enum(["NEWEST", "BEST_SELLERS", "STYLE", "PICKS", "READY_TO_SHIP"]),
     style: z.union([z.enum(Style), z.null()]),
     productIds: z
       .array(z.number().int().positive())
@@ -276,6 +276,10 @@ export const updateHomeSettingsSchema = z
         message: "Each FAQ item must have a unique id",
       })
       .optional(),
+    badgeText: requiredText("Hero badge text", 140).optional(),
+    quoteImageUrl: nullableMediaUrl("Quote band image").optional(),
+    quoteText: requiredText("Quote band text", 200).optional(),
+    newsletterImageUrl: nullableMediaUrl("Newsletter image").optional(),
     announcementEnabled: z.boolean().optional(),
     announcementText: requiredText("Announcement text", 160).optional(),
     announcementLinkLabel: nullableText("Announcement link label", 60).optional(),

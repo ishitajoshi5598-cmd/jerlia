@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
+import { BackLink } from "../components/BackLink";
+import { ArchFrame, Ornament } from "../components/Atelier";
 import { Button } from "../components/Button";
 import { LinkButton } from "../components/LinkButton";
 import { GalleryProductCard } from "../components/GalleryProductCard";
@@ -250,7 +252,7 @@ function RingSizeGuideModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
-      <button type="button" className="absolute inset-0 bg-sapphire-deep/60" aria-label="Close ring size guide" onClick={onClose} />
+      <button type="button" className="absolute inset-0 bg-olive-deep/65" aria-label="Close ring size guide" onClick={onClose} />
       <div id="size-guide-modal" className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-line bg-paper p-6 md:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -391,7 +393,7 @@ function DropHintDialog({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-labelledby="drop-hint-title">
-      <button type="button" className="absolute inset-0 bg-sapphire-deep/60" aria-label="Close drop a hint" onClick={onClose} />
+      <button type="button" className="absolute inset-0 bg-olive-deep/65" aria-label="Close drop a hint" onClick={onClose} />
       <div id="drop-hint-dialog" className="relative max-h-[90vh] w-full max-w-md overflow-y-auto border border-line bg-paper p-6 md:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -870,15 +872,18 @@ export function RingDetailPage() {
   }
 
   return (
-    <Layout>
+    <Layout hideBackLink>
       <main className="pb-28 md:pb-24 lg:pb-12">
-        <div className="container-page pt-6 md:pt-10">
+        <div className="container-page pt-5 md:pt-8">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
             {/* Gallery: phone swipe carousel, desktop 60% image mosaic */}
             <div className="min-w-0">
+              <div className="mb-2 lg:hidden">
+                <BackLink />
+              </div>
               <div className="lg:hidden" aria-label="Ring images">
                 <div
-                  className="relative aspect-[4/5] overflow-hidden bg-pearl"
+                  className="relative aspect-[4/5] overflow-hidden border border-hairline bg-parchment"
                   onTouchStart={onTouchStart}
                   onTouchEnd={onTouchEnd}
                 >
@@ -903,7 +908,7 @@ export function RingDetailPage() {
                       <button
                         type="button"
                         onClick={prevImage}
-                        className="absolute left-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-gold/40 bg-pearl/90 text-ink-900 hover:bg-pearl"
+                        className="absolute left-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-brass/40 bg-linen/90 text-olive hover:bg-linen"
                         aria-label="Previous image"
                       >
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -913,14 +918,14 @@ export function RingDetailPage() {
                       <button
                         type="button"
                         onClick={nextImage}
-                        className="absolute right-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-gold/40 bg-pearl/90 text-ink-900 hover:bg-pearl"
+                        className="absolute right-3 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full border border-brass/40 bg-linen/90 text-olive hover:bg-linen"
                         aria-label="Next image"
                       >
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
                           <path d="m9 6 6 6-6 6" />
                         </svg>
                       </button>
-                      <span className="pointer-events-none absolute bottom-3 right-3 bg-sapphire-deep/80 px-2.5 py-1 text-[11px] font-medium tabular-nums tracking-[0.12em] text-pearl">
+                      <span className="pointer-events-none absolute bottom-3 right-3 bg-olive/85 px-2.5 py-1 text-[11px] font-semibold tabular-nums tracking-[0.12em] text-linen">
                         {imageIndex + 1} / {images.length}
                       </span>
                     </>
@@ -949,7 +954,7 @@ export function RingDetailPage() {
                         >
                           <span
                             className={`block rounded-full transition-all ${
-                              selected ? "h-2.5 w-2.5 bg-sapphire" : "h-2 w-2 bg-line"
+                              selected ? "h-2.5 w-2.5 bg-brass" : "h-2 w-2 bg-hairline"
                             }`}
                             aria-hidden="true"
                           />
@@ -965,7 +970,7 @@ export function RingDetailPage() {
                   ref={mainImageButtonRef}
                   type="button"
                   onClick={() => openZoom(0)}
-                  className="detail-zoom block w-full cursor-zoom-in overflow-hidden bg-pearl"
+                  className="detail-zoom block w-full cursor-zoom-in overflow-hidden border border-hairline bg-parchment"
                   aria-label={`Zoom image: ${images[0]?.altText ?? product.name}`}
                 >
                   {images[0] ? (
@@ -988,7 +993,7 @@ export function RingDetailPage() {
                           key={`${img.url}-${idx}`}
                           type="button"
                           onClick={() => openZoom(idx)}
-                          className="detail-zoom group relative aspect-[4/5] cursor-zoom-in overflow-hidden bg-pearl"
+                          className="detail-zoom group relative aspect-[4/5] cursor-zoom-in overflow-hidden border border-hairline bg-parchment"
                           aria-label={`Zoom image ${idx + 1}: ${img.altText}`}
                         >
                           <img
@@ -1001,10 +1006,10 @@ export function RingDetailPage() {
                             className="h-full w-full object-cover"
                           />
                           <span
-                            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-sapphire-deep/0 opacity-0 transition-all duration-300 group-hover:bg-sapphire-deep/20 group-hover:opacity-100"
+                            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-olive/0 opacity-0 transition-all duration-300 group-hover:bg-olive/25 group-hover:opacity-100"
                             aria-hidden="true"
                           >
-                            <span className="border border-pearl/60 bg-sapphire-deep/70 px-3 py-1.5 text-[10px] font-medium uppercase tracking-[0.18em] text-pearl">
+                            <span className="border border-linen/60 bg-olive/85 px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-linen">
                               Zoom
                             </span>
                           </span>
@@ -1021,39 +1026,42 @@ export function RingDetailPage() {
               className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-2"
               aria-label="Ring details and options"
             >
-              <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.12em] text-ink-500">
+              <div className="-mt-1 hidden lg:block">
+                <BackLink />
+              </div>
+              <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.12em] text-stone">
                 <ol className="flex flex-wrap items-center gap-1">
                   <li>
-                    <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 hover:text-ink-900">
+                    <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-brass">
                       Home
                     </Link>
                   </li>
                   <li aria-hidden="true">/</li>
                   <li>
-                    <Link to="/rings" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 hover:text-ink-900">
+                    <Link to="/rings" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-brass">
                       Rings
                     </Link>
                   </li>
                   <li aria-hidden="true">/</li>
-                  <li className="px-1 text-ink-900" aria-current="page">
+                  <li className="px-1 text-olive" aria-current="page">
                     {product.name}
                   </li>
                 </ol>
               </nav>
 
               <p className="label-gold">{product.category.name}</p>
-              <h1 className="mt-2 font-display text-4xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-5xl">
+              <h1 className="mt-2 font-display text-4xl leading-[1.04] text-olive md:text-5xl">
                 {product.name}
               </h1>
-              <p className="mt-3 font-display text-2xl text-ink-900 md:text-3xl" aria-live="polite">
+              <p className="mt-3 font-display text-2xl text-olive md:text-3xl" aria-live="polite">
                 {formatPriceCents(displayPriceCents)}
               </p>
 
               {/* Metal colour swatches with names */}
               {metalGroup && selectedMetalOption && (
                 <div className="mt-5">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-ink-600" aria-live="polite">
-                    Metal colour: <span className="text-ink-900">{selectedMetalOption.label}</span>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone" aria-live="polite">
+                    Metal colour: <span className="text-olive">{selectedMetalOption.label}</span>
                   </p>
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Metal colour">
                     {metalGroup.options.map((option) => {
@@ -1069,8 +1077,8 @@ export function RingDetailPage() {
                           title={label}
                           className={`inline-flex min-h-[60px] min-w-[56px] flex-col items-center justify-center gap-1.5 rounded-sm border px-2.5 py-2 transition-colors ${
                             selected
-                              ? "border-gold bg-pearl shadow-[inset_0_0_0_1px_rgb(var(--color-gold))]"
-                              : "border-line bg-paper hover:border-gold"
+                              ? "border-brass bg-linen shadow-[inset_0_0_0_1px_rgb(var(--color-brass))]"
+                              : "border-hairline bg-linen hover:border-brass"
                           }`}
                         >
                           <span
@@ -1078,7 +1086,7 @@ export function RingDetailPage() {
                             style={{ background: swatchForOption(option) }}
                             aria-hidden="true"
                           />
-                          <span className="max-w-[92px] truncate text-[10px] font-medium uppercase tracking-[0.08em] text-ink-900">
+                          <span className="max-w-[92px] truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-olive">
                             {option.label}
                           </span>
                         </button>
@@ -1104,10 +1112,10 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`min-h-[44px] rounded-full border px-4 text-xs font-medium tracking-[0.06em] transition-colors ${
+                          className={`min-h-[44px] rounded-full border px-4 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${
                             selected
-                              ? "border-sapphire bg-sapphire text-pearl"
-                              : "border-line bg-paper text-ink-900 hover:border-gold"
+                              ? "border-brass bg-brass text-linen"
+                              : "border-hairline bg-linen text-olive hover:border-brass"
                           }`}
                         >
                           {option.label}
@@ -1134,10 +1142,10 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`min-h-[44px] rounded-full border px-4 text-xs font-medium tracking-[0.06em] transition-colors ${
+                          className={`min-h-[44px] rounded-full border px-4 text-[11px] font-semibold uppercase tracking-[0.12em] transition-colors ${
                             selected
-                              ? "border-sapphire bg-sapphire text-pearl"
-                              : "border-line bg-paper text-ink-900 hover:border-gold"
+                              ? "border-brass bg-brass text-linen"
+                              : "border-hairline bg-linen text-olive hover:border-brass"
                           }`}
                         >
                           {option.label}
@@ -1158,7 +1166,7 @@ export function RingDetailPage() {
                     ref={sizeGuideBtnRef}
                     type="button"
                     onClick={() => setSizeGuideOpen(true)}
-                    className="inline-flex min-h-[44px] items-center text-[11px] font-medium uppercase tracking-wideish text-gold-ink underline decoration-gold underline-offset-4 hover:text-ink-900"
+                    className="inline-flex min-h-[44px] items-center text-[11px] font-semibold uppercase tracking-wideish text-brass underline decoration-brass/50 underline-offset-4 transition-colors hover:text-olive"
                   >
                     Size guide
                   </button>
@@ -1187,7 +1195,7 @@ export function RingDetailPage() {
                   })}
                 </select>
                 {selectedVariant && selectedVariant.priceAdjustment ? (
-                  <p className="mt-2 text-xs text-ink-500">
+                  <p className="mt-2 text-xs text-stone">
                     Size {selectedVariant.ringSize} includes a{" "}
                     {adjustmentSuffix(selectedVariant.priceAdjustment).trim()} price adjustment.
                   </p>
@@ -1195,7 +1203,7 @@ export function RingDetailPage() {
               </div>
 
               {/* Engraving */}
-              <div className="mt-5 border-t border-line pt-1">
+              <div className="mt-5 border-t border-hairline pt-1">
                 <button
                   type="button"
                   onClick={() => setEngravingOpen((v) => !v)}
@@ -1203,7 +1211,7 @@ export function RingDetailPage() {
                   aria-controls="engraving-panel"
                   className="flex min-h-[44px] w-full items-center justify-between gap-4 py-2 text-left"
                 >
-                  <span className="text-sm font-medium text-ink-900">
+                  <span className="text-sm font-medium text-olive">
                     Add engraving (optional)
                     {settings && settings.engravingPriceCents > 0 ? (
                       <span className="ml-2 text-xs font-normal text-ink-500">
@@ -1245,10 +1253,10 @@ export function RingDetailPage() {
                       className="input-base"
                     />
                     <div className="mt-2 flex items-start justify-between gap-4">
-                      <p id="engraving-help" className="text-xs leading-5 text-ink-500">
+                      <p id="engraving-help" className="text-xs leading-5 text-stone">
                         Up to 20 characters. Letters, numbers and basic punctuation.
                       </p>
-                      <span id="engraving-count" className="shrink-0 text-xs tabular-nums text-ink-500">
+                      <span id="engraving-count" className="shrink-0 text-xs tabular-nums text-stone">
                         {engravingText.length}/{ENGRAVING_MAX_LENGTH}
                       </span>
                     </div>
@@ -1257,9 +1265,9 @@ export function RingDetailPage() {
                         Use letters, numbers, spaces and basic punctuation only.
                       </p>
                     )}
-                    <div className="mt-3 border border-gold/30 bg-pearl px-4 py-3">
-                      <p className="label-caps text-[10px]">Preview</p>
-                      <p className="mt-1 break-words font-accent text-2xl italic text-ink-900" aria-live="polite">
+                    <div className="mt-3 rounded-sm border border-champagne bg-linen px-4 py-3">
+                      <p className="label-caps text-[10px]">Engraving preview</p>
+                      <p className="mt-1 break-words font-accent text-2xl italic text-olive" aria-live="polite">
                         {engravingTrimmed || "Your engraving"}
                       </p>
                     </div>
@@ -1273,7 +1281,7 @@ export function RingDetailPage() {
                   ref={hintBtnRef}
                   type="button"
                   onClick={() => setHintOpen(true)}
-                  className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900 underline decoration-gold underline-offset-4 hover:text-gold-ink"
+                  className="inline-flex min-h-[44px] items-center gap-2 text-sm text-olive underline decoration-brass/50 underline-offset-4 transition-colors hover:text-brass"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
                     <path d="M20 12a8 8 0 1 1-3.2-6.4" />
@@ -1303,14 +1311,14 @@ export function RingDetailPage() {
                 </button>
               </div>
 
-              <p className="mt-4 text-sm font-medium text-ink-900">{shipsByText}</p>
-              <p className="mt-1 text-xs leading-5 text-ink-600">
+              <p className="mt-4 text-sm font-semibold text-olive">{shipsByText}</p>
+              <p className="mt-1 text-xs leading-5 text-stone">
                 Insured shipping to the USA &middot; Duties shown at checkout
               </p>
 
               {confirmation && (
                 <div
-                  className="mt-4 flex flex-wrap items-center gap-x-1 border border-line border-l-2 border-l-gold bg-pearl px-4 py-2 text-sm text-ink-900"
+                  className="mt-4 flex flex-wrap items-center gap-x-1 rounded-sm border border-hairline border-l-2 border-l-brass bg-parchment px-4 py-2 text-sm text-olive"
                   role="status"
                   aria-live="polite"
                 >
@@ -1322,24 +1330,24 @@ export function RingDetailPage() {
               )}
 
               {!selectedVariant && (
-                <p className="mt-3 text-sm text-ink-500">Select a size to add this ring to your bag.</p>
+                <p className="mt-3 text-sm text-stone">Select a size to add this ring to your bag.</p>
               )}
               {selectedVariant && engravingInvalid && (
                 <p className="mt-3 text-sm text-red-800">Fix the engraving text to continue.</p>
               )}
 
               {/* Spec grid with icons for fields that exist */}
-              <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 border-y border-line py-5">
+              <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 border-y border-hairline py-5">
                 {specItems.map((item) => (
                   <div key={item.label} className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gold/40 text-gold-ink" aria-hidden="true">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-brass/40 bg-linen text-brass" aria-hidden="true">
                       {item.icon}
                     </span>
                     <div className="min-w-0">
-                      <dt className="text-[10px] font-medium uppercase tracking-[0.14em] text-ink-500">
+                      <dt className="text-[10px] font-semibold uppercase tracking-[0.14em] text-stone">
                         {item.label}
                       </dt>
-                      <dd className="mt-0.5 truncate text-sm text-ink-900">{item.value}</dd>
+                      <dd className="mt-0.5 truncate text-sm text-olive">{item.value}</dd>
                     </div>
                   </div>
                 ))}
@@ -1350,8 +1358,8 @@ export function RingDetailPage() {
                 <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3" aria-label="Why shop with Jerlia">
                   {trustItems.map((item, idx) => (
                     <li key={`${item.icon}-${idx}`} className="flex items-center gap-2">
-                      <TrustIconSvg icon={item.icon} className="h-5 w-5 shrink-0 text-gold-ink" />
-                      <span className="text-xs leading-5 text-ink-700">{item.label}</span>
+                      <TrustIconSvg icon={item.icon} className="h-5 w-5 shrink-0 text-brass" />
+                      <span className="text-xs leading-5 text-stone">{item.label}</span>
                     </li>
                   ))}
                 </ul>
@@ -1361,7 +1369,7 @@ export function RingDetailPage() {
               <p className="mt-4">
                 <Link
                   to="/returns"
-                  className="inline-flex min-h-[44px] items-center text-sm text-ink-900 underline decoration-gold underline-offset-4 hover:text-gold-ink"
+                  className="inline-flex min-h-[44px] items-center text-sm text-olive underline decoration-brass/50 underline-offset-4 transition-colors hover:text-brass"
                 >
                   {returnsLine}
                 </Link>
@@ -1370,14 +1378,14 @@ export function RingDetailPage() {
           </div>
         </div>
 
-        {/* Full-width sapphire STORY band with lifestyle photo */}
+        {/* Full-width olive-night STORY band with arch lifestyle photo */}
         <section
-          className="grain-sapphire relative isolate mt-16 overflow-hidden bg-sapphire py-16 text-pearl md:mt-24 md:py-24"
+          className="grain-olive on-dark relative isolate mt-16 overflow-hidden bg-olive py-16 text-linen md:mt-24 md:py-24"
           aria-labelledby="ring-story-heading"
         >
           <div className="container-page grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="min-w-0 lg:col-span-5">
-              <div className="aspect-[4/5] overflow-hidden border border-gold/25 bg-sapphire-deep">
+              <ArchFrame tone="dark" className="aspect-[4/5]">
                 <img
                   src={storyImageUrl}
                   alt={product.onHandImageUrl ? `${product.name} on hand` : product.name}
@@ -1387,18 +1395,20 @@ export function RingDetailPage() {
                   decoding="async"
                   className="h-full w-full object-cover"
                 />
-              </div>
+              </ArchFrame>
             </div>
             <div className="min-w-0 lg:col-span-7">
-              <p className="label-gold text-gold-soft">The story</p>
+              <p className="label-gold text-lime">The story</p>
               <h2
                 id="ring-story-heading"
-                className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ivory-50 md:text-5xl"
+                className="mt-3 font-display text-4xl leading-[1.06] text-linen md:text-5xl"
               >
                 {product.name}
               </h2>
-              <div className="mt-5 h-px w-14 bg-gold" aria-hidden="true" />
-              <p className="mt-6 whitespace-pre-line font-accent text-2xl italic leading-[1.4] text-pearl/90 md:text-[1.85rem]">
+              <div className="mt-5">
+                <Ornament tone="dark" />
+              </div>
+              <p className="mt-6 whitespace-pre-line font-accent text-2xl italic leading-[1.4] text-linen/90 md:text-[1.85rem]">
                 {product.description}
               </p>
             </div>
@@ -1408,49 +1418,51 @@ export function RingDetailPage() {
         <div className="container-page">
           <div className="mt-14 grid gap-8 md:mt-20 lg:grid-cols-2 lg:gap-12">
             {/* Your ring summary */}
-            <section className="border border-gold/30 bg-pearl p-6 md:p-8" aria-labelledby="your-ring-heading">
-              <h2 id="your-ring-heading" className="font-display text-2xl font-medium text-ink-900 md:text-3xl">
+            <section className="border border-hairline bg-parchment p-6 md:p-8" aria-labelledby="your-ring-heading">
+              <h2 id="your-ring-heading" className="font-display text-2xl text-olive md:text-3xl">
                 Your ring
               </h2>
-              <div className="mt-3 h-px w-10 bg-gold" aria-hidden="true" />
+              <div className="mt-3">
+                <Ornament />
+              </div>
               <dl className="mt-5 space-y-4" aria-live="polite">
                 <div className="flex items-center gap-3">
-                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-gold/40" aria-hidden="true">
+                  <div className="h-11 w-11 shrink-0 overflow-hidden rounded-full border border-brass/40" aria-hidden="true">
                     <span className="block h-full w-full" style={{ background: metalThumbBackground }} />
                   </div>
                   <div className="min-w-0">
                     <dt className="label-caps text-[10px]">Metal</dt>
-                    <dd className="mt-0.5 text-sm text-ink-900">{metalSummary || "\u2014"}</dd>
+                    <dd className="mt-0.5 text-sm text-olive">{metalSummary || "\u2014"}</dd>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-gold/40 bg-paper text-gold-ink" aria-hidden="true">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-brass/40 bg-linen text-brass" aria-hidden="true">
                     <StyleIcon style={product.style} className="h-6 w-6" />
                   </div>
                   <div className="min-w-0">
                     <dt className="label-caps text-[10px]">Setting</dt>
-                    <dd className="mt-0.5 text-sm text-ink-900">{settingSummary}</dd>
+                    <dd className="mt-0.5 text-sm text-olive">{settingSummary}</dd>
                   </div>
                 </div>
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-gold/40 bg-paper text-gold-ink" aria-hidden="true">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-brass/40 bg-linen text-brass" aria-hidden="true">
                     <ShapeIcon shape={product.shape ?? ""} className="h-6 w-6" />
                   </div>
                   <div className="min-w-0">
                     <dt className="label-caps text-[10px]">
                       {product.stone === "DIAMOND" ? "Diamond" : formatStone(product.stone)}
                     </dt>
-                    <dd className="mt-0.5 text-sm text-ink-900">{diamondSummary}</dd>
+                    <dd className="mt-0.5 text-sm text-olive">{diamondSummary}</dd>
                   </div>
                 </div>
                 {normalizedEngraving && !engravingInvalid && (
                   <div className="flex items-center gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-gold/40 bg-paper font-accent text-base italic text-gold-ink" aria-hidden="true">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm border border-brass/40 bg-linen font-accent text-base italic text-brass" aria-hidden="true">
                       Aa
                     </div>
                     <div className="min-w-0">
                       <dt className="label-caps text-[10px]">Engraving</dt>
-                      <dd className="mt-0.5 break-words text-sm text-ink-900">&ldquo;{normalizedEngraving}&rdquo;</dd>
+                      <dd className="mt-0.5 break-words text-sm text-olive">&ldquo;{normalizedEngraving}&rdquo;</dd>
                     </div>
                   </div>
                 )}
@@ -1458,41 +1470,41 @@ export function RingDetailPage() {
             </section>
 
             {/* Details accordions */}
-            <div className="border-t border-gold/30">
-              <details className="group border-b border-line">
-                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-medium text-ink-900 [&::-webkit-details-marker]:hidden">
+            <div className="border-t border-hairline">
+              <details className="group border-b border-hairline">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-medium text-olive [&::-webkit-details-marker]:hidden">
                   <span>Details &amp; care</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="shrink-0 text-gold-ink transition-transform group-open:rotate-180">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="shrink-0 text-brass transition-transform group-open:rotate-180">
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </summary>
-                <div className="pb-5 text-sm leading-7 text-ink-700">
+                <div className="pb-5 text-sm leading-7 text-stone">
                   <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
                     <div>
-                      <dt className="text-ink-500">Metal</dt>
-                      <dd className="mt-1 text-ink-900">{formatMetal(product.metal)}</dd>
+                      <dt className="text-stone">Metal</dt>
+                      <dd className="mt-1 text-olive">{formatMetal(product.metal)}</dd>
                     </div>
                     <div>
-                      <dt className="text-ink-500">Purity</dt>
-                      <dd className="mt-1 text-ink-900">{product.purity}</dd>
+                      <dt className="text-stone">Purity</dt>
+                      <dd className="mt-1 text-olive">{product.purity}</dd>
                     </div>
                     <div>
-                      <dt className="text-ink-500">Stone</dt>
-                      <dd className="mt-1 text-ink-900">{formatStone(product.stone)}</dd>
+                      <dt className="text-stone">Stone</dt>
+                      <dd className="mt-1 text-olive">{formatStone(product.stone)}</dd>
                     </div>
                     {product.shape ? (
                       <div>
-                        <dt className="text-ink-500">Shape</dt>
-                        <dd className="mt-1 text-ink-900">{formatShape(product.shape)}</dd>
+                        <dt className="text-stone">Shape</dt>
+                        <dd className="mt-1 text-olive">{formatShape(product.shape)}</dd>
                       </div>
                     ) : null}
                     <div>
-                      <dt className="text-ink-500">Weight</dt>
-                      <dd className="mt-1 text-ink-900">{product.weightGrams} g</dd>
+                      <dt className="text-stone">Weight</dt>
+                      <dd className="mt-1 text-olive">{product.weightGrams} g</dd>
                     </div>
                     <div>
-                      <dt className="text-ink-500">Style</dt>
-                      <dd className="mt-1 text-ink-900">{formatEnumLabel(product.style)}</dd>
+                      <dt className="text-stone">Style</dt>
+                      <dd className="mt-1 text-olive">{formatEnumLabel(product.style)}</dd>
                     </div>
                   </dl>
                   <div className="mt-5 space-y-3">
@@ -1509,14 +1521,14 @@ export function RingDetailPage() {
                 </div>
               </details>
 
-              <details className="group border-b border-line">
-                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-medium text-ink-900 [&::-webkit-details-marker]:hidden">
+              <details className="group border-b border-hairline">
+                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-medium text-olive [&::-webkit-details-marker]:hidden">
                   <span>Shipping &amp; returns</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="shrink-0 text-gold-ink transition-transform group-open:rotate-180">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="shrink-0 text-brass transition-transform group-open:rotate-180">
                     <path d="m6 9 6 6 6-6" />
                   </svg>
                 </summary>
-                <div className="pb-5 text-sm leading-7 text-ink-700">
+                <div className="pb-5 text-sm leading-7 text-stone">
                   {settingsLoading ? (
                     <p>Loading shipping details...</p>
                   ) : settingsError || !settings ? (
@@ -1538,12 +1550,12 @@ export function RingDetailPage() {
                     <div className="space-y-3">
                       <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                         <div>
-                          <dt className="text-ink-500">Flat shipping fee</dt>
-                          <dd className="mt-1 text-ink-900">{formatPriceCents(settings.shippingFeeCents)}</dd>
+                          <dt className="text-stone">Flat shipping fee</dt>
+                          <dd className="mt-1 text-olive">{formatPriceCents(settings.shippingFeeCents)}</dd>
                         </div>
                         <div>
-                          <dt className="text-ink-500">US import duties</dt>
-                          <dd className="mt-1 text-ink-900">{settings.importDutyPercent}% of subtotal</dd>
+                          <dt className="text-stone">US import duties</dt>
+                          <dd className="mt-1 text-olive">{settings.importDutyPercent}% of subtotal</dd>
                         </div>
                       </dl>
                       <p>
@@ -1590,15 +1602,15 @@ export function RingDetailPage() {
 
           {/* You may also love */}
           {related.length > 0 && (
-            <section className="mt-20 border-t border-line pt-12" aria-labelledby="related-heading">
+            <section className="mt-20 border-t border-hairline pt-12" aria-labelledby="related-heading">
               <div ref={relatedReveal.ref} className={relatedReveal.className} style={relatedReveal.style}>
-                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-                  <h2 id="related-heading" className="font-display text-3xl font-medium text-ink-900 md:text-4xl">
+                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
+                  <h2 id="related-heading" className="font-display text-3xl text-olive md:text-4xl">
                     You may also <em className="font-accent italic">love</em>
                   </h2>
                   <Link
                     to="/rings"
-                    className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-medium uppercase tracking-wideish text-ink-900 hover:text-gold-ink"
+                    className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-wideish text-brass transition-colors hover:text-olive"
                   >
                     View all <span aria-hidden="true">&rarr;</span>
                   </Link>
@@ -1616,13 +1628,13 @@ export function RingDetailPage() {
 
       {/* Sticky add-to-bag bar on phones with the live configured price */}
       <div
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-gold/40 bg-pearl/95 px-4 pt-3 shadow-[0_-4px_16px_rgba(8,17,42,0.08)] backdrop-blur lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-brass/40 bg-linen/95 px-4 pt-3 shadow-[0_-4px_16px_rgba(61,50,10,0.10)] backdrop-blur lg:hidden"
         style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         role="region"
         aria-label="Add to bag"
       >
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
-          <p className="font-display text-2xl font-medium text-ink-900" aria-live="polite">
+          <p className="font-display text-2xl text-olive" aria-live="polite">
             {formatPriceCents(displayPriceCents)}
           </p>
           <button
@@ -1653,15 +1665,15 @@ export function RingDetailPage() {
       {/* Fullscreen lightbox: swipe, arrow keys, Escape and zoom */}
       {zoomOpen && currentImage && (
         <div
-          className="fixed inset-0 z-[80] flex flex-col bg-sapphire-deep/95"
+          className="on-dark fixed inset-0 z-[80] flex flex-col bg-olive-deep/95 text-linen"
           role="dialog"
           aria-modal="true"
           aria-label={`Image zoom: ${currentImage.altText}`}
         >
-          <div className="flex items-center justify-between px-4 py-4 text-pearl md:px-6">
+          <div className="flex items-center justify-between px-4 py-4 text-linen md:px-6">
             <p className="text-sm">
               {product.name}{" "}
-              <span className="text-pearl/70">
+              <span className="text-linen/70">
                 &middot; Image {imageIndex + 1} of {images.length}
               </span>
             </p>
@@ -1669,7 +1681,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={() => setZoomed((z) => !z)}
-                className="min-h-[44px] border border-pearl/40 px-3 py-2 text-xs font-medium uppercase tracking-wideish text-pearl hover:border-gold-soft"
+                className="min-h-[44px] border border-linen/40 px-3 py-2 text-xs font-semibold uppercase tracking-wideish text-linen transition-colors hover:border-lime hover:text-lime"
                 aria-pressed={zoomed}
                 aria-label={zoomed ? "Zoom out" : "Zoom in"}
               >
@@ -1678,7 +1690,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={closeZoom}
-                className="inline-flex h-11 w-11 items-center justify-center text-pearl hover:text-gold-soft"
+                className="inline-flex h-11 w-11 items-center justify-center text-linen transition-colors hover:text-lime"
                 aria-label="Close zoom"
                 autoFocus
               >
@@ -1717,7 +1729,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={prevImage}
-                className="min-h-[44px] border border-pearl/40 px-4 py-3 text-xs font-medium uppercase tracking-wideish text-pearl hover:border-gold-soft"
+                className="min-h-[44px] border border-linen/40 px-4 py-3 text-xs font-semibold uppercase tracking-wideish text-linen transition-colors hover:border-lime hover:text-lime"
                 aria-label="Previous image"
               >
                 Previous
@@ -1725,7 +1737,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={nextImage}
-                className="min-h-[44px] border border-pearl/40 px-4 py-3 text-xs font-medium uppercase tracking-wideish text-pearl hover:border-gold-soft"
+                className="min-h-[44px] border border-linen/40 px-4 py-3 text-xs font-semibold uppercase tracking-wideish text-linen transition-colors hover:border-lime hover:text-lime"
                 aria-label="Next image"
               >
                 Next

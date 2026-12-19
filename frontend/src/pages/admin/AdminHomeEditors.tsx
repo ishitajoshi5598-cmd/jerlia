@@ -25,6 +25,7 @@ const TAB_SOURCES: { value: ProductTabSource; label: string }[] = [
   { value: "BEST_SELLERS", label: "Best sellers (badge, then featured)" },
   { value: "STYLE", label: "One style" },
   { value: "PICKS", label: "Hand-picked rings" },
+  { value: "READY_TO_SHIP", label: "Ready to ship (in stock, not made to order)" },
 ];
 
 function nextId(prefix: string, existing: string[]): string {
@@ -93,8 +94,8 @@ export function AnnouncementMessagesEditor({
   return (
     <div>
       <p className="mt-1 text-sm leading-6 text-ink-700">
-        One to three messages rotate in the sapphire announcement bar above the hero. Each
-        message can link to a site page or an https:// URL.
+        One to three messages rotate in the brass announcement bar above the hero, in linen text.
+        Each message can link to a site page or an https:// URL.
       </p>
       <div className="mt-4 space-y-4">
         {messages.map((message, index) => (
@@ -199,9 +200,10 @@ export function HeroSlidesEditor({
   return (
     <div>
       <p className="mt-1 text-sm leading-6 text-ink-700">
-        One to three full-bleed slides crossfade every six seconds. Each slide can use a photo or
-        an MP4 video with a required poster image. Visitors who prefer reduced motion see the
-        first slide as a still image.
+        One to three arch-framed slides crossfade slowly with a gentle zoom. Each slide can use a
+        photo or an MP4 video with a required poster image. The headline and short line are shown
+        on the left beside the image. Visitors who prefer reduced motion see the first slide as a
+        still image.
       </p>
       <div className="mt-4 space-y-6">
         {slides.map((slide, index) => (
@@ -222,7 +224,7 @@ export function HeroSlidesEditor({
             <div className="mt-4 grid gap-4 md:grid-cols-2">
               <Field
                 id={`home-hero-slide-${slide.id}-label`}
-                label="Gold label"
+                label="Eyebrow label"
                 value={slide.label}
                 onChange={(value) => update(slide.id, { label: value })}
                 maxLength={60}
@@ -372,8 +374,8 @@ export function TrustItemsEditor({
   return (
     <div>
       <p className="mt-1 text-sm leading-6 text-ink-700">
-        Short statements shown in the pearl marquee strip below the hero. Use one to six items;
-        keep them factual and specific to Jerlia.
+        Short statements shown in the olive-night trust ribbon marquee below the hero, in
+        lime-gold text. Use one to six items; keep them factual and specific to Jerlia.
       </p>
       <div className="mt-4 space-y-3">
         {items.map((item, index) => (
@@ -540,8 +542,9 @@ export function ProductTabsEditor({
   return (
     <div>
       <p className="mt-1 text-sm leading-6 text-ink-700">
-        One to four labelled tabs in the &ldquo;Find your ring&rdquo; product row. Each tab shows up
-        to eight active rings: newest, best sellers, a style filter, or hand-picked rings.
+        One to four labelled tabs in the &ldquo;The collection&rdquo; product row. Each tab shows up
+        to eight active rings: newest, best sellers, a style filter, hand-picked rings, or ready
+        to ship rings.
       </p>
       <div className="mt-4 space-y-5">
         {tabs.map((tab, index) => (
@@ -787,8 +790,9 @@ export function JerliaWayEditor({
   return (
     <div>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
-        Exactly four numbered steps shown after the mosaic. Use {"{dispatchDays}"} in the step text
-        if you want the ring&apos;s dispatch days substituted automatically. Photos are optional.
+        Exactly four numbered steps shown in the atelier story row after Shop by style. Use{" "}
+        {"{dispatchDays}"} in the step text if you want the ring&apos;s dispatch days substituted
+        automatically. Step photos are optional and fall back to a parchment arch placeholder.
       </p>
       <div className="mt-4 grid gap-5 md:grid-cols-2">
         {steps.map((step, index) => (
@@ -819,7 +823,7 @@ export function JerliaWayEditor({
                 value={step.imageUrl}
                 onChange={(url) => update(step.id, { imageUrl: url })}
                 csrfToken={csrfToken}
-                emptyText="No photo uploaded yet - a small gold step icon is shown."
+                emptyText="No photo uploaded yet - a parchment arch placeholder is shown."
               />
             </div>
           </div>
@@ -855,7 +859,8 @@ export function FaqEditor({
   return (
     <div>
       <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
-        One to eight questions in the accordion under &ldquo;Know before you say yes&rdquo;. Keep
+        One to eight questions in the accordion beside the ring education cards under &ldquo;Know
+        before you say yes&rdquo;. Use {"{dispatchDays}"} in an answer to insert the lead time. Keep
         answers factual and specific to Jerlia; do not invent warranties or return promises.
       </p>
       <div className="mt-4 space-y-4">

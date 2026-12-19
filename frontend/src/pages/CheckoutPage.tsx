@@ -542,8 +542,8 @@ export function CheckoutPage() {
     const required = opts?.required !== false;
     return (
       <div>
-        <label htmlFor={id} className="block text-sm text-ink-900">
-          {label} {required ? <span className="text-red-800">*</span> : <span className="text-ink-500">(optional)</span>}
+        <label htmlFor={id} className="block text-sm text-olive">
+          {label} {required ? <span className="text-red-800">*</span> : <span className="text-stone">(optional)</span>}
         </label>
         <input
           id={id}
@@ -568,18 +568,18 @@ export function CheckoutPage() {
     <Layout hideBackLink={Boolean(fakePayment)}>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Secure checkout</p>
-        <h1 className="mt-4 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">Checkout</h1>
-        <p className="mt-4 text-base leading-7 text-ink-700">
+        <h1 className="mt-4 font-display text-5xl leading-[1.04] text-olive md:text-6xl">Checkout</h1>
+        <p className="mt-4 text-base leading-7 text-stone">
           Payment method:{" "}
-          <span className="text-ink-900">
+          <span className="text-olive">
             {settings?.paymentProvider === "fake" ? "Test payment (no real money)" : "Pay online with Razorpay"}
           </span>
           . Your order is confirmed only after payment is verified.
         </p>
 
         {!settingsLoading && settingsError && (
-          <div className="mt-8 max-w-2xl border-y border-line py-6">
-            <p className="text-sm text-ink-900">{settingsError}</p>
+          <div className="mt-8 max-w-2xl border-y border-hairline py-6">
+            <p className="text-sm text-olive">{settingsError}</p>
             <button type="button" onClick={() => void loadSettings()} className="text-link mt-3 text-sm">
               Try again
             </button>
@@ -592,21 +592,21 @@ export function CheckoutPage() {
           </div>
         )}
 
-        {loadingCart && <p className="mt-10 text-sm text-ink-500">Loading your cart...</p>}
+        {loadingCart && <p className="mt-10 text-sm text-stone">Loading your cart...</p>}
 
         {!loadingCart && cartError && (
-          <div className="mt-10 max-w-2xl border-y border-line py-6">
-            <p className="text-sm text-ink-900">{cartError}</p>
+          <div className="mt-10 max-w-2xl border-y border-hairline py-6">
+            <p className="text-sm text-olive">{cartError}</p>
             <button type="button" onClick={() => void loadCart()} className="text-link mt-3 text-sm">Try again</button>
           </div>
         )}
 
         {!loadingCart && !cartError && !hasLines && (
           <div className="mt-10 max-w-2xl border-t border-gold/60 pt-8">
-            <p className="font-serif text-3xl font-medium leading-tight text-ink-900 md:text-4xl">
+            <p className="font-display text-3xl leading-tight text-olive md:text-4xl">
               Your bag is waiting for something beautiful
             </p>
-            <p className="mt-3 text-base leading-7 text-ink-700">
+            <p className="mt-3 text-base leading-7 text-stone">
               Explore the collection and find a ring made to be kept.
             </p>
             <Link to="/rings" className="btn-primary mt-8">
@@ -620,21 +620,21 @@ export function CheckoutPage() {
             <section className="lg:col-span-7">
               <form onSubmit={onSubmit} noValidate className="space-y-8">
                 <fieldset className="space-y-5">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Contact</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Contact</legend>
                   {field("name", "Full name", { autoComplete: "name" })}
                   {field("email", "Email", { type: "email", autoComplete: "email" })}
                   {field("phone", "Phone", { type: "tel", autoComplete: "tel", placeholder: "+1 555 000 0000" })}
                 </fieldset>
 
-                <fieldset className="space-y-5 border-t border-line pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Shipping address</legend>
-                  <p className="text-sm text-ink-700">We currently ship to addresses in the United States only.</p>
+                <fieldset className="space-y-5 border-t border-hairline pt-8">
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Shipping address</legend>
+                  <p className="text-sm text-stone">We currently ship to addresses in the United States only.</p>
                   {field("line1", "Address line 1", { autoComplete: "address-line1" })}
                   {field("line2", "Address line 2", { autoComplete: "address-line2", required: false })}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {field("city", "City", { autoComplete: "address-level2" })}
                     <div>
-                      <label htmlFor="checkout-state" className="block text-sm text-ink-900">
+                      <label htmlFor="checkout-state" className="block text-sm text-olive">
                         State <span className="text-red-800">*</span>
                       </label>
                       <select
@@ -664,7 +664,7 @@ export function CheckoutPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {field("postalCode", "ZIP code", { autoComplete: "postal-code", placeholder: "12345 or 12345-6789" })}
                     <div>
-                      <label htmlFor="checkout-country" className="block text-sm text-ink-900">Country</label>
+                      <label htmlFor="checkout-country" className="block text-sm text-olive">Country</label>
                       <input
                         id="checkout-country"
                         name="country"
@@ -673,24 +673,24 @@ export function CheckoutPage() {
                         value={US_COUNTRY_NAME}
                         readOnly
                         aria-readonly="true"
-                        className="input-base mt-2 bg-mist text-ink-700"
+                        className="input-base mt-2 bg-parchment text-stone"
                       />
                     </div>
                   </div>
                 </fieldset>
 
-                <fieldset className="space-y-3 border-t border-line pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Payment</legend>
+                <fieldset className="space-y-3 border-t border-hairline pt-8">
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Payment</legend>
                   {settings?.paymentProvider === "fake" ? (
-                    <p className="text-sm text-ink-700">
+                    <p className="text-sm text-stone">
                       After you continue, a test payment screen opens where you can simulate success, failure, or closing without paying. No real money is charged, and payment is still verified on our server before your order is confirmed.
                     </p>
                   ) : (
                     <>
-                      <p className="text-sm text-ink-700">
+                      <p className="text-sm text-stone">
                         After you continue, Razorpay&apos;s secure checkout opens to complete payment. Payment is verified on our server before your order is confirmed.
                       </p>
-                      <p className="text-xs text-ink-500">
+                      <p className="text-xs text-stone">
                         Billing details entered in Razorpay may be international. Shipping addresses must be in the United States.
                       </p>
                     </>
@@ -730,76 +730,76 @@ export function CheckoutPage() {
                         ? "Pay with test payment"
                         : "Pay with Razorpay"}
                 </button>
-                <p className="text-xs text-ink-500">
+                <p className="text-xs text-stone">
                   Prices, shipping and import duty are calculated on the server.
                 </p>
-                <nav aria-label="Store policies" className="text-xs leading-6 text-ink-600">
+                <nav aria-label="Store policies" className="text-xs leading-6 text-stone">
                   Before placing your order, review our{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/shipping">Shipping</Link>,{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/returns">Returns</Link>,{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/contact">Contact</Link>,{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/terms">Terms and Conditions</Link>{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/shipping">Shipping</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/returns">Returns</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/contact">Contact</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/terms">Terms and Conditions</Link>{" "}
                   and{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-ink-900" to="/privacy">Privacy Policy</Link>{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/privacy">Privacy Policy</Link>{" "}
                   pages.
                 </nav>
               </form>
             </section>
 
             <aside className="lg:col-span-5" aria-label="Order summary">
-              <div className="border-t border-line pt-6 lg:sticky lg:top-24">
-                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Order summary</h2>
-                <ul className="mt-6 divide-y divide-line">
+              <div className="border-t border-hairline pt-6 lg:sticky lg:top-24">
+                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Order summary</h2>
+                <ul className="mt-6 divide-y divide-hairline">
                   {lines.map((line) => {
                     const q = line.quote;
                     return (
                       <li key={line.key} className="py-4 flex items-start justify-between gap-4 text-sm">
                         <div>
-                          <p className="text-ink-900">{q?.product?.name ?? "Unavailable item"}</p>
-                          <p className="text-ink-500">{q?.product ? `Size ${q.ringSize}` : `Variant #${line.variantId}`} · Qty {line.quantity}</p>
+                          <p className="text-olive">{q?.product?.name ?? "Unavailable item"}</p>
+                          <p className="text-stone">{q?.product ? `Size ${q.ringSize}` : `Variant #${line.variantId}`} · Qty {line.quantity}</p>
                           <LineOptions
                             options={q?.selectedOptions ?? []}
                             engravingText={q?.engravingText ?? line.item.engravingText}
                           />
                           {lineIssue(line) && <p className="mt-1 text-red-800">{lineIssue(line)}</p>}
                         </div>
-                        <p className="text-ink-900 whitespace-nowrap">
+                        <p className="text-olive whitespace-nowrap">
                           {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
                         </p>
                       </li>
                     );
                   })}
                 </ul>
-                <dl className="mt-6 space-y-3 text-sm border-t border-line pt-4">
+                <dl className="mt-6 space-y-3 text-sm border-t border-hairline pt-4">
                   <div className="flex items-center justify-between">
-                    <dt className="text-ink-700">Subtotal</dt>
-                    <dd className="text-ink-900">{formatPriceCents(subtotal)}</dd>
+                    <dt className="text-stone">Subtotal</dt>
+                    <dd className="text-olive">{formatPriceCents(subtotal)}</dd>
                   </div>
                   {settingsLoading ? (
-                    <div className="text-ink-500">Loading shipping and duties...</div>
+                    <div className="text-stone">Loading shipping and duties...</div>
                   ) : settingsError || !settings ? (
-                    <div className="text-ink-500">Shipping and duties unavailable</div>
+                    <div className="text-stone">Shipping and duties unavailable</div>
                   ) : (
                     <>
                       <div className="flex items-center justify-between gap-4">
-                        <dt className="text-ink-700">Shipping (flat US fee)</dt>
-                        <dd className="text-ink-900">{formatPriceCents(shippingCents)}</dd>
+                        <dt className="text-stone">Shipping (flat US fee)</dt>
+                        <dd className="text-olive">{formatPriceCents(shippingCents)}</dd>
                       </div>
                       <div className="flex items-start justify-between gap-4">
-                        <dt className="text-ink-700">
+                        <dt className="text-stone">
                           US import duties included
-                          <span className="block text-xs text-ink-500">{settings.importDutyPercent}% of subtotal</span>
+                          <span className="block text-xs text-stone">{settings.importDutyPercent}% of subtotal</span>
                         </dt>
-                        <dd className="text-ink-900 whitespace-nowrap">{formatPriceCents(importDutyCents)}</dd>
+                        <dd className="text-olive whitespace-nowrap">{formatPriceCents(importDutyCents)}</dd>
                       </div>
-                      <div className="flex items-center justify-between border-t border-line pt-3">
-                        <dt className="text-ink-900">Total</dt>
-                        <dd className="text-ink-900">{formatPriceCents(totalCents)}</dd>
+                      <div className="flex items-center justify-between border-t border-hairline pt-3">
+                        <dt className="text-olive">Total</dt>
+                        <dd className="text-olive">{formatPriceCents(totalCents)}</dd>
                       </div>
                     </>
                   )}
                 </dl>
-                <p className="mt-4 text-xs text-ink-500">
+                <p className="mt-4 text-xs text-stone">
                   Shipping is a flat fee for US addresses, and US import duties are included in the total shown. Final amounts are confirmed on the server when you continue.
                 </p>
               </div>

@@ -12,6 +12,7 @@ import {
   type BudgetTile,
 } from "../lib/homeSections";
 import { ENGRAVING_MAX_LENGTH, isValidEngravingText } from "../lib/productOptions";
+import { DEFAULT_GIFT_GUIDE_IMAGE_URL } from "../lib/homeSettings";
 
 let app: import("express").Express;
 
@@ -160,9 +161,33 @@ describe("Home page sections API", () => {
       "An anniversary",
       "Just because",
     ]);
-    expect(res.body.settings.giftGuideImageUrl).toBeNull();
+    expect(res.body.settings.giftGuideImageUrl).toBe(DEFAULT_GIFT_GUIDE_IMAGE_URL);
     expect(res.body.settings.createRingHeading).toBe("Three choices. One ring that's yours.");
-    expect(res.body.settings.engravingHeading).toBe("Engrave a name, a date, a promise.");
+    expect(res.body.settings.engravingHeading).toBe("A few words, kept close.");
+  });
+
+  it("resolves shape products and ready-to-ship tabs for the silhouette section", async () => {
+    const res = await request(app).get("/api/home").expect(200);
+
+    expect(Object.keys(res.body.shapeProducts).sort()).toEqual(
+      res.body.shapes.map((shape: { value: string }) => shape.value).sort()
+    );
+    for (const shape of res.body.shapes) {
+      const product = res.body.shapeProducts[shape.value];
+      expect(product).toBeTruthy();
+      expect(product.shape).toBe(shape.value);
+    }
+
+    const readyTab = res.body.productTabs.find(
+      (tab: { label: string }) => tab.label === "Ready to ship"
+    );
+    expect(readyTab).toBeTruthy();
+    expect(readyTab.products.length).toBeGreaterThan(0);
+    expect(
+      readyTab.products.every(
+        (product: { madeToOrder: boolean }) => product.madeToOrder === false
+      )
+    ).toBe(true);
   });
 
   it("lets an admin edit budget tiles and gift guide content with validation", async () => {

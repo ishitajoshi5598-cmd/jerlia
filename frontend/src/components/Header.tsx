@@ -63,27 +63,35 @@ function Chevron({ open }: { open: boolean }) {
   );
 }
 
-function CountBadge({ count }: { count?: number }) {
+function CountBadge({ count, tone = "light" }: { count?: number; tone?: "light" | "dark" }) {
   if (count === undefined || count <= 0) return null;
-  return <span className="shrink-0 text-xs tabular-nums text-ink-500">{count}</span>;
+  return (
+    <span
+      className={`shrink-0 text-xs tabular-nums ${
+        tone === "dark" ? "text-lime/85" : "text-stone"
+      }`}
+    >
+      {count}
+    </span>
+  );
 }
 
 function navLinkClass(active: boolean): string {
-  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2 text-[11px] font-medium uppercase tracking-wideish transition-colors xl:px-2.5 ${
+  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors xl:px-2.5 ${
     active
-      ? "text-ink-900 underline decoration-gold decoration-2 underline-offset-[10px]"
-      : "text-ink-900 hover:text-ink-500"
+      ? "text-olive underline decoration-lime decoration-[3px] underline-offset-[9px]"
+      : "text-olive hover:text-brass"
   }`;
 }
 
 const megaSubLinkClass =
-  "flex min-h-[44px] items-center justify-between gap-3 text-sm text-ink-700 transition-colors hover:text-ink-900 hover:underline hover:decoration-gold hover:underline-offset-4";
+  "flex min-h-[44px] items-center justify-between gap-3 text-sm text-stone transition-colors hover:text-olive hover:underline hover:decoration-brass hover:underline-offset-4";
 
 const quickLinkClass = (active: boolean) =>
-  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[11px] font-medium uppercase tracking-[0.14em] transition-colors ${
+  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
     active
-      ? "text-gold underline decoration-gold decoration-2 underline-offset-[6px]"
-      : "text-ink-900 hover:text-ink-500"
+      ? "rounded-sm bg-lime/25 text-olive underline decoration-lime decoration-2 underline-offset-2"
+      : "text-stone hover:text-olive"
   }`;
 
 export function Header() {
@@ -469,13 +477,13 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-paper">
+    <header className="sticky top-0 z-40 border-b border-hairline bg-linen">
       <div className="container-page">
         <div className="flex h-16 items-center justify-between gap-3 md:h-20">
           <div className="flex min-w-0 items-center gap-3 lg:gap-5 xl:gap-8">
             <Link
               to="/"
-              className="inline-flex min-h-[44px] shrink-0 items-center font-serif text-[1.7rem] font-medium tracking-[0.02em] text-ink-900 md:text-3xl lg:text-[1.75rem] xl:text-3xl"
+              className="inline-flex min-h-[44px] shrink-0 items-center font-display text-[1.15rem] uppercase leading-none tracking-[0.26em] text-olive md:text-[1.3rem]"
               aria-label="Jerlia home"
               onClick={closeMenus}
             >
@@ -500,7 +508,7 @@ export function Header() {
                 {megaOpen === "rings" && (
                   <div
                     id="mega-rings"
-                    className="absolute left-0 right-0 top-20 z-50 border-y border-line bg-paper shadow-[0_24px_44px_-32px_rgba(17,17,17,0.4)]"
+                    className="absolute left-0 right-0 top-20 z-50 border-y border-hairline bg-linen shadow-[0_24px_44px_-32px_rgba(61,50,10,0.35)]"
                   >
                     <div
                       className="container-page grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_200px] gap-6 py-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_240px] xl:gap-10 xl:py-10"
@@ -509,7 +517,7 @@ export function Header() {
                       }}
                     >
                       <div className="min-w-0">
-                        <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gold">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
                           Shop all
                         </p>
                         <ul className="mt-3">
@@ -525,7 +533,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gold">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
                           Style
                         </p>
                         <ul className="mt-3">
@@ -547,7 +555,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gold">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
                           Metal
                         </p>
                         <ul className="mt-3">
@@ -570,7 +578,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gold">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
                           Budget
                         </p>
                         <ul className="mt-3">
@@ -587,7 +595,7 @@ export function Header() {
 
                       <Link
                         to="/rings"
-                        className="group relative block min-h-[220px] overflow-hidden bg-ivory-50 focus-visible:outline-offset-4"
+                        className="arch-frame group relative block min-h-[230px] focus-visible:outline-offset-4"
                         aria-label="Shop all rings"
                       >
                         <img
@@ -601,9 +609,9 @@ export function Header() {
                         />
                         <span
                           aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-t from-ink-900/80 via-ink-900/10 to-transparent"
+                          className="absolute inset-0 bg-gradient-to-t from-olive/85 via-olive/10 to-transparent"
                         />
-                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-[10px] font-medium uppercase tracking-[0.18em] text-white">
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-linen">
                           <span>Shop all rings</span>
                           <span aria-hidden="true">&rarr;</span>
                         </span>
@@ -630,16 +638,16 @@ export function Header() {
                 {megaOpen === "shapes" && (
                   <div
                     id="mega-shapes"
-                    className="absolute left-0 right-0 top-20 z-50 border-y border-line bg-paper shadow-[0_24px_44px_-32px_rgba(17,17,17,0.4)]"
+                    className="absolute left-0 right-0 top-20 z-50 border-y border-hairline bg-linen shadow-[0_24px_44px_-32px_rgba(61,50,10,0.35)]"
                   >
                     <div className="container-page py-8 xl:py-10">
                       <div className="flex items-center justify-between gap-4">
-                        <p className="text-[10px] font-medium uppercase tracking-[0.2em] text-gold">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
                           Shop by shape
                         </p>
                         <Link
                           to="/shapes"
-                          className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-medium uppercase tracking-[0.14em] text-ink-900 underline decoration-gold underline-offset-4"
+                          className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
                         >
                           View all shapes <span aria-hidden="true">&rarr;</span>
                         </Link>
@@ -650,7 +658,7 @@ export function Header() {
                             <li key={shape.value} className="min-w-0">
                               <Link
                                 to={shape.href}
-                                className="flex min-h-[44px] items-center gap-2.5 text-sm text-ink-700 transition-colors hover:text-ink-900 hover:underline hover:decoration-gold hover:underline-offset-4"
+                                className="flex min-h-[44px] items-center gap-2.5 text-sm text-stone transition-colors hover:text-olive hover:underline hover:decoration-brass hover:underline-offset-4"
                               >
                                 <ShapeIcon
                                   shape={shape.value}
@@ -779,15 +787,15 @@ export function Header() {
       </div>
 
       {/* Under 1024px: slim horizontal quick-link strip on every customer page. */}
-      <div className="border-t border-line lg:hidden">
+      <div className="border-t border-hairline bg-linen lg:hidden">
         <nav
           aria-label="Quick links"
-          className="no-scrollbar flex items-center overflow-x-auto px-2 py-0 sm:px-5"
+          className="no-scrollbar flex items-center overflow-x-auto px-2 sm:px-5"
         >
           {quickLinks.map((link, index) => (
             <span key={link.key} className="flex shrink-0 items-center">
               {index > 0 ? (
-                <span aria-hidden="true" className="h-1 w-1 shrink-0 rounded-full bg-line" />
+                <span aria-hidden="true" className="shrink-0 px-1 text-[6px] leading-none text-brass/60">&#9670;</span>
               ) : null}
               <Link
                 to={link.to}
@@ -808,7 +816,7 @@ export function Header() {
       </div>
 
       {searchOpen && (
-        <div className="border-t border-line bg-paper">
+        <div className="border-t border-hairline bg-linen">
           <div className="container-page py-4">
             <form onSubmit={onSearchSubmit} className="flex max-w-2xl gap-2" role="search">
               <label htmlFor="header-search" className="sr-only">Search rings</label>
@@ -832,22 +840,22 @@ export function Header() {
       {menuOpen && (
         <div
           id="mobile-nav"
-          className="fixed inset-0 z-50 flex flex-col bg-paper lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col bg-olive text-linen lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
         >
-          <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-line">
+          <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-lime/20">
             <Link
               to="/"
-              className="inline-flex min-h-[44px] items-center font-serif text-[1.7rem] font-medium tracking-[0.02em] text-ink-900"
+              className="inline-flex min-h-[44px] items-center font-display text-[1.15rem] uppercase leading-none tracking-[0.26em] text-linen"
               onClick={closeMenus}
             >
               Jerlia
             </Link>
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center text-ink-900"
+              className="inline-flex h-11 w-11 items-center justify-center text-linen"
               aria-label="Close menu"
               onClick={() => setMenuOpen(false)}
               autoFocus
@@ -863,13 +871,13 @@ export function Header() {
               const open = openGroups[group.id];
               const bodyId = `mobile-group-${group.id}`;
               return (
-                <div key={group.id} className="border-b border-line">
+                <div key={group.id} className="border-b border-lime/15">
                   <button
                     type="button"
                     aria-expanded={open}
                     aria-controls={bodyId}
                     onClick={() => toggleGroup(group.id)}
-                    className="flex min-h-[56px] w-full items-center justify-between gap-4 text-left text-sm font-medium uppercase tracking-wideish text-ink-900"
+                    className="flex min-h-[56px] w-full items-center justify-between gap-4 text-left text-sm font-semibold uppercase tracking-[0.16em] text-linen"
                   >
                     {group.label}
                     <Chevron open={open} />
@@ -877,7 +885,7 @@ export function Header() {
                   {open ? (
                     <ul id={bodyId} className="pb-3">
                       {group.links.length === 0 ? (
-                        <li className="flex min-h-[44px] items-center pl-1 text-sm text-ink-500">
+                        <li className="flex min-h-[44px] items-center pl-1 text-sm text-linen/70">
                           {group.id === "budget"
                             ? "Rings are being added soon."
                             : "Explore all rings."}
@@ -891,25 +899,25 @@ export function Header() {
                                 if (link.hash) handleHomeHashClick(e, link.hash);
                                 else setMenuOpen(false);
                               }}
-                              className="flex min-h-[48px] items-center justify-between gap-3 pl-1 text-sm text-ink-700 transition-colors hover:text-ink-900"
+                              className="flex min-h-[48px] items-center justify-between gap-3 pl-1 text-sm text-linen/85 transition-colors hover:text-lime"
                             >
                               <span className="flex min-w-0 items-center gap-2.5">
                                 {link.icon === "shape" && link.iconValue ? (
                                   <ShapeIcon
                                     shape={link.iconValue}
-                                    className="h-5 w-5 shrink-0 text-ink-700"
+                                    className="h-5 w-5 shrink-0 text-lime/85"
                                   />
                                 ) : null}
                                 {link.icon === "style" && link.iconValue ? (
                                   <StyleIcon
                                     style={link.iconValue}
-                                    className="h-5 w-5 shrink-0 text-ink-700"
+                                    className="h-5 w-5 shrink-0 text-lime/85"
                                   />
                                 ) : null}
                                 {link.icon === "metal" && link.iconValue ? (
                                   <span
                                     aria-hidden="true"
-                                    className="h-5 w-5 shrink-0 rounded-full border border-line"
+                                    className="h-5 w-5 shrink-0 rounded-full border border-lime/40"
                                     style={{
                                       background: metalSwatchBackground(link.iconValue),
                                     }}
@@ -917,7 +925,7 @@ export function Header() {
                                 ) : null}
                                 <span className="min-w-0">{link.label}</span>
                               </span>
-                              <CountBadge count={link.count} />
+                              <CountBadge count={link.count} tone="dark" />
                             </Link>
                           </li>
                         ))
@@ -928,16 +936,16 @@ export function Header() {
               );
             })}
 
-            <ul className="mt-3 border-t border-line">
+            <ul className="mt-3 border-t border-lime/20">
               {plainMobileLinks.map((link) => (
-                <li key={link.to} className="border-b border-line">
+                <li key={link.to} className="border-b border-lime/15">
                   <Link
                     to={link.to}
                     onClick={(e) => {
                       if (link.hash) handleHomeHashClick(e, link.hash);
                       else setMenuOpen(false);
                     }}
-                    className="flex min-h-[56px] items-center text-sm font-medium uppercase tracking-wideish text-ink-900 hover:text-ink-500"
+                    className="flex min-h-[56px] items-center text-sm font-semibold uppercase tracking-[0.16em] text-linen/90 hover:text-lime"
                   >
                     {link.label}
                   </Link>

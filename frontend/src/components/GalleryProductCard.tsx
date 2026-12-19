@@ -20,9 +20,10 @@ type Props = {
 };
 
 /**
- * Gallery product card: 4:5 pearl image well, hover crossfade to the on-hand
- * (or second) photo, metal swatch dots that switch to a metal-tagged image,
- * Bodoni name and the lowest possible "from" price in integer cents.
+ * Atelier Brass product card: parchment 4:5 well that morphs to an arch on
+ * hover, crossfades to the on-hand (or second) photo, metal swatch dots that
+ * switch to a metal-tagged image, a lime badge, Marcellus name, the lowest
+ * possible "from" price in brass and a desktop-only "View" hint.
  */
 export function GalleryProductCard({ product, className = "", carat = null, metal = null }: Props) {
   const [activeMetal, setActiveMetal] = useState<string>(metal ?? product.metal);
@@ -64,10 +65,10 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
   }`;
 
   return (
-    <article className={`gallery-card group relative flex min-w-0 flex-col bg-paper ${className}`}>
+    <article className={`gallery-card group relative flex min-w-0 flex-col ${className}`}>
       <Link
         to={ringDetailPath}
-        className="relative block aspect-[4/5] overflow-hidden bg-pearl focus-visible:outline-offset-[-2px]"
+        className="gallery-card-well relative block aspect-[4/5] overflow-hidden border border-hairline bg-parchment focus-visible:outline-offset-[-2px]"
         aria-label={accessibleLabel}
       >
         {primaryUrl ? (
@@ -81,8 +82,11 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
             className="gallery-card-img h-full w-full object-cover"
           />
         ) : (
-          <span className="flex h-full w-full items-center justify-center bg-pearl font-accent text-2xl italic text-gold-ink/50">
-            Jerlia
+          <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-parchment text-brass">
+            <span aria-hidden="true" className="text-lg">
+              &#9670;
+            </span>
+            <span className="font-display text-lg text-olive">{product.name}</span>
           </span>
         )}
         {hoverUrl ? (
@@ -99,13 +103,20 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
         ) : null}
 
         {badgeLabel ? (
-          <span className="absolute left-3 top-3 border border-gold/50 bg-pearl/95 px-2.5 py-1 text-[10px] font-medium uppercase tracking-[0.16em] text-ink-900">
+          <span className="absolute bottom-3 left-3 bg-lime px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive">
             {badgeLabel}
           </span>
         ) : null}
+
+        <span
+          className="gallery-card-view pointer-events-none absolute bottom-3 right-3 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-linen/95 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive shadow-sm"
+          aria-hidden="true"
+        >
+          View <span aria-hidden="true">&rarr;</span>
+        </span>
       </Link>
 
-      <div className="flex flex-1 flex-col px-3 pb-5 pt-1 sm:px-4 sm:pb-6">
+      <div className="flex flex-1 flex-col px-1 pb-5 pt-4 sm:pb-6">
         {metalOptions.length > 0 ? (
           <div
             className="-ml-2.5 flex flex-wrap items-center"
@@ -127,8 +138,8 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
                   <span
                     className={`block h-[18px] w-[18px] rounded-full border shadow-sm transition-shadow ${
                       selected
-                        ? "border-gold shadow-[0_0_0_2px_rgb(var(--color-paper)),0_0_0_3px_rgb(var(--color-gold))]"
-                        : "border-ink-900/20"
+                        ? "border-brass shadow-[0_0_0_2px_rgb(var(--color-linen)),0_0_0_3px_rgb(var(--color-brass))]"
+                        : "border-olive/20"
                     }`}
                     style={{ background: metalSwatchBackground(option.value) }}
                     aria-hidden="true"
@@ -140,13 +151,15 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
         ) : null}
 
         <Link to={ringDetailPath} className="group/name flex flex-1 flex-col focus-visible:outline-offset-4">
-          <h3 className="font-display text-lg font-medium leading-tight text-ink-900 sm:text-xl">
+          <h3 className="font-display text-lg leading-tight text-olive transition-colors group-hover/name:text-brass sm:text-xl">
             {product.name}
           </h3>
-          <p className="mt-1.5 text-sm text-ink-700">
+          <p className="mt-1.5 text-sm font-medium text-brass">
             {priceLabel}
             {compareLabel ? (
-              <span className="ml-2 text-xs text-ink-500 line-through">{compareLabel}</span>
+              <span className="ml-2 text-xs font-normal text-stone line-through">
+                {compareLabel}
+              </span>
             ) : null}
           </p>
         </Link>

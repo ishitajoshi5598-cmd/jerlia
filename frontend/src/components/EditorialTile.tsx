@@ -12,12 +12,12 @@ export function isRenderableGalleryTile(
   return Boolean(tile.enabled && tile.imageUrl && tile.linkUrl);
 }
 
-/** Tall editorial "Shop the look" tile used in the Rings and home galleries. */
+/** Arch editorial "Shop the look" tile used in the Rings gallery. */
 export function EditorialTile({ tile, className = "" }: Props) {
   if (!isRenderableGalleryTile(tile)) return null;
 
   const label = tile.label ?? "Shop the look";
-  const accessibleLabel = tile.label ? `${tile.label} — Shop the look` : "Shop the look";
+  const accessibleLabel = tile.label ? `${tile.label} - Shop the look` : "Shop the look";
 
   const inner = (
     <>
@@ -32,21 +32,21 @@ export function EditorialTile({ tile, className = "" }: Props) {
         aria-hidden="true"
       />
       <div
-        className="absolute inset-0 bg-gradient-to-t from-ink-900/85 via-ink-900/20 to-transparent"
+        className="absolute inset-0 bg-gradient-to-t from-olive/85 via-olive/20 to-transparent"
         aria-hidden="true"
       />
-      <div className="absolute inset-x-0 bottom-0 p-5 text-white sm:p-6">
+      <div className="absolute inset-x-0 bottom-0 p-5 text-linen sm:p-6">
         {tile.label ? (
-          <p className="font-serif text-2xl font-medium leading-tight sm:text-3xl">{label}</p>
+          <p className="font-display text-2xl leading-tight sm:text-3xl">{label}</p>
         ) : null}
-        <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-white/95">
+        <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-linen/95">
           Shop the look <span aria-hidden="true">&rarr;</span>
         </span>
       </div>
     </>
   );
 
-  const linkClass = `editorial-tile group relative block h-full w-full overflow-hidden bg-ink-900 focus-visible:outline-offset-[-2px] ${className}`;
+  const linkClass = `editorial-tile arch-frame group relative block h-full w-full !border-0 !bg-olive focus-visible:outline-offset-[-2px] ${className}`;
 
   if (tile.linkUrl.startsWith("/")) {
     return (

@@ -72,13 +72,13 @@ export function CartPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Your selection</p>
-        <h1 className="mt-4 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">Your bag</h1>
+        <h1 className="mt-4 font-display text-5xl leading-[1.04] text-olive md:text-6xl">Your bag</h1>
 
-        {loading && <p className="mt-8 text-sm text-ink-500">Loading your cart...</p>}
+        {loading && <p className="mt-8 text-sm text-stone">Loading your cart...</p>}
 
         {!loading && error && (
-          <div className="mt-8 max-w-2xl border-y border-line py-6">
-            <p className="text-sm text-ink-900">{error}</p>
+          <div className="mt-8 max-w-2xl border-y border-hairline py-6">
+            <p className="text-sm text-olive">{error}</p>
             <button type="button" onClick={() => void load()} className="text-link mt-3 text-sm">
               Try again
             </button>
@@ -87,10 +87,10 @@ export function CartPage() {
 
         {!loading && !error && !hasLines && (
           <div className="mt-10 max-w-2xl border-t border-gold/60 pt-8">
-            <p className="font-serif text-3xl font-medium leading-tight text-ink-900 md:text-4xl">
+            <p className="font-display text-3xl leading-tight text-olive md:text-4xl">
               Your bag is waiting for something beautiful
             </p>
-            <p className="mt-3 text-base leading-7 text-ink-700">
+            <p className="mt-3 text-base leading-7 text-stone">
               Explore the collection and find a ring made to be kept.
             </p>
             <div className="mt-8">
@@ -104,7 +104,7 @@ export function CartPage() {
         {!loading && !error && hasLines && (
           <div className="mt-10 grid gap-12 lg:grid-cols-12 lg:gap-16">
             <section className="lg:col-span-8" aria-label="Cart items">
-              <ul className="divide-y divide-line border-y border-line">
+              <ul className="divide-y divide-hairline border-y border-hairline">
                 {lines.map((line, index) => {
                   const issue = lineIssue(line);
                   const q = line.quote;
@@ -112,7 +112,7 @@ export function CartPage() {
                   const max = q?.stock ?? 0;
                   return (
                     <li key={line.key} className="flex gap-5 py-6">
-                      <div className="aspect-square w-24 flex-shrink-0 overflow-hidden bg-mist sm:w-32">
+                      <div className="aspect-square w-24 flex-shrink-0 overflow-hidden bg-parchment sm:w-32">
                         {q?.image ? (
                           <img src={q.image.url} alt={q.image.altText} className="h-full w-full object-cover" loading="lazy" />
                         ) : null}
@@ -121,22 +121,22 @@ export function CartPage() {
                         <div className="flex items-start justify-between gap-4">
                           <div>
                             {q?.product ? (
-                              <Link to={`/rings/${q.product.slug}`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-900 hover:text-ink-500">
+                              <Link to={`/rings/${q.product.slug}`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-olive hover:text-stone">
                                 {name}
                               </Link>
                             ) : (
-                              <p className="text-sm font-medium text-ink-900">{name}</p>
+                              <p className="text-sm font-medium text-olive">{name}</p>
                             )}
-                            <p className="mt-1 text-sm text-ink-500">
+                            <p className="mt-1 text-sm text-stone">
                               {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
                             </p>
                             <LineOptions
                               options={q?.selectedOptions ?? []}
                               engravingText={q?.engravingText ?? line.item.engravingText}
                             />
-                            {q && <p className="mt-1 text-xs text-ink-500">{formatPriceCents(q.unitPriceCents)} each</p>}
+                            {q && <p className="mt-1 text-xs text-stone">{formatPriceCents(q.unitPriceCents)} each</p>}
                           </div>
-                          <p className="whitespace-nowrap text-sm text-ink-900">
+                          <p className="whitespace-nowrap text-sm text-olive">
                             {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
                           </p>
                         </div>
@@ -157,7 +157,7 @@ export function CartPage() {
                           <button
                             type="button"
                             onClick={() => remove(line.key)}
-                            className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-ink-500 underline underline-offset-4 hover:text-ink-900"
+                            className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-stone underline underline-offset-4 hover:text-olive"
                           >
                             Remove
                           </button>
@@ -170,27 +170,27 @@ export function CartPage() {
             </section>
 
             <aside className="lg:col-span-4" aria-label="Order summary">
-              <div className="border-t border-line pt-6 lg:sticky lg:top-24">
-                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Summary</h2>
+              <div className="border-t border-hairline pt-6 lg:sticky lg:top-24">
+                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Summary</h2>
                 <dl className="mt-6 space-y-3 text-sm">
                   <div className="flex items-center justify-between">
-                    <dt className="text-ink-700">Subtotal</dt>
-                    <dd className="text-ink-900">{formatPriceCents(subtotal)}</dd>
+                    <dt className="text-stone">Subtotal</dt>
+                    <dd className="text-olive">{formatPriceCents(subtotal)}</dd>
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-ink-700">Shipping</dt>
-                    <dd className="text-ink-500">To be confirmed</dd>
+                    <dt className="text-stone">Shipping</dt>
+                    <dd className="text-stone">To be confirmed</dd>
                   </div>
                   <div className="flex items-center justify-between">
-                    <dt className="text-ink-700">Tax</dt>
-                    <dd className="text-ink-500">To be confirmed</dd>
+                    <dt className="text-stone">Tax</dt>
+                    <dd className="text-stone">To be confirmed</dd>
                   </div>
                 </dl>
-                <div className="mt-6 flex items-center justify-between border-t border-line pt-4">
-                  <span className="text-sm text-ink-900">Total</span>
-                  <span className="text-base text-ink-900">{formatPriceCents(subtotal)}</span>
+                <div className="mt-6 flex items-center justify-between border-t border-hairline pt-4">
+                  <span className="text-sm text-olive">Total</span>
+                  <span className="text-base text-olive">{formatPriceCents(subtotal)}</span>
                 </div>
-                <p className="mt-3 text-xs leading-5 text-ink-500">Shipping and US import duties are calculated at checkout. Payment is online via Razorpay.</p>
+                <p className="mt-3 text-xs leading-5 text-stone">Shipping and US import duties are calculated at checkout. Payment is online via Razorpay.</p>
 
                 {hasIssues && (
                   <p className="mt-4 text-sm text-red-800" role="status">
@@ -199,7 +199,7 @@ export function CartPage() {
                 )}
 
                 {hasIssues ? (
-                  <span className="mt-6 inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center bg-mist px-7 py-3 text-xs font-medium uppercase tracking-[0.16em] text-ink-500" aria-disabled="true">
+                  <span className="mt-6 inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center bg-parchment px-7 py-3 text-xs font-medium uppercase tracking-[0.16em] text-stone" aria-disabled="true">
                     Checkout
                   </span>
                 ) : (

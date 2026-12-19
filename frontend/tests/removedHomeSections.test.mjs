@@ -7,45 +7,35 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFileSync(join(root, relativePath), "utf8");
 
-test("home page no longer renders the ring builder, journey/promise or budget block", () => {
+test("home page renders the Atelier Brass sections in order and drops the retired ones", () => {
   const home = read("src/pages/HomePage.tsx");
-  assert.doesNotMatch(home, /CreateYourRingSection/);
-  assert.doesNotMatch(home, /JourneyPromiseSection/);
-  assert.doesNotMatch(home, /builderShapes/);
-  assert.doesNotMatch(home, /BudgetSection/);
-  assert.doesNotMatch(home, /brand statement/i);
-  assert.doesNotMatch(home, /BrandStatement/);
-  // The kept and redesigned home sections render.
-  assert.match(home, /<AnnouncementBar/);
-  assert.match(home, /<HeroSlider/);
-  assert.match(home, /<TrustMarquee/);
-  assert.match(home, /<ShopByStyle/);
-  assert.match(home, /<SignatureSpotlight/);
-  assert.match(home, /<ProductTabsSection/);
-  assert.match(home, /<ShapesSection/);
-  assert.match(home, /<MomentsMosaic/);
-  assert.match(home, /<JerliaWaySection/);
-  assert.match(home, /<EngravingSection/);
-  assert.match(home, /<GiftGuideSection/);
-  assert.match(home, /<KnowBeforeYouSay/);
-  assert.match(home, /<NewsletterSignup/);
-});
 
-test("home sections render in the Midnight Sapphire order", () => {
-  const home = read("src/pages/HomePage.tsx");
+  for (const retired of [
+    "CreateYourRingSection",
+    "JourneyPromiseSection",
+    "BudgetSection",
+    "SignatureSpotlight",
+    "MomentsMosaic",
+    "builderShapes",
+    "budgetTiles",
+    "BrandStatement",
+  ]) {
+    assert.doesNotMatch(home, new RegExp(retired));
+  }
+
   const order = [
     "<AnnouncementBar",
     "<HeroSlider",
     "<TrustMarquee",
-    "<ShopByStyle",
-    "<SignatureSpotlight",
-    "<ProductTabsSection",
     "<ShapesSection",
-    "<MomentsMosaic",
+    "<ProductTabsSection",
+    "<QuoteBand",
+    "<ShopByStyle",
     "<JerliaWaySection",
     "<EngravingSection",
     "<GiftGuideSection",
     "<KnowBeforeYouSay",
+    "<ReviewsSection",
     "<NewsletterSignup",
   ];
   let last = -1;
@@ -54,29 +44,76 @@ test("home sections render in the Midnight Sapphire order", () => {
     assert.ok(index > last, `${token} should appear after the previous home section`);
     last = index;
   }
+
+  // Reviews stay hidden until approved reviews exist.
+  assert.match(home, /if \(reviews\.length === 0\) return null;/);
+  assert.match(home, /\{reviews\.length > 0 \? <ReviewsSection/);
 });
 
-test("removed home builder and journey/promise components are gone", () => {
-  const sections = read("src/components/HomeShopSections.tsx");
-  assert.doesNotMatch(sections, /export function CreateYourRingSection/);
-  assert.doesNotMatch(sections, /export function JourneyPromiseSection/);
-  assert.match(sections, /export function BudgetSection/);
-  assert.match(sections, /export function EngravingSection/);
-  assert.match(sections, /export function GiftGuideSection/);
+test("retired Midnight Sapphire home components are gone from the package", () => {
+  const sections = read("src/components/HomeSections.tsx");
+  const shop = read("src/components/HomeShopSections.tsx");
+  for (const gone of [
+    "SignatureSpotlight",
+    "MomentsMosaic",
+    "BrandStatement",
+    "CreateYourRingSection",
+    "JourneyPromiseSection",
+  ]) {
+    assert.doesNotMatch(sections, new RegExp(gone));
+    assert.doesNotMatch(shop, new RegExp(gone));
+    assert.doesNotMatch(sections, new RegExp(`export function ${gone}`));
+    assert.doesNotMatch(shop, new RegExp(`export function ${gone}`));
+  }
+  assert.doesNotMatch(shop, /export function BudgetSection/);
+  assert.match(shop, /export function EngravingSection/);
+  assert.match(shop, /export function GiftGuideSection/);
 });
 
-test("home sections expose engraving and gift guide anchors", () => {
-  const sections = read("src/components/HomeShopSections.tsx");
-  assert.match(sections, /<section\s+id="engraving"/);
-  assert.match(sections, /<section\s+id="gift-guide"/);
-});
-
-test("admin home editor no longer exposes removed section controls", () => {
+test("admin home editor exposes Atelier fields and hides retired controls", () => {
   const admin = read("src/pages/admin/AdminHomePage.tsx");
-  assert.doesNotMatch(admin, /journeyPromiseEnabled/);
-  assert.doesNotMatch(admin, /createRingHeading/);
-  assert.doesNotMatch(admin, /home-create-ring-heading/);
-  assert.match(admin, /home-engraving-heading/);
+  const editors = read("src/pages/admin/AdminHomeEditors.tsx");
+
+  for (const retired of [
+    "journeyPromiseEnabled",
+    "createRingHeading",
+    "home-create-ring-heading",
+    "Signature ring spotlight",
+    "Shop by budget",
+    "Craftsmanship feature",
+    "Moments mosaic",
+  ]) {
+    assert.doesNotMatch(admin, new RegExp(retired));
+  }
+
+  // New editable fields.
+  assert.match(admin, /home-badge-text/);
+  assert.match(admin, /home-quote-text/);
+  assert.match(admin, /home-quote-image/);
+  assert.match(admin, /home-newsletter-image/);
+  assert.match(admin, /badgeText/);
+  assert.match(admin, /quoteText/);
+  assert.match(admin, /quoteImageUrl/);
+  assert.match(admin, /newsletterImageUrl/);
+  assert.match(editors, /READY_TO_SHIP/);
+
+  // Existing editors still present.
+  for (const id of [
+    "home-engraving-heading",
+    "home-gift-guide-heading",
+  ]) {
+    assert.match(admin, new RegExp(id));
+  }
+  for (const editor of [
+    "AnnouncementMessagesEditor",
+    "HeroSlidesEditor",
+    "TrustItemsEditor",
+    "ProductTabsEditor",
+    "JerliaWayEditor",
+    "FaqEditor",
+  ]) {
+    assert.match(admin, new RegExp(editor));
+  }
 });
 
 test("ring detail pages still render the promise and timeline sections", () => {

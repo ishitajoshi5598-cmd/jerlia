@@ -73,6 +73,13 @@ async function resolveProductTabs(tabs: ProductTab[]) {
           ...bestSellers,
           ...featured.filter((product) => !seen.has(product.id)),
         ].slice(0, TAB_PRODUCT_LIMIT);
+      } else if (tab.source === "READY_TO_SHIP") {
+        products = await prisma.product.findMany({
+          where: { isActive: true, madeToOrder: false },
+          orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+          take: TAB_PRODUCT_LIMIT,
+          select: publicProductSelect,
+        });
       } else {
         products = await prisma.product.findMany({
           where: { isActive: true },
@@ -143,6 +150,17 @@ homeRouter.get("/", async (_req, res, next) => {
     const builderShapes = resolveBuilderShapes(activeCatalog.map((product) => product.shape));
     const shapes = resolveShapeCounts(activeCatalog.map((product) => product.shape));
     const menu = resolveMenuCounts(activeCatalog);
+    const shapeCatalog = await prisma.product.findMany({
+      where: { isActive: true, shape: { not: null } },
+      orderBy: [{ isFeatured: "desc" }, { createdAt: "desc" }],
+      select: publicProductSelect,
+    });
+    const shapeProducts: Record<string, TabProduct> = {};
+    for (const product of shapeCatalog) {
+      if (product.shape && !shapeProducts[product.shape]) {
+        shapeProducts[product.shape] = product;
+      }
+    }
     const [productTabs, signatureProduct] = await Promise.all([
       resolveProductTabs(content.productTabs),
       resolveSignatureProduct(content.signatureProductId),
@@ -153,6 +171,7 @@ homeRouter.get("/", async (_req, res, next) => {
       budgetTiles,
       builderShapes,
       shapes,
+      shapeProducts,
       menu,
       productTabs,
       signatureProduct,

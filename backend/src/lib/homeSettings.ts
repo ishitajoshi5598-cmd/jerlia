@@ -40,12 +40,41 @@ export type StyleTileSetting = {
 export const STYLE_TILE_ORDER: Style[] = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"];
 
 export const DEFAULT_STYLE_TILES: StyleTileSetting[] = [
-  { style: "SOLITAIRE", name: "Solitaire", imageUrl: null },
-  { style: "HALO", name: "Halo", imageUrl: null },
-  { style: "VINTAGE", name: "Vintage", imageUrl: null },
-  { style: "BAND", name: "Band", imageUrl: null },
-  { style: "STACKABLE", name: "Stackable", imageUrl: null },
+  {
+    style: "SOLITAIRE",
+    name: "Solitaire",
+    imageUrl: "/uploads/mxsgbk4u-47cff40c34cfb139d27cbfbdf7388b99.jpg",
+  },
+  {
+    style: "HALO",
+    name: "Halo",
+    imageUrl: "/uploads/mxsgbk30-ca5d5dc65650416139dce1a631d76cd1.jpg",
+  },
+  {
+    style: "VINTAGE",
+    name: "Vintage",
+    imageUrl: "/uploads/mxsgbk9a-f2a7b9f9582265072268b94a62aea65a.jpg",
+  },
+  {
+    style: "BAND",
+    name: "Band",
+    imageUrl: "/uploads/mxsgbkju-0932a45ae0a7e829c1d6a8beae94492f.jpg",
+  },
+  {
+    style: "STACKABLE",
+    name: "Stackable",
+    imageUrl: "/uploads/mxsgbkbj-6bfea779cf2eeff781f9b36687f876da.jpg",
+  },
 ];
+
+export const DEFAULT_BADGE_TEXT = "MADE TO ORDER • HANDCRAFTED • INSURED TO THE USA •";
+export const DEFAULT_QUOTE_TEXT = "Some things are meant to be kept.";
+export const DEFAULT_QUOTE_IMAGE_URL =
+  "/uploads/mxsgb962-b58a67f584fd8cfd4c44445ccc17e38f.jpg";
+export const DEFAULT_NEWSLETTER_IMAGE_URL =
+  "/uploads/mxsgbk4u-47cff40c34cfb139d27cbfbdf7388b99.jpg";
+export const DEFAULT_GIFT_GUIDE_IMAGE_URL =
+  "/uploads/mxsgbjuu-c223f02ab327920795bc3452b7081456.jpg";
 
 export type GalleryTileSetting = {
   id: string;
@@ -110,11 +139,15 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   heroImageFocusX: "center",
   heroImageFocusY: "center",
   heroLabel: "Jerlia fine rings",
-  heroHeadline: "Rings made to be kept",
+  heroHeadline: "Heirlooms, begun today.",
   heroLine:
-    "Quietly elegant rings in precious metals and considered stones — made for everyday wear, and for keeping.",
+    "Fine rings in precious metals and considered stones, made to order and kept for a lifetime.",
   heroPrimaryCtaLabel: "Shop rings",
-  heroSecondaryCtaLabel: "Find your size",
+  heroSecondaryCtaLabel: "Find your shape",
+  badgeText: DEFAULT_BADGE_TEXT,
+  quoteImageUrl: DEFAULT_QUOTE_IMAGE_URL,
+  quoteText: DEFAULT_QUOTE_TEXT,
+  newsletterImageUrl: DEFAULT_NEWSLETTER_IMAGE_URL,
   statementLead: "Jewellery should feel personal,",
   statementItalic: "not performative.",
   statementBody:
@@ -141,12 +174,12 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   valuesItemThree: "Duties included at checkout",
   engravingEnabled: true,
   engravingLabel: "ENGRAVING",
-  engravingHeading: "Engrave a name, a date, a promise.",
-  engravingLine: "A few words inside the band, finished by hand — yours alone.",
-  engravingCtaLabel: "SHOP ENGRAVABLE RINGS",
-  giftGuideImageUrl: null,
+  engravingHeading: "A few words, kept close.",
+  engravingLine: "Add a name, a date or a promise inside the band, finished by hand.",
+  engravingCtaLabel: "SHOP RINGS",
+  giftGuideImageUrl: DEFAULT_GIFT_GUIDE_IMAGE_URL,
   giftGuideLabel: "GIFT GUIDE",
-  giftGuideHeading: "For the moments that matter",
+  giftGuideHeading: "A ring for every chapter",
   giftGuideLinks: DEFAULT_GIFT_GUIDE_LINKS,
   aboutTitle: "About Jerlia",
   aboutDraft:
@@ -234,6 +267,10 @@ export async function getHomeSettings(): Promise<HomeSettings> {
       momentsMosaic: HOME_SETTINGS_DEFAULTS.momentsMosaic as unknown as Prisma.InputJsonValue,
       jerliaWay: HOME_SETTINGS_DEFAULTS.jerliaWay as unknown as Prisma.InputJsonValue,
       faqs: HOME_SETTINGS_DEFAULTS.faqs as unknown as Prisma.InputJsonValue,
+      badgeText: HOME_SETTINGS_DEFAULTS.badgeText,
+      quoteImageUrl: HOME_SETTINGS_DEFAULTS.quoteImageUrl,
+      quoteText: HOME_SETTINGS_DEFAULTS.quoteText,
+      newsletterImageUrl: HOME_SETTINGS_DEFAULTS.newsletterImageUrl,
     },
   });
 }
@@ -296,6 +333,10 @@ export function serializeHomeSettings(row: HomeSettings): HomeSettingsContent & 
     momentsMosaic: parseMomentsMosaic(row.momentsMosaic),
     jerliaWay: parseJerliaWay(row.jerliaWay),
     faqs: parseFaqs(row.faqs),
+    badgeText: row.badgeText,
+    quoteImageUrl: row.quoteImageUrl,
+    quoteText: row.quoteText,
+    newsletterImageUrl: row.newsletterImageUrl,
     aboutTitle: row.aboutTitle,
     aboutDraft: row.aboutDraft,
     updatedAt: row.updatedAt.toISOString(),
@@ -353,6 +394,10 @@ export async function updateHomeSettings(input: HomeSettingsUpdate): Promise<Hom
     "signatureLabel",
     "signatureStory",
     "signatureCtaLabel",
+    "badgeText",
+    "quoteImageUrl",
+    "quoteText",
+    "newsletterImageUrl",
     "aboutTitle",
     "aboutDraft",
   ] as const;

@@ -2,64 +2,12 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { ENGRAVING_MAX_LENGTH, validateEngravingInput } from "../lib/engraving";
 import { formatPriceCents } from "../lib/format";
-import type { HomeSettings, PublicBudgetTile } from "../lib/homeApi";
+import type { HomeSettings } from "../lib/homeApi";
 import { useReveal } from "../lib/useReveal";
+import { ArchFrame, ArchPlaceholder, Ornament } from "./Atelier";
 
-/** Shop by budget tiles computed on the server from active ring prices. */
-export function BudgetSection({ tiles }: { tiles: PublicBudgetTile[] }) {
-  const reveal = useReveal<HTMLDivElement>();
-  if (tiles.length === 0) return null;
-  const gridColsClass =
-    tiles.length === 1 ? "sm:grid-cols-1" : tiles.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3";
-
-  return (
-    <section className="bg-ivory-50 py-16 md:py-24" aria-labelledby="budget-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
-        <div className="max-w-2xl">
-          <p className="label-gold">By budget</p>
-          <h2
-            id="budget-heading"
-            className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
-          >
-            Find your ring by <em className="font-accent italic">budget</em>
-          </h2>
-        </div>
-
-        <ul className={`mt-10 grid gap-4 border-y border-line py-6 ${gridColsClass}`}>
-          {tiles.map((tile) => (
-            <li key={tile.id} className="min-w-0">
-              <Link
-                to={tile.href}
-                className="group flex h-full min-h-[148px] flex-col justify-between gap-6 border border-gold/30 bg-pearl p-6 transition-colors hover:border-gold sm:p-7"
-              >
-                <span className="block">
-                  <span className="block font-display text-2xl font-medium leading-tight text-ink-900 md:text-3xl">
-                    {tile.label}
-                  </span>
-                  <span className="mt-2 block text-sm text-ink-600">
-                    {tile.count} {tile.count === 1 ? "ring" : "rings"}
-                  </span>
-                </span>
-                <span className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.18em] text-gold-ink">
-                  Shop now
-                  <span
-                    aria-hidden="true"
-                    className="transition-transform group-hover:translate-x-1"
-                  >
-                    &rarr;
-                  </span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
-/** 10. Home page live engraving preview on sapphire with a gold band.
- * Typed text stays local and is never sent or saved. */
+/** 9. Home page live engraving preview on olive-night with a lime/champagne
+ * band. Typed text stays local and is never sent or saved. */
 export function EngravingSection({
   settings,
   engravingPriceCents,
@@ -85,27 +33,27 @@ export function EngravingSection({
   return (
     <section
       id="engraving"
-      className="grain-sapphire relative isolate scroll-mt-[116px] overflow-hidden bg-sapphire py-16 text-pearl md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
+      className="grain-olive on-dark relative isolate scroll-mt-[116px] overflow-hidden bg-olive py-16 text-linen md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
       aria-labelledby="engraving-heading"
     >
       <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16">
           <div className="min-w-0">
-            <p className="label-gold text-gold-soft">{settings.engravingLabel}</p>
+            <p className="label-caps text-lime">{settings.engravingLabel}</p>
             <h2
               id="engraving-heading"
-              className="mt-3 max-w-xl font-display text-4xl font-medium leading-[1.04] text-ivory-50 md:text-5xl"
+              className="mt-4 max-w-xl font-display text-4xl leading-[1.05] text-lime md:text-5xl"
             >
               {settings.engravingHeading}
             </h2>
-            <p className="mt-4 max-w-lg font-accent text-xl italic leading-8 text-pearl/80">
+            <p className="mt-4 max-w-lg font-accent text-xl italic leading-8 text-linen/85">
               {settings.engravingLine}
             </p>
 
             <div className="mt-8 max-w-md">
               <label
                 htmlFor="home-engraving-input"
-                className="block text-[11px] font-medium uppercase tracking-[0.2em] text-gold-soft"
+                className="block text-[11px] font-semibold uppercase tracking-[0.2em] text-lime"
               >
                 Your engraving
               </label>
@@ -122,11 +70,11 @@ export function EngravingSection({
                 aria-describedby={`home-engraving-guidance home-engraving-count${
                   validation.invalid ? " home-engraving-error" : ""
                 }`}
-                className={`mt-2 min-h-[48px] w-full border bg-sapphire-deep/50 px-4 py-3 font-display text-xl text-ivory-50 placeholder:text-pearl/35 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold ${
-                  validation.invalid ? "border-red-300" : "border-gold/40"
+                className={`engraving-input mt-2 min-h-[48px] w-full border px-4 py-3 font-display text-xl placeholder:text-linen/45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime ${
+                  validation.invalid ? "border-red-300" : ""
                 }`}
               />
-              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-pearl/65">
+              <div className="mt-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-xs text-linen/75">
                 <span id="home-engraving-guidance">
                   Letters, numbers, spaces and basic punctuation.
                 </span>
@@ -143,12 +91,12 @@ export function EngravingSection({
               </div>
             </div>
 
-            <p className="mt-3 text-sm text-pearl/80">
-              Engraving: <span className="font-medium text-gold-soft">{priceLabel}</span>
+            <p className="mt-3 text-sm text-linen/85">
+              Engraving: <span className="font-semibold text-lime">{priceLabel}</span>
             </p>
 
             <div className="mt-6">
-              <Link to="/rings" className="btn-primary btn-on-dark border-gold-soft/60">
+              <Link to="/rings" className="btn-on-dark">
                 {settings.engravingCtaLabel}
               </Link>
             </div>
@@ -163,19 +111,19 @@ export function EngravingSection({
                   ? "Ring engraving preview showing the placeholder J & A 2027"
                   : `Ring engraving preview: ${previewText}`
               }
-              className="mx-auto h-auto w-full max-w-[560px] drop-shadow-[0_18px_40px_rgba(8,17,42,0.55)]"
+              className="mx-auto h-auto w-full max-w-[560px] drop-shadow-[0_18px_40px_rgba(0,0,0,0.45)]"
             >
               <defs>
                 <linearGradient id="home-engraving-band" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stopColor="#f8e8c4" />
-                  <stop offset="35%" stopColor="#d9b677" />
-                  <stop offset="70%" stopColor="#b8955a" />
-                  <stop offset="100%" stopColor="#8d6b3c" />
+                  <stop offset="0%" stopColor="#f1efc8" />
+                  <stop offset="35%" stopColor="#d4d08a" />
+                  <stop offset="70%" stopColor="#cdbb85" />
+                  <stop offset="100%" stopColor="#9c8f5c" />
                 </linearGradient>
-                <linearGradient id="home-engraving-gold" x1="0%" y1="0%" x2="0%" y2="100%">
-                  <stop offset="0%" stopColor="#f7e7c1" />
-                  <stop offset="55%" stopColor="#d8b577" />
-                  <stop offset="100%" stopColor="#b08c52" />
+                <linearGradient id="home-engraving-edge" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#f3eee3" />
+                  <stop offset="55%" stopColor="#d9c9a0" />
+                  <stop offset="100%" stopColor="#b3a273" />
                 </linearGradient>
                 <path id="home-engraving-arc" d="M 118 168 Q 260 66 402 168" fill="none" />
               </defs>
@@ -194,7 +142,7 @@ export function EngravingSection({
                 rx="225"
                 ry="133"
                 fill="none"
-                stroke="rgba(228,211,168,0.35)"
+                stroke="rgba(243,238,227,0.35)"
                 strokeWidth="1"
               />
               <ellipse
@@ -203,14 +151,14 @@ export function EngravingSection({
                 rx="191"
                 ry="99"
                 fill="none"
-                stroke="rgba(0,0,0,0.4)"
+                stroke="rgba(0,0,0,0.35)"
                 strokeWidth="1.2"
               />
               <text
-                fill="url(#home-engraving-gold)"
+                fill="#3D320A"
                 fontFamily="'Cormorant Garamond', Georgia, serif"
                 fontSize={previewFontSize}
-                fontWeight="500"
+                fontWeight="600"
                 letterSpacing="1.2"
                 textAnchor="middle"
                 opacity={placeholderPreview ? 0.72 : 1}
@@ -219,6 +167,16 @@ export function EngravingSection({
                   {previewText}
                 </textPath>
               </text>
+              <ellipse
+                cx="260"
+                cy="160"
+                rx="208"
+                ry="116"
+                fill="none"
+                stroke="url(#home-engraving-edge)"
+                strokeWidth="1.5"
+                opacity="0.5"
+              />
             </svg>
           </div>
         </div>
@@ -227,7 +185,7 @@ export function EngravingSection({
   );
 }
 
-/** 11. Gift guide split: image left when uploaded, links right. */
+/** 10. Gift guide split: arch-framed photo left, three editable links right. */
 export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
   const reveal = useReveal<HTMLDivElement>();
   const hasImage = Boolean(settings.giftGuideImageUrl);
@@ -236,16 +194,14 @@ export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
   return (
     <section
       id="gift-guide"
-      className="scroll-mt-[116px] bg-ivory-50 py-16 md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
+      className="scroll-mt-[116px] bg-linen py-16 md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
       aria-labelledby="gift-guide-heading"
     >
       <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
-        <div
-          className={`grid items-center gap-10 md:gap-14 ${hasImage ? "md:grid-cols-12" : ""}`}
-        >
-          {hasImage ? (
-            <div className="min-w-0 md:col-span-6">
-              <div className="relative aspect-[4/5] overflow-hidden border border-gold/25 bg-pearl">
+        <div className="grid items-center gap-10 md:grid-cols-12 md:gap-14">
+          <div className="min-w-0 md:col-span-6">
+            <ArchFrame className="mx-auto aspect-[4/5] w-full max-w-[460px] md:max-w-none">
+              {hasImage ? (
                 <img
                   src={settings.giftGuideImageUrl ?? ""}
                   alt={settings.giftGuideHeading}
@@ -255,37 +211,41 @@ export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
                   decoding="async"
                   className="h-full w-full object-cover"
                 />
-              </div>
-            </div>
-          ) : null}
+              ) : (
+                <ArchPlaceholder label="Gift guide" />
+              )}
+            </ArchFrame>
+          </div>
 
-          <div className={`min-w-0 ${hasImage ? "md:col-span-6" : "max-w-3xl"}`}>
-            <p className="label-gold">{settings.giftGuideLabel}</p>
+          <div className="min-w-0 md:col-span-6">
+            <p className="label-caps">{settings.giftGuideLabel}</p>
             <h2
               id="gift-guide-heading"
-              className="mt-3 font-display text-4xl font-medium leading-[1.04] text-ink-900 md:text-5xl"
+              className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
             >
               {settings.giftGuideHeading}
             </h2>
-            <div className="mt-5 h-px w-14 bg-gold" aria-hidden="true" />
+            <div className="mt-5">
+              <Ornament />
+            </div>
 
-            <ul className="mt-8 border-t border-gold/30">
+            <ul className="mt-8 border-t border-hairline">
               {links.map((link) => {
                 const rowClass =
-                  "group flex min-h-[72px] items-start justify-between gap-6 border-b border-gold/25 py-5 transition-colors hover:bg-pearl focus-visible:outline-offset-[-2px]";
+                  "group flex min-h-[72px] items-start justify-between gap-6 border-b border-hairline py-5 transition-colors hover:bg-parchment focus-visible:outline-offset-[-2px]";
                 const inner = (
                   <>
                     <span className="min-w-0">
-                      <span className="block font-display text-2xl font-medium leading-tight text-ink-900">
+                      <span className="block font-display text-2xl leading-tight text-olive">
                         {link.title}
                       </span>
-                      <span className="mt-1.5 block text-sm leading-6 text-ink-600">
+                      <span className="mt-1.5 block text-sm leading-6 text-stone">
                         {link.text}
                       </span>
                     </span>
                     <span
                       aria-hidden="true"
-                      className="mt-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center text-lg text-gold-ink transition-transform group-hover:translate-x-1"
+                      className="mt-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center text-lg text-brass transition-transform group-hover:translate-x-1"
                     >
                       &rarr;
                     </span>

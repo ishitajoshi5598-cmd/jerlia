@@ -138,12 +138,12 @@ export function OrderConfirmationPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Order confirmation</p>
-        <h1 className="mt-4 font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">{heading}</h1>
+        <h1 className="mt-4 font-display text-5xl leading-[1.04] text-olive md:text-6xl">{heading}</h1>
 
-        {loading && <p className="mt-8 text-sm text-ink-500">Loading your order...</p>}
+        {loading && <p className="mt-8 text-sm text-stone">Loading your order...</p>}
         {!loading && error && (
           <div className="mt-8 max-w-2xl">
-            <p className="text-base leading-7 text-ink-700">{error}</p>
+            <p className="text-base leading-7 text-stone">{error}</p>
             <Link to="/rings" className="btn-primary mt-6">Browse rings</Link>
           </div>
         )}
@@ -151,7 +151,7 @@ export function OrderConfirmationPage() {
         {!loading && !error && order && (
           <div className="mt-8 max-w-3xl">
             {isPaid && (
-              <p className="text-base leading-7 text-ink-700">
+              <p className="text-base leading-7 text-stone">
                 Thank you — your payment is confirmed and your order is placed.
                 {order.receiptEmailSent
                   ? " A receipt has been sent to the email address provided with this order."
@@ -159,47 +159,47 @@ export function OrderConfirmationPage() {
               </p>
             )}
             {isAwaitingPayment && (
-              <p className="text-base leading-7 text-ink-700" role="status">
+              <p className="text-base leading-7 text-stone" role="status">
                 We haven&apos;t received payment confirmation for this order yet. If you completed payment, this page will update automatically. Your items are reserved for a limited time while payment is pending.
               </p>
             )}
             {isPaymentFailed && (
-              <p className="text-base leading-7 text-ink-700" role="status">
+              <p className="text-base leading-7 text-stone" role="status">
                 Payment was not completed for this order, so it is not confirmed. If money was deducted, it will be confirmed automatically — otherwise you can return to your cart and try again.
               </p>
             )}
             {isLegacyCod && (
-              <p className="text-base leading-7 text-ink-700">
-                Your order has been received. We&apos;ll confirm shipping and delivery details with you. Payment is <span className="text-ink-900">cash on delivery (legacy order)</span>.
+              <p className="text-base leading-7 text-stone">
+                Your order has been received. We&apos;ll confirm shipping and delivery details with you. Payment is <span className="text-olive">cash on delivery (legacy order)</span>.
               </p>
             )}
 
-            <div className="mt-8 border-y border-line py-6">
+            <div className="mt-8 border-y border-hairline py-6">
               <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 <div>
-                  <dt className="text-ink-500">Order number</dt>
-                  <dd className="mt-1 font-medium text-ink-900">{order.orderNumber}</dd>
+                  <dt className="text-stone">Order number</dt>
+                  <dd className="mt-1 font-medium text-olive">{order.orderNumber}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-500">Date</dt>
-                  <dd className="mt-1 text-ink-900">{new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</dd>
+                  <dt className="text-stone">Date</dt>
+                  <dd className="mt-1 text-olive">{new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-500">Payment method</dt>
-                  <dd className="mt-1 text-ink-900">{paymentMethodLabel(order.paymentMethod)}</dd>
+                  <dt className="text-stone">Payment method</dt>
+                  <dd className="mt-1 text-olive">{paymentMethodLabel(order.paymentMethod)}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-500">Payment status</dt>
-                  <dd className="mt-1 text-ink-900">{paymentStatusLabel(order.paymentStatus)}</dd>
+                  <dt className="text-stone">Payment status</dt>
+                  <dd className="mt-1 text-olive">{paymentStatusLabel(order.paymentStatus)}</dd>
                 </div>
                 <div>
-                  <dt className="text-ink-500">Order status</dt>
-                  <dd className="mt-1 text-ink-900">{formatEnumLabel(order.status)}</dd>
+                  <dt className="text-stone">Order status</dt>
+                  <dd className="mt-1 text-olive">{formatEnumLabel(order.status)}</dd>
                 </div>
                 {order.paidAt && (
                   <div>
-                    <dt className="text-ink-500">Paid on</dt>
-                    <dd className="mt-1 text-ink-900">
+                    <dt className="text-stone">Paid on</dt>
+                    <dd className="mt-1 text-olive">
                       {new Date(order.paidAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
                     </dd>
                   </div>
@@ -208,57 +208,57 @@ export function OrderConfirmationPage() {
             </div>
 
             <div className="mt-10">
-              <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-ink-900">Items</h2>
-              <ul className="mt-4 divide-y divide-line border-y border-line">
+              <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Items</h2>
+              <ul className="mt-4 divide-y divide-hairline border-y border-hairline">
                 {order.items.map((item, index) => (
                   <li key={`${item.productName}-${item.ringSize}-${index}`} className="flex items-start justify-between gap-4 py-4 text-sm">
                     <div>
-                      <p className="text-ink-900">{item.productName}</p>
-                      <p className="text-ink-500">Size {item.ringSize} · Qty {item.quantity}</p>
+                      <p className="text-olive">{item.productName}</p>
+                      <p className="text-stone">Size {item.ringSize} · Qty {item.quantity}</p>
                       <LineOptions
                         options={parseOrderOptions(item.selectedOptions)}
                         engravingText={item.engravingText}
                       />
                     </div>
-                    <p className="whitespace-nowrap text-ink-900">{formatPriceCents(item.lineTotalCents)}</p>
+                    <p className="whitespace-nowrap text-olive">{formatPriceCents(item.lineTotalCents)}</p>
                   </li>
                 ))}
               </ul>
 
               <dl className="ml-auto mt-6 max-w-sm space-y-3 text-sm">
                 <div className="flex items-center justify-between">
-                  <dt className="text-ink-700">Subtotal</dt>
-                  <dd className="text-ink-900">{formatPriceCents(order.subtotalCents)}</dd>
+                  <dt className="text-stone">Subtotal</dt>
+                  <dd className="text-olive">{formatPriceCents(order.subtotalCents)}</dd>
                 </div>
                 <div className="flex items-center justify-between">
-                  <dt className="text-ink-700">Shipping</dt>
-                  <dd className={order.shippingCents === null ? "text-ink-500" : "text-ink-900"}>
+                  <dt className="text-stone">Shipping</dt>
+                  <dd className={order.shippingCents === null ? "text-stone" : "text-olive"}>
                     {order.shippingCents === null ? "To be confirmed" : formatPriceCents(order.shippingCents)}
                   </dd>
                 </div>
                 {order.importDutyCents !== null ? (
                   <div className="flex items-start justify-between gap-4">
-                    <dt className="text-ink-700">
+                    <dt className="text-stone">
                       US import duties included
                       {order.importDutyRateBps !== null && (
-                        <span className="block text-xs text-ink-500">{(order.importDutyRateBps / 100).toFixed(2)}% of subtotal</span>
+                        <span className="block text-xs text-stone">{(order.importDutyRateBps / 100).toFixed(2)}% of subtotal</span>
                       )}
                     </dt>
-                    <dd className="whitespace-nowrap text-ink-900">{formatPriceCents(order.importDutyCents)}</dd>
+                    <dd className="whitespace-nowrap text-olive">{formatPriceCents(order.importDutyCents)}</dd>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between">
-                    <dt className="text-ink-700">Tax</dt>
-                    <dd className="text-ink-500">{order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}</dd>
+                    <dt className="text-stone">Tax</dt>
+                    <dd className="text-stone">{order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}</dd>
                   </div>
                 )}
-                <div className="flex items-center justify-between border-t border-line pt-3">
-                  <dt className="text-ink-900">Total</dt>
-                  <dd className="text-ink-900">{formatPriceCents(order.totalCents)}</dd>
+                <div className="flex items-center justify-between border-t border-hairline pt-3">
+                  <dt className="text-olive">Total</dt>
+                  <dd className="text-olive">{formatPriceCents(order.totalCents)}</dd>
                 </div>
               </dl>
               {isLegacyCod && (
-                <p className="ml-auto mt-4 max-w-sm text-xs text-ink-500">Shipping and tax will be confirmed before dispatch.</p>
+                <p className="ml-auto mt-4 max-w-sm text-xs text-stone">Shipping and tax will be confirmed before dispatch.</p>
               )}
             </div>
 

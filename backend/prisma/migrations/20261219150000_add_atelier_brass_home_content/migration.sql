@@ -1,0 +1,47 @@
+-- Atelier Brass home content fields and defaults.
+ALTER TABLE "HomeSettings"
+ADD COLUMN "badgeText" TEXT NOT NULL DEFAULT 'MADE TO ORDER • HANDCRAFTED • INSURED TO THE USA •',
+ADD COLUMN "quoteImageUrl" TEXT,
+ADD COLUMN "quoteText" TEXT NOT NULL DEFAULT 'Some things are meant to be kept.',
+ADD COLUMN "newsletterImageUrl" TEXT;
+
+-- Replace the superseded Midnight Sapphire defaults on the existing row.
+UPDATE "HomeSettings"
+SET
+  "announcementMessages" = '[]'::jsonb,
+  "heroSlides" = '[]'::jsonb,
+  "trustItems" = '[]'::jsonb,
+  "productTabs" = '[]'::jsonb,
+  "momentsMosaic" = '[]'::jsonb,
+  "jerliaWay" = '[]'::jsonb,
+  "faqs" = '[]'::jsonb,
+  "styleTiles" = '[]'::jsonb,
+  "giftGuideLinks" = '[]'::jsonb,
+  "galleryTiles" = '[]'::jsonb,
+  "budgetTiles" = '[]'::jsonb,
+  "signatureProductId" = NULL,
+  "signatureImageUrl" = NULL,
+  "heroImageUrl" = NULL,
+  "heroVideoUrl" = NULL,
+  "heroPosterUrl" = NULL,
+  "craftImageUrl" = NULL,
+  "valuesImageUrl" = NULL,
+  "giftGuideImageUrl" = '/uploads/mxsgbjuu-c223f02ab327920795bc3452b7081456.jpg',
+  "quoteImageUrl" = '/uploads/mxsgb962-b58a67f584fd8cfd4c44445ccc17e38f.jpg',
+  "newsletterImageUrl" = '/uploads/mxsgbk4u-47cff40c34cfb139d27cbfbdf7388b99.jpg',
+  "heroLabel" = 'Jerlia fine rings',
+  "heroHeadline" = 'Heirlooms, begun today.',
+  "heroLine" = 'Fine rings in precious metals and considered stones, made to order and kept for a lifetime.',
+  "heroPrimaryCtaLabel" = 'Shop rings',
+  "heroSecondaryCtaLabel" = 'Find your shape',
+  "engravingLabel" = 'ENGRAVING',
+  "engravingHeading" = 'A few words, kept close.',
+  "engravingLine" = 'Add a name, a date or a promise inside the band, finished by hand.',
+  "engravingCtaLabel" = 'SHOP RINGS',
+  "giftGuideLabel" = 'GIFT GUIDE',
+  "giftGuideHeading" = 'A ring for every chapter',
+  "badgeText" = 'MADE TO ORDER • HANDCRAFTED • INSURED TO THE USA •',
+  "quoteText" = 'Some things are meant to be kept.',
+  "signatureLabel" = 'THE SIGNATURE',
+  "signatureStory" = 'A considered setting, a stone with depth, and a band shaped to be worn every day.',
+  "signatureCtaLabel" = 'Discover the ring';

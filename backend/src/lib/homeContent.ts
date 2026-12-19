@@ -40,7 +40,7 @@ export type HeroSlide = {
   secondaryCtaUrl: string;
 };
 
-export type ProductTabSource = "NEWEST" | "BEST_SELLERS" | "STYLE" | "PICKS";
+export type ProductTabSource = "NEWEST" | "BEST_SELLERS" | "STYLE" | "PICKS" | "READY_TO_SHIP";
 
 export type ProductTab = {
   id: string;
@@ -84,43 +84,43 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
     posterUrl: null,
     focusX: "center",
     focusY: "center",
-    label: "Jerlia fine rings",
-    headline: "Rings made to be kept",
-    line: "Quietly elegant rings in precious metals and considered stones - made for everyday wear, and for keeping.",
+    label: "The collection",
+    headline: "Heirlooms, begun today.",
+    line: "Fine rings in precious metals and considered stones, made to order and kept for a lifetime.",
     primaryCtaLabel: "Shop rings",
     primaryCtaUrl: "/rings",
-    secondaryCtaLabel: "Find your size",
-    secondaryCtaUrl: "/ring-size-guide",
+    secondaryCtaLabel: "Find your shape",
+    secondaryCtaUrl: "/shapes",
   },
   {
     id: "slide-2",
-    imageUrl: "/images/rings/aurora-solitaire-diamond-ring-1.svg",
+    imageUrl: "/uploads/mxsgbk4u-47cff40c34cfb139d27cbfbdf7388b99.jpg",
     videoUrl: null,
     posterUrl: null,
     focusX: "center",
     focusY: "center",
     label: "The solitaire",
-    headline: "A single stone, held in light",
+    headline: "A single stone, held in light.",
     line: "Clean proportions and a hand-set centre stone, made to be worn every day.",
-    primaryCtaLabel: "Explore solitaires",
-    primaryCtaUrl: "/rings?style=SOLITAIRE",
-    secondaryCtaLabel: "Shop by shape",
+    primaryCtaLabel: "Shop rings",
+    primaryCtaUrl: "/rings",
+    secondaryCtaLabel: "Find your shape",
     secondaryCtaUrl: "/shapes",
   },
   {
     id: "slide-3",
-    imageUrl: "/images/rings/evelyn-vintage-emerald-ring-1.svg",
+    imageUrl: "/uploads/mxsgbk30-ca5d5dc65650416139dce1a631d76cd1.jpg",
     videoUrl: null,
     posterUrl: null,
     focusX: "center",
     focusY: "center",
     label: "Made to order",
-    headline: "Made for the moment",
+    headline: "Made for the moment.",
     line: "Choose the metal, the carat and the size. We handcraft your ring in about 15 days.",
-    primaryCtaLabel: "Shop all rings",
+    primaryCtaLabel: "Shop rings",
     primaryCtaUrl: "/rings",
-    secondaryCtaLabel: "Our story",
-    secondaryCtaUrl: "/about",
+    secondaryCtaLabel: "Find your shape",
+    secondaryCtaUrl: "/shapes",
   },
 ];
 
@@ -142,9 +142,9 @@ export const DEFAULT_SIGNATURE = {
 
 export const DEFAULT_PRODUCT_TABS: ProductTab[] = [
   { id: "new-in", label: "New in", source: "NEWEST", style: null, productIds: [] },
-  { id: "best-sellers", label: "Best sellers", source: "BEST_SELLERS", style: null, productIds: [] },
   { id: "engagement", label: "Engagement", source: "STYLE", style: "SOLITAIRE", productIds: [] },
   { id: "bands", label: "Bands", source: "STYLE", style: "BAND", productIds: [] },
+  { id: "ready-to-ship", label: "Ready to ship", source: "READY_TO_SHIP", style: null, productIds: [] },
 ];
 
 export const DEFAULT_MOMENTS_MOSAIC: MomentPhoto[] = [];
@@ -153,26 +153,26 @@ export const DEFAULT_JERLIA_WAY: JerliaWayStep[] = [
   {
     id: "choose",
     title: "Choose",
-    text: "Pick the setting, metal and stone that feels like yours.",
-    imageUrl: null,
+    text: "Pick the ring, metal, carat and size that feel like yours.",
+    imageUrl: "/uploads/mxsgbkbj-6bfea779cf2eeff781f9b36687f876da.jpg",
   },
   {
     id: "confirm",
-    title: "We confirm",
+    title: "We confirm within 24 hours",
     text: "Our team checks your size, engraving and stone before we begin.",
-    imageUrl: null,
+    imageUrl: "/uploads/mxsgbk9a-f2a7b9f9582265072268b94a62aea65a.jpg",
   },
   {
     id: "handmade",
-    title: "Handmade in about 15 days",
-    text: "Each ring is made to order by hand in India.",
-    imageUrl: null,
+    title: "Handmade in about {dispatchDays} days",
+    text: "Each made-to-order ring is crafted by hand in India.",
+    imageUrl: "/uploads/mxsgbkf1-3c47d850b9dc5248b4ef8129a9e15015.jpg",
   },
   {
     id: "delivery",
-    title: "Insured delivery",
+    title: "Insured delivery to you",
     text: "Shipped to the USA with insurance and duties shown at checkout.",
-    imageUrl: null,
+    imageUrl: "/uploads/mxsgbjuu-c223f02ab327920795bc3452b7081456.jpg",
   },
 ];
 
@@ -187,7 +187,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
     id: "faq-timing",
     question: "How long does a made-to-order ring take?",
     answer:
-      "Made-to-order rings are handmade in about 15 days before they ship. The ring page shows the current dispatch estimate for that piece.",
+      "Made-to-order rings are handmade in about {dispatchDays} days before they ship. The ring page shows the current dispatch estimate for that piece.",
   },
   {
     id: "faq-shipping",
@@ -380,7 +380,8 @@ export function parseProductTabs(value: unknown): ProductTab[] {
       source !== "NEWEST" &&
       source !== "BEST_SELLERS" &&
       source !== "STYLE" &&
-      source !== "PICKS"
+      source !== "PICKS" &&
+      source !== "READY_TO_SHIP"
     ) {
       return cloneTabs();
     }

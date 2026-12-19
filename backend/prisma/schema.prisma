@@ -413,6 +413,11 @@ model HomeSettings {
   momentsMosaic         Json     @default("[]")
   jerliaWay             Json     @default("[]")
   faqs                  Json     @default("[]")
+  // Atelier Brass home content.
+  badgeText             String   @default("MADE TO ORDER • HANDCRAFTED • INSURED TO THE USA •")
+  quoteImageUrl         String?
+  quoteText             String   @default("Some things are meant to be kept.")
+  newsletterImageUrl    String?
   aboutTitle            String
   aboutDraft            String
   createdAt             DateTime @default(now())

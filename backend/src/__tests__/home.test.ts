@@ -83,6 +83,10 @@ describe("Home page content, reviews and uploads", () => {
       valuesItemOne: "Handcrafted in India",
       valuesItemTwo: "Insured shipping to the USA",
       valuesItemThree: "Duties included at checkout",
+      badgeText: HOME_SETTINGS_DEFAULTS.badgeText,
+      quoteText: HOME_SETTINGS_DEFAULTS.quoteText,
+      quoteImageUrl: HOME_SETTINGS_DEFAULTS.quoteImageUrl,
+      newsletterImageUrl: HOME_SETTINGS_DEFAULTS.newsletterImageUrl,
     });
     expect(res.body.settings.styleTiles.map((t: { style: string }) => t.style)).toEqual([
       "SOLITAIRE",
@@ -91,7 +95,12 @@ describe("Home page content, reviews and uploads", () => {
       "BAND",
       "STACKABLE",
     ]);
-    expect(res.body.settings.styleTiles.every((t: { imageUrl: unknown }) => t.imageUrl === null)).toBe(true);
+    expect(
+      res.body.settings.styleTiles.every(
+        (t: { imageUrl: unknown }) =>
+          typeof t.imageUrl === "string" && t.imageUrl.startsWith("/uploads/")
+      )
+    ).toBe(true);
     expect(res.body.settings.galleryTiles).toEqual([]);
     expect(res.body.reviews).toEqual([]);
 

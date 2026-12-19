@@ -4,8 +4,22 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Midnight Sapphire palette. Values live in src/index.css so the whole
+        // Atelier Brass palette. Values live in src/index.css so the whole
         // look can be re-themed from one place.
+        brass: "rgb(var(--color-brass) / <alpha-value>)",
+        olive: {
+          DEFAULT: "rgb(var(--color-olive) / <alpha-value>)",
+          deep: "rgb(var(--color-olive-deep) / <alpha-value>)",
+        },
+        lime: "rgb(var(--color-lime) / <alpha-value>)",
+        linen: "rgb(var(--color-linen) / <alpha-value>)",
+        parchment: "rgb(var(--color-parchment) / <alpha-value>)",
+        champagne: "rgb(var(--color-champagne) / <alpha-value>)",
+        hairline: "rgb(var(--color-hairline) / <alpha-value>)",
+        stone: "rgb(var(--color-stone) / <alpha-value>)",
+
+        // Legacy token names mapped onto the Atelier palette so the admin and
+        // shared customer screens inherit the same colours without redesign.
         paper: "rgb(var(--color-paper) / <alpha-value>)",
         sapphire: {
           DEFAULT: "rgb(var(--color-sapphire) / <alpha-value>)",
@@ -30,9 +44,6 @@ export default {
           soft: "rgb(var(--color-gold-soft) / <alpha-value>)",
           ink: "rgb(var(--color-gold-ink) / <alpha-value>)",
         },
-
-        // Legacy token names kept so the admin screens inherit the shared
-        // palette without being redesigned.
         emerald: {
           900: "rgb(var(--color-ink) / <alpha-value>)",
           800: "rgb(var(--color-ink) / <alpha-value>)",
@@ -62,6 +73,15 @@ export default {
       },
       maxWidth: {
         content: "1400px",
+      },
+      keyframes: {
+        fadeIn: {
+          from: { opacity: "0" },
+          to: { opacity: "1" },
+        },
+      },
+      animation: {
+        "fade-in": "fadeIn 320ms ease-out both",
       },
     },
   },

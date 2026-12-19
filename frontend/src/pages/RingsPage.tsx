@@ -8,6 +8,7 @@ import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
+import { Ornament } from "../components/Atelier";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
@@ -287,7 +288,7 @@ function FilterPanel({
                   </span>
                   <span>{metal.label}</span>
                   {active ? (
-                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
                   ) : null}
                 </button>
               );
@@ -310,8 +311,8 @@ function FilterPanel({
                   onClick={() => onChange({ carat: active ? "" : caratOption })}
                   className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-3 text-sm transition-colors ${
                     active
-                      ? "border-sapphire bg-sapphire text-pearl"
-                      : "border-line bg-paper text-ink-700 hover:border-gold"
+                      ? "border-brass bg-brass text-linen"
+                      : "border-hairline bg-linen text-stone hover:border-brass"
                   }`}
                 >
                   {caratOption}
@@ -338,8 +339,8 @@ function FilterPanel({
                 onClick={() => onChange({ madeToOrder: active ? "" : option.value })}
                 className={`inline-flex min-h-[44px] items-center justify-center border px-2 text-xs font-medium transition-colors ${
                   active
-                    ? "border-sapphire bg-sapphire text-pearl"
-                    : "border-line bg-paper text-ink-700 hover:border-gold"
+                    ? "border-brass bg-brass text-linen"
+                    : "border-hairline bg-linen text-stone hover:border-brass"
                 }`}
               >
                 {option.label}
@@ -371,7 +372,7 @@ function FilterPanel({
                   />
                   <span>{shapeOption.label}</span>
                   {active ? (
-                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
                   ) : null}
                 </button>
               );
@@ -393,7 +394,7 @@ function FilterPanel({
             aria-hidden="true"
           >
             <div
-              className="absolute h-full rounded-full bg-sapphire"
+              className="absolute h-full rounded-full bg-brass"
               style={{ left: `${leftPct}%`, right: `${100 - rightPct}%` }}
             />
           </div>
@@ -504,7 +505,7 @@ function FilterPanel({
                 <StyleIcon style={option.value} className={active ? "text-ink-900" : "text-ink-500"} />
                 <span>{option.label}</span>
                 {active ? (
-                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-gold" aria-hidden="true" />
+                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-brass" aria-hidden="true" />
                 ) : null}
               </button>
             );
@@ -526,8 +527,8 @@ function FilterPanel({
                 onClick={() => onChange({ size: active ? "" : sizeOption })}
                 className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-2 text-sm transition-colors ${
                   active
-                    ? "border-sapphire bg-sapphire text-pearl"
-                    : "border-line bg-paper text-ink-700 hover:border-gold"
+                    ? "border-brass bg-brass text-linen"
+                    : "border-hairline bg-linen text-stone hover:border-brass"
                 }`}
               >
                 {sizeOption}
@@ -969,21 +970,23 @@ export function RingsPage() {
   return (
     <Layout>
       <main className="pb-16">
-        {/* Slim sapphire banner: title follows the active filter */}
+        {/* Parchment banner: title follows the active filter */}
         <section
-          className="grain-sapphire relative isolate overflow-hidden bg-sapphire py-12 text-pearl md:py-16"
+          className="border-b border-hairline bg-parchment py-10 md:py-14"
           aria-labelledby="rings-heading"
         >
           <div className="container-page">
-            <p className="label-gold text-gold-soft">The collection</p>
+            <p className="label-caps">The collection</p>
             <h1
               id="rings-heading"
-              className="mt-3 font-display text-4xl font-medium leading-[1.02] tracking-[-0.01em] text-ivory-50 md:text-6xl"
+              className="mt-3 font-display text-4xl leading-[1.04] text-olive md:text-6xl"
             >
               {ringsBannerTitle(urlFilters)}
             </h1>
-            <div className="mt-5 h-px w-14 bg-gold" aria-hidden="true" />
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-pearl/80 md:text-base">
+            <div className="mt-5">
+              <Ornament />
+            </div>
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-stone md:text-base">
               Fine rings in precious metals and considered stones, made to be worn and kept.
             </p>
           </div>
@@ -1006,10 +1009,10 @@ export function RingsPage() {
                       type="button"
                       aria-pressed={active}
                       onClick={() => updateParams({ shape: active ? null : shapeOption.value })}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-medium tracking-[0.04em] transition-colors ${
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
                         active
-                          ? "border-sapphire bg-sapphire text-pearl"
-                          : "border-gold/40 bg-pearl text-ink-900 hover:border-gold"
+                          ? "border-brass bg-brass text-linen"
+                          : "border-hairline bg-linen text-olive hover:border-brass"
                       }`}
                     >
                       <ShapeIcon shape={shapeOption.value} className="h-4 w-4 shrink-0" />
@@ -1019,7 +1022,7 @@ export function RingsPage() {
                 })}
                 <Link
                   to="/shapes"
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-ink-900 underline decoration-gold underline-offset-4 transition-colors hover:text-gold-ink"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-brass underline decoration-brass/50 underline-offset-4 transition-colors hover:text-olive"
                 >
                   All shapes <span aria-hidden="true">&rarr;</span>
                 </Link>
@@ -1028,7 +1031,7 @@ export function RingsPage() {
           ) : null}
 
           {/* Slim toolbar: on-hand toggle, filters button, count, quick stone chips */}
-          <div className="mt-6 border-y border-line py-2.5">
+          <div className="mt-6 border-y border-hairline py-2.5">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <button
                 type="button"
@@ -1038,15 +1041,15 @@ export function RingsPage() {
               >
                 <span
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
-                    onHandView ? "border-sapphire bg-sapphire" : "border-ink-500 bg-paper"
+                    onHandView ? "border-brass bg-brass" : "border-stone bg-linen"
                   }`}
                   aria-hidden="true"
                 >
                   <span
                     className={`block h-3.5 w-3.5 rounded-full transition-transform ${
                       onHandView
-                        ? "translate-x-[18px] bg-pearl"
-                        : "translate-x-[3px] bg-ink-500"
+                        ? "translate-x-[18px] bg-linen"
+                        : "translate-x-[3px] bg-stone"
                     }`}
                   />
                 </span>
@@ -1062,7 +1065,7 @@ export function RingsPage() {
               >
                 Filters &amp; sort
                 {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sapphire px-1 text-[10px] leading-none text-pearl">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] leading-none text-pearl">
                     {activeFilters.length}
                   </span>
                 ) : null}
@@ -1078,7 +1081,7 @@ export function RingsPage() {
               >
                 Filters &amp; sort
                 {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sapphire px-1 text-[10px] leading-none text-pearl">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] leading-none text-pearl">
                     {activeFilters.length}
                   </span>
                 ) : null}
@@ -1103,8 +1106,8 @@ export function RingsPage() {
                       onClick={() => updateParams({ stone: active ? null : chip.value })}
                       className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-xs font-medium transition-colors ${
                         active
-                          ? "border-sapphire bg-sapphire text-pearl"
-                          : "border-line bg-paper text-ink-700 hover:border-gold"
+                          ? "border-brass bg-brass text-linen"
+                          : "border-hairline bg-linen text-stone hover:border-brass"
                       }`}
                     >
                       {chip.label}
@@ -1174,7 +1177,7 @@ export function RingsPage() {
               <div className="-mx-5 lg:mx-0">
                 {loading && (
                   <div
-                    className="grid grid-cols-2 gap-px border-y border-line bg-line lg:grid-cols-3"
+                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3"
                     aria-label="Loading rings"
                   >
                     {Array.from({ length: 12 }).map((_, index) => (
@@ -1184,7 +1187,7 @@ export function RingsPage() {
                 )}
 
                 {!loading && error && (
-                  <div className="border-y border-line">
+                  <div className="border-y border-hairline">
                     <ErrorState message={error} onRetry={load} />
                   </div>
                 )}
@@ -1197,7 +1200,7 @@ export function RingsPage() {
                 )}
 
                 {!loading && !error && !pageOutOfRange && items.length > 0 && (
-                  <div className="grid grid-cols-2 gap-px border-y border-line bg-line lg:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
                     {gridCells.map((cell) =>
                       cell.kind === "product" ? (
                         <GalleryProductCard
@@ -1209,7 +1212,7 @@ export function RingsPage() {
                       ) : (
                         <div
                           key={`t-${cell.slot}-${cell.tile.id}`}
-                          className="col-span-2 aspect-[4/5] bg-paper lg:col-span-1 lg:row-span-2 lg:aspect-auto"
+                          className="col-span-2 aspect-[4/5] bg-linen lg:col-span-1 lg:row-span-2 lg:aspect-auto"
                         >
                           <EditorialTile tile={cell.tile} className="h-full w-full" />
                         </div>
@@ -1254,12 +1257,12 @@ export function RingsPage() {
         {filtersOpen && (
           <div
             id="mobile-filters-panel"
-            className="fixed inset-0 z-50 flex flex-col bg-paper lg:hidden"
+            className="fixed inset-0 z-50 flex flex-col bg-linen lg:hidden"
             role="dialog"
             aria-modal="true"
             aria-label="Filters and sort"
           >
-            <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-line">
+            <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-hairline">
               <h2 className="text-sm font-medium uppercase tracking-wideish text-ink-900">
                 Filters &amp; sort
               </h2>
@@ -1296,7 +1299,7 @@ export function RingsPage() {
                 hasActiveFilters={draftHasActiveFilters}
               />
             </div>
-            <div className="container-page flex shrink-0 gap-3 border-t border-line py-4">
+            <div className="container-page flex shrink-0 gap-3 border-t border-hairline py-4">
               <button
                 type="button"
                 onClick={() => setDraft(DEFAULT_FILTERS)}
