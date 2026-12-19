@@ -400,6 +400,19 @@ model HomeSettings {
   giftGuideLabel        String   @default("GIFT GUIDE")
   giftGuideHeading      String   @default("For the moments that matter")
   giftGuideLinks        Json     @default("[]")
+  // Midnight Sapphire home content (stored as JSON, validated with Zod).
+  announcementMessages  Json     @default("[]")
+  heroSlides            Json     @default("[]")
+  trustItems            Json     @default("[]")
+  signatureProductId    Int?
+  signatureImageUrl     String?
+  signatureLabel        String   @default("THE SIGNATURE")
+  signatureStory        String   @default("A considered setting, a stone with depth, and a band shaped to be worn every day.")
+  signatureCtaLabel     String   @default("Discover the ring")
+  productTabs           Json     @default("[]")
+  momentsMosaic         Json     @default("[]")
+  jerliaWay             Json     @default("[]")
+  faqs                  Json     @default("[]")
   aboutTitle            String
   aboutDraft            String
   createdAt             DateTime @default(now())

@@ -4,51 +4,10 @@ import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { productListQuerySchema, productSlugSchema } from "./productSchemas";
 
-export const productsRouter = Router();
+import { productCaratWhere, productMetalWhere } from "../lib/productFilters";
+import { publicProductSelect as listSelect } from "../lib/productSelect";
 
-const listSelect = {
-  id: true,
-  name: true,
-  slug: true,
-  description: true,
-  basePrice: true,
-  metal: true,
-  purity: true,
-  stone: true,
-  shape: true,
-  style: true,
-  weightGrams: true,
-  onHandImageUrl: true,
-  badge: true,
-  compareAtPrice: true,
-  isFeatured: true,
-  madeToOrder: true,
-  dispatchDays: true,
-  createdAt: true,
-  category: { select: { name: true, slug: true } },
-  images: {
-    select: { url: true, altText: true, metal: true, sortOrder: true },
-    orderBy: { sortOrder: "asc" as const },
-  },
-  variants: {
-    select: { id: true, ringSize: true, stock: true, sku: true, priceAdjustment: true },
-    orderBy: { ringSize: "asc" as const },
-  },
-  optionGroups: {
-    where: { options: { some: { enabled: true } } },
-    select: {
-      kind: true,
-      label: true,
-      sortOrder: true,
-      options: {
-        where: { enabled: true },
-        select: { value: true, label: true, priceAdjustment: true, sortOrder: true },
-        orderBy: { sortOrder: "asc" as const },
-      },
-    },
-    orderBy: { sortOrder: "asc" as const },
-  },
-} satisfies Prisma.ProductSelect;
+export const productsRouter = Router();
 
 productsRouter.get("/", async (req, res, next) => {
   try {
@@ -64,13 +23,18 @@ productsRouter.get("/", async (req, res, next) => {
         ]
       : null;
 
+    const andClauses: Prisma.ProductWhereInput[] = [];
+    if (q.metal) andClauses.push(productMetalWhere(q.metal));
+    if (q.carat) andClauses.push(productCaratWhere(q.carat));
+    if (orSearch) andClauses.push({ OR: orSearch });
+
     const where: Prisma.ProductWhereInput = {
       isActive: true,
       ...(q.category ? { category: { slug: q.category } } : {}),
-      ...(q.metal ? { metal: q.metal } : {}),
       ...(q.stone ? { stone: q.stone } : {}),
       ...(q.shape ? { shape: q.shape } : {}),
       ...(q.style ? { style: q.style } : {}),
+      ...(q.madeToOrder !== undefined ? { madeToOrder: q.madeToOrder } : {}),
       ...(q.minPrice !== undefined || q.maxPrice !== undefined
         ? {
             basePrice: {
@@ -80,7 +44,7 @@ productsRouter.get("/", async (req, res, next) => {
           }
         : {}),
       ...(q.size ? { variants: { some: { ringSize: q.size, stock: { gt: 0 } } } } : {}),
-      ...(orSearch ? { OR: orSearch } : {}),
+      ...(andClauses.length > 0 ? { AND: andClauses } : {}),
     };
 
     const orderBy: Prisma.ProductOrderByWithRelationInput =

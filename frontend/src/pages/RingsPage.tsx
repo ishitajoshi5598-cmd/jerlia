@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useSearchParams } from "react-router";
+import { Link, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { GalleryProductCard } from "../components/GalleryProductCard";
 import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
@@ -12,6 +12,7 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import {
+  CARAT_OPTIONS,
   METAL_OPTIONS,
   SHAPE_OPTIONS,
   STONE_OPTIONS,
@@ -26,6 +27,7 @@ import {
   metalSwatchBackground,
   type SortValue,
 } from "../lib/catalog";
+import { productMatchesCarat, productMatchesMetal } from "../lib/productFilterRules";
 import { setOnHandView, useOnHandView } from "../lib/onHandPreference";
 import { fetchHomeContent, type GalleryTileSetting } from "../lib/homeApi";
 import type { Product } from "../lib/types";
@@ -39,10 +41,12 @@ type ProductsResponse = {
 
 type FiltersState = {
   metal: string;
+  carat: string;
   stone: string;
   shape: string;
   style: string;
   size: string;
+  madeToOrder: string;
   sort: SortValue;
   minPrice: string;
   maxPrice: string;
@@ -51,10 +55,12 @@ type FiltersState = {
 
 const DEFAULT_FILTERS: FiltersState = {
   metal: "",
+  carat: "",
   stone: "",
   shape: "",
   style: "",
   size: "",
+  madeToOrder: "",
   sort: "newest",
   minPrice: "",
   maxPrice: "",
@@ -62,6 +68,22 @@ const DEFAULT_FILTERS: FiltersState = {
 };
 
 const PAGE_SIZE = 12;
+
+/** Title shown in the rings banner and updated from the active URL filters. */
+function ringsBannerTitle(filters: {
+  shape: string;
+  style: string;
+  stone: string;
+  metal: string;
+  carat: string;
+}): string {
+  if (filters.shape) return `${labelForShape(filters.shape)} rings`;
+  if (filters.style) return `${labelForStyle(filters.style)} rings`;
+  if (filters.stone) return `${labelForStone(filters.stone)} rings`;
+  if (filters.metal) return `${labelForMetal(filters.metal)} rings`;
+  if (filters.carat) return `${filters.carat} rings`;
+  return "Rings";
+}
 
 const QUICK_STONE_CHIPS = [
   { value: "DIAMOND", label: "Diamond" },
@@ -108,10 +130,12 @@ function buildProductsUrl(filters: FiltersState, page: number, limit: number): s
   q.set("page", String(page));
   q.set("sort", filters.sort);
   if (filters.metal) q.set("metal", filters.metal);
+  if (filters.carat) q.set("carat", filters.carat);
   if (filters.stone) q.set("stone", filters.stone);
   if (filters.shape) q.set("shape", filters.shape);
   if (filters.style) q.set("style", filters.style);
   if (filters.size) q.set("size", filters.size);
+  if (filters.madeToOrder) q.set("madeToOrder", filters.madeToOrder);
   if (filters.search) q.set("search", filters.search);
   const minCents = dollarsToCents(filters.minPrice);
   const maxCents = dollarsToCents(filters.maxPrice);
@@ -132,6 +156,7 @@ type FilterPanelProps = {
   onChange: (patch: Partial<FiltersState>) => void;
   onClearAll: () => void;
   availableMetals: readonly { value: string; label: string }[];
+  availableCarats: readonly string[];
   availableShapes: readonly { value: string; label: string }[];
   priceBounds: { min: number; max: number };
   hasActiveFilters: boolean;
@@ -143,6 +168,7 @@ function FilterPanel({
   onChange,
   onClearAll,
   availableMetals,
+  availableCarats,
   availableShapes,
   priceBounds,
   hasActiveFilters,
@@ -270,6 +296,59 @@ function FilterPanel({
         </div>
       </div>
 
+      {availableCarats.length > 0 ? (
+        <div>
+          <p className="label-caps">Carat</p>
+          <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Carat">
+            {availableCarats.map((caratOption) => {
+              const active = value.carat === caratOption;
+              return (
+                <button
+                  key={caratOption}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ carat: active ? "" : caratOption })}
+                  className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-3 text-sm transition-colors ${
+                    active
+                      ? "border-sapphire bg-sapphire text-pearl"
+                      : "border-line bg-paper text-ink-700 hover:border-gold"
+                  }`}
+                >
+                  {caratOption}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      <div>
+        <p className="label-caps">Availability</p>
+        <div className="mt-2.5 grid grid-cols-2 gap-2">
+          {[
+            { value: "false", label: "Ready to ship" },
+            { value: "true", label: "Made to order" },
+          ].map((option) => {
+            const active = value.madeToOrder === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onChange({ madeToOrder: active ? "" : option.value })}
+                className={`inline-flex min-h-[44px] items-center justify-center border px-2 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-sapphire bg-sapphire text-pearl"
+                    : "border-line bg-paper text-ink-700 hover:border-gold"
+                }`}
+              >
+                {option.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       {availableShapes.length > 0 ? (
         <div>
           <p className="label-caps">Shape</p>
@@ -314,7 +393,7 @@ function FilterPanel({
             aria-hidden="true"
           >
             <div
-              className="absolute h-full rounded-full bg-ink-900"
+              className="absolute h-full rounded-full bg-sapphire"
               style={{ left: `${leftPct}%`, right: `${100 - rightPct}%` }}
             />
           </div>
@@ -447,8 +526,8 @@ function FilterPanel({
                 onClick={() => onChange({ size: active ? "" : sizeOption })}
                 className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-2 text-sm transition-colors ${
                   active
-                    ? "border-ink-900 bg-ink-900 text-white"
-                    : "border-line bg-paper text-ink-700 hover:border-ink-900"
+                    ? "border-sapphire bg-sapphire text-pearl"
+                    : "border-line bg-paper text-ink-700 hover:border-gold"
                 }`}
               >
                 {sizeOption}
@@ -493,6 +572,9 @@ export function RingsPage() {
   const sortRaw = params.get("sort") || "";
   const caratRaw = params.get("carat") || "";
   const carat = isCaratValue(caratRaw) ? caratRaw : "";
+  const madeToOrderRaw = params.get("madeToOrder") || "";
+  const madeToOrder =
+    madeToOrderRaw === "true" || madeToOrderRaw === "false" ? madeToOrderRaw : "";
 
   const metal = METAL_OPTIONS.some((o) => o.value === metalRaw)
     ? (metalRaw as (typeof METAL_OPTIONS)[number]["value"])
@@ -520,16 +602,18 @@ export function RingsPage() {
   const urlFilters = useMemo<FiltersState>(
     () => ({
       metal,
+      carat,
       stone,
       shape,
       style,
       size,
+      madeToOrder,
       sort,
       minPrice: minPriceRaw,
       maxPrice: maxPriceRaw,
       search,
     }),
-    [metal, stone, shape, style, size, sort, minPriceRaw, maxPriceRaw, search]
+    [metal, carat, stone, shape, style, size, madeToOrder, sort, minPriceRaw, maxPriceRaw, search]
   );
 
   const updateParams = useCallback(
@@ -595,7 +679,15 @@ export function RingsPage() {
   }, []);
 
   const availableMetals = useMemo(
-    () => METAL_OPTIONS.filter((option) => catalog.some((product) => product.metal === option.value)),
+    () =>
+      METAL_OPTIONS.filter((option) =>
+        catalog.some((product) => productMatchesMetal(product, option.value))
+      ),
+    [catalog]
+  );
+
+  const availableCarats = useMemo(
+    () => CARAT_OPTIONS.filter((caratOption) => catalog.some((product) => productMatchesCarat(product, caratOption))),
     [catalog]
   );
 
@@ -692,10 +784,12 @@ export function RingsPage() {
       else next.set(key, value);
     };
     setOrDelete("metal", draft.metal);
+    setOrDelete("carat", draft.carat);
     setOrDelete("stone", draft.stone);
     setOrDelete("shape", draft.shape);
     setOrDelete("style", draft.style);
     setOrDelete("size", draft.size);
+    setOrDelete("madeToOrder", draft.madeToOrder);
     setOrDelete("search", draft.search);
     setOrDelete("minPrice", draft.minPrice);
     setOrDelete("maxPrice", draft.maxPrice);
@@ -788,6 +882,13 @@ export function RingsPage() {
       onRemove: () => updateParams({ metal: null }),
     });
   }
+  if (carat) {
+    activeFilters.push({
+      key: "carat",
+      label: `Carat: ${carat}`,
+      onRemove: () => updateParams({ carat: null }),
+    });
+  }
   if (stone) {
     activeFilters.push({
       key: "stone",
@@ -814,6 +915,13 @@ export function RingsPage() {
       key: "size",
       label: `Size: US ${size}`,
       onRemove: () => updateParams({ size: null }),
+    });
+  }
+  if (madeToOrder) {
+    activeFilters.push({
+      key: "madeToOrder",
+      label: madeToOrder === "true" ? "Made to order" : "Ready to ship",
+      onRemove: () => updateParams({ madeToOrder: null }),
     });
   }
   if (minPriceRaw) {
@@ -860,19 +968,67 @@ export function RingsPage() {
 
   return (
     <Layout>
-      <main className="pb-16 pt-8 md:pt-12">
-        <div className="container-page">
-          <div className="max-w-3xl">
-            <h1 className="font-serif text-5xl font-medium leading-[1.02] tracking-[-0.01em] text-ink-900 md:text-6xl">
-              Rings
+      <main className="pb-16">
+        {/* Slim sapphire banner: title follows the active filter */}
+        <section
+          className="grain-sapphire relative isolate overflow-hidden bg-sapphire py-12 text-pearl md:py-16"
+          aria-labelledby="rings-heading"
+        >
+          <div className="container-page">
+            <p className="label-gold text-gold-soft">The collection</p>
+            <h1
+              id="rings-heading"
+              className="mt-3 font-display text-4xl font-medium leading-[1.02] tracking-[-0.01em] text-ivory-50 md:text-6xl"
+            >
+              {ringsBannerTitle(urlFilters)}
             </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-6 text-ink-700 md:text-base md:leading-7">
+            <div className="mt-5 h-px w-14 bg-gold" aria-hidden="true" />
+            <p className="mt-5 max-w-2xl text-sm leading-7 text-pearl/80 md:text-base">
               Fine rings in precious metals and considered stones, made to be worn and kept.
             </p>
           </div>
+        </section>
+
+        <div className="container-page">
+          {/* Shape chips with icons, active URL shape highlighted */}
+          {availableShapes.length > 0 ? (
+            <div className="mt-6 md:mt-8">
+              <div
+                className="no-scrollbar -mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0"
+                role="group"
+                aria-label="Shop by shape"
+              >
+                {availableShapes.map((shapeOption) => {
+                  const active = shape === shapeOption.value;
+                  return (
+                    <button
+                      key={shapeOption.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => updateParams({ shape: active ? null : shapeOption.value })}
+                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-xs font-medium tracking-[0.04em] transition-colors ${
+                        active
+                          ? "border-sapphire bg-sapphire text-pearl"
+                          : "border-gold/40 bg-pearl text-ink-900 hover:border-gold"
+                      }`}
+                    >
+                      <ShapeIcon shape={shapeOption.value} className="h-4 w-4 shrink-0" />
+                      {shapeOption.label}
+                    </button>
+                  );
+                })}
+                <Link
+                  to="/shapes"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[11px] font-medium uppercase tracking-[0.16em] text-ink-900 underline decoration-gold underline-offset-4 transition-colors hover:text-gold-ink"
+                >
+                  All shapes <span aria-hidden="true">&rarr;</span>
+                </Link>
+              </div>
+            </div>
+          ) : null}
 
           {/* Slim toolbar: on-hand toggle, filters button, count, quick stone chips */}
-          <div className="mt-6 border-y border-line py-2.5 md:mt-8">
+          <div className="mt-6 border-y border-line py-2.5">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
               <button
                 type="button"
@@ -882,14 +1038,14 @@ export function RingsPage() {
               >
                 <span
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
-                    onHandView ? "border-ink-900 bg-ink-900" : "border-ink-500 bg-paper"
+                    onHandView ? "border-sapphire bg-sapphire" : "border-ink-500 bg-paper"
                   }`}
                   aria-hidden="true"
                 >
                   <span
                     className={`block h-3.5 w-3.5 rounded-full transition-transform ${
                       onHandView
-                        ? "translate-x-[18px] bg-paper"
+                        ? "translate-x-[18px] bg-pearl"
                         : "translate-x-[3px] bg-ink-500"
                     }`}
                   />
@@ -906,7 +1062,7 @@ export function RingsPage() {
               >
                 Filters &amp; sort
                 {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink-900 px-1 text-[10px] leading-none text-white">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sapphire px-1 text-[10px] leading-none text-pearl">
                     {activeFilters.length}
                   </span>
                 ) : null}
@@ -922,7 +1078,7 @@ export function RingsPage() {
               >
                 Filters &amp; sort
                 {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-ink-900 px-1 text-[10px] leading-none text-white">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-sapphire px-1 text-[10px] leading-none text-pearl">
                     {activeFilters.length}
                   </span>
                 ) : null}
@@ -947,8 +1103,8 @@ export function RingsPage() {
                       onClick={() => updateParams({ stone: active ? null : chip.value })}
                       className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-xs font-medium transition-colors ${
                         active
-                          ? "border-ink-900 bg-ink-900 text-white"
-                          : "border-line bg-paper text-ink-700 hover:border-ink-900"
+                          ? "border-sapphire bg-sapphire text-pearl"
+                          : "border-line bg-paper text-ink-700 hover:border-gold"
                       }`}
                     >
                       {chip.label}
@@ -957,37 +1113,6 @@ export function RingsPage() {
                 })}
               </div>
             </div>
-
-            {availableShapes.length > 0 ? (
-              <div
-                className="no-scrollbar -mx-5 mt-2.5 flex w-[calc(100%+2.5rem)] items-center gap-2 overflow-x-auto border-t border-line/70 px-5 pt-2.5 lg:hidden"
-                role="group"
-                aria-label="Quick shape filters"
-              >
-                <span className="shrink-0 pr-1 text-[11px] font-medium uppercase tracking-wideish text-ink-500">
-                  Shape
-                </span>
-                {availableShapes.map((shapeOption) => {
-                  const active = shape === shapeOption.value;
-                  return (
-                    <button
-                      key={shapeOption.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => updateParams({ shape: active ? null : shapeOption.value })}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 text-xs font-medium transition-colors ${
-                        active
-                          ? "border-ink-900 bg-ink-900 text-white"
-                          : "border-line bg-paper text-ink-700 hover:border-ink-900"
-                      }`}
-                    >
-                      <ShapeIcon shape={shapeOption.value} className="h-4 w-4 shrink-0" />
-                      {shapeOption.label}
-                    </button>
-                  );
-                })}
-              </div>
-            ) : null}
           </div>
 
           {activeFilters.length > 0 ? (
@@ -1037,6 +1162,7 @@ export function RingsPage() {
                   onChange={updateFiltersFromPanel}
                   onClearAll={clearAll}
                   availableMetals={availableMetals}
+                  availableCarats={availableCarats}
                   availableShapes={availableShapes}
                   priceBounds={priceBounds}
                   hasActiveFilters={desktopHasActiveFilters}
@@ -1078,6 +1204,7 @@ export function RingsPage() {
                           key={`p-${cell.product.id}`}
                           product={cell.product}
                           carat={carat || null}
+                          metal={metal || null}
                         />
                       ) : (
                         <div
@@ -1163,6 +1290,7 @@ export function RingsPage() {
                 onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
                 onClearAll={() => setDraft(DEFAULT_FILTERS)}
                 availableMetals={availableMetals}
+                availableCarats={availableCarats}
                 availableShapes={availableShapes}
                 priceBounds={priceBounds}
                 hasActiveFilters={draftHasActiveFilters}

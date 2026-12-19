@@ -1,5 +1,27 @@
 import { Prisma, Style, type HomeSettings } from "@prisma/client";
 import {
+  DEFAULT_ANNOUNCEMENT_MESSAGES,
+  DEFAULT_FAQS,
+  DEFAULT_HERO_SLIDES,
+  DEFAULT_JERLIA_WAY,
+  DEFAULT_PRODUCT_TABS,
+  DEFAULT_SIGNATURE,
+  DEFAULT_TRUST_ITEMS,
+  parseAnnouncementMessages,
+  parseFaqs,
+  parseHeroSlides,
+  parseJerliaWay,
+  parseMomentsMosaic,
+  parseProductTabs,
+  parseTrustItems,
+  type AnnouncementMessage,
+  type FaqItem,
+  type HeroSlide,
+  type JerliaWayStep,
+  type MomentPhoto,
+  type ProductTab,
+} from "./homeContent";
+import {
   DEFAULT_BUDGET_TILES,
   DEFAULT_GIFT_GUIDE_LINKS,
   parseBudgetTiles,
@@ -42,6 +64,13 @@ export type HomeSettingsContent = Omit<
   | "galleryTiles"
   | "budgetTiles"
   | "giftGuideLinks"
+  | "announcementMessages"
+  | "heroSlides"
+  | "trustItems"
+  | "productTabs"
+  | "momentsMosaic"
+  | "jerliaWay"
+  | "faqs"
   | "createdAt"
   | "updatedAt"
 > & {
@@ -49,9 +78,28 @@ export type HomeSettingsContent = Omit<
   galleryTiles: GalleryTileSetting[];
   budgetTiles: BudgetTile[];
   giftGuideLinks: GiftGuideLink[];
+  announcementMessages: AnnouncementMessage[];
+  heroSlides: HeroSlide[];
+  trustItems: string[];
+  productTabs: ProductTab[];
+  momentsMosaic: MomentPhoto[];
+  jerliaWay: JerliaWayStep[];
+  faqs: FaqItem[];
 };
 
 export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
+  announcementMessages: DEFAULT_ANNOUNCEMENT_MESSAGES,
+  heroSlides: DEFAULT_HERO_SLIDES,
+  trustItems: DEFAULT_TRUST_ITEMS,
+  signatureProductId: DEFAULT_SIGNATURE.signatureProductId,
+  signatureImageUrl: DEFAULT_SIGNATURE.signatureImageUrl,
+  signatureLabel: DEFAULT_SIGNATURE.signatureLabel,
+  signatureStory: DEFAULT_SIGNATURE.signatureStory,
+  signatureCtaLabel: DEFAULT_SIGNATURE.signatureCtaLabel,
+  productTabs: DEFAULT_PRODUCT_TABS,
+  momentsMosaic: [],
+  jerliaWay: DEFAULT_JERLIA_WAY,
+  faqs: DEFAULT_FAQS,
   announcementEnabled: true,
   announcementText: "Insured shipping to the USA · Duties included at checkout",
   announcementLinkLabel: null,
@@ -178,6 +226,14 @@ export async function getHomeSettings(): Promise<HomeSettings> {
       galleryTiles: HOME_SETTINGS_DEFAULTS.galleryTiles as unknown as Prisma.InputJsonValue,
       budgetTiles: HOME_SETTINGS_DEFAULTS.budgetTiles as unknown as Prisma.InputJsonValue,
       giftGuideLinks: HOME_SETTINGS_DEFAULTS.giftGuideLinks as unknown as Prisma.InputJsonValue,
+      announcementMessages:
+        HOME_SETTINGS_DEFAULTS.announcementMessages as unknown as Prisma.InputJsonValue,
+      heroSlides: HOME_SETTINGS_DEFAULTS.heroSlides as unknown as Prisma.InputJsonValue,
+      trustItems: HOME_SETTINGS_DEFAULTS.trustItems as unknown as Prisma.InputJsonValue,
+      productTabs: HOME_SETTINGS_DEFAULTS.productTabs as unknown as Prisma.InputJsonValue,
+      momentsMosaic: HOME_SETTINGS_DEFAULTS.momentsMosaic as unknown as Prisma.InputJsonValue,
+      jerliaWay: HOME_SETTINGS_DEFAULTS.jerliaWay as unknown as Prisma.InputJsonValue,
+      faqs: HOME_SETTINGS_DEFAULTS.faqs as unknown as Prisma.InputJsonValue,
     },
   });
 }
@@ -228,6 +284,18 @@ export function serializeHomeSettings(row: HomeSettings): HomeSettingsContent & 
     giftGuideLabel: row.giftGuideLabel,
     giftGuideHeading: row.giftGuideHeading,
     giftGuideLinks: parseGiftGuideLinks(row.giftGuideLinks),
+    announcementMessages: parseAnnouncementMessages(row.announcementMessages),
+    heroSlides: parseHeroSlides(row.heroSlides),
+    trustItems: parseTrustItems(row.trustItems),
+    signatureProductId: row.signatureProductId,
+    signatureImageUrl: row.signatureImageUrl,
+    signatureLabel: row.signatureLabel,
+    signatureStory: row.signatureStory,
+    signatureCtaLabel: row.signatureCtaLabel,
+    productTabs: parseProductTabs(row.productTabs),
+    momentsMosaic: parseMomentsMosaic(row.momentsMosaic),
+    jerliaWay: parseJerliaWay(row.jerliaWay),
+    faqs: parseFaqs(row.faqs),
     aboutTitle: row.aboutTitle,
     aboutDraft: row.aboutDraft,
     updatedAt: row.updatedAt.toISOString(),
@@ -280,6 +348,11 @@ export async function updateHomeSettings(input: HomeSettingsUpdate): Promise<Hom
     "giftGuideImageUrl",
     "giftGuideLabel",
     "giftGuideHeading",
+    "signatureProductId",
+    "signatureImageUrl",
+    "signatureLabel",
+    "signatureStory",
+    "signatureCtaLabel",
     "aboutTitle",
     "aboutDraft",
   ] as const;
@@ -300,6 +373,20 @@ export async function updateHomeSettings(input: HomeSettingsUpdate): Promise<Hom
   }
   if (input.giftGuideLinks !== undefined) {
     data.giftGuideLinks = input.giftGuideLinks as unknown as Prisma.InputJsonValue;
+  }
+  const jsonKeys = [
+    "announcementMessages",
+    "heroSlides",
+    "trustItems",
+    "productTabs",
+    "momentsMosaic",
+    "jerliaWay",
+    "faqs",
+  ] as const;
+  for (const key of jsonKeys) {
+    if (input[key] !== undefined) {
+      data[key] = input[key] as unknown as Prisma.InputJsonValue;
+    }
   }
 
   return prisma.homeSettings.update({ where: { id: 1 }, data });

@@ -134,7 +134,7 @@ export function PromiseSection({
   const hasBoxItems = promise.boxItems.length > 0;
   const frameClass = embedded
     ? ""
-    : "-mx-5 mt-20 border-y border-line bg-ivory-50 px-5 py-12 sm:-mx-8 sm:px-8 md:py-16 lg:-mx-12 lg:px-12";
+    : "-mx-5 mt-20 border-y border-gold/25 bg-paper px-5 py-12 sm:-mx-8 sm:px-8 md:py-16 lg:-mx-12 lg:px-12";
 
   return (
     <section
@@ -150,7 +150,7 @@ export function PromiseSection({
       >
         {hasImage ? (
           <figure className="min-w-0">
-            <div className="aspect-[4/5] overflow-hidden bg-ivory-100">
+            <div className="aspect-[4/5] overflow-hidden border border-gold/25 bg-pearl">
               <img
                 src={promise.imageUrl ?? ""}
                 alt={promise.caption || promise.heading}
@@ -168,10 +168,10 @@ export function PromiseSection({
         ) : null}
 
         <div className={`min-w-0 ${hasImage ? "" : "max-w-3xl"}`}>
-          <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-gold">{promise.label}</p>
+          <p className="label-gold text-gold-ink">{promise.label}</p>
           <h2
             id="ring-promise-heading"
-            className="mt-3 max-w-xl font-serif text-3xl font-medium leading-[1.08] text-ink-900 md:text-4xl"
+            className="mt-3 max-w-xl font-display text-3xl font-medium leading-[1.08] text-ink-900 md:text-4xl"
           >
             {promise.heading}
           </h2>
@@ -186,9 +186,9 @@ export function PromiseSection({
                 {promise.boxItems.map((item) => (
                   <li
                     key={item.icon}
-                    className="flex aspect-square min-h-[76px] flex-col items-center justify-center gap-2 border border-line bg-paper px-1.5 text-center"
+                    className="flex aspect-square min-h-[76px] flex-col items-center justify-center gap-2 border border-gold/25 bg-paper px-1.5 text-center"
                   >
-                    <BoxIcon icon={item.icon} className="h-7 w-7 shrink-0 text-ink-900" />
+                    <BoxIcon icon={item.icon} className="h-7 w-7 shrink-0 text-gold-ink" />
                     <span className="text-[9px] font-medium uppercase leading-3 tracking-[0.12em] text-ink-700 sm:text-[10px]">
                       {item.label}
                     </span>
@@ -232,9 +232,9 @@ function StepCopy({ step }: { step: DisplayTimelineStep }) {
     <>
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="text-[11px] tabular-nums text-ink-500">{stepNumber(step.number)}</span>
-        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-gold">{step.timing}</span>
+        <span className="text-[10px] font-medium uppercase tracking-[0.14em] text-gold-ink">{step.timing}</span>
       </p>
-      <h3 className="mt-2 text-sm font-semibold leading-5 text-ink-900">{step.title}</h3>
+      <h3 className="mt-2 font-display text-lg font-medium leading-snug text-ink-900">{step.title}</h3>
       <p className="mt-1.5 text-sm leading-6 text-ink-600">{step.text}</p>
     </>
   );
@@ -269,7 +269,7 @@ export function TimelineSection({
       </p>
       <h2
         id="ring-timeline-heading"
-        className="mt-3 font-serif text-3xl font-medium leading-[1.08] text-ink-900 md:text-4xl"
+        className="mt-3 font-display text-3xl font-medium leading-[1.08] text-ink-900 md:text-4xl"
       >
         {timeline.heading}
       </h2>
@@ -294,11 +294,11 @@ export function TimelineSection({
         {steps.map((step, index) => (
           <li key={step.number} className="min-w-0 flex-1 pr-6 last:pr-0">
             <div className="flex items-center">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-paper text-ink-900">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-paper text-gold-ink">
                 <StepIcon index={step.iconIndex} />
               </span>
               {index < steps.length - 1 ? (
-                <span className="ml-3 h-px min-w-6 flex-1 bg-line" aria-hidden="true" />
+                <span className="ml-3 h-px min-w-6 flex-1 bg-gold/35" aria-hidden="true" />
               ) : null}
             </div>
             <div className="mt-5">
@@ -312,11 +312,11 @@ export function TimelineSection({
         {steps.map((step, index) => (
           <li key={step.number} className="flex gap-4">
             <div className="flex flex-col items-center">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center border border-line bg-paper text-ink-900">
+              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-gold/40 bg-paper text-gold-ink">
                 <StepIcon index={step.iconIndex} />
               </span>
               {index < steps.length - 1 ? (
-                <span className="mt-2 w-px flex-1 bg-line" aria-hidden="true" />
+                <span className="mt-2 w-px flex-1 bg-gold/35" aria-hidden="true" />
               ) : null}
             </div>
             <div className={`min-w-0 flex-1 pt-1 ${index < steps.length - 1 ? "pb-8" : ""}`}>
@@ -344,23 +344,23 @@ export function PairItWithSection({ products }: { products: Product[] }) {
   return (
     <section
       ref={reveal.ref}
-      className={`${reveal.className} mt-20 border-t border-line pt-12`}
+      className={`${reveal.className} mt-20 border-t border-gold/25 pt-12`}
       style={reveal.style}
       aria-labelledby="pair-it-with-heading"
     >
       <h2
         id="pair-it-with-heading"
-        className="font-serif text-3xl font-medium leading-[1.08] text-ink-900 md:text-4xl"
+        className="font-display text-3xl font-medium leading-[1.08] text-ink-900 md:text-4xl"
       >
         Pair it with
       </h2>
       <div
-        className={`-mx-5 mt-7 flex snap-x snap-mandatory overflow-x-auto border-y border-line bg-paper sm:-mx-8 md:mx-0 md:grid md:overflow-visible ${desktopCols}`}
+        className={`-mx-5 mt-7 flex snap-x snap-mandatory overflow-x-auto border-y border-gold/20 bg-pearl sm:-mx-8 md:mx-0 md:grid md:overflow-visible ${desktopCols}`}
       >
         {items.map((product, index) => (
           <div
             key={product.id}
-            className={`w-[72%] shrink-0 snap-start bg-paper ${
+            className={`w-[72%] shrink-0 snap-start bg-pearl ${
               index < items.length - 1 ? "border-r border-line" : ""
             }`}
           >

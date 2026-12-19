@@ -83,7 +83,7 @@ export function CartDrawer({
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Cart">
       <button
         type="button"
-        className="absolute inset-0 bg-ink-900/40"
+        className="absolute inset-0 bg-sapphire-deep/60"
         aria-hidden="true"
         tabIndex={-1}
         onClick={onClose}
@@ -93,7 +93,7 @@ export function CartDrawer({
         className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-paper"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-5">
-          <h2 className="font-serif text-2xl font-medium text-ink-900">Your bag</h2>
+          <h2 className="font-display text-2xl font-medium text-ink-900">Your bag</h2>
           <button
             ref={closeRef}
             type="button"
@@ -119,7 +119,7 @@ export function CartDrawer({
           )}
           {!loading && !error && !hasLines && (
             <div className="py-8">
-              <p className="font-serif text-2xl font-medium leading-snug text-ink-900">
+              <p className="font-display text-2xl font-medium leading-snug text-ink-900">
                 Your bag is waiting for something beautiful
               </p>
               <p className="mt-2 text-sm text-ink-500">Discover a ring made to be kept.</p>

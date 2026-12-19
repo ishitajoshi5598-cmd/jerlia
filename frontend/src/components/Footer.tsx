@@ -5,7 +5,7 @@ const FOOTER_COLUMNS = [
     heading: "Shop",
     links: [
       { to: "/rings", label: "All rings" },
-      { to: "/#new-rings", label: "New arrivals" },
+      { to: "/shapes", label: "Shop by shape" },
       { to: "/ring-size-guide", label: "Ring size guide" },
     ],
   },
@@ -34,40 +34,41 @@ const FOOTER_COLUMNS = [
   },
 ];
 
+/** 15. Footer on sapphire-deep with gold labels. */
 export function Footer() {
   const { pathname } = useLocation();
-  // The home page ends with a full-width banner, so the footer sits flush
-  // against it instead of leaving an empty gap above the border.
   const flush = pathname === "/";
   return (
     <footer
-      className={
-        flush
-          ? "border-t border-line bg-ivory-50"
-          : "mt-20 border-t border-line bg-ivory-50 md:mt-28"
-      }
+      className={`${flush ? "" : "mt-20 md:mt-28"} border-t border-gold/30 bg-sapphire-deep text-pearl`}
     >
       <div className="container-page py-12 md:py-16">
-        <div className="flex flex-col gap-10 border-b border-line pb-10 md:flex-row md:items-end md:justify-between">
+        <div className="flex flex-col gap-8 border-b border-gold/25 pb-10 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="font-serif text-3xl font-medium tracking-[0.02em] text-ink-900">Jerlia</p>
-            <p className="mt-3 max-w-md text-sm leading-6 text-ink-700">
+            <p className="font-display text-3xl font-medium tracking-[0.04em] text-gold-soft">
+              Jerlia
+            </p>
+            <p className="mt-3 max-w-md font-accent text-lg italic leading-7 text-pearl/80">
               Rings designed with intention, handcrafted in India, and made to be kept.
             </p>
           </div>
-          <p className="text-sm text-ink-600">Prices shown in USD.</p>
+          <p className="text-xs uppercase tracking-[0.18em] text-gold-soft/80">
+            Prices shown in USD
+          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-10 md:grid-cols-4">
           {FOOTER_COLUMNS.map((column) => (
             <div key={column.heading}>
-              <h2 className="label-caps">{column.heading}</h2>
-              <ul className="mt-2">
+              <h2 className="text-[11px] font-medium uppercase tracking-[0.2em] text-gold-soft">
+                {column.heading}
+              </h2>
+              <ul className="mt-3">
                 {column.links.map((link) => (
                   <li key={`${column.heading}-${link.to}`}>
                     <Link
                       to={link.to}
-                      className="flex min-h-[44px] items-center text-sm text-ink-700 hover:text-ink-900 hover:underline hover:decoration-gold hover:underline-offset-4"
+                      className="flex min-h-[44px] items-center text-sm text-pearl/75 transition-colors hover:text-gold-soft hover:underline hover:decoration-gold/60 hover:underline-offset-4"
                     >
                       {link.label}
                     </Link>
@@ -78,7 +79,7 @@ export function Footer() {
           ))}
         </div>
 
-        <p className="text-xs text-ink-500">
+        <p className="text-xs tracking-[0.08em] text-pearl/50">
           &copy; {new Date().getFullYear()} Jerlia. All rights reserved.
         </p>
       </div>

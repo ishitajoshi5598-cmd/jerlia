@@ -26,6 +26,14 @@ export const productListQuerySchema = z
   .object({
     category: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
     metal: z.preprocess(emptyToUndefined, z.enum(Metal).optional()),
+    carat: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(60).optional()),
+    madeToOrder: z.preprocess(
+      emptyToUndefined,
+      z
+        .enum(["true", "false"])
+        .transform((value) => value === "true")
+        .optional()
+    ),
     stone: z.preprocess(emptyToUndefined, z.enum(Stone).optional()),
     shape: z.preprocess(emptyToUndefined, z.enum(Shape).optional()),
     style: z.preprocess(emptyToUndefined, z.enum(Style).optional()),

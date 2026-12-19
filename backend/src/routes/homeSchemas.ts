@@ -133,8 +133,149 @@ export const galleryTileSchema = z.object({
   enabled: z.boolean(),
 });
 
+const contentId = (label: string) =>
+  z
+    .string()
+    .trim()
+    .min(1, `${label} id is required`)
+    .max(64)
+    .regex(/^[A-Za-z0-9_-]+$/, `Invalid ${label} id`);
+
+export const announcementMessageSchema = z.object({
+  id: contentId("Announcement"),
+  text: requiredText("Announcement text", 140),
+  linkLabel: nullableText("Announcement link label", 60),
+  linkUrl: nullableLinkUrl,
+});
+
+export const heroSlideSchema = z
+  .object({
+    id: contentId("Hero slide"),
+    imageUrl: nullableMediaUrl("Hero slide image"),
+    videoUrl: nullableMediaUrl("Hero slide video"),
+    posterUrl: nullableMediaUrl("Hero slide poster"),
+    focusX: heroFocusX,
+    focusY: heroFocusY,
+    label: requiredText("Hero slide label", 60),
+    headline: requiredText("Hero slide headline", 120),
+    line: requiredText("Hero slide line", 300),
+    primaryCtaLabel: requiredText("Primary button label", 40),
+    primaryCtaUrl: nullableLinkUrlFor("Primary button link").refine((value) => value !== null, {
+      message: "Primary button link is required",
+    }),
+    secondaryCtaLabel: requiredText("Secondary button label", 40),
+    secondaryCtaUrl: nullableLinkUrlFor("Secondary button link").refine((value) => value !== null, {
+      message: "Secondary button link is required",
+    }),
+  })
+  .refine((slide) => !slide.videoUrl || Boolean(slide.posterUrl), {
+    message: "A poster image is required when a hero slide has a video",
+  });
+
+export const productTabSchema = z
+  .object({
+    id: contentId("Product tab"),
+    label: requiredText("Product tab label", 40),
+    source: z.enum(["NEWEST", "BEST_SELLERS", "STYLE", "PICKS"]),
+    style: z.union([z.enum(Style), z.null()]),
+    productIds: z
+      .array(z.number().int().positive())
+      .max(24, "Choose up to 24 products per tab")
+      .refine((ids) => new Set(ids).size === ids.length, {
+        message: "Each product can only be chosen once per tab",
+      }),
+  })
+  .refine((tab) => tab.source !== "STYLE" || tab.style !== null, {
+    message: "Choose a style for a style tab",
+  })
+  .refine((tab) => tab.source !== "PICKS" || tab.productIds.length > 0, {
+    message: "Choose at least one product for a hand-picked tab",
+  });
+
+export const momentPhotoSchema = z.object({
+  id: contentId("Moment"),
+  imageUrl: nullableMediaUrl("Moment photo"),
+  linkUrl: nullableLinkUrlFor("Moment product link"),
+  alt: z
+    .union([z.string(), z.null()])
+    .optional()
+    .transform((value) => {
+      const trimmed = typeof value === "string" ? value.trim() : "";
+      return trimmed.slice(0, 120);
+    }),
+});
+
+export const jerliaWayStepSchema = z.object({
+  id: contentId("Jerlia Way step"),
+  title: requiredText("Jerlia Way step title", 80),
+  text: requiredText("Jerlia Way step text", 240),
+  imageUrl: nullableMediaUrl("Jerlia Way step photo"),
+});
+
+export const faqItemSchema = z.object({
+  id: contentId("FAQ"),
+  question: requiredText("FAQ question", 160),
+  answer: requiredText("FAQ answer", 600),
+});
+
 export const updateHomeSettingsSchema = z
   .object({
+    announcementMessages: z
+      .array(announcementMessageSchema)
+      .min(1, "Add between 1 and 3 announcement messages")
+      .max(3, "Add between 1 and 3 announcement messages")
+      .refine((items) => new Set(items.map((item) => item.id)).size === items.length, {
+        message: "Each announcement message must have a unique id",
+      })
+      .optional(),
+    heroSlides: z
+      .array(heroSlideSchema)
+      .min(1, "Add between 1 and 3 hero slides")
+      .max(3, "Add between 1 and 3 hero slides")
+      .refine((slides) => new Set(slides.map((slide) => slide.id)).size === slides.length, {
+        message: "Each hero slide must have a unique id",
+      })
+      .optional(),
+    trustItems: z
+      .array(requiredText("Trust item", 80))
+      .min(1, "Add between 1 and 6 trust items")
+      .max(6, "Add between 1 and 6 trust items")
+      .optional(),
+    signatureProductId: z.union([z.number().int().positive(), z.null()]).optional(),
+    signatureImageUrl: nullableMediaUrl("Signature image").optional(),
+    signatureLabel: requiredText("Signature label", 60).optional(),
+    signatureStory: requiredText("Signature story", 300).optional(),
+    signatureCtaLabel: requiredText("Signature button label", 40).optional(),
+    productTabs: z
+      .array(productTabSchema)
+      .min(1, "Add between 1 and 4 product tabs")
+      .max(4, "Add between 1 and 4 product tabs")
+      .refine((tabs) => new Set(tabs.map((tab) => tab.id)).size === tabs.length, {
+        message: "Each product tab must have a unique id",
+      })
+      .optional(),
+    momentsMosaic: z
+      .array(momentPhotoSchema)
+      .max(5, "Up to 5 moment photos are allowed")
+      .refine((photos) => new Set(photos.map((photo) => photo.id)).size === photos.length, {
+        message: "Each moment photo must have a unique id",
+      })
+      .optional(),
+    jerliaWay: z
+      .array(jerliaWayStepSchema)
+      .length(4, "The Jerlia Way must have four steps")
+      .refine((steps) => new Set(steps.map((step) => step.id)).size === steps.length, {
+        message: "Each Jerlia Way step must have a unique id",
+      })
+      .optional(),
+    faqs: z
+      .array(faqItemSchema)
+      .min(1, "Add between 1 and 8 FAQ items")
+      .max(8, "Add between 1 and 8 FAQ items")
+      .refine((items) => new Set(items.map((item) => item.id)).size === items.length, {
+        message: "Each FAQ item must have a unique id",
+      })
+      .optional(),
     announcementEnabled: z.boolean().optional(),
     announcementText: requiredText("Announcement text", 160).optional(),
     announcementLinkLabel: nullableText("Announcement link label", 60).optional(),

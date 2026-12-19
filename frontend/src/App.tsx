@@ -1,72 +1,113 @@
+import { lazy, Suspense, useEffect } from "react";
 import { Navigate, Outlet, Route, Routes } from "react-router";
 import { HomePage } from "./pages/HomePage";
-import { RingsPage } from "./pages/RingsPage";
-import { RingDetailPage } from "./pages/RingDetailPage";
-import { ContactPage } from "./pages/ContactPage";
-import { ShippingPage } from "./pages/ShippingPage";
-import { ReturnsPage } from "./pages/ReturnsPage";
-import { TermsPage } from "./pages/TermsPage";
-import { PrivacyPage } from "./pages/PrivacyPage";
-import { RingSizeGuidePage } from "./pages/RingSizeGuidePage";
-import { CartPage } from "./pages/CartPage";
-import { CheckoutPage } from "./pages/CheckoutPage";
-import { OrderConfirmationPage } from "./pages/OrderConfirmationPage";
-import { NotFoundPage } from "./pages/NotFoundPage";
 import { AdminAuthProvider } from "./lib/adminAuth";
 import { AdminShell } from "./components/AdminShell";
-import { AdminLoginPage } from "./pages/admin/AdminLoginPage";
-import { AdminProductsPage } from "./pages/admin/AdminProductsPage";
-import { AdminProductFormPage } from "./pages/admin/AdminProductFormPage";
-import { AdminOrdersPage } from "./pages/admin/AdminOrdersPage";
-import { AdminOrderDetailPage } from "./pages/admin/AdminOrderDetailPage";
-import { AdminSettingsPage } from "./pages/admin/AdminSettingsPage";
-import { AdminPoliciesPage } from "./pages/admin/AdminPoliciesPage";
-import { AdminPolicyEditPage } from "./pages/admin/AdminPolicyEditPage";
-import { AdminHomePage } from "./pages/admin/AdminHomePage";
-import { AboutPage } from "./pages/AboutPage";
+import { markInitialPaintDone } from "./lib/pageTransition";
+
+const RingsPage = lazy(() => import("./pages/RingsPage").then((m) => ({ default: m.RingsPage })));
+const ShapesPage = lazy(() => import("./pages/ShapesPage").then((m) => ({ default: m.ShapesPage })));
+const RingDetailPage = lazy(() => import("./pages/RingDetailPage").then((m) => ({ default: m.RingDetailPage })));
+const ContactPage = lazy(() => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })));
+const ShippingPage = lazy(() => import("./pages/ShippingPage").then((m) => ({ default: m.ShippingPage })));
+const ReturnsPage = lazy(() => import("./pages/ReturnsPage").then((m) => ({ default: m.ReturnsPage })));
+const TermsPage = lazy(() => import("./pages/TermsPage").then((m) => ({ default: m.TermsPage })));
+const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((m) => ({ default: m.PrivacyPage })));
+const RingSizeGuidePage = lazy(() =>
+  import("./pages/RingSizeGuidePage").then((m) => ({ default: m.RingSizeGuidePage }))
+);
+const CartPage = lazy(() => import("./pages/CartPage").then((m) => ({ default: m.CartPage })));
+const CheckoutPage = lazy(() => import("./pages/CheckoutPage").then((m) => ({ default: m.CheckoutPage })));
+const OrderConfirmationPage = lazy(() =>
+  import("./pages/OrderConfirmationPage").then((m) => ({ default: m.OrderConfirmationPage }))
+);
+const NotFoundPage = lazy(() => import("./pages/NotFoundPage").then((m) => ({ default: m.NotFoundPage })));
+const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
+const AdminLoginPage = lazy(() =>
+  import("./pages/admin/AdminLoginPage").then((m) => ({ default: m.AdminLoginPage }))
+);
+const AdminProductsPage = lazy(() =>
+  import("./pages/admin/AdminProductsPage").then((m) => ({ default: m.AdminProductsPage }))
+);
+const AdminProductFormPage = lazy(() =>
+  import("./pages/admin/AdminProductFormPage").then((m) => ({ default: m.AdminProductFormPage }))
+);
+const AdminOrdersPage = lazy(() =>
+  import("./pages/admin/AdminOrdersPage").then((m) => ({ default: m.AdminOrdersPage }))
+);
+const AdminOrderDetailPage = lazy(() =>
+  import("./pages/admin/AdminOrderDetailPage").then((m) => ({ default: m.AdminOrderDetailPage }))
+);
+const AdminSettingsPage = lazy(() =>
+  import("./pages/admin/AdminSettingsPage").then((m) => ({ default: m.AdminSettingsPage }))
+);
+const AdminPoliciesPage = lazy(() =>
+  import("./pages/admin/AdminPoliciesPage").then((m) => ({ default: m.AdminPoliciesPage }))
+);
+const AdminPolicyEditPage = lazy(() =>
+  import("./pages/admin/AdminPolicyEditPage").then((m) => ({ default: m.AdminPolicyEditPage }))
+);
+const AdminHomePage = lazy(() =>
+  import("./pages/admin/AdminHomePage").then((m) => ({ default: m.AdminHomePage }))
+);
+
+function RouteFallback() {
+  return (
+    <div className="flex min-h-[60vh] items-center justify-center bg-paper" aria-busy="true">
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-gold border-t-transparent" aria-hidden="true" />
+      <span className="sr-only">Loading page</span>
+    </div>
+  );
+}
 
 export default function App() {
+  useEffect(() => {
+    markInitialPaintDone();
+  }, []);
   return (
-    <Routes>
-      <Route path="/" element={<HomePage />} />
-      <Route path="/rings" element={<RingsPage />} />
-      <Route path="/rings/:slug" element={<RingDetailPage />} />
-      <Route path="/cart" element={<CartPage />} />
-      <Route path="/checkout" element={<CheckoutPage />} />
-      <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
-      <Route path="/contact" element={<ContactPage />} />
-      <Route path="/shipping" element={<ShippingPage />} />
-      <Route path="/returns" element={<ReturnsPage />} />
-      <Route path="/terms" element={<TermsPage />} />
-      <Route path="/privacy" element={<PrivacyPage />} />
-      <Route path="/ring-size-guide" element={<RingSizeGuidePage />} />
-      <Route path="/about" element={<AboutPage />} />
+    <Suspense fallback={<RouteFallback />}>
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/rings" element={<RingsPage />} />
+        <Route path="/rings/:slug" element={<RingDetailPage />} />
+        <Route path="/shapes" element={<ShapesPage />} />
+        <Route path="/cart" element={<CartPage />} />
+        <Route path="/checkout" element={<CheckoutPage />} />
+        <Route path="/order-confirmation/:orderNumber" element={<OrderConfirmationPage />} />
+        <Route path="/contact" element={<ContactPage />} />
+        <Route path="/shipping" element={<ShippingPage />} />
+        <Route path="/returns" element={<ReturnsPage />} />
+        <Route path="/terms" element={<TermsPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/ring-size-guide" element={<RingSizeGuidePage />} />
+        <Route path="/about" element={<AboutPage />} />
 
-      <Route
-        path="/admin"
-        element={
-          <AdminAuthProvider>
-            <Outlet />
-          </AdminAuthProvider>
-        }
-      >
-        <Route path="login" element={<AdminLoginPage />} />
-        <Route element={<AdminShell />}>
-          <Route index element={<Navigate to="/admin/products" replace />} />
-          <Route path="products" element={<AdminProductsPage />} />
-          <Route path="products/new" element={<AdminProductFormPage />} />
-          <Route path="products/:id/edit" element={<AdminProductFormPage />} />
-          <Route path="orders" element={<AdminOrdersPage />} />
-          <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
-          <Route path="home" element={<AdminHomePage />} />
-          <Route path="settings" element={<AdminSettingsPage />} />
-          <Route path="policies" element={<AdminPoliciesPage />} />
-          <Route path="policies/:slug" element={<AdminPolicyEditPage />} />
+        <Route
+          path="/admin"
+          element={
+            <AdminAuthProvider>
+              <Outlet />
+            </AdminAuthProvider>
+          }
+        >
+          <Route path="login" element={<AdminLoginPage />} />
+          <Route element={<AdminShell />}>
+            <Route index element={<Navigate to="/admin/products" replace />} />
+            <Route path="products" element={<AdminProductsPage />} />
+            <Route path="products/new" element={<AdminProductFormPage />} />
+            <Route path="products/:id/edit" element={<AdminProductFormPage />} />
+            <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
+            <Route path="home" element={<AdminHomePage />} />
+            <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="policies" element={<AdminPoliciesPage />} />
+            <Route path="policies/:slug" element={<AdminPolicyEditPage />} />
+          </Route>
+          <Route path="*" element={<Navigate to="/admin/products" replace />} />
         </Route>
-        <Route path="*" element={<Navigate to="/admin/products" replace />} />
-      </Route>
 
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </Suspense>
   );
 }

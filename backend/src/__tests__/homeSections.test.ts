@@ -7,6 +7,7 @@ import {
   buildBuilderHref,
   resolveBudgetTiles,
   resolveBuilderShapes,
+  resolveShapeCounts,
   validateEngravingInput,
   type BudgetTile,
 } from "../lib/homeSections";
@@ -61,6 +62,15 @@ describe("Home builder, budget, engraving and gift guide helpers", () => {
       "MARQUISE",
     ]);
     expect(resolveBuilderShapes([null])).toEqual([]);
+
+    expect(
+      resolveShapeCounts([null, "MARQUISE", "ROUND", "UNKNOWN", "PEAR", "ROUND"])
+    ).toEqual([
+      { value: "ROUND", count: 2, href: "/rings?shape=ROUND" },
+      { value: "PEAR", count: 1, href: "/rings?shape=PEAR" },
+      { value: "MARQUISE", count: 1, href: "/rings?shape=MARQUISE" },
+    ]);
+    expect(resolveShapeCounts([null])).toEqual([]);
   });
 
   it("builds ring listing URLs with shape, metal and carat carried through", () => {
@@ -139,6 +149,11 @@ describe("Home page sections API", () => {
       },
     ]);
     expect(res.body.builderShapes).toEqual(["ROUND", "PEAR", "MARQUISE"]);
+    expect(res.body.shapes).toEqual([
+      { value: "ROUND", count: 1, href: "/rings?shape=ROUND" },
+      { value: "PEAR", count: 1, href: "/rings?shape=PEAR" },
+      { value: "MARQUISE", count: 1, href: "/rings?shape=MARQUISE" },
+    ]);
     expect(res.body.settings.giftGuideLinks).toHaveLength(3);
     expect(res.body.settings.giftGuideLinks.map((link: { title: string }) => link.title)).toEqual([
       "The proposal",

@@ -8,33 +8,49 @@ import {
   adminDownloadNewsletterCsv,
   adminGetHome,
   adminListNewsletterSubscribers,
+  adminListPairingOptions,
   adminListReviews,
   adminUpdateHome,
   adminUpdateReview,
-  adminUploadImage,
-  adminUploadVideo,
   type AdminHomeSettings,
   type AdminNewsletterSubscriber,
+  type AdminPairingOption,
   type AdminReview,
 } from "../../lib/adminApi";
 import { centsToDollarInput } from "../../lib/format";
 import type {
+  AnnouncementMessage,
   BudgetTile,
+  FaqItem,
   GalleryTileSetting,
   GiftGuideLink,
+  HeroSlide,
   HomeSettings,
+  JerliaWayStep,
+  MomentPhoto,
+  ProductTabSetting,
   StyleTileSetting,
 } from "../../lib/homeApi";
+import {
+  Field,
+  ImageUploadField,
+  inputClass,
+  labelClass,
+} from "./AdminFormFields";
+import {
+  AnnouncementMessagesEditor,
+  FaqEditor,
+  HeroSlidesEditor,
+  JerliaWayEditor,
+  MomentsMosaicEditor,
+  ProductTabsEditor,
+  SignatureSpotlightEditor,
+  TrustItemsEditor,
+} from "./AdminHomeEditors";
 
-const labelClass = "block text-sm text-ink-900";
-const inputClass =
-  "mt-2 w-full min-w-0 border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900";
 const sectionClass = "border-t border-line pt-8";
 const sectionHeadingClass = "font-serif text-2xl font-medium text-ink-900";
 
-const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const MAX_VIDEO_BYTES = 15 * 1024 * 1024;
 const DOLLAR_DRAFT_PATTERN = /^\d+(?:\.\d{0,2})?$/;
 const GIFT_GUIDE_URL_PATTERN = /^(?:\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/;
 const MAX_PRICE_CENTS = 10_000_000_000;
@@ -65,246 +81,6 @@ function formatDateTime(iso: string): string {
     hour: "numeric",
     minute: "2-digit",
   });
-}
-
-type FieldProps = {
-  id: string;
-  label: string;
-  value: string;
-  onChange: (value: string) => void;
-  maxLength?: number;
-  multiline?: boolean;
-  rows?: number;
-  helperText?: string;
-  placeholder?: string;
-};
-
-function Field({
-  id,
-  label,
-  value,
-  onChange,
-  maxLength,
-  multiline = false,
-  rows = 4,
-  helperText,
-  placeholder,
-}: FieldProps) {
-  return (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      {multiline ? (
-        <textarea
-          id={id}
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          rows={rows}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          className={inputClass}
-        />
-      ) : (
-        <input
-          id={id}
-          type="text"
-          value={value}
-          onChange={(event) => onChange(event.target.value)}
-          maxLength={maxLength}
-          placeholder={placeholder}
-          className={inputClass}
-        />
-      )}
-      {helperText && <p className="mt-1.5 text-xs text-ink-500">{helperText}</p>}
-    </div>
-  );
-}
-
-type ImageUploadFieldProps = {
-  id: string;
-  label: string;
-  value: string | null;
-  onChange: (url: string | null) => void;
-  csrfToken: string | null;
-  helperText?: string;
-  emptyText?: string;
-};
-
-function ImageUploadField({
-  id,
-  label,
-  value,
-  onChange,
-  csrfToken,
-  helperText,
-  emptyText,
-}: ImageUploadFieldProps) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !csrfToken) return;
-    setError(null);
-    if (file.type && !ALLOWED_IMAGE_TYPES.includes(file.type)) {
-      setError("Choose a JPG, PNG or WebP image.");
-      return;
-    }
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError("Image must be 5 MB or smaller.");
-      return;
-    }
-    setUploading(true);
-    try {
-      const uploaded = await adminUploadImage(file, csrfToken);
-      onChange(uploaded.url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to upload image.");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  return (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      {value ? (
-        <div className="mt-2 flex flex-wrap items-start gap-3">
-          <img
-            src={value}
-            alt=""
-            className="h-24 w-32 border border-line bg-ivory-50 object-cover"
-          />
-          <button
-            type="button"
-            onClick={() => onChange(null)}
-            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-ink-900 hover:border-ink-900"
-          >
-            Remove
-          </button>
-        </div>
-      ) : (
-        <p className="mt-2 text-xs text-ink-500">
-          {emptyText ?? "No image uploaded — the built-in placeholder will be used."}
-        </p>
-      )}
-      <input
-        id={id}
-        type="file"
-        accept="image/jpeg,image/png,image/webp"
-        onChange={(event) => void handleFile(event)}
-        disabled={uploading || !csrfToken}
-        className="mt-3 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
-      />
-      <p className="mt-1.5 text-xs text-ink-500">
-        {helperText ?? "JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server."}
-      </p>
-      {uploading && (
-        <p className="mt-2 text-sm text-ink-700" role="status">
-          Uploading...
-        </p>
-      )}
-      {error && (
-        <p className="mt-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
-}
-
-type VideoUploadFieldProps = {
-  id: string;
-  label: string;
-  value: string | null;
-  onChange: (url: string | null) => void;
-  csrfToken: string | null;
-};
-
-function VideoUploadField({ id, label, value, onChange, csrfToken }: VideoUploadFieldProps) {
-  const [uploading, setUploading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  async function handleFile(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file || !csrfToken) return;
-    setError(null);
-    if (!file.name.toLowerCase().endsWith(".mp4") && file.type !== "video/mp4") {
-      setError("Choose an MP4 video.");
-      return;
-    }
-    if (file.size > MAX_VIDEO_BYTES) {
-      setError("Video must be 15 MB or smaller.");
-      return;
-    }
-    setUploading(true);
-    try {
-      const uploaded = await adminUploadVideo(file, csrfToken);
-      onChange(uploaded.url);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to upload video.");
-    } finally {
-      setUploading(false);
-    }
-  }
-
-  return (
-    <div>
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      {value ? (
-        <div className="mt-2 space-y-3">
-          <video
-            src={value}
-            controls
-            muted
-            playsInline
-            preload="metadata"
-            className="w-full max-w-md border border-line bg-ink-900"
-          />
-          <button
-            type="button"
-            onClick={() => onChange(null)}
-            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-ink-900 hover:border-ink-900"
-          >
-            Remove video
-          </button>
-        </div>
-      ) : (
-        <p className="mt-2 text-xs text-ink-500">
-          No video uploaded — the hero image is shown instead.
-        </p>
-      )}
-      <input
-        id={id}
-        type="file"
-        accept="video/mp4,.mp4"
-        onChange={(event) => void handleFile(event)}
-        disabled={uploading || !csrfToken}
-        className="mt-3 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
-      />
-      <p className="mt-1.5 text-xs text-ink-500">
-        MP4 only, up to 15 MB. Plays muted on a loop without sound controls; a poster image is
-        required and is used for visitors who prefer reduced motion.
-      </p>
-      {uploading && (
-        <p className="mt-2 text-sm text-ink-700" role="status">
-          Uploading...
-        </p>
-      )}
-      {error && (
-        <p className="mt-2 text-sm text-red-800" role="alert">
-          {error}
-        </p>
-      )}
-    </div>
-  );
 }
 
 function ReviewRow({
@@ -761,6 +537,7 @@ export function AdminHomePage() {
   const [budgetDrafts, setBudgetDrafts] = useState<BudgetDraft[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [subscribers, setSubscribers] = useState<AdminNewsletterSubscriber[]>([]);
+  const [ringOptions, setRingOptions] = useState<AdminPairingOption[]>([]);
   const [subscriberTotal, setSubscriberTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -772,16 +549,18 @@ export function AdminHomePage() {
     setLoading(true);
     setLoadError(null);
     try {
-      const [home, reviewList, newsletter] = await Promise.all([
+      const [home, reviewList, newsletter, rings] = await Promise.all([
         adminGetHome(),
         adminListReviews(),
         adminListNewsletterSubscribers(),
+        adminListPairingOptions(),
       ]);
       setForm(home);
       setBudgetDrafts(budgetDraftsFromTiles(home.budgetTiles));
       setReviews(reviewList);
       setSubscribers(newsletter.subscribers);
       setSubscriberTotal(newsletter.total);
+      setRingOptions(rings);
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : "Unable to load home page settings.");
     } finally {
@@ -993,12 +772,272 @@ export function AdminHomePage() {
       giftGuideLinks.push({ id: link.id, title, text, url });
     }
 
+    const CONTENT_LINK_PATTERN = /^(?:\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/;
+    const cleanLink = (value: string | null) => {
+      const trimmed = value?.trim() ?? "";
+      return trimmed ? trimmed : null;
+    };
+
+    if (form.announcementMessages.length < 1 || form.announcementMessages.length > 3) {
+      setSaveError("Add between 1 and 3 announcement messages.");
+      return;
+    }
+    const announcementMessages: AnnouncementMessage[] = [];
+    for (let index = 0; index < form.announcementMessages.length; index += 1) {
+      const message = form.announcementMessages[index];
+      const text = message.text.trim();
+      const linkLabel = cleanLink(message.linkLabel);
+      const linkUrl = cleanLink(message.linkUrl);
+      if (!text || text.length > 140) {
+        setSaveError(`Announcement message ${index + 1} needs text of 140 characters or fewer.`);
+        return;
+      }
+      if (linkLabel && linkLabel.length > 60) {
+        setSaveError(`Announcement message ${index + 1} link label must be 60 characters or fewer.`);
+        return;
+      }
+      if (linkUrl && (linkUrl.length > 300 || !CONTENT_LINK_PATTERN.test(linkUrl))) {
+        setSaveError(`Announcement message ${index + 1} link must be a site path or https:// URL.`);
+        return;
+      }
+      announcementMessages.push({ id: message.id, text, linkLabel, linkUrl });
+    }
+
+    if (form.heroSlides.length < 1 || form.heroSlides.length > 3) {
+      setSaveError("Add between 1 and 3 hero slides.");
+      return;
+    }
+    const heroSlides: HeroSlide[] = [];
+    for (let index = 0; index < form.heroSlides.length; index += 1) {
+      const slide = form.heroSlides[index];
+      const label = slide.label.trim();
+      const headline = slide.headline.trim();
+      const line = slide.line.trim();
+      const primaryCtaLabel = slide.primaryCtaLabel.trim();
+      const primaryCtaUrl = cleanLink(slide.primaryCtaUrl);
+      const secondaryCtaLabel = slide.secondaryCtaLabel.trim();
+      const secondaryCtaUrl = cleanLink(slide.secondaryCtaUrl);
+      if (!label || label.length > 60) {
+        setSaveError(`Hero slide ${index + 1} needs a gold label of 60 characters or fewer.`);
+        return;
+      }
+      if (!headline || headline.length > 120) {
+        setSaveError(`Hero slide ${index + 1} needs a headline of 120 characters or fewer.`);
+        return;
+      }
+      if (!line || line.length > 300) {
+        setSaveError(`Hero slide ${index + 1} needs a line of 300 characters or fewer.`);
+        return;
+      }
+      if (!primaryCtaLabel || primaryCtaLabel.length > 40) {
+        setSaveError(`Hero slide ${index + 1} needs a primary button label of 40 characters or fewer.`);
+        return;
+      }
+      if (!primaryCtaUrl || primaryCtaUrl.length > 300 || !CONTENT_LINK_PATTERN.test(primaryCtaUrl)) {
+        setSaveError(`Hero slide ${index + 1} primary button needs a site path or https:// link.`);
+        return;
+      }
+      if (!secondaryCtaLabel || secondaryCtaLabel.length > 40) {
+        setSaveError(`Hero slide ${index + 1} needs a secondary button label of 40 characters or fewer.`);
+        return;
+      }
+      if (
+        !secondaryCtaUrl ||
+        secondaryCtaUrl.length > 300 ||
+        !CONTENT_LINK_PATTERN.test(secondaryCtaUrl)
+      ) {
+        setSaveError(`Hero slide ${index + 1} secondary button needs a site path or https:// link.`);
+        return;
+      }
+      if (slide.videoUrl && !slide.posterUrl) {
+        setSaveError(`Hero slide ${index + 1} has a video, so upload its poster image first.`);
+        return;
+      }
+      heroSlides.push({
+        ...slide,
+        label,
+        headline,
+        line,
+        primaryCtaLabel,
+        primaryCtaUrl,
+        secondaryCtaLabel,
+        secondaryCtaUrl,
+      });
+    }
+
+    if (form.trustItems.length < 1 || form.trustItems.length > 6) {
+      setSaveError("Add between 1 and 6 trust items.");
+      return;
+    }
+    const trustItems: string[] = [];
+    for (let index = 0; index < form.trustItems.length; index += 1) {
+      const item = form.trustItems[index].trim();
+      if (!item || item.length > 80) {
+        setSaveError(`Trust item ${index + 1} needs text of 80 characters or fewer.`);
+        return;
+      }
+      trustItems.push(item);
+    }
+
+    const signatureLabel = form.signatureLabel.trim();
+    const signatureStory = form.signatureStory.trim();
+    const signatureCtaLabel = form.signatureCtaLabel.trim();
+    if (!signatureLabel || signatureLabel.length > 60) {
+      setSaveError("Signature spotlight needs a gold label of 60 characters or fewer.");
+      return;
+    }
+    if (!signatureStory || signatureStory.length > 300) {
+      setSaveError("Signature spotlight needs a story of 300 characters or fewer.");
+      return;
+    }
+    if (!signatureCtaLabel || signatureCtaLabel.length > 40) {
+      setSaveError("Signature spotlight button label must be 40 characters or fewer.");
+      return;
+    }
+    if (
+      form.signatureProductId !== null &&
+      !ringOptions.some((ring) => ring.id === form.signatureProductId)
+    ) {
+      setSaveError("Choose an active ring for the signature spotlight, or leave it automatic.");
+      return;
+    }
+
+    if (form.productTabs.length < 1 || form.productTabs.length > 4) {
+      setSaveError("Add between 1 and 4 product tabs.");
+      return;
+    }
+    const productTabs: ProductTabSetting[] = [];
+    const seenTabIds = new Set<string>();
+    for (let index = 0; index < form.productTabs.length; index += 1) {
+      const tab = form.productTabs[index];
+      const label = tab.label.trim();
+      if (seenTabIds.has(tab.id)) {
+        setSaveError("Each product tab needs a unique id.");
+        return;
+      }
+      seenTabIds.add(tab.id);
+      if (!label || label.length > 40) {
+        setSaveError(`Product tab ${index + 1} needs a label of 40 characters or fewer.`);
+        return;
+      }
+      if (tab.source === "STYLE" && !tab.style) {
+        setSaveError(`Product tab ${index + 1} needs a style.`);
+        return;
+      }
+      const productIds = Array.from(new Set(tab.productIds));
+      if (tab.source === "PICKS" && productIds.length === 0) {
+        setSaveError(`Product tab ${index + 1} needs at least one hand-picked ring.`);
+        return;
+      }
+      if (productIds.length > 24) {
+        setSaveError(`Product tab ${index + 1} can have at most 24 hand-picked rings.`);
+        return;
+      }
+      if (productIds.some((id) => !ringOptions.some((ring) => ring.id === id))) {
+        setSaveError(`Product tab ${index + 1} includes an inactive or unknown ring.`);
+        return;
+      }
+      productTabs.push({
+        id: tab.id,
+        label,
+        source: tab.source,
+        style: tab.source === "STYLE" ? tab.style : null,
+        productIds,
+      });
+    }
+
+    if (form.momentsMosaic.length > 5) {
+      setSaveError("Up to 5 moment photos are allowed.");
+      return;
+    }
+    const momentsMosaic: MomentPhoto[] = [];
+    const seenMomentIds = new Set<string>();
+    for (let index = 0; index < form.momentsMosaic.length; index += 1) {
+      const photo = form.momentsMosaic[index];
+      const linkUrl = cleanLink(photo.linkUrl);
+      if (seenMomentIds.has(photo.id)) {
+        setSaveError("Each moment photo needs a unique id.");
+        return;
+      }
+      seenMomentIds.add(photo.id);
+      if (linkUrl && (linkUrl.length > 300 || !CONTENT_LINK_PATTERN.test(linkUrl))) {
+        setSaveError(`Moment photo ${index + 1} link must be a site path or https:// URL.`);
+        return;
+      }
+      momentsMosaic.push({
+        id: photo.id,
+        imageUrl: photo.imageUrl,
+        linkUrl,
+        alt: photo.alt.trim().slice(0, 120),
+      });
+    }
+
+    if (form.jerliaWay.length !== 4) {
+      setSaveError("The Jerlia Way must have exactly four steps.");
+      return;
+    }
+    const jerliaWay: JerliaWayStep[] = [];
+    for (let index = 0; index < form.jerliaWay.length; index += 1) {
+      const step = form.jerliaWay[index];
+      const title = step.title.trim();
+      const text = step.text.trim();
+      if (!title || title.length > 80) {
+        setSaveError(`Jerlia Way step ${index + 1} needs a title of 80 characters or fewer.`);
+        return;
+      }
+      if (!text || text.length > 240) {
+        setSaveError(`Jerlia Way step ${index + 1} needs text of 240 characters or fewer.`);
+        return;
+      }
+      jerliaWay.push({ ...step, title, text });
+    }
+
+    if (form.faqs.length < 1 || form.faqs.length > 8) {
+      setSaveError("Add between 1 and 8 FAQ items.");
+      return;
+    }
+    const faqs: FaqItem[] = [];
+    const seenFaqIds = new Set<string>();
+    for (let index = 0; index < form.faqs.length; index += 1) {
+      const faq = form.faqs[index];
+      const question = faq.question.trim();
+      const answer = faq.answer.trim();
+      if (seenFaqIds.has(faq.id)) {
+        setSaveError("Each FAQ item needs a unique id.");
+        return;
+      }
+      seenFaqIds.add(faq.id);
+      if (!question || question.length > 160) {
+        setSaveError(`FAQ ${index + 1} needs a question of 160 characters or fewer.`);
+        return;
+      }
+      if (!answer || answer.length > 600) {
+        setSaveError(`FAQ ${index + 1} needs an answer of 600 characters or fewer.`);
+        return;
+      }
+      faqs.push({ id: faq.id, question, answer });
+    }
+
     setSaving(true);
     try {
       const { updatedAt: _updatedAt, ...payload } = form;
       void _updatedAt;
       const updated = await adminUpdateHome(
-        { ...payload, budgetTiles, giftGuideLinks },
+        {
+          ...payload,
+          budgetTiles,
+          giftGuideLinks,
+          announcementMessages,
+          heroSlides,
+          trustItems,
+          signatureLabel,
+          signatureStory,
+          signatureCtaLabel,
+          productTabs,
+          momentsMosaic,
+          jerliaWay,
+          faqs,
+        },
         csrfToken
       );
       setForm(updated);
@@ -1084,203 +1123,36 @@ export function AdminHomePage() {
           <form onSubmit={(event) => void handleSave(event)} className="space-y-10">
             <section>
               <h2 className={sectionHeadingClass}>Announcement bar</h2>
-              <div className="mt-4 space-y-4">
-                <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
-                  <input
-                    type="checkbox"
-                    checked={form.announcementEnabled}
-                    onChange={(event) => setField("announcementEnabled", event.target.checked)}
-                    className="h-5 w-5 accent-ink-900"
-                  />
-                  Show the announcement bar
-                </label>
-                <Field
-                  id="home-announcement-text"
-                  label="Announcement text"
-                  value={form.announcementText}
-                  onChange={(value) => setField("announcementText", value)}
-                  maxLength={160}
-                  helperText="One line of text shown above the hero."
+              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+                <input
+                  type="checkbox"
+                  checked={form.announcementEnabled}
+                  onChange={(event) => setField("announcementEnabled", event.target.checked)}
+                  className="h-5 w-5 accent-sapphire"
                 />
-                <div className="grid gap-4 md:grid-cols-2">
-                  <Field
-                    id="home-announcement-link-label"
-                    label="Link label (optional)"
-                    value={form.announcementLinkLabel ?? ""}
-                    onChange={(value) =>
-                      setField("announcementLinkLabel", value.trim() ? value : null)
-                    }
-                    maxLength={60}
-                  />
-                  <Field
-                    id="home-announcement-link-url"
-                    label="Link URL (optional)"
-                    value={form.announcementLinkUrl ?? ""}
-                    onChange={(value) =>
-                      setField("announcementLinkUrl", value.trim() ? value : null)
-                    }
-                    maxLength={300}
-                    placeholder="/shipping or https://..."
-                    helperText="Site paths like /shipping or full https:// links."
-                  />
-                </div>
-              </div>
+                Show the announcement bar
+              </label>
+              <AnnouncementMessagesEditor
+                messages={form.announcementMessages}
+                onChange={(next) => setField("announcementMessages", next)}
+              />
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Hero</h2>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <Field
-                  id="home-hero-label"
-                  label="Gold label"
-                  value={form.heroLabel}
-                  onChange={(value) => setField("heroLabel", value)}
-                  maxLength={60}
-                />
-                <Field
-                  id="home-hero-headline"
-                  label="Headline"
-                  value={form.heroHeadline}
-                  onChange={(value) => setField("heroHeadline", value)}
-                  maxLength={120}
-                />
-                <div className="md:col-span-2">
-                  <Field
-                    id="home-hero-line"
-                    label="Short line"
-                    value={form.heroLine}
-                    onChange={(value) => setField("heroLine", value)}
-                    maxLength={280}
-                    multiline
-                    rows={2}
-                  />
-                </div>
-                <Field
-                  id="home-hero-primary-cta"
-                  label="Primary button label"
-                  value={form.heroPrimaryCtaLabel}
-                  onChange={(value) => setField("heroPrimaryCtaLabel", value)}
-                  maxLength={40}
-                  helperText="Links to /rings."
-                />
-                <Field
-                  id="home-hero-secondary-cta"
-                  label="Secondary button label"
-                  value={form.heroSecondaryCtaLabel}
-                  onChange={(value) => setField("heroSecondaryCtaLabel", value)}
-                  maxLength={40}
-                  helperText="Links to /ring-size-guide."
-                />
-              </div>
-              <div className="mt-6 grid gap-6 md:grid-cols-2">
-                <ImageUploadField
-                  id="home-hero-image"
-                  label="Hero background image"
-                  value={form.heroImageUrl}
-                  onChange={(url) => setField("heroImageUrl", url)}
-                  csrfToken={csrfToken}
-                  helperText="Used as the hero background. JPG, PNG or WebP up to 5 MB. Until uploaded, the ring SVG placeholder is shown."
-                />
-                <ImageUploadField
-                  id="home-hero-poster"
-                  label="Hero video poster image"
-                  value={form.heroPosterUrl}
-                  onChange={(url) => setField("heroPosterUrl", url)}
-                  csrfToken={csrfToken}
-                  helperText="Required whenever a hero video is set. Also shown to visitors who prefer reduced motion."
-                />
-              </div>
-              <div className="mt-6">
-                <fieldset>
-                  <legend className={labelClass}>Hero image focus</legend>
-                  <div className="mt-3 grid gap-4 md:grid-cols-2">
-                    <div>
-                      <label htmlFor="home-hero-focus-x" className="block text-sm text-ink-700">
-                        Horizontal
-                      </label>
-                      <select
-                        id="home-hero-focus-x"
-                        value={form.heroImageFocusX}
-                        onChange={(event) =>
-                          setField(
-                            "heroImageFocusX",
-                            event.target.value as HomeSettings["heroImageFocusX"]
-                          )
-                        }
-                        className={inputClass}
-                      >
-                        <option value="left">Left</option>
-                        <option value="center">Center</option>
-                        <option value="right">Right</option>
-                      </select>
-                    </div>
-                    <div>
-                      <label htmlFor="home-hero-focus-y" className="block text-sm text-ink-700">
-                        Vertical
-                      </label>
-                      <select
-                        id="home-hero-focus-y"
-                        value={form.heroImageFocusY}
-                        onChange={(event) =>
-                          setField(
-                            "heroImageFocusY",
-                            event.target.value as HomeSettings["heroImageFocusY"]
-                          )
-                        }
-                        className={inputClass}
-                      >
-                        <option value="top">Top</option>
-                        <option value="center">Center</option>
-                        <option value="bottom">Bottom</option>
-                      </select>
-                    </div>
-                  </div>
-                  <p className="mt-1.5 text-xs text-ink-500">
-                    Chooses which part of the photo stays in frame, especially on phones. Default is
-                    center / center.
-                  </p>
-                </fieldset>
-              </div>
-              <div className="mt-6">
-                <VideoUploadField
-                  id="home-hero-video"
-                  label="Hero video (optional)"
-                  value={form.heroVideoUrl}
-                  onChange={(url) => setField("heroVideoUrl", url)}
-                  csrfToken={csrfToken}
-                />
-              </div>
+              <h2 className={sectionHeadingClass}>Trust marquee</h2>
+              <TrustItemsEditor
+                items={form.trustItems}
+                onChange={(next) => setField("trustItems", next)}
+              />
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Brand statement</h2>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <Field
-                  id="home-statement-lead"
-                  label="Sentence (regular text)"
-                  value={form.statementLead}
-                  onChange={(value) => setField("statementLead", value)}
-                  maxLength={120}
-                />
-                <Field
-                  id="home-statement-italic"
-                  label="Sentence (italic phrase)"
-                  value={form.statementItalic}
-                  onChange={(value) => setField("statementItalic", value)}
-                  maxLength={80}
-                />
-                <div className="md:col-span-2">
-                  <Field
-                    id="home-statement-body"
-                    label="Paragraph below"
-                    value={form.statementBody}
-                    onChange={(value) => setField("statementBody", value)}
-                    maxLength={500}
-                    multiline
-                    rows={3}
-                  />
-                </div>
-              </div>
+              <h2 className={sectionHeadingClass}>Hero slider</h2>
+              <HeroSlidesEditor
+                slides={form.heroSlides}
+                onChange={(next) => setField("heroSlides", next)}
+                csrfToken={csrfToken}
+              />
             </section>
 
             <section className={sectionClass}>
@@ -1316,6 +1188,25 @@ export function AdminHomePage() {
                   </div>
                 ))}
               </div>
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Signature ring spotlight</h2>
+              <SignatureSpotlightEditor
+                form={form}
+                onChange={setField}
+                csrfToken={csrfToken}
+                rings={ringOptions}
+              />
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>Product tabs</h2>
+              <ProductTabsEditor
+                tabs={form.productTabs}
+                onChange={(next) => setField("productTabs", next)}
+                rings={ringOptions}
+              />
             </section>
 
             <section className={sectionClass}>
@@ -1404,40 +1295,6 @@ export function AdminHomePage() {
                 >
                   Add tile
                 </button>
-              </div>
-            </section>
-
-            <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Create Your Ring</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
-                The three-choice ring builder shown between Shop by style and New arrivals. Shape
-                options come from active catalogue rings automatically; the live match count, image
-                preview and /rings links use those choices.
-              </p>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <Field
-                    id="home-create-ring-heading"
-                    label="Heading"
-                    value={form.createRingHeading}
-                    onChange={(value) => setField("createRingHeading", value)}
-                    maxLength={120}
-                  />
-                </div>
-                <Field
-                  id="home-create-ring-label"
-                  label="Label"
-                  value={form.createRingLabel}
-                  onChange={(value) => setField("createRingLabel", value)}
-                  maxLength={60}
-                />
-                <Field
-                  id="home-create-ring-cta"
-                  label="Button label"
-                  value={form.createRingCtaLabel}
-                  onChange={(value) => setField("createRingCtaLabel", value)}
-                  maxLength={40}
-                />
               </div>
             </section>
 
@@ -1561,35 +1418,9 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Journey + Promise</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
-                Reuses the ring page promise and timeline sections from{" "}
-                <Link
-                  to="/admin/settings"
-                  className="text-ink-900 underline underline-offset-4"
-                >
-                  Store settings
-                </Link>
-                . The home page uses the made-to-order timeline with the store default dispatch
-                days; wording, images and box items stay in one place.
-              </p>
-              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
-                <input
-                  type="checkbox"
-                  checked={form.journeyPromiseEnabled}
-                  onChange={(event) =>
-                    setField("journeyPromiseEnabled", event.target.checked)
-                  }
-                  className="h-5 w-5 accent-ink-900"
-                />
-                Show Journey + Promise on the home page
-              </label>
-            </section>
-
-            <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Make It Yours (engraving)</h2>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
-                Dark engraving preview shown after Journey + Promise. Visitors can type up to 20
+                Dark engraving preview shown on the home page. Visitors can type up to 20
                 letters, numbers, spaces or basic punctuation; the text is only previewed locally
                 and is never saved or sent. The engraving price comes from{" "}
                 <Link
@@ -1719,49 +1550,27 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>Values banner</h2>
-              <div className="mt-4 grid gap-4 md:grid-cols-2">
-                <div className="md:col-span-2">
-                  <Field
-                    id="home-values-headline"
-                    label="Headline"
-                    value={form.valuesHeadline}
-                    onChange={(value) => setField("valuesHeadline", value)}
-                    maxLength={120}
-                  />
-                </div>
-                <Field
-                  id="home-values-item-one"
-                  label="Point one"
-                  value={form.valuesItemOne}
-                  onChange={(value) => setField("valuesItemOne", value)}
-                  maxLength={80}
-                />
-                <Field
-                  id="home-values-item-two"
-                  label="Point two"
-                  value={form.valuesItemTwo}
-                  onChange={(value) => setField("valuesItemTwo", value)}
-                  maxLength={80}
-                />
-                <Field
-                  id="home-values-item-three"
-                  label="Point three"
-                  value={form.valuesItemThree}
-                  onChange={(value) => setField("valuesItemThree", value)}
-                  maxLength={80}
-                />
-              </div>
-              <div className="mt-6 max-w-xl">
-                <ImageUploadField
-                  id="home-values-image"
-                  label="Banner background image"
-                  value={form.valuesImageUrl}
-                  onChange={(url) => setField("valuesImageUrl", url)}
-                  csrfToken={csrfToken}
-                  helperText="Full-width background with a dark overlay. Until uploaded, a gold and ink gradient is shown."
-                />
-              </div>
+              <h2 className={sectionHeadingClass}>Moments mosaic</h2>
+              <MomentsMosaicEditor
+                photos={form.momentsMosaic}
+                onChange={(next) => setField("momentsMosaic", next)}
+                csrfToken={csrfToken}
+                rings={ringOptions}
+              />
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>The Jerlia Way</h2>
+              <JerliaWayEditor
+                steps={form.jerliaWay}
+                onChange={(next) => setField("jerliaWay", next)}
+                csrfToken={csrfToken}
+              />
+            </section>
+
+            <section className={sectionClass}>
+              <h2 className={sectionHeadingClass}>FAQ accordion</h2>
+              <FaqEditor faqs={form.faqs} onChange={(next) => setField("faqs", next)} />
             </section>
 
             <section className={sectionClass}>

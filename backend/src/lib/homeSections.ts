@@ -1,5 +1,6 @@
 import type { Prisma } from "@prisma/client";
 import { ENGRAVING_MAX_LENGTH, isValidEngravingText } from "./productOptions";
+import { productMatchesMetal, type FilterableProductLike } from "./productFilters";
 
 export type BudgetTile = {
   id: string;
@@ -184,6 +185,72 @@ export function resolveBudgetTiles(tiles: BudgetTile[], activePricesCents: numbe
 export function resolveBuilderShapes(activeShapes: Array<string | null>): string[] {
   const available = new Set(activeShapes.filter((shape): shape is string => Boolean(shape)));
   return BUILDER_SHAPE_ORDER.filter((shape) => available.has(shape));
+}
+
+export type PublicNavCount = {
+  value: string;
+  count: number;
+  href: string;
+};
+
+export type PublicMenuCounts = {
+  all: number;
+  newArrivals: number;
+  madeToOrder: number;
+  readyToShip: number;
+  styles: PublicNavCount[];
+  metals: PublicNavCount[];
+};
+
+export const MENU_STYLE_ORDER = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
+export const MENU_METAL_ORDER = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
+
+export type MenuProductInput = FilterableProductLike & {
+  style: string;
+  madeToOrder: boolean;
+};
+
+/**
+ * Header mega-menu counts for all active rings. Metal counts use the same
+ * rule as /api/products?metal= (primary metal OR enabled METAL_COLOUR option).
+ */
+export function resolveMenuCounts(products: MenuProductInput[]): PublicMenuCounts {
+  return {
+    all: products.length,
+    newArrivals: products.length,
+    madeToOrder: products.filter((product) => product.madeToOrder).length,
+    readyToShip: products.filter((product) => !product.madeToOrder).length,
+    styles: MENU_STYLE_ORDER.map((style) => ({
+      value: style,
+      count: products.filter((product) => product.style === style).length,
+      href: `/rings?style=${style}`,
+    })).filter((item) => item.count > 0),
+    metals: MENU_METAL_ORDER.map((metal) => ({
+      value: metal,
+      count: products.filter((product) => productMatchesMetal(product, metal)).length,
+      href: `/rings?metal=${metal}`,
+    })).filter((item) => item.count > 0),
+  };
+}
+
+export type PublicShapeCount = {
+  value: string;
+  count: number;
+  href: string;
+};
+
+/** Shapes with active rings, in canonical order, with their active ring counts. */
+export function resolveShapeCounts(activeShapes: Array<string | null>): PublicShapeCount[] {
+  const counts = new Map<string, number>();
+  for (const shape of activeShapes) {
+    if (!shape) continue;
+    counts.set(shape, (counts.get(shape) ?? 0) + 1);
+  }
+  return BUILDER_SHAPE_ORDER.filter((shape) => (counts.get(shape) ?? 0) > 0).map((shape) => ({
+    value: shape,
+    count: counts.get(shape) ?? 0,
+    href: `/rings?shape=${shape}`,
+  }));
 }
 
 export function parseGiftGuideLinks(value: Prisma.JsonValue | unknown): GiftGuideLink[] {

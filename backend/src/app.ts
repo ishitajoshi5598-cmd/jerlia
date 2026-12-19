@@ -3,6 +3,7 @@ import cors from "cors";
 import cookieParser from "cookie-parser";
 import { healthRouter } from "./routes/health";
 import { productsRouter } from "./routes/products";
+
 import { cartRouter } from "./routes/cart";
 import { ordersRouter } from "./routes/orders";
 import { settingsRouter } from "./routes/settings";
@@ -13,7 +14,7 @@ import { adminOrdersRouter } from "./routes/adminOrders";
 import { adminSettingsRouter } from "./routes/adminSettings";
 import { adminPoliciesRouter, policiesRouter } from "./routes/policies";
 import { adminUploadsRouter } from "./routes/adminUploads";
-import { homeRouter, aboutRouter } from "./routes/home";
+import { homeRouter, aboutRouter, shapesRouter } from "./routes/home";
 import { newsletterRouter } from "./routes/newsletter";
 import { adminHomeRouter } from "./routes/adminHome";
 import { adminReviewsRouter } from "./routes/adminReviews";
@@ -64,6 +65,7 @@ export function createApp() {
   app.use("/api/policies", policiesRouter);
   app.use("/api/orders", ordersRouter);
   app.use("/api/home", homeRouter);
+  app.use("/api/shapes", shapesRouter);
   app.use("/api/about", aboutRouter);
   app.use("/api/newsletter", newsletterRouter);
 
