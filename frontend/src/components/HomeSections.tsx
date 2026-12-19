@@ -646,7 +646,7 @@ export function QuoteBand({
 
   return (
     <section
-      className="grain-olive relative isolate flex min-h-[360px] items-center overflow-hidden bg-olive-deep py-24 text-lime md:min-h-[460px] md:py-32"
+      className="grain-olive relative isolate flex h-[70vh] min-h-[420px] max-h-[760px] items-center overflow-hidden bg-olive-deep text-lime"
       aria-label="From the atelier"
     >
       {imageUrl ? (
@@ -659,7 +659,7 @@ export function QuoteBand({
           height={1350}
           loading="lazy"
           decoding="async"
-          className="quote-parallax-img absolute inset-0 -z-10 h-full w-full object-cover"
+          className="quote-parallax-img absolute left-0 top-[-8%] -z-10 h-[116%] w-full max-w-none object-cover"
         />
       ) : null}
       <div className="absolute inset-0 -z-10 bg-olive/[0.55]" aria-hidden="true" />
@@ -667,7 +667,7 @@ export function QuoteBand({
         <span aria-hidden="true" className="font-display text-2xl text-lime">
           &#9670;
         </span>
-        <figure className="mx-auto mt-5 max-w-4xl">
+        <figure className="mx-auto mt-5 w-full max-w-[900px]">
           <blockquote>
             <p className="font-accent text-3xl italic leading-[1.2] text-lime sm:text-4xl md:text-5xl lg:text-[3.6rem]">
               &ldquo;{quote}&rdquo;

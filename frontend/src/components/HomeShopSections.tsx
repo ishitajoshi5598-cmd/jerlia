@@ -125,7 +125,14 @@ export function EngravingSection({
                   <stop offset="55%" stopColor="#d9c9a0" />
                   <stop offset="100%" stopColor="#b3a273" />
                 </linearGradient>
-                <path id="home-engraving-arc" d="M 118 168 Q 260 66 402 168" fill="none" />
+                {/* Outer and inner edges of the engraved band as an annulus. */}
+                <clipPath id="home-engraving-band-clip">
+                  <path
+                    clipRule="evenodd"
+                    d="M 486 160 A 226 134 0 1 0 34 160 A 226 134 0 1 0 486 160 Z M 450 160 A 190 98 0 1 0 70 160 A 190 98 0 1 0 450 160 Z"
+                  />
+                </clipPath>
+                <path id="home-engraving-arc" d="M 52 160 A 208 106 0 0 1 468 160" fill="none" />
               </defs>
               <ellipse
                 cx="260"
@@ -154,19 +161,39 @@ export function EngravingSection({
                 stroke="rgba(0,0,0,0.35)"
                 strokeWidth="1.2"
               />
-              <text
-                fill="#3D320A"
-                fontFamily="'Cormorant Garamond', Georgia, serif"
-                fontSize={previewFontSize}
-                fontWeight="600"
-                letterSpacing="1.2"
-                textAnchor="middle"
-                opacity={placeholderPreview ? 0.72 : 1}
+              <g
+                className="engraving-preview-text"
+                opacity={placeholderPreview ? 0.6 : 1}
+                data-engraving-state={placeholderPreview ? "placeholder" : "value"}
               >
-                <textPath href="#home-engraving-arc" startOffset="50%">
-                  {previewText}
-                </textPath>
-              </text>
+                {/* Lime-gold fallback keeps any glyph outside the band legible. */}
+                <text
+                  fill="#D4D08A"
+                  fontFamily="'Cormorant Garamond', Georgia, serif"
+                  fontSize={previewFontSize}
+                  fontWeight="600"
+                  letterSpacing="1.2"
+                  textAnchor="middle"
+                >
+                  <textPath href="#home-engraving-arc" startOffset="50%">
+                    {previewText}
+                  </textPath>
+                </text>
+                {/* Olive-night lettering sits on the band itself. */}
+                <text
+                  fill="#3D320A"
+                  clipPath="url(#home-engraving-band-clip)"
+                  fontFamily="'Cormorant Garamond', Georgia, serif"
+                  fontSize={previewFontSize}
+                  fontWeight="600"
+                  letterSpacing="1.2"
+                  textAnchor="middle"
+                >
+                  <textPath href="#home-engraving-arc" startOffset="50%">
+                    {previewText}
+                  </textPath>
+                </text>
+              </g>
               <ellipse
                 cx="260"
                 cy="160"

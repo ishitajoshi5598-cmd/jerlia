@@ -95,6 +95,13 @@ test("home sections cover the required Atelier content and interactions", () => 
   assert.match(sections, /quote-parallax-img/);
   assert.match(sections, /bg-olive\/\[0\.55\]/);
   assert.match(sections, /font-accent/);
+  assert.match(sections, /h-\[70vh\]/);
+  assert.match(sections, /min-h-\[420px\]/);
+  assert.match(sections, /max-h-\[760px\]/);
+  assert.match(sections, /top-\[-8%\]/);
+  assert.match(sections, /h-\[116%\]/);
+  assert.match(sections, /max-w-\[900px\]/);
+  assert.match(sections, /quote-parallax-img absolute left-0 top-\[-8%\]/);
 
   // 7. Shop by style: staggered arch tiles + chapter label.
   assert.match(sections, /export function ShopByStyle/);
@@ -138,6 +145,28 @@ test("know before you say yes links to education pages without invented promises
   const combined = sections + shop;
   const invented = /warranty|lifetime guarantee|certified|conflict[- ]free|30[- ]day returns/i;
   assert.doesNotMatch(combined, invented);
+});
+
+test("quote layers stay behind text and engraving lettering follows the band", () => {
+  const css = read("src/index.css");
+  const sections = read("src/components/HomeSections.tsx");
+  const shop = read("src/components/HomeShopSections.tsx");
+
+  // Grain must not rewrite the positioning or negative z-index utilities of
+  // the quote image and overlay.
+  assert.match(css, /\.grain-olive > :not\(\.absolute\)/);
+  assert.doesNotMatch(css, /\.grain-olive > \*/);
+  assert.match(sections, /quote-parallax-img absolute left-0 top-\[-8%\] -z-10 h-\[116%\] w-full max-w-none object-cover/);
+  assert.match(sections, /<div className="absolute inset-0 -z-10 bg-olive\/\[0\.55\]"/);
+
+  // Engraving text follows the upper elliptical arc of the band, is clipped
+  // to the band annulus and has a lime-gold fallback outside the band.
+  assert.match(shop, /d="M 52 160 A 208 106 0 0 1 468 160"/);
+  assert.match(shop, /<clipPath id="home-engraving-band-clip">/);
+  assert.match(shop, /fill="#D4D08A"/);
+  assert.match(shop, /fill="#3D320A"[\s\S]*?clipPath="url\(#home-engraving-band-clip\)"/);
+  assert.match(shop, /opacity=\{placeholderPreview \? 0\.6 : 1\}/);
+  assert.match(shop, /trimmed\.length > 0 \? trimmed : "J & A 2027"/);
 });
 
 test("engraving and gift guide anchors exist for header links", () => {
