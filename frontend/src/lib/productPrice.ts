@@ -22,6 +22,19 @@ export function fromPriceCents(
   return Math.max(0, Math.round(total));
 }
 
+/** Whether a ring can cost more than its lowest price (size or option adjustments). */
+export function productHasPriceRange(
+  product: Pick<Product, "variants" | "optionGroups">
+): boolean {
+  const variantAdjustment = (product.variants ?? []).some(
+    (variant) => (variant.priceAdjustment ?? 0) !== 0
+  );
+  const optionAdjustment = (product.optionGroups ?? []).some((group) =>
+    (group.options ?? []).some((option) => (option.priceAdjustment ?? 0) !== 0)
+  );
+  return variantAdjustment || optionAdjustment;
+}
+
 /** The price for the currently configured selections (base + group options + variant). */
 export function configuredPriceCents(
   basePrice: number,

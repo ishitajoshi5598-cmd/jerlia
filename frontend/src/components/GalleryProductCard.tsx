@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { Product, ProductBadge } from "../lib/types";
 import { formatPriceCents } from "../lib/format";
 import { labelForMetal, metalSwatchBackground } from "../lib/catalog";
-import { fromPriceCents } from "../lib/productPrice";
+import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
 import { buildRingDetailHref } from "../lib/productFilterRules";
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
@@ -19,6 +19,8 @@ type Props = {
   metal?: string | null;
   /** Smaller mobile card (square well, 14px name); sm and up keep the full card. */
   compact?: boolean;
+  /** Rings-page grid: square image, two-line name, "from" only when prices vary. */
+  variant?: "default" | "catalog";
 };
 
 /**
@@ -27,7 +29,7 @@ type Props = {
  * switch to a metal-tagged image, a lime badge, Marcellus name, the lowest
  * possible "from" price in brass and a desktop-only "View" hint.
  */
-export function GalleryProductCard({ product, className = "", carat = null, metal = null, compact = false }: Props) {
+export function GalleryProductCard({ product, className = "", carat = null, metal = null, compact = false, variant = "default" }: Props) {
   const [activeMetal, setActiveMetal] = useState<string>(metal ?? product.metal);
 
   const ringDetailPath = buildRingDetailHref(product.slug, {
@@ -50,7 +52,11 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
 
   const badgeLabel = product.badge ? BADGE_LABELS[product.badge] : null;
   const lowestPrice = fromPriceCents(product);
-  const priceLabel = `from ${formatPriceCents(lowestPrice)}`;
+  const hasPriceRange = productHasPriceRange(product);
+  const priceLabel =
+    variant === "catalog" && !hasPriceRange
+      ? formatPriceCents(lowestPrice)
+      : `from ${formatPriceCents(lowestPrice)}`;
   const showCompareAt =
     product.compareAtPrice !== null && product.compareAtPrice > lowestPrice;
   const compareLabel = showCompareAt ? formatPriceCents(product.compareAtPrice as number) : null;
@@ -70,7 +76,9 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
     <article className={`gallery-card group relative flex min-w-0 flex-col ${className}`}>
       <Link
         to={ringDetailPath}
-        className={`gallery-card-well relative block overflow-hidden border border-hairline bg-parchment focus-visible:outline-offset-[-2px] ${compact ? "aspect-square sm:aspect-[4/5]" : "aspect-[4/5]"}`}
+        className={`gallery-card-well relative block overflow-hidden border border-hairline bg-parchment focus-visible:outline-offset-[-2px] ${
+          compact ? "aspect-square sm:aspect-[4/5]" : variant === "catalog" ? "aspect-square" : "aspect-[4/5]"
+        }`}
         aria-label={accessibleLabel}
       >
         {primaryUrl ? (
@@ -153,7 +161,7 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
         ) : null}
 
         <Link to={ringDetailPath} className={`group/name flex flex-1 flex-col focus-visible:outline-offset-4 ${compact ? "min-h-[44px]" : ""}`}>
-          <h3 className={`font-display leading-tight text-olive transition-colors group-hover/name:text-brass ${compact ? "text-sm sm:text-xl" : "text-lg sm:text-xl"}`}>
+          <h3 className={`font-display leading-tight text-olive transition-colors group-hover/name:text-brass ${compact ? "text-sm sm:text-xl" : "text-lg sm:text-xl"} ${variant === "catalog" ? "line-clamp-2" : ""}`}>
             {product.name}
           </h3>
           <p className={`text-sm font-medium text-brass ${compact ? "mt-1 sm:mt-1.5" : "mt-1.5"}`}>

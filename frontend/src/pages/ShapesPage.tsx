@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Layout } from "../components/Layout";
 import { ShapeIcon } from "../components/ShapeIcon";
+import { ShapeTileGrid } from "../components/ShapeTileGrid";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { Ornament } from "../components/Atelier";
@@ -77,30 +78,11 @@ export function ShapesPage() {
 
           {!loading && !error && shapes.length > 0 && (
             <>
-              <ul className="grid grid-cols-3 gap-2 px-3 sm:hidden">
-                {shapes.map((shape) => {
-                  const label = labelForShape(shape.value);
-                  return (
-                    <li key={shape.value} className="min-w-0">
-                      <Link
-                        to={shape.href}
-                        className="flex h-24 flex-col items-center justify-center gap-1 border border-hairline px-1 text-center transition-colors hover:border-brass focus-visible:outline-offset-2"
-                        aria-label={`Shop ${label} rings, ${shape.count} ${
-                          shape.count === 1 ? "ring" : "rings"
-                        }`}
-                      >
-                        <ShapeIcon shape={shape.value} className="h-6 w-6 text-olive" />
-                        <span className="font-display text-[13px] leading-tight text-olive">
-                          {label}
-                        </span>
-                        <span className="text-xs text-stone">
-                          {shape.count} {shape.count === 1 ? "ring" : "rings"}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ul>
+              <ShapeTileGrid
+                shapes={shapes}
+                hrefFor={(shape) => shape.href}
+                className="grid grid-cols-3 gap-2 px-3 sm:hidden"
+              />
               <ul className="hidden sm:grid sm:grid-cols-4 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-6">
               {shapes.map((shape) => {
                 const label = labelForShape(shape.value);

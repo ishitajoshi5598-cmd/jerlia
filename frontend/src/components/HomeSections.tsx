@@ -16,6 +16,7 @@ import { useParallax } from "../lib/useReveal";
 import { ArchFrame, ArchPlaceholder, ChapterLabel, HeroHeadline, Ornament } from "./Atelier";
 import { GalleryProductCard } from "./GalleryProductCard";
 import { ShapeIcon } from "./ShapeIcon";
+import { ShapeTileGrid } from "./ShapeTileGrid";
 
 const ROMAN_NUMERALS = ["I", "II", "III", "IV"];
 
@@ -420,24 +421,11 @@ export function ShapesSection({
         </div>
 
         {/* Phone: compact shape grid */}
-        <ul className="mt-6 grid grid-cols-3 gap-2 px-3 sm:hidden">
-          {shapes.map((shape) => (
-            <li key={shape.value} className="min-w-0">
-              <Link
-                to={`/rings?shape=${encodeURIComponent(shape.value)}`}
-                className="flex h-24 flex-col items-center justify-center gap-1 border border-hairline px-1 text-center transition-colors hover:border-brass focus-visible:outline-offset-2"
-              >
-                <ShapeIcon shape={shape.value} className="h-6 w-6 text-olive" />
-                <span className="font-display text-[13px] leading-tight text-olive">
-                  {labelForShape(shape.value)}
-                </span>
-                <span className="text-xs text-stone">
-                  {shape.count} {shape.count === 1 ? "ring" : "rings"}
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <ShapeTileGrid
+          shapes={shapes}
+          hrefFor={(shape) => `/rings?shape=${encodeURIComponent(shape.value)}`}
+          className="mt-6 grid grid-cols-3 gap-2 px-3 sm:hidden"
+        />
 
         {/* Phone (640px+): horizontal chips above the centre arch */}
         <div

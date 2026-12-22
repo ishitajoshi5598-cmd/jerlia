@@ -8,7 +8,8 @@ import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
-import { Ornament } from "../components/Atelier";
+import { ArchFrame, ArchPlaceholder } from "../components/Atelier";
+import { ShapeTileGrid } from "../components/ShapeTileGrid";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
@@ -30,7 +31,7 @@ import {
 } from "../lib/catalog";
 import { productMatchesCarat, productMatchesMetal } from "../lib/productFilterRules";
 import { setOnHandView, useOnHandView } from "../lib/onHandPreference";
-import { fetchHomeContent, type GalleryTileSetting } from "../lib/homeApi";
+import { fetchHomeContent, fetchShapes, type GalleryTileSetting, type PublicShapeCount } from "../lib/homeApi";
 import type { Product } from "../lib/types";
 
 type ProductsResponse = {
@@ -93,6 +94,13 @@ const QUICK_STONE_CHIPS = [
   { value: "RUBY", label: "Ruby" },
   { value: "NONE", label: "None" },
 ] as const;
+
+/** Promises already written on the site (trust strip, ring page, footer). */
+const TRUST_LINES = [
+  "Handcrafted in India",
+  "Insured shipping to the USA",
+  "Made to order in about 15 days",
+];
 
 function parsePositiveInt(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
@@ -705,6 +713,18 @@ export function RingsPage() {
     return { min, max };
   }, [catalog]);
 
+  // Style tiles (image, name, ring count) from the active catalogue.
+  const styleTiles = useMemo(
+    () =>
+      STYLE_OPTIONS.map((option) => {
+        const products = catalog.filter((product) => product.style === option.value);
+        const imageUrl =
+          products.find((product) => product.images.length > 0)?.images[0]?.url ?? null;
+        return { value: option.value, label: option.label, count: products.length, imageUrl };
+      }).filter((tile) => tile.count > 0),
+    [catalog]
+  );
+
   // Editorial gallery tiles from Admin > Home page.
   const [galleryTiles, setGalleryTiles] = useState<GalleryTileSetting[]>([]);
   useEffect(() => {
@@ -717,6 +737,22 @@ export function RingsPage() {
       })
       .catch(() => {
         // No gallery tiles is a valid state.
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  // Shape counts for the "Shop by shape" grid (active shapes only).
+  const [shapes, setShapes] = useState<PublicShapeCount[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    fetchShapes()
+      .then((items) => {
+        if (!cancelled) setShapes(items);
+      })
+      .catch(() => {
+        // The shape grid is optional; the rest of the page still works.
       });
     return () => {
       cancelled = true;
@@ -968,69 +1004,127 @@ export function RingsPage() {
   const applyButtonCount = previewCount ?? total;
 
   return (
-    <Layout>
+    <Layout hideBackLink>
       <main className="pb-16">
-        {/* Parchment banner: title follows the active filter */}
+        {/* Banner: breadcrumb, short title, one line of text */}
         <section
-          className="border-b border-hairline bg-parchment py-10 md:py-14"
+          className="border-b border-hairline bg-parchment py-8 md:py-14"
           aria-labelledby="rings-heading"
         >
           <div className="container-page">
-            <p className="label-caps">The collection</p>
+            <nav
+              aria-label="Breadcrumb"
+              className="text-[11px] uppercase tracking-[0.12em] text-stone"
+            >
+              <ol className="flex flex-wrap items-center gap-1">
+                <li>
+                  <Link
+                    to="/"
+                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-brass"
+                  >
+                    Home
+                  </Link>
+                </li>
+                <li aria-hidden="true">/</li>
+                <li className="px-1 text-olive" aria-current="page">
+                  Rings
+                </li>
+              </ol>
+            </nav>
             <h1
               id="rings-heading"
-              className="mt-3 font-display text-4xl leading-[1.04] text-olive md:text-6xl"
+              className="font-display text-4xl leading-[1.04] text-olive md:text-6xl"
             >
               {ringsBannerTitle(urlFilters)}
             </h1>
-            <div className="mt-5">
-              <Ornament />
-            </div>
-            <p className="mt-5 max-w-2xl text-sm leading-7 text-stone md:text-base">
-              Fine rings in precious metals and considered stones. Filter by shape, metal, style,
-              size and price.
+            <p className="mt-4 max-w-2xl text-sm leading-7 text-stone md:text-base">
+              Fine rings in precious metals and considered stones.
             </p>
           </div>
         </section>
 
-        <div className="container-page">
-          {/* Shape chips with icons, active URL shape highlighted */}
-          {availableShapes.length > 0 ? (
-            <div className="mt-6 md:mt-8">
-              <div
-                className="no-scrollbar -mx-5 flex items-center gap-2 overflow-x-auto px-5 pb-1 md:mx-0 md:flex-wrap md:px-0"
-                role="group"
-                aria-label="Shop by shape"
-              >
-                {availableShapes.map((shapeOption) => {
-                  const active = shape === shapeOption.value;
-                  return (
-                    <button
-                      key={shapeOption.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => updateParams({ shape: active ? null : shapeOption.value })}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border px-4 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
-                        active
-                          ? "border-brass bg-brass text-linen"
-                          : "border-hairline bg-linen text-olive hover:border-brass"
-                      }`}
-                    >
-                      <ShapeIcon shape={shapeOption.value} className="h-4 w-4 shrink-0" />
-                      {shapeOption.label}
-                    </button>
-                  );
-                })}
-                <Link
-                  to="/shapes"
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-brass underline decoration-brass/50 underline-offset-4 transition-colors hover:text-olive"
+        {/* Shop by style */}
+        {styleTiles.length > 0 ? (
+          <section
+            aria-labelledby="rings-style-heading"
+            className="container-page mt-10 md:mt-14"
+          >
+            <h2
+              id="rings-style-heading"
+              className="font-display text-2xl leading-tight text-olive md:text-3xl"
+            >
+              Shop by style
+            </h2>
+            <ul
+              className={`mt-4 ${
+                styleTiles.length > 6
+                  ? "no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5"
+                  : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
+              }`}
+            >
+              {styleTiles.map((tile) => (
+                <li
+                  key={tile.value}
+                  className={styleTiles.length > 6 ? "w-[45%] shrink-0" : "min-w-0"}
                 >
-                  All shapes <span aria-hidden="true">&rarr;</span>
-                </Link>
-              </div>
-            </div>
-          ) : null}
+                  <Link
+                    to={`/rings?style=${encodeURIComponent(tile.value)}`}
+                    className="group flex h-full flex-col focus-visible:outline-offset-4"
+                  >
+                    <ArchFrame className="aspect-[4/5] w-full">
+                      {tile.imageUrl ? (
+                        <img
+                          src={tile.imageUrl}
+                          alt=""
+                          width={640}
+                          height={800}
+                          loading="lazy"
+                          decoding="async"
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <ArchPlaceholder label={tile.label} />
+                      )}
+                    </ArchFrame>
+                    <span className="mt-2 flex items-baseline justify-between gap-2">
+                      <span className="font-display text-base leading-tight text-olive transition-colors group-hover:text-brass">
+                        {tile.label}
+                      </span>
+                      <span className="shrink-0 text-xs text-stone">
+                        {tile.count} {tile.count === 1 ? "ring" : "rings"}
+                      </span>
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
 
+        {/* Shop by shape */}
+        {shapes.length > 0 ? (
+          <section
+            aria-labelledby="rings-shape-heading"
+            className="container-page mt-10 md:mt-14"
+          >
+            <h2
+              id="rings-shape-heading"
+              className="font-display text-2xl leading-tight text-olive md:text-3xl"
+            >
+              Shop by shape
+            </h2>
+            <ShapeTileGrid
+              shapes={shapes}
+              selected={shape}
+              onSelect={(item) =>
+                updateParams({ shape: shape === item.value ? null : item.value })
+              }
+              className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6"
+            />
+          </section>
+        ) : null}
+
+        <div className="container-page">
           {/* Slim toolbar: on-hand toggle, filters button, count, quick stone chips */}
           <div className="mt-6 border-y border-hairline py-2.5">
             <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
@@ -1064,7 +1158,7 @@ export function RingsPage() {
                 aria-controls="rings-sidebar"
                 className="hidden min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:inline-flex"
               >
-                Filters &amp; sort
+                Filter and sort
                 {desktopHasActiveFilters ? (
                   <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] leading-none text-pearl">
                     {activeFilters.length}
@@ -1080,7 +1174,7 @@ export function RingsPage() {
                 aria-controls="mobile-filters-panel"
                 className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:hidden"
               >
-                Filters &amp; sort
+                Filter and sort
                 {desktopHasActiveFilters ? (
                   <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] leading-none text-pearl">
                     {activeFilters.length}
@@ -1178,7 +1272,7 @@ export function RingsPage() {
               <div className="-mx-5 lg:mx-0">
                 {loading && (
                   <div
-                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3"
+                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4"
                     aria-label="Loading rings"
                   >
                     {Array.from({ length: 12 }).map((_, index) => (
@@ -1201,7 +1295,7 @@ export function RingsPage() {
                 )}
 
                 {!loading && !error && !pageOutOfRange && items.length > 0 && (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
                     {gridCells.map((cell) =>
                       cell.kind === "product" ? (
                         <GalleryProductCard
@@ -1209,11 +1303,12 @@ export function RingsPage() {
                           product={cell.product}
                           carat={carat || null}
                           metal={metal || null}
+                          variant="catalog"
                         />
                       ) : (
                         <div
                           key={`t-${cell.slot}-${cell.tile.id}`}
-                          className="col-span-2 aspect-[4/5] bg-linen lg:col-span-1 lg:row-span-2 lg:aspect-auto"
+                          className="col-span-2 aspect-[4/5] bg-linen lg:col-span-2 lg:row-span-2 lg:aspect-auto"
                         >
                           <EditorialTile tile={cell.tile} className="h-full w-full" />
                         </div>
@@ -1252,6 +1347,23 @@ export function RingsPage() {
               )}
             </div>
           </div>
+        </section>
+
+        {/* Trust strip: only promises already written on the site */}
+        <section className="container-page mt-12" aria-label="Our promises">
+          <ul className="flex flex-col items-center gap-2 border-t border-hairline pt-6 text-center sm:flex-row sm:justify-center sm:gap-8">
+            {TRUST_LINES.map((line) => (
+              <li
+                key={line}
+                className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-stone"
+              >
+                <span aria-hidden="true" className="text-[8px] text-brass">
+                  &#9670;
+                </span>
+                {line}
+              </li>
+            ))}
+          </ul>
         </section>
 
         {/* Mobile filters: full-screen panel */}
