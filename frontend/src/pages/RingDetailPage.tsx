@@ -1060,7 +1060,7 @@ export function RingDetailPage() {
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone" aria-live="polite">
                     Metal colour: <span className="text-olive">{selectedMetalOption.label}</span>
                   </p>
-                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Metal colour">
+                  <div className="mt-2 flex flex-nowrap gap-2 sm:flex-wrap" role="group" aria-label="Metal colour">
                     {metalGroup.options.map((option) => {
                       const selected = option.value === selectedMetalOption.value;
                       const label = `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
@@ -1072,18 +1072,18 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`inline-flex min-h-[60px] min-w-[56px] flex-col items-center justify-center gap-1.5 rounded-sm border px-2.5 py-2 transition-colors ${
+                          className={`inline-flex min-h-[60px] min-w-[44px] flex-col items-center justify-center gap-2 rounded-sm border px-2 py-1 transition-colors sm:min-w-[56px] sm:gap-1.5 sm:px-2.5 sm:py-2 ${
                             selected
                               ? "border-brass bg-linen shadow-[inset_0_0_0_1px_rgb(var(--color-brass))]"
                               : "border-hairline bg-linen hover:border-brass"
                           }`}
                         >
                           <span
-                            className="block h-7 w-7 rounded-full border border-ink-900/15"
+                            className="block h-6 w-6 rounded-full border border-ink-900/15 sm:h-7 sm:w-7"
                             style={{ background: swatchForOption(option) }}
                             aria-hidden="true"
                           />
-                          <span className="max-w-[92px] truncate text-[10px] font-semibold uppercase tracking-[0.08em] text-olive">
+                          <span className="max-w-[92px] truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-olive sm:text-[10px]">
                             {option.label}
                           </span>
                         </button>
@@ -1380,9 +1380,9 @@ export function RingDetailPage() {
           className="grain-olive on-dark relative isolate mt-8 overflow-hidden bg-olive py-16 text-linen sm:mt-16 md:mt-24 md:py-24"
           aria-labelledby="ring-story-heading"
         >
-          <div className="container-page grid items-center gap-6 sm:gap-10 lg:grid-cols-12 lg:gap-16">
-            <div className="min-w-0 lg:col-span-5">
-              <ArchFrame tone="dark" className="aspect-[4/5]">
+          <div className="container-page grid items-center gap-4 sm:gap-10 lg:grid-cols-12 lg:gap-16">
+            <div className="mx-auto w-[70%] min-w-0 sm:mx-0 sm:w-auto lg:col-span-5">
+              <ArchFrame tone="dark" className="aspect-square sm:aspect-[4/5]">
                 <img
                   src={storyImageUrl}
                   alt={product.onHandImageUrl ? `${product.name} on hand` : product.name}
@@ -1398,7 +1398,7 @@ export function RingDetailPage() {
               <p className="label-gold text-lime">The story</p>
               <h2
                 id="ring-story-heading"
-                className="mt-2 font-display text-2xl leading-[1.2] text-linen sm:mt-3 sm:text-4xl sm:leading-[1.06] md:text-5xl"
+                className="mt-2 font-display text-[22px] leading-[1.2] text-linen sm:mt-3 sm:text-4xl sm:leading-[1.06] md:text-5xl"
               >
                 {product.name}
               </h2>
