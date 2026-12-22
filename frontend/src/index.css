@@ -565,6 +565,15 @@
   display: none;
 }
 
+/* Mobile: dialogs rendered inside the page content must paint above the
+   sticky header (the page wrapper otherwise traps their z-index). */
+@media (max-width: 1023px) {
+  #main-content:has([role="dialog"][aria-modal="true"]) > div {
+    position: relative;
+    z-index: 50;
+  }
+}
+
 /* Hover crossfade for legacy shared product cards. */
 .product-card-inner {
   transition: transform var(--dur-base) var(--ease-out-soft);

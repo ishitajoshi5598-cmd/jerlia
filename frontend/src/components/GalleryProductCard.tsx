@@ -119,7 +119,7 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
       <div className="flex flex-1 flex-col px-1 pb-5 pt-4 sm:pb-6">
         {metalOptions.length > 0 ? (
           <div
-            className="-ml-2.5 flex flex-wrap items-center"
+            className="flex flex-wrap items-center sm:-ml-2.5"
             role="group"
             aria-label={`${product.name} metals`}
           >
