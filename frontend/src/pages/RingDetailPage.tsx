@@ -930,7 +930,7 @@ export function RingDetailPage() {
                 </div>
                 {images.length > 1 && (
                   <div
-                    className="mt-1 flex items-center justify-center"
+                    className="-mb-[30px] flex items-center justify-center sm:mb-0 sm:mt-1"
                     role="tablist"
                     aria-label="Ring images"
                   >
@@ -947,7 +947,7 @@ export function RingDetailPage() {
                             setSelectedImage(idx);
                             setZoomed(false);
                           }}
-                          className="inline-flex h-11 w-11 items-center justify-center"
+                          className="inline-flex h-11 w-11 items-start justify-center pt-2 sm:items-center sm:pt-0"
                         >
                           <span
                             className={`block rounded-full transition-all ${
@@ -1027,15 +1027,15 @@ export function RingDetailPage() {
                 <BackLink />
               </div>
               <nav aria-label="Breadcrumb" className="-mb-3 text-[11px] uppercase tracking-[0.12em] text-stone sm:mb-0">
-                <ol className="flex flex-wrap items-center gap-1">
+                <ol className="flex flex-wrap items-start gap-1 sm:items-center">
                   <li>
-                    <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-brass">
+                    <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-brass sm:items-center">
                       Home
                     </Link>
                   </li>
                   <li aria-hidden="true">/</li>
                   <li>
-                    <Link to="/rings" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-brass">
+                    <Link to="/rings" className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-brass sm:items-center">
                       Rings
                     </Link>
                   </li>
