@@ -118,13 +118,7 @@ test("home sections cover the required Atelier content and interactions", () => 
   assert.match(sections, /formatLeadTime\(step\.title, dispatchDays\)/);
   assert.match(sections, /ROMAN_NUMERALS/);
 
-  // 9. Engraving on olive-night with lime CTA.
-  assert.match(shop, /export function EngravingSection/);
-  assert.match(shop, /bg-olive/);
-  assert.match(shop, /btn-on-dark/);
-  assert.match(shop, /<textPath/);
-
-  // 10. Gift guide on linen with arch image.
+  // 9. Gift guide on linen with arch image.
   assert.match(shop, /export function GiftGuideSection/);
   assert.match(shop, /id="gift-guide"/);
   assert.match(shop, /<ArchFrame/);
@@ -149,10 +143,9 @@ test("know before you say yes links to education pages without invented promises
   assert.doesNotMatch(combined, invented);
 });
 
-test("quote layers stay behind text and engraving lettering follows the band", () => {
+test("quote layers stay behind text", () => {
   const css = read("src/index.css");
   const sections = read("src/components/HomeSections.tsx");
-  const shop = read("src/components/HomeShopSections.tsx");
 
   // Grain must not rewrite the positioning or negative z-index utilities of
   // the quote image and overlay.
@@ -160,20 +153,11 @@ test("quote layers stay behind text and engraving lettering follows the band", (
   assert.doesNotMatch(css, /\.grain-olive > \*/);
   assert.match(sections, /quote-parallax-img absolute left-0 top-\[-8%\] -z-10 h-\[116%\] w-full max-w-none object-cover/);
   assert.match(sections, /<div className="absolute inset-0 -z-10 bg-olive\/\[0\.55\]"/);
-
-  // Engraving text follows the upper elliptical arc of the band, is clipped
-  // to the band annulus and has a lime-gold fallback outside the band.
-  assert.match(shop, /d="M 52 160 A 208 106 0 0 1 468 160"/);
-  assert.match(shop, /<clipPath id="home-engraving-band-clip">/);
-  assert.match(shop, /fill="#D4D08A"/);
-  assert.match(shop, /fill="#3D320A"[\s\S]*?clipPath="url\(#home-engraving-band-clip\)"/);
-  assert.match(shop, /opacity=\{placeholderPreview \? 0\.6 : 1\}/);
-  assert.match(shop, /trimmed\.length > 0 \? trimmed : "J & A 2027"/);
 });
 
-test("engraving and gift guide anchors exist for header links", () => {
+test("gift guide anchor exists for header links", () => {
   const shop = read("src/components/HomeShopSections.tsx");
-  assert.match(shop, /<section\s+id="engraving"/);
+  assert.doesNotMatch(shop, /<section\s+id="engraving"/);
   assert.match(shop, /<section\s+id="gift-guide"/);
 });
 

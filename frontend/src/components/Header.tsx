@@ -288,7 +288,6 @@ export function Header() {
   const isRingsActive = pathname === "/rings" || pathname.startsWith("/rings/");
   const isShapesActive = pathname === "/shapes";
   const isGiftGuideActive = pathname === "/" && hash === "#gift-guide";
-  const isEngravingActive = pathname === "/" && hash === "#engraving";
   const isSizeGuideActive = pathname === "/ring-size-guide";
   const isAboutActive = pathname === "/about";
   const isContactActive = pathname === "/contact";
@@ -299,7 +298,7 @@ export function Header() {
     setMenuOpen(false);
   }
 
-  // Gift guide / Engraving links scroll to the section on the home page, even
+  // Gift guide links scroll to the section on the home page, even
   // when the visitor is already there (including clicking the same hash twice).
   function handleHomeHashClick(e: React.MouseEvent<HTMLAnchorElement>, targetHash: string) {
     if (pathname !== "/") {
@@ -382,13 +381,6 @@ export function Header() {
       to: "/#gift-guide",
       active: isGiftGuideActive,
       hash: "#gift-guide",
-    },
-    {
-      key: "engraving",
-      label: "Engraving",
-      to: "/#engraving",
-      active: isEngravingActive,
-      hash: "#engraving",
     },
     {
       key: "size-guide",
@@ -477,7 +469,6 @@ export function Header() {
 
   const plainMobileLinks: Array<{ label: string; to: string; hash?: string }> = [
     { label: "Gift guide", to: "/#gift-guide", hash: "#gift-guide" },
-    { label: "Engraving", to: "/#engraving", hash: "#engraving" },
     { label: "Size guide", to: "/ring-size-guide" },
     { label: "About", to: "/about" },
     { label: "Contact", to: "/contact" },
@@ -704,14 +695,6 @@ export function Header() {
                 onClick={(e) => handleHomeHashClick(e, "#gift-guide")}
               >
                 Gift guide
-              </Link>
-              <Link
-                to="/#engraving"
-                className={navLinkClass(isEngravingActive)}
-                aria-current={isEngravingActive ? "location" : undefined}
-                onClick={(e) => handleHomeHashClick(e, "#engraving")}
-              >
-                Engraving
               </Link>
               <Link
                 to="/ring-size-guide"

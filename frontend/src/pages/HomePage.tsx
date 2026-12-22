@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { Layout } from "../components/Layout";
 import { NewsletterSignup } from "../components/NewsletterSignup";
-import { EngravingSection, GiftGuideSection } from "../components/HomeShopSections";
+import { GiftGuideSection } from "../components/HomeShopSections";
 import {
   AnnouncementBar,
   HeroSlider,
@@ -161,7 +161,7 @@ export function HomePage() {
     };
   }, []);
 
-  // Deep links such as /#gift-guide and /#engraving arrive before the editable
+  // Deep links such as /#gift-guide arrive before the editable
   // sections below the fold have mounted, so ScrollToTop cannot find them yet.
   // Once the content is ready, scroll to the linked section on first load.
   // Later hash changes on this page are scrolled by Header's own handler.
@@ -211,24 +211,16 @@ export function HomePage() {
             {/* 8. Chapter IV: From our atelier */}
             <JerliaWaySection steps={settings.jerliaWay} dispatchDays={dispatchDays} />
 
-            {/* 9. Engraving on olive-night */}
-            {settings.engravingEnabled ? (
-              <EngravingSection
-                settings={settings}
-                engravingPriceCents={storeSettings ? storeSettings.engravingPriceCents : null}
-              />
-            ) : null}
-
-            {/* 10. Gift guide */}
+            {/* 9. Gift guide */}
             <GiftGuideSection settings={settings} />
 
-            {/* 11. Know before you say yes: education cards + FAQ */}
+            {/* 10. Know before you say yes: education cards + FAQ */}
             <KnowBeforeYouSay faqs={settings.faqs} dispatchDays={dispatchDays} />
 
-            {/* 12. Reviews: only once approved reviews exist */}
+            {/* 11. Reviews: only once approved reviews exist */}
             {reviews.length > 0 ? <ReviewsSection reviews={reviews} /> : null}
 
-            {/* 13. Newsletter on brass */}
+            {/* 12. Newsletter on brass */}
             <NewsletterSignup imageUrl={settings.newsletterImageUrl} />
           </>
         ) : null}

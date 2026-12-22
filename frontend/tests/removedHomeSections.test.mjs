@@ -32,7 +32,6 @@ test("home page renders the Atelier Brass sections in order and drops the retire
     "<QuoteBand",
     "<ShopByStyle",
     "<JerliaWaySection",
-    "<EngravingSection",
     "<GiftGuideSection",
     "<KnowBeforeYouSay",
     "<ReviewsSection",
@@ -66,7 +65,6 @@ test("retired Midnight Sapphire home components are gone from the package", () =
     assert.doesNotMatch(shop, new RegExp(`export function ${gone}`));
   }
   assert.doesNotMatch(shop, /export function BudgetSection/);
-  assert.match(shop, /export function EngravingSection/);
   assert.match(shop, /export function GiftGuideSection/);
 });
 
