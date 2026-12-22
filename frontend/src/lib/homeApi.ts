@@ -307,7 +307,6 @@ export const DEFAULT_TRUST_ITEMS: string[] = [
   "Insured shipping to the USA",
   "Duties included at checkout",
   "Made to order in about 15 days",
-  "Engraving available",
 ];
 
 export const DEFAULT_PRODUCT_TABS: ProductTabSetting[] = [
@@ -327,7 +326,7 @@ export const DEFAULT_JERLIA_WAY: JerliaWayStep[] = [
   {
     id: "confirm",
     title: "We confirm within 24 hours",
-    text: "Our team checks your size, engraving and stone before we begin.",
+    text: "Our team checks your size and stone before we begin.",
     imageUrl: "/uploads/mxsgbk9a-f2a7b9f9582265072268b94a62aea65a.jpg",
   },
   {
@@ -362,12 +361,6 @@ export const DEFAULT_FAQS: FaqItem[] = [
     question: "How much is shipping and are duties included?",
     answer:
       "Insured shipping to the USA is included, and any applicable duties are shown at checkout before you pay.",
-  },
-  {
-    id: "faq-engraving",
-    question: "Can I add engraving?",
-    answer:
-      "Yes. Where engraving is available, you can add up to 20 characters on the ring page and preview it before adding the ring to your bag.",
   },
   {
     id: "faq-payment",

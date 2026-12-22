@@ -17,7 +17,6 @@ test("home defaults match the Atelier Brass brief", () => {
     "Insured shipping to the USA",
     "Duties included at checkout",
     "Made to order in about 15 days",
-    "Engraving available",
   ]);
 
   assert.match(
