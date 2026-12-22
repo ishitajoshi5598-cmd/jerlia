@@ -1026,7 +1026,7 @@ export function RingDetailPage() {
               <div className="-mt-1 hidden lg:block">
                 <BackLink />
               </div>
-              <nav aria-label="Breadcrumb" className="text-[11px] uppercase tracking-[0.12em] text-stone">
+              <nav aria-label="Breadcrumb" className="-mb-3 text-[11px] uppercase tracking-[0.12em] text-stone sm:mb-0">
                 <ol className="flex flex-wrap items-center gap-1">
                   <li>
                     <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-brass">
@@ -1046,8 +1046,8 @@ export function RingDetailPage() {
                 </ol>
               </nav>
 
-              <p className="label-gold">{product.category.name}</p>
-              <h1 className="mt-1 font-display text-2xl leading-[1.2] text-olive sm:mt-2 sm:text-4xl sm:leading-[1.04] md:text-5xl">
+              <p className="label-gold leading-none sm:leading-normal">{product.category.name}</p>
+              <h1 className="mt-0.5 font-display text-2xl leading-[1.2] text-olive sm:mt-2 sm:text-4xl sm:leading-[1.04] md:text-5xl">
                 {product.name}
               </h1>
               <p className="mt-1.5 font-display text-2xl text-olive sm:mt-3 md:text-3xl" aria-live="polite">
