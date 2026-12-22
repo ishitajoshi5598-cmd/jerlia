@@ -14,6 +14,7 @@ import {
   metalSwatchBackground,
 } from "../lib/catalog";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
+import { API_BASE } from "../lib/apiBase";
 import { ShapeIcon } from "./ShapeIcon";
 import { StyleIcon } from "./StyleIcon";
 import { CartDrawer } from "./CartDrawer";
@@ -76,6 +77,60 @@ function CountBadge({ count, tone = "light" }: { count?: number; tone?: "light" 
   );
 }
 
+/** Thin line icons for the mobile menu's secondary links. */
+function MobileMenuIcon({ name }: { name: string }) {
+  const common = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.3,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+    className: "shrink-0 text-lime/80",
+  };
+  if (name === "Gift guide") {
+    return (
+      <svg {...common}>
+        <path d="M4 11h16v9H4zM3 7h18v4H3zM12 7v13" />
+        <path d="M12 7c-1.5-3-6-3-6 0M12 7c1.5-3 6-3 6 0" />
+      </svg>
+    );
+  }
+  if (name === "Size guide") {
+    return (
+      <svg {...common}>
+        <path d="m3 9 6-6 12 12-6 6L3 9Z" />
+        <path d="m8 6 2 2M6 8l2 2M11 9l2 2M9 11l2 2M14 12l2 2M12 14l2 2" />
+      </svg>
+    );
+  }
+  if (name === "About") {
+    return (
+      <svg {...common}>
+        <path d="M12 3.6 20.4 12 12 20.4 3.6 12 12 3.6Z" />
+        <path d="M12 8.4 15.6 12 12 15.6 8.4 12 12 8.4Z" />
+      </svg>
+    );
+  }
+  if (name === "Contact") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="5.5" width="18" height="13" rx="1" />
+        <path d="m4 7 8 6 8-6" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M3 7.5 12 3l9 4.5v9L12 21l-9-4.5v-9Z" />
+      <path d="M3 7.5 12 12l9-4.5M12 12v9" />
+    </svg>
+  );
+}
+
 function navLinkClass(active: boolean): string {
   return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors xl:px-2.5 ${
     active
@@ -115,6 +170,10 @@ export function Header() {
   const [lines, setLines] = useState<CartLine[]>([]);
   const [cartLoading, setCartLoading] = useState(false);
   const [cartError, setCartError] = useState<string | null>(null);
+  const [menuImages, setMenuImages] = useState<{
+    featured: string | null;
+    styles: Record<string, string>;
+  }>({ featured: null, styles: {} });
   const cartButtonRef = useRef<HTMLButtonElement | null>(null);
   const menuButtonRef = useRef<HTMLButtonElement | null>(null);
   const ringsTriggerRef = useRef<HTMLAnchorElement | null>(null);
@@ -150,6 +209,42 @@ export function Header() {
       cancelled = true;
     };
   }, []);
+
+  // Real catalogue photos for the mobile menu (featured card and style tiles),
+  // fetched once when the menu is first opened.
+  useEffect(() => {
+    if (!menuOpen || menuImages.featured) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const styleValues = navContent.menu.styles.map((item) => item.value);
+        const responses = await Promise.all([
+          fetch(`${API_BASE}/api/products?limit=1&sort=newest`),
+          ...styleValues.map((style) =>
+            fetch(`${API_BASE}/api/products?style=${encodeURIComponent(style)}&limit=1`)
+          ),
+        ]);
+        const toImage = (json: {
+          items?: Array<{ images?: Array<{ url: string }>; onHandImageUrl?: string | null }>;
+        }) => {
+          const item = json.items?.[0];
+          return item?.images?.[0]?.url ?? item?.onHandImageUrl ?? null;
+        };
+        const featured = toImage(await responses[0].json());
+        const styles: Record<string, string> = {};
+        for (let i = 0; i < styleValues.length; i++) {
+          const url = toImage(await responses[i + 1].json());
+          if (url) styles[styleValues[i]] = url;
+        }
+        if (!cancelled) setMenuImages({ featured, styles });
+      } catch {
+        // Keep the icon placeholders if the catalogue request fails.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [menuOpen, navContent.menu.styles, menuImages.featured]);
 
   // Close menus whenever the route changes.
   useEffect(() => {
@@ -865,7 +960,40 @@ export function Header() {
             </button>
           </div>
 
-          <nav className="container-page flex-1 overflow-y-auto py-2" aria-label="Mobile">
+          <nav
+            className="container-page flex-1 overflow-y-auto overscroll-contain pb-6"
+            aria-label="Mobile"
+          >
+            {/* 1. Search */}
+            <form
+              role="search"
+              onSubmit={onSearchSubmit}
+              className="mt-4 flex gap-2"
+            >
+              <label htmlFor="mobile-menu-search" className="sr-only">
+                Search rings
+              </label>
+              <input
+                id="mobile-menu-search"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search rings"
+                className="min-h-[48px] w-full flex-1 border border-lime/30 bg-olive-deep/50 px-4 text-sm text-linen placeholder:text-linen/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+              />
+              <button
+                type="submit"
+                aria-label="Search"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-lime/30 text-lime transition-colors hover:border-lime hover:bg-lime hover:text-olive"
+              >
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <circle cx="11" cy="11" r="6.5" />
+                  <path d="m16 16 4 4" />
+                </svg>
+              </button>
+            </form>
+
+            {/* 2-3. Main groups with smooth open/close */}
             {mobileGroups.map((group) => {
               const open = openGroups[group.id];
               const bodyId = `mobile-group-${group.id}`;
@@ -876,77 +1004,180 @@ export function Header() {
                     aria-expanded={open}
                     aria-controls={bodyId}
                     onClick={() => toggleGroup(group.id)}
-                    className="flex min-h-[56px] w-full items-center justify-between gap-4 text-left text-sm font-semibold uppercase tracking-[0.16em] text-linen"
+                    className="flex min-h-[56px] w-full items-center justify-between gap-4 text-left font-display text-[22px] leading-none text-linen"
                   >
                     {group.label}
                     <Chevron open={open} />
                   </button>
-                  {open ? (
-                    <ul id={bodyId} className="pb-3">
+                  <div
+                    id={bodyId}
+                    className={`grid overflow-hidden transition-all duration-300 ease-out ${
+                      open ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
+                    }`}
+                  >
+                    <div className="min-h-0">
                       {group.links.length === 0 ? (
-                        <li className="flex min-h-[44px] items-center pl-1 text-sm text-linen/70">
+                        <p className="flex min-h-[44px] items-center text-sm text-linen/70">
                           {group.id === "budget"
                             ? "Rings are being added soon."
                             : "Explore all rings."}
-                        </li>
-                      ) : (
-                        group.links.map((link) => (
-                          <li key={link.key}>
+                        </p>
+                      ) : group.id === "shape" ? (
+                        <ul className="grid grid-cols-3 gap-2 pb-4">
+                          {group.links.map((link) => (
+                            <li key={link.key}>
+                              <Link
+                                to={link.to}
+                                onClick={() => setMenuOpen(false)}
+                                className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 border border-lime/15 px-1 text-center text-xs text-linen/85 transition-colors hover:border-lime/50 hover:text-lime"
+                              >
+                                <ShapeIcon
+                                  shape={link.iconValue ?? ""}
+                                  className="h-6 w-6 shrink-0 text-lime/85"
+                                />
+                                <span className="leading-tight">{link.label}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : group.id === "style" ? (
+                        <ul className="grid grid-cols-2 gap-2 pb-4">
+                          {group.links.map((link) => (
+                            <li key={link.key}>
+                              <Link
+                                to={link.to}
+                                onClick={() => setMenuOpen(false)}
+                                className="flex min-h-[56px] items-center gap-2.5 text-sm text-linen/85 transition-colors hover:text-lime"
+                              >
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-lime/25 bg-olive-deep">
+                                  {link.iconValue && menuImages.styles[link.iconValue] ? (
+                                    <img
+                                      src={menuImages.styles[link.iconValue]}
+                                      alt=""
+                                      width={44}
+                                      height={44}
+                                      loading="lazy"
+                                      className="h-full w-full object-cover"
+                                    />
+                                  ) : (
+                                    <StyleIcon
+                                      style={link.iconValue ?? ""}
+                                      className="h-5 w-5 text-lime/80"
+                                    />
+                                  )}
+                                </span>
+                                <span className="min-w-0 leading-tight">{link.label}</span>
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : group.id === "metal" ? (
+                        <ul className="pb-3">
+                          {group.links.map((link) => (
+                            <li key={link.key}>
+                              <Link
+                                to={link.to}
+                                onClick={() => setMenuOpen(false)}
+                                className="flex min-h-[48px] items-center gap-3 text-sm text-linen/85 transition-colors hover:text-lime"
+                              >
+                                <span
+                                  aria-hidden="true"
+                                  className="h-5 w-5 shrink-0 rounded-full border border-lime/40"
+                                  style={{ background: metalSwatchBackground(link.iconValue ?? "") }}
+                                />
+                                <span className="min-w-0 flex-1">{link.label}</span>
+                                <CountBadge count={link.count} tone="dark" />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
+                      ) : group.id === "budget" ? (
+                        <div className="grid grid-cols-2 gap-2 pb-4">
+                          {group.links.map((link) => (
                             <Link
+                              key={link.key}
                               to={link.to}
-                              onClick={(e) => {
-                                if (link.hash) handleHomeHashClick(e, link.hash);
-                                else setMenuOpen(false);
-                              }}
-                              className="flex min-h-[48px] items-center justify-between gap-3 pl-1 text-sm text-linen/85 transition-colors hover:text-lime"
+                              onClick={() => setMenuOpen(false)}
+                              className="flex min-h-[48px] items-center justify-center gap-2 border border-lime/20 px-2 text-center text-sm text-linen/85 transition-colors hover:border-lime/50 hover:text-lime"
                             >
-                              <span className="flex min-w-0 items-center gap-2.5">
-                                {link.icon === "shape" && link.iconValue ? (
-                                  <ShapeIcon
-                                    shape={link.iconValue}
-                                    className="h-5 w-5 shrink-0 text-lime/85"
-                                  />
-                                ) : null}
-                                {link.icon === "style" && link.iconValue ? (
-                                  <StyleIcon
-                                    style={link.iconValue}
-                                    className="h-5 w-5 shrink-0 text-lime/85"
-                                  />
-                                ) : null}
-                                {link.icon === "metal" && link.iconValue ? (
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-5 w-5 shrink-0 rounded-full border border-lime/40"
-                                    style={{
-                                      background: metalSwatchBackground(link.iconValue),
-                                    }}
-                                  />
-                                ) : null}
-                                <span className="min-w-0">{link.label}</span>
-                              </span>
+                              <span>{link.label}</span>
                               <CountBadge count={link.count} tone="dark" />
                             </Link>
-                          </li>
-                        ))
+                          ))}
+                        </div>
+                      ) : (
+                        <ul className="pb-3">
+                          {group.links.map((link, index) => (
+                            <li key={link.key}>
+                              <Link
+                                to={link.to}
+                                onClick={() => setMenuOpen(false)}
+                                className="flex min-h-[48px] items-center justify-between gap-3 text-sm text-linen/85 transition-colors hover:text-lime"
+                              >
+                                <span className="min-w-0">
+                                  {index === 0 ? "View all rings" : link.label}
+                                </span>
+                                <CountBadge count={link.count} tone="dark" />
+                              </Link>
+                            </li>
+                          ))}
+                        </ul>
                       )}
-                    </ul>
-                  ) : null}
+                    </div>
+                  </div>
                 </div>
               );
             })}
 
-            <ul className="mt-3 border-t border-lime/20">
+            {/* 4. Featured card linking to all rings */}
+            <Link
+              to="/rings"
+              onClick={() => setMenuOpen(false)}
+              className="group relative mt-4 block aspect-[16/9] overflow-hidden border border-lime/20"
+            >
+              {menuImages.featured ? (
+                <img
+                  src={menuImages.featured}
+                  alt=""
+                  width={720}
+                  height={405}
+                  loading="lazy"
+                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center bg-olive-deep text-lime">
+                  <StyleIcon style="SOLITAIRE" className="h-10 w-10" />
+                </span>
+              )}
+              <span
+                aria-hidden="true"
+                className="absolute inset-0 bg-gradient-to-t from-olive-deep/90 via-olive-deep/25 to-transparent"
+              />
+              <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 p-4">
+                <span className="font-display text-xl leading-tight text-linen">All rings</span>
+                <span
+                  aria-hidden="true"
+                  className="text-sm text-lime"
+                >
+                  Shop now &rarr;
+                </span>
+              </span>
+            </Link>
+
+            {/* 5. Secondary links with line icons */}
+            <ul className="mt-4 grid grid-cols-2 gap-x-2 border-t border-lime/20 pt-3">
               {plainMobileLinks.map((link) => (
-                <li key={link.to} className="border-b border-lime/15">
+                <li key={link.to}>
                   <Link
                     to={link.to}
                     onClick={(e) => {
                       if (link.hash) handleHomeHashClick(e, link.hash);
                       else setMenuOpen(false);
                     }}
-                    className="flex min-h-[56px] items-center text-sm font-semibold uppercase tracking-[0.16em] text-linen/90 hover:text-lime"
+                    className="flex min-h-[48px] items-center gap-2.5 text-sm text-linen/85 transition-colors hover:text-lime"
                   >
-                    {link.label}
+                    <MobileMenuIcon name={link.label} />
+                    <span className="min-w-0 leading-tight">{link.label}</span>
                   </Link>
                 </li>
               ))}
