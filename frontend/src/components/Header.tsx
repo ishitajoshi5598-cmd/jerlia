@@ -89,7 +89,7 @@ function MobileMenuIcon({ name }: { name: string }) {
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
-    className: "shrink-0 text-lime/80",
+    className: "shrink-0 text-brass",
   };
   if (name === "Gift guide") {
     return (
@@ -934,22 +934,22 @@ export function Header() {
       {menuOpen && (
         <div
           id="mobile-nav"
-          className="fixed inset-0 z-50 flex flex-col bg-olive text-linen lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col bg-linen text-olive lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
         >
-          <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-lime/20">
+          <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-hairline">
             <Link
               to="/"
-              className="inline-flex min-h-[44px] items-center font-display text-[1.15rem] uppercase leading-none tracking-[0.26em] text-linen"
+              className="inline-flex min-h-[44px] items-center font-display text-[1.15rem] uppercase leading-none tracking-[0.26em] text-olive"
               onClick={closeMenus}
             >
               Jerlia
             </Link>
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center text-linen"
+              className="inline-flex h-11 w-11 items-center justify-center text-olive"
               aria-label="Close menu"
               onClick={() => setMenuOpen(false)}
               autoFocus
@@ -979,12 +979,12 @@ export function Header() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search rings"
-                className="min-h-[48px] w-full flex-1 border border-lime/30 bg-olive-deep/50 px-4 text-sm text-linen placeholder:text-linen/50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-lime"
+                className="min-h-[48px] w-full flex-1 border border-hairline bg-linen px-4 text-sm text-olive placeholder:text-stone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
               />
               <button
                 type="submit"
                 aria-label="Search"
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-lime/30 text-lime transition-colors hover:border-lime hover:bg-lime hover:text-olive"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-hairline text-brass transition-colors hover:border-brass hover:bg-brass hover:text-linen"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5" />
@@ -998,13 +998,13 @@ export function Header() {
               const open = openGroups[group.id];
               const bodyId = `mobile-group-${group.id}`;
               return (
-                <div key={group.id} className="border-b border-lime/15">
+                <div key={group.id} className="border-b border-hairline">
                   <button
                     type="button"
                     aria-expanded={open}
                     aria-controls={bodyId}
                     onClick={() => toggleGroup(group.id)}
-                    className="flex min-h-[56px] w-full items-center justify-between gap-4 text-left font-display text-[22px] leading-none text-linen"
+                    className="flex min-h-[56px] w-full items-center justify-between gap-4 text-left font-display text-[22px] leading-none text-olive"
                   >
                     {group.label}
                     <Chevron open={open} />
@@ -1017,7 +1017,7 @@ export function Header() {
                   >
                     <div className="min-h-0">
                       {group.links.length === 0 ? (
-                        <p className="flex min-h-[44px] items-center text-sm text-linen/70">
+                        <p className="flex min-h-[44px] items-center text-sm text-stone">
                           {group.id === "budget"
                             ? "Rings are being added soon."
                             : "Explore all rings."}
@@ -1029,11 +1029,11 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 border border-lime/15 px-1 text-center text-xs text-linen/85 transition-colors hover:border-lime/50 hover:text-lime"
+                                className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 border border-hairline px-1 text-center text-xs text-olive transition-colors hover:border-brass hover:text-brass"
                               >
                                 <ShapeIcon
                                   shape={link.iconValue ?? ""}
-                                  className="h-6 w-6 shrink-0 text-lime/85"
+                                  className="h-6 w-6 shrink-0 text-brass"
                                 />
                                 <span className="leading-tight">{link.label}</span>
                               </Link>
@@ -1047,9 +1047,9 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[56px] items-center gap-2.5 text-sm text-linen/85 transition-colors hover:text-lime"
+                                className="flex min-h-[56px] items-center gap-2.5 text-sm text-olive transition-colors hover:text-brass"
                               >
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-lime/25 bg-olive-deep">
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-hairline bg-parchment">
                                   {link.iconValue && menuImages.styles[link.iconValue] ? (
                                     <img
                                       src={menuImages.styles[link.iconValue]}
@@ -1062,7 +1062,7 @@ export function Header() {
                                   ) : (
                                     <StyleIcon
                                       style={link.iconValue ?? ""}
-                                      className="h-5 w-5 text-lime/80"
+                                      className="h-5 w-5 text-brass"
                                     />
                                   )}
                                 </span>
@@ -1078,15 +1078,15 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[48px] items-center gap-3 text-sm text-linen/85 transition-colors hover:text-lime"
+                                className="flex min-h-[48px] items-center gap-3 text-sm text-olive transition-colors hover:text-brass"
                               >
                                 <span
                                   aria-hidden="true"
-                                  className="h-5 w-5 shrink-0 rounded-full border border-lime/40"
+                                  className="h-5 w-5 shrink-0 rounded-full border border-olive/20"
                                   style={{ background: metalSwatchBackground(link.iconValue ?? "") }}
                                 />
                                 <span className="min-w-0 flex-1">{link.label}</span>
-                                <CountBadge count={link.count} tone="dark" />
+                                <CountBadge count={link.count} />
                               </Link>
                             </li>
                           ))}
@@ -1098,10 +1098,10 @@ export function Header() {
                               key={link.key}
                               to={link.to}
                               onClick={() => setMenuOpen(false)}
-                              className="flex min-h-[48px] items-center justify-center gap-2 border border-lime/20 px-2 text-center text-sm text-linen/85 transition-colors hover:border-lime/50 hover:text-lime"
+                              className="flex min-h-[48px] items-center justify-center gap-2 border border-hairline px-2 text-center text-sm text-olive transition-colors hover:border-brass hover:text-brass"
                             >
                               <span>{link.label}</span>
-                              <CountBadge count={link.count} tone="dark" />
+                              <CountBadge count={link.count} />
                             </Link>
                           ))}
                         </div>
@@ -1112,12 +1112,12 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[48px] items-center justify-between gap-3 text-sm text-linen/85 transition-colors hover:text-lime"
+                                className="flex min-h-[48px] items-center justify-between gap-3 text-sm text-olive transition-colors hover:text-brass"
                               >
                                 <span className="min-w-0">
                                   {index === 0 ? "View all rings" : link.label}
                                 </span>
-                                <CountBadge count={link.count} tone="dark" />
+                                <CountBadge count={link.count} />
                               </Link>
                             </li>
                           ))}
@@ -1133,7 +1133,7 @@ export function Header() {
             <Link
               to="/rings"
               onClick={() => setMenuOpen(false)}
-              className="group relative mt-4 block aspect-[16/9] overflow-hidden border border-lime/20"
+              className="group relative mt-4 block aspect-[16/9] overflow-hidden border border-hairline"
             >
               {menuImages.featured ? (
                 <img
@@ -1145,7 +1145,7 @@ export function Header() {
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : (
-                <span className="flex h-full w-full items-center justify-center bg-olive-deep text-lime">
+                <span className="flex h-full w-full items-center justify-center bg-parchment text-brass">
                   <StyleIcon style="SOLITAIRE" className="h-10 w-10" />
                 </span>
               )}
@@ -1165,7 +1165,7 @@ export function Header() {
             </Link>
 
             {/* 5. Secondary links with line icons */}
-            <ul className="mt-4 grid grid-cols-2 gap-x-2 border-t border-lime/20 pt-3">
+            <ul className="mt-4 grid grid-cols-2 gap-x-2 border-t border-hairline pt-3">
               {plainMobileLinks.map((link) => (
                 <li key={link.to}>
                   <Link
@@ -1174,7 +1174,7 @@ export function Header() {
                       if (link.hash) handleHomeHashClick(e, link.hash);
                       else setMenuOpen(false);
                     }}
-                    className="flex min-h-[48px] items-center gap-2.5 text-sm text-linen/85 transition-colors hover:text-lime"
+                    className="flex min-h-[48px] items-center gap-2.5 text-sm text-olive transition-colors hover:text-brass"
                   >
                     <MobileMenuIcon name={link.label} />
                     <span className="min-w-0 leading-tight">{link.label}</span>
