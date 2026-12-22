@@ -21,7 +21,8 @@ export function Layout({
     <div className="storefront min-h-screen flex flex-col bg-linen text-olive">
       <div className="bg-olive-deep text-lime">
         <p className="container-page py-2 text-center text-[11px] font-semibold tracking-[0.06em]">
-          Demo site. Products are not for sale and no orders will be fulfilled.
+          Demo site. Products are not for sale and no orders will be fulfilled. Images
+          are illustrative.
         </p>
       </div>
       <a

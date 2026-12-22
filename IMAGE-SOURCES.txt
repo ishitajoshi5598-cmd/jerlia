@@ -1,6 +1,31 @@
 JERLIA IMAGE SOURCES
 ====================
 
+Images supplied by the site owner
+---------------------------------
+The Cameolle image set was supplied by the site owner. No permission claim
+is made on behalf of Cameolle.
+
+Used on the site (resized and compressed to JPEG, originals kept by the owner):
+  ring-round-solitaire-yellow-gold.jpg  <- 4ring style/classic.png
+  ring-oval-solitaire-yellow-gold.jpg    <- 4ring style/soliter.png
+  diamonds-loose-setting.jpg            <- 5Our services/diomd.png
+  ring-box-gift.jpg                     <- 5Our services/deleverd.png
+  rings-on-fabric.jpg                   <- 1Boundless Gifts/Boundless Gifts2.png
+
+Not used:
+  Experience Cameolle.png            (shows the Cameolle logo)
+  Boundless Gifts1.png               (contains Cameolle's own text)
+  Italian creativity, French artistry.png (another brand's name and website)
+  Redefine the meaning of jewelry.png (pendant and earrings, not rings)
+  3rilogy.png, bezel.png, toimoi.png  (ring styles with no matching products)
+  halo.png                           (stone shape not identifiable)
+  The Clara ring.png                 (no ring with a verified round halo)
+  craft.png, qulity.png, gems.png, luxe.png, nature.png,
+  Only 1% of diamonds meet our standar.png,
+  Book an appointment.png, Experience Cameolle related photos,
+  why-thousands-of-couples 1 (1)-(5).png (no matching section)
+
 Home page photos (demo-photos/)
 -------------------------------
 Source: Unsplash. Licence: https://unsplash.com/license
@@ -16,12 +41,3 @@ demo-photos/CREDITS.txt:
   style-stackable.jpg  https://unsplash.com/photos/R-Us1TGFioQ
   craft.jpg            https://unsplash.com/photos/B07sbiunrtY
   values.jpg           https://unsplash.com/photos/2lQQkvY9G5k
-
-Ring product photos
--------------------
-The previous demo ring photos in /uploads had an unknown source (stripped
-EXIF, "(demo photo)" alt text, no credit file), so they are no longer used.
-Product images now point at the ring illustrations made in this project:
-frontend/public/images/rings/*.svg
-
-No Pexels or Unsplash+ photos are used on the site.
