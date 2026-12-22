@@ -748,7 +748,7 @@ export function RingDetailPage() {
       <Layout>
         <main className="container-page py-14 md:py-20">
           <p className="label-caps">Rings</p>
-          <h1 className="mt-4 font-display text-5xl font-medium leading-[1.02] text-ink-900 md:text-6xl">
+          <h1 className="mt-4 font-display text-4xl font-medium leading-[1.02] text-ink-900 sm:text-5xl md:text-6xl">
             We couldn&rsquo;t find that ring
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-ink-700">

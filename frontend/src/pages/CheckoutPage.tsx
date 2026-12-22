@@ -568,7 +568,7 @@ export function CheckoutPage() {
     <Layout hideBackLink={Boolean(fakePayment)}>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Secure checkout</p>
-        <h1 className="mt-4 font-display text-5xl leading-[1.04] text-olive md:text-6xl">Checkout</h1>
+        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">Checkout</h1>
         <p className="mt-4 text-base leading-7 text-stone">
           Payment method:{" "}
           <span className="text-olive">

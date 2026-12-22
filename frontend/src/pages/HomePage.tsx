@@ -80,13 +80,13 @@ function StarRating({ rating }: { rating: number }) {
 function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
   if (reviews.length === 0) return null;
   return (
-    <section className="bg-parchment py-16 md:py-24" aria-labelledby="reviews-heading">
+    <section className="bg-parchment py-12 sm:py-16 md:py-24" aria-labelledby="reviews-heading">
       <div className="container-page">
         <div className="mx-auto max-w-2xl text-center">
           <p className="label-caps">In their words</p>
           <h2
             id="reviews-heading"
-            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+            className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
           >
             Loved &amp; worn
           </h2>

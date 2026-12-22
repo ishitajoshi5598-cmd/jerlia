@@ -215,7 +215,7 @@ export function HeroSlider({
         </div>
 
         <div className="order-1 min-w-0 lg:order-2">
-          <div className="relative mx-auto w-full max-w-[330px] sm:max-w-[400px] lg:max-w-[460px]">
+          <div className="relative mx-auto w-full max-w-none sm:max-w-[400px] lg:max-w-[460px]">
             <ArchFrame className="aspect-[4/5] w-full shadow-[0_24px_60px_-32px_rgba(61,50,10,0.45)]">
               {slides.length === 0 ? (
                 <ArchPlaceholder label={label} />
@@ -399,7 +399,7 @@ export function ShapesSection({
   const activeProduct = shapeProducts[activeShape.value];
 
   return (
-    <section className="bg-parchment py-16 md:py-24" aria-labelledby="silhouette-heading">
+    <section className="bg-parchment py-12 sm:py-16 md:py-24" aria-labelledby="silhouette-heading">
       <div className="container-page">
         <div className="mx-auto max-w-2xl text-center">
           <div className="flex justify-center">
@@ -407,7 +407,7 @@ export function ShapesSection({
           </div>
           <h2
             id="silhouette-heading"
-            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+            className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
           >
             Choose your silhouette
           </h2>
@@ -552,14 +552,14 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
   const activeTab = tabs.find((tab) => tab.id === activeId) ?? tabs[0];
 
   return (
-    <section className="bg-linen py-16 md:py-24" aria-labelledby="product-tabs-heading">
+    <section className="bg-linen py-12 sm:py-16 md:py-24" aria-labelledby="product-tabs-heading">
       <div className="container-page">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
             <ChapterLabel>CHAPTER II</ChapterLabel>
             <h2
               id="product-tabs-heading"
-              className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+              className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
             >
               The collection
             </h2>
@@ -676,13 +676,13 @@ export function ShopByStyle({ tiles }: { tiles: StyleTileSetting[] }) {
   if (tiles.length === 0) return null;
 
   return (
-    <section className="bg-linen py-16 md:py-24" aria-labelledby="shop-by-style-heading">
+    <section className="bg-linen py-12 sm:py-16 md:py-24" aria-labelledby="shop-by-style-heading">
       <div className="container-page">
         <div className="max-w-2xl">
           <ChapterLabel>CHAPTER III</ChapterLabel>
           <h2
             id="shop-by-style-heading"
-            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+            className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
           >
             Shop by style
           </h2>
@@ -746,13 +746,13 @@ export function JerliaWaySection({
   if (steps.length === 0) return null;
 
   return (
-    <section className="bg-parchment py-16 md:py-24" aria-labelledby="atelier-steps-heading">
+    <section className="bg-parchment py-12 sm:py-16 md:py-24" aria-labelledby="atelier-steps-heading">
       <div className="container-page">
         <div className="max-w-2xl">
           <ChapterLabel>CHAPTER IV</ChapterLabel>
           <h2
             id="atelier-steps-heading"
-            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+            className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
           >
             From our atelier
           </h2>
@@ -856,12 +856,12 @@ export function KnowBeforeYouSay({
   ];
 
   return (
-    <section className="bg-parchment py-16 md:py-24" aria-labelledby="know-before-heading">
+    <section className="bg-parchment py-12 sm:py-16 md:py-24" aria-labelledby="know-before-heading">
       <div className="container-page">
         <div className="max-w-2xl">
           <h2
             id="know-before-heading"
-            className="font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+            className="font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
           >
             Know before you say yes
           </h2>

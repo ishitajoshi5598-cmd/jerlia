@@ -31,7 +31,7 @@ export function EngravingSection({
   return (
     <section
       id="engraving"
-      className="grain-olive on-dark relative isolate scroll-mt-[116px] overflow-hidden bg-olive py-16 text-linen md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
+      className="grain-olive on-dark relative isolate scroll-mt-[116px] overflow-hidden bg-olive py-12 text-linen sm:py-16 md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
       aria-labelledby="engraving-heading"
     >
       <div className="container-page">
@@ -40,7 +40,7 @@ export function EngravingSection({
             <p className="label-caps text-lime">{settings.engravingLabel}</p>
             <h2
               id="engraving-heading"
-              className="mt-4 max-w-xl font-display text-4xl leading-[1.05] text-lime md:text-5xl"
+              className="mt-4 max-w-xl font-display text-3xl leading-[1.05] text-lime sm:text-4xl md:text-5xl"
             >
               {settings.engravingHeading}
             </h2>
@@ -218,7 +218,7 @@ export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
   return (
     <section
       id="gift-guide"
-      className="scroll-mt-[116px] bg-linen py-16 md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
+      className="scroll-mt-[116px] bg-linen py-12 sm:py-16 md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
       aria-labelledby="gift-guide-heading"
     >
       <div className="container-page">
@@ -245,7 +245,7 @@ export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
             <p className="label-caps">{settings.giftGuideLabel}</p>
             <h2
               id="gift-guide-heading"
-              className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+              className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
             >
               {settings.giftGuideHeading}
             </h2>

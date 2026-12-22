@@ -72,7 +72,7 @@ export function CartPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Your selection</p>
-        <h1 className="mt-4 font-display text-5xl leading-[1.04] text-olive md:text-6xl">Your bag</h1>
+        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">Your bag</h1>
 
         {loading && <p className="mt-8 text-sm text-stone">Loading your cart...</p>}
 

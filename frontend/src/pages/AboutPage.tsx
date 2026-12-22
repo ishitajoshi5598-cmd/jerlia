@@ -35,7 +35,7 @@ export function AboutPage() {
   return (
     <Layout>
       <main className="container-page py-12 md:py-20">
-        <h1 className="max-w-3xl font-display text-5xl leading-[1.04] text-olive md:text-6xl">
+        <h1 className="max-w-3xl font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">
           {page.title}
         </h1>
         <div className="mt-6">

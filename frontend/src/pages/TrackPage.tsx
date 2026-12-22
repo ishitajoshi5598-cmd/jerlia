@@ -455,7 +455,7 @@ export function TrackPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <div className="max-w-3xl">
-          <h1 className="font-display text-5xl leading-[1.04] text-olive md:text-6xl">
+          <h1 className="font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">
             Track your order
           </h1>
           <p className="mt-4 max-w-xl text-base leading-7 text-stone">

@@ -69,7 +69,7 @@ export function NewsletterSignup({ imageUrl }: { imageUrl?: string | null }) {
 
   return (
     <section
-      className="grain-olive relative isolate overflow-hidden bg-brass py-16 text-linen md:py-24"
+      className="grain-olive relative isolate overflow-hidden bg-brass py-12 text-linen sm:py-16 md:py-24"
       aria-labelledby="newsletter-heading"
     >
       <div className="container-page">
@@ -80,7 +80,7 @@ export function NewsletterSignup({ imageUrl }: { imageUrl?: string | null }) {
             </p>
             <h2
               id="newsletter-heading"
-              className="mt-4 font-display text-4xl leading-[1.05] text-linen md:text-5xl"
+              className="mt-4 font-display text-3xl leading-[1.05] text-linen sm:text-4xl md:text-5xl"
             >
               Stay in touch
             </h2>
