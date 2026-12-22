@@ -17,6 +17,8 @@ type Props = {
   className?: string;
   carat?: string | null;
   metal?: string | null;
+  /** Smaller mobile card (square well, 14px name); sm and up keep the full card. */
+  compact?: boolean;
 };
 
 /**
@@ -25,7 +27,7 @@ type Props = {
  * switch to a metal-tagged image, a lime badge, Marcellus name, the lowest
  * possible "from" price in brass and a desktop-only "View" hint.
  */
-export function GalleryProductCard({ product, className = "", carat = null, metal = null }: Props) {
+export function GalleryProductCard({ product, className = "", carat = null, metal = null, compact = false }: Props) {
   const [activeMetal, setActiveMetal] = useState<string>(metal ?? product.metal);
 
   const ringDetailPath = buildRingDetailHref(product.slug, {
@@ -68,7 +70,7 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
     <article className={`gallery-card group relative flex min-w-0 flex-col ${className}`}>
       <Link
         to={ringDetailPath}
-        className="gallery-card-well relative block aspect-[4/5] overflow-hidden border border-hairline bg-parchment focus-visible:outline-offset-[-2px]"
+        className={`gallery-card-well relative block overflow-hidden border border-hairline bg-parchment focus-visible:outline-offset-[-2px] ${compact ? "aspect-square sm:aspect-[4/5]" : "aspect-[4/5]"}`}
         aria-label={accessibleLabel}
       >
         {primaryUrl ? (
@@ -116,7 +118,7 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
         </span>
       </Link>
 
-      <div className="flex flex-1 flex-col px-1 pb-5 pt-4 sm:pb-6">
+      <div className={`flex flex-1 flex-col px-1 ${compact ? "pb-3 pt-2 sm:pb-6 sm:pt-4" : "pb-5 pt-4 sm:pb-6"}`}>
         {metalOptions.length > 0 ? (
           <div
             className="flex flex-wrap items-center sm:-ml-2.5"
@@ -150,11 +152,11 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
           </div>
         ) : null}
 
-        <Link to={ringDetailPath} className="group/name flex flex-1 flex-col focus-visible:outline-offset-4">
-          <h3 className="font-display text-lg leading-tight text-olive transition-colors group-hover/name:text-brass sm:text-xl">
+        <Link to={ringDetailPath} className={`group/name flex flex-1 flex-col focus-visible:outline-offset-4 ${compact ? "min-h-[44px]" : ""}`}>
+          <h3 className={`font-display leading-tight text-olive transition-colors group-hover/name:text-brass ${compact ? "text-sm sm:text-xl" : "text-lg sm:text-xl"}`}>
             {product.name}
           </h3>
-          <p className="mt-1.5 text-sm font-medium text-brass">
+          <p className={`text-sm font-medium text-brass ${compact ? "mt-1 sm:mt-1.5" : "mt-1.5"}`}>
             {priceLabel}
             {compareLabel ? (
               <span className="ml-2 text-xs font-normal text-stone line-through">

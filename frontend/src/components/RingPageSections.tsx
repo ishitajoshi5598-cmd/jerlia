@@ -133,7 +133,7 @@ export function PromiseSection({
   const hasBoxItems = promise.boxItems.length > 0;
   const frameClass = embedded
     ? ""
-    : "-mx-5 mt-20 border-y border-hairline bg-parchment px-5 py-12 sm:-mx-8 sm:px-8 md:py-16 lg:-mx-12 lg:px-12";
+    : "-mx-5 mt-8 border-y border-hairline bg-parchment px-5 py-12 sm:-mx-8 sm:mt-20 sm:px-8 md:py-16 lg:-mx-12 lg:px-12";
 
   return (
     <section
@@ -254,7 +254,7 @@ export function TimelineSection({
   const steps = resolveSteps(timeline, madeToOrder, dispatchDays);
   const contactLine = madeToOrder ? timeline.contactLine : timeline.readyContactLine;
   const contactIndex = contactLine.indexOf("Contact us");
-  const frameClass = embedded ? "" : "mt-20 border-t border-hairline pt-12 md:pt-16";
+  const frameClass = embedded ? "" : "mt-8 border-t border-hairline pt-8 sm:mt-20 sm:pt-12 md:pt-16";
 
   return (
     <section
@@ -339,7 +339,7 @@ export function PairItWithSection({ products }: { products: Product[] }) {
 
   return (
     <section
-      className="mt-20 border-t border-hairline pt-12"
+      className="mt-8 border-t border-hairline pt-8 sm:mt-20 sm:pt-12"
       aria-labelledby="pair-it-with-heading"
     >
       <h2

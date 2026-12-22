@@ -872,7 +872,7 @@ export function RingDetailPage() {
     <Layout hideBackLink>
       <main className="pb-28 md:pb-24 lg:pb-12">
         <div className="container-page pt-5 md:pt-8">
-          <div className="grid gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+          <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
             {/* Gallery: phone swipe carousel, desktop 60% image mosaic */}
             <div className="min-w-0">
               <div className="mb-2 lg:hidden">
@@ -1047,16 +1047,16 @@ export function RingDetailPage() {
               </nav>
 
               <p className="label-gold">{product.category.name}</p>
-              <h1 className="mt-2 font-display text-4xl leading-[1.04] text-olive md:text-5xl">
+              <h1 className="mt-1 font-display text-2xl leading-[1.2] text-olive sm:mt-2 sm:text-4xl sm:leading-[1.04] md:text-5xl">
                 {product.name}
               </h1>
-              <p className="mt-3 font-display text-2xl text-olive md:text-3xl" aria-live="polite">
+              <p className="mt-1.5 font-display text-2xl text-olive sm:mt-3 md:text-3xl" aria-live="polite">
                 {formatPriceCents(displayPriceCents)}
               </p>
 
               {/* Metal colour swatches with names */}
               {metalGroup && selectedMetalOption && (
-                <div className="mt-5">
+                <div className="mt-3 sm:mt-5">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone" aria-live="polite">
                     Metal colour: <span className="text-olive">{selectedMetalOption.label}</span>
                   </p>
@@ -1095,7 +1095,7 @@ export function RingDetailPage() {
 
               {/* Purity pill chips */}
               {purityGroup && selectedPurityOption && (
-                <div className="mt-5">
+                <div className="mt-3 sm:mt-5">
                   <p className="label-caps text-[10px]">{purityGroup.label || "Purity"}</p>
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={purityGroup.label || "Purity"}>
                     {purityGroup.options.map((option) => {
@@ -1125,7 +1125,7 @@ export function RingDetailPage() {
 
               {/* Carat pill chips */}
               {caratGroup && selectedCaratOption && (
-                <div className="mt-5">
+                <div className="mt-3 sm:mt-5">
                   <p className="label-caps text-[10px]">{caratGroup.label || "Carat"}</p>
                   <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label={caratGroup.label || "Carat"}>
                     {caratGroup.options.map((option) => {
@@ -1154,7 +1154,7 @@ export function RingDetailPage() {
               )}
 
               {/* Ring size */}
-              <div className="mt-6">
+              <div className="mt-4 sm:mt-6">
                 <div className="flex items-center justify-between gap-4">
                   <label htmlFor="ring-size" className="label-caps text-[10px]">
                     Ring size
@@ -1200,7 +1200,7 @@ export function RingDetailPage() {
               </div>
 
               {/* Engraving */}
-              <div className="mt-5 border-t border-hairline pt-1">
+              <div className="mt-3 border-t border-hairline pt-1 sm:mt-5">
                 <button
                   type="button"
                   onClick={() => setEngravingOpen((v) => !v)}
@@ -1377,7 +1377,7 @@ export function RingDetailPage() {
 
         {/* Full-width olive-night STORY band with arch lifestyle photo */}
         <section
-          className="grain-olive on-dark relative isolate mt-16 overflow-hidden bg-olive py-16 text-linen md:mt-24 md:py-24"
+          className="grain-olive on-dark relative isolate mt-8 overflow-hidden bg-olive py-16 text-linen sm:mt-16 md:mt-24 md:py-24"
           aria-labelledby="ring-story-heading"
         >
           <div className="container-page grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
@@ -1413,7 +1413,7 @@ export function RingDetailPage() {
         </section>
 
         <div className="container-page">
-          <div className="mt-14 grid gap-8 md:mt-20 lg:grid-cols-2 lg:gap-12">
+          <div className="mt-8 grid gap-8 sm:mt-14 md:mt-20 lg:grid-cols-2 lg:gap-12">
             {/* Your ring summary */}
             <section className="border border-hairline bg-parchment p-6 md:p-8" aria-labelledby="your-ring-heading">
               <h2 id="your-ring-heading" className="font-display text-2xl text-olive md:text-3xl">
@@ -1599,7 +1599,7 @@ export function RingDetailPage() {
 
           {/* You may also love */}
           {related.length > 0 && (
-            <section className="mt-20 border-t border-hairline pt-12" aria-labelledby="related-heading">
+            <section className="mt-8 border-t border-hairline pt-8 sm:mt-20 sm:pt-12" aria-labelledby="related-heading">
               <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
                 <h2 id="related-heading" className="font-display text-3xl text-olive md:text-4xl">
                   You may also love
@@ -1611,9 +1611,9 @@ export function RingDetailPage() {
                   View all <span aria-hidden="true">&rarr;</span>
                 </Link>
               </div>
-              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+              <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6">
                 {related.map((p) => (
-                  <GalleryProductCard key={p.id} product={p} className="h-full" />
+                  <GalleryProductCard key={p.id} product={p} className="h-full" compact />
                 ))}
               </div>
             </section>
