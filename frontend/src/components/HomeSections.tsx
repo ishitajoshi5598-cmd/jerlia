@@ -831,37 +831,24 @@ export function KnowBeforeYouSay({
       text: "Measure at home or compare a ring you already love, with our printable US size chart.",
       href: "/ring-size-guide",
       cta: "Open the size guide",
-      icon: (
-        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <circle cx="17" cy="18" r="10" />
-          <circle cx="17" cy="18" r="6.4" />
-          <path d="M17 4.5 20 8l-3 3.5L14 8l3-3.5Z" />
-        </svg>
-      ),
+      image: "/uploads/mxu38qzk-7427e6fcb7b79f1b296b204554900ec5.jpg",
+      imageAlt: "Two hands wearing wedding rings over a bouquet of white roses.",
     },
     {
       title: "Diamond shapes",
       text: "From the soft curve of an oval to the clean lines of an emerald cut, see every shape we make.",
       href: "/shapes",
       cta: "Explore shapes",
-      icon: (
-        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M9 7h16l4 7-12 14L5 14l4-7Z" />
-          <path d="M5 14h24M13 14l4 14 4-14M13 14l4-7 4 7" />
-        </svg>
-      ),
+      image: "/uploads/mxsjrhay-ab3b50e08eb2e8a989454ae3875ced81.jpg",
+      imageAlt: "A toi et moi ring set with an oval and an emerald-cut diamond.",
     },
     {
       title: "Ring care",
       text: "Warm water, a soft cloth and a little care. Keep rings away from harsh chemicals and store them separately.",
       href: "/contact",
       cta: "Ask our care team",
-      icon: (
-        <svg width="34" height="34" viewBox="0 0 34 34" fill="none" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M17 5c4 5.5 7 9.4 7 13.5a7 7 0 0 1-14 0C10 14.4 13 10.5 17 5Z" />
-          <path d="M14 21.2c1.7 1.2 4.3 1.2 6 0" />
-        </svg>
-      ),
+      image: "/uploads/mxsgbjuu-c223f02ab327920795bc3452b7081456.jpg",
+      imageAlt: "A diamond solitaire ring resting in a velvet-lined jewellery box.",
     },
   ];
 
@@ -882,18 +869,26 @@ export function KnowBeforeYouSay({
             <li key={card.title} className="min-w-0">
               <Link
                 to={card.href}
-                className="group flex h-full flex-col border border-hairline bg-linen p-6 transition-colors hover:border-brass md:p-8"
+                className="group flex h-full flex-col overflow-hidden border border-hairline bg-linen transition-colors hover:border-brass"
               >
-                <span className="text-brass" aria-hidden="true">
-                  {card.icon}
-                </span>
-                <h3 className="mt-5 font-display text-2xl leading-tight text-olive">
-                  {card.title}
-                </h3>
-                <p className="mt-2 flex-1 text-sm leading-6 text-stone">{card.text}</p>
-                <span className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
-                  {card.cta}
-                  <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>
+                <img
+                  src={card.image}
+                  alt={card.imageAlt}
+                  width={800}
+                  height={600}
+                  loading="lazy"
+                  decoding="async"
+                  className="aspect-[4/3] max-h-[200px] w-full object-cover object-center sm:max-h-none"
+                />
+                <span className="flex flex-1 flex-col p-6 md:p-8">
+                  <h3 className="font-display text-2xl leading-tight text-olive">
+                    {card.title}
+                  </h3>
+                  <p className="mt-2 flex-1 text-sm leading-6 text-stone">{card.text}</p>
+                  <span className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+                    {card.cta}
+                    <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>
+                  </span>
                 </span>
               </Link>
             </li>
