@@ -605,11 +605,11 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
           aria-labelledby={`home-tab-${activeTab.id}`}
           className="mt-8"
         >
-          <ul className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4">
+          <ul className="grid grid-cols-2 gap-3 sm:-mx-5 sm:flex sm:snap-x sm:snap-mandatory sm:gap-4 sm:overflow-x-auto sm:px-5 sm:pb-3 md:mx-0 md:grid md:grid-cols-3 md:gap-6 md:overflow-visible md:px-0 md:pb-0 lg:grid-cols-4">
             {activeTab.products.slice(0, 8).map((product) => (
               <li
                 key={product.id}
-                className="w-[76vw] max-w-[310px] shrink-0 snap-start md:w-auto md:max-w-none"
+                className="min-w-0 sm:w-[76vw] sm:max-w-[310px] sm:shrink-0 sm:snap-start md:w-auto md:max-w-none"
               >
                 <GalleryProductCard product={product} className="h-full" />
               </li>
@@ -688,18 +688,18 @@ export function ShopByStyle({ tiles }: { tiles: StyleTileSetting[] }) {
           </h2>
         </div>
 
-        <ul className="style-stagger -mx-5 mt-9 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:grid md:grid-cols-5 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
+        <ul className="style-stagger mt-6 grid grid-cols-2 gap-3 sm:-mx-5 sm:mt-9 sm:flex sm:snap-x sm:snap-mandatory sm:gap-5 sm:overflow-x-auto sm:px-5 sm:pb-4 md:mx-0 md:grid md:grid-cols-5 md:gap-5 md:overflow-visible md:px-0 md:pb-0">
           {tiles.map((tile, index) => (
             <li
               key={tile.style}
-              className="min-w-0 w-[64vw] max-w-[270px] shrink-0 snap-start md:w-auto md:max-w-none"
+              className="min-w-0 sm:w-[64vw] sm:max-w-[270px] sm:shrink-0 sm:snap-start md:w-auto md:max-w-none"
             >
               <Link
                 to={`/rings?style=${encodeURIComponent(tile.style)}`}
                 className="editorial-tile group flex h-full flex-col focus-visible:outline-offset-4"
               >
                 <ArchFrame
-                  className={`w-full ${index % 2 === 0 ? "aspect-[3/4]" : "aspect-[4/5]"}`}
+                  className={`w-full max-h-[320px] sm:max-h-none ${index % 2 === 0 ? "aspect-[3/4]" : "aspect-[4/5]"}`}
                 >
                   {tile.imageUrl ? (
                     <img
@@ -758,13 +758,13 @@ export function JerliaWaySection({
           </h2>
         </div>
 
-        <ol className="-mx-5 mt-9 flex snap-x snap-mandatory gap-5 overflow-x-auto px-5 pb-4 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 md:pb-0">
+        <ol className="mt-6 grid grid-cols-2 gap-3 sm:-mx-5 sm:mt-9 sm:flex sm:snap-x sm:snap-mandatory sm:gap-5 sm:overflow-x-auto sm:px-5 sm:pb-4 md:mx-0 md:grid md:grid-cols-4 md:gap-6 md:overflow-visible md:px-0 md:pb-0">
           {steps.map((step, index) => (
             <li
               key={step.id}
-              className="min-w-0 w-[74vw] max-w-[300px] shrink-0 snap-start md:w-auto md:max-w-none"
+              className="min-w-0 sm:w-[74vw] sm:max-w-[300px] sm:shrink-0 sm:snap-start md:w-auto md:max-w-none"
             >
-              <ArchFrame className="aspect-[4/5] w-full">
+              <ArchFrame className="aspect-[4/5] w-full max-h-[320px] sm:max-h-none">
                 {step.imageUrl ? (
                   <img
                     src={step.imageUrl}
