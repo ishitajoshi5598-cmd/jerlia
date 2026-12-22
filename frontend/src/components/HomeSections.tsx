@@ -12,7 +12,7 @@ import {
   type PublicShapeCount,
   type StyleTileSetting,
 } from "../lib/homeApi";
-import { useParallax, useReveal } from "../lib/useReveal";
+import { useParallax } from "../lib/useReveal";
 import { ArchFrame, ArchPlaceholder, ChapterLabel, HeroHeadline, Ornament } from "./Atelier";
 import { GalleryProductCard } from "./GalleryProductCard";
 import { ShapeIcon } from "./ShapeIcon";
@@ -276,7 +276,7 @@ export function HeroSlider({
             <div className="absolute -bottom-8 -left-5 flex h-28 w-28 items-center justify-center rounded-full bg-lime text-olive shadow-[0_12px_30px_-12px_rgba(61,50,10,0.55)] sm:-left-9 sm:h-32 sm:w-32">
               <svg
                 viewBox="0 0 120 120"
-                className={`orbit-spin absolute inset-0 h-full w-full ${reducedMotion ? "!animate-none" : ""}`}
+                className="absolute inset-0 h-full w-full"
                 aria-hidden="true"
               >
                 <defs>
@@ -309,29 +309,23 @@ export function HeroSlider({
   );
 }
 
-/* 3. Olive-night trust ribbon with lime text and a slow marquee. */
+/* 3. Olive-night trust ribbon with lime text, held still. */
 export function TrustMarquee({ items }: { items: string[] }) {
   if (items.length === 0) return null;
-  const renderGroup = (hidden: boolean) => (
-    <div className="marquee-group" aria-hidden={hidden ? "true" : undefined}>
-      {items.map((item, index) => (
-        <span
-          key={`${item}-${index}`}
-          className="inline-flex items-center gap-8 px-8 text-[11px] font-semibold uppercase tracking-[0.24em] text-lime"
-        >
-          <span>{item}</span>
-          <span aria-hidden="true" className="text-[8px] text-lime/80">
-            &#9670;
-          </span>
-        </span>
-      ))}
-    </div>
-  );
   return (
-    <section className="marquee bg-olive py-4 text-lime" aria-label="Why shop with Jerlia">
-      <div className="marquee-track">
-        {renderGroup(false)}
-        {renderGroup(true)}
+    <section className="bg-olive py-4 text-lime" aria-label="Why shop with Jerlia">
+      <div className="container-page flex flex-wrap items-center justify-center gap-x-8 gap-y-2">
+        {items.map((item, index) => (
+          <span
+            key={`${item}-${index}`}
+            className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-lime"
+          >
+            <span>{item}</span>
+            <span aria-hidden="true" className="text-[8px] text-lime/80">
+              &#9670;
+            </span>
+          </span>
+        ))}
       </div>
     </section>
   );
@@ -389,7 +383,6 @@ export function ShapesSection({
   shapes: PublicShapeCount[];
   shapeProducts: Record<string, Product>;
 }) {
-  const reveal = useReveal<HTMLDivElement>();
   const [selected, setSelected] = useState(shapes[0]?.value ?? "");
   const [hovered, setHovered] = useState<string | null>(null);
 
@@ -404,11 +397,10 @@ export function ShapesSection({
   const activeShape = shapes.find((shape) => shape.value === activeValue) ?? shapes[0];
   const activeLabel = labelForShape(activeShape.value);
   const activeProduct = shapeProducts[activeShape.value];
-  const visible = reveal.className.includes("is-visible");
 
   return (
     <section className="bg-parchment py-16 md:py-24" aria-labelledby="silhouette-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="mx-auto max-w-2xl text-center">
           <div className="flex justify-center">
             <ChapterLabel>CHAPTER I</ChapterLabel>
@@ -417,14 +409,13 @@ export function ShapesSection({
             id="silhouette-heading"
             className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            Choose your <em className="font-accent text-brass">silhouette</em>
+            Choose your silhouette
           </h2>
           <div className="mt-5 flex justify-center">
             <Ornament />
           </div>
           <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-stone">
-            Start with the shape that catches your eye. Every silhouette opens onto rings made to
-            order in your metal and size.
+            Choose a shape to see rings made to order in your metal and size.
           </p>
         </div>
 
@@ -480,7 +471,6 @@ export function ShapesSection({
               stroke="rgb(var(--color-brass))"
               strokeWidth="0.28"
               pathLength={1}
-              className={`ring-draw ${visible ? "is-visible" : ""}`}
             />
             <circle
               cx="50"
@@ -553,7 +543,6 @@ export function ShapesSection({
 
 /* 5. Chapter II: The collection with editable tabs and swipeable cards. */
 export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
-  const reveal = useReveal<HTMLDivElement>();
   const [activeId, setActiveId] = useState(tabs[0]?.id ?? "");
   useEffect(() => {
     if (!tabs.some((tab) => tab.id === activeId)) setActiveId(tabs[0]?.id ?? "");
@@ -564,7 +553,7 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
 
   return (
     <section className="bg-linen py-16 md:py-24" aria-labelledby="product-tabs-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div className="max-w-2xl">
             <ChapterLabel>CHAPTER II</ChapterLabel>
@@ -572,7 +561,7 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
               id="product-tabs-heading"
               className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
             >
-              The <em className="font-accent text-brass">collection</em>
+              The collection
             </h2>
           </div>
           <Link
@@ -684,19 +673,18 @@ export function QuoteBand({
 
 /* 7. Chapter III: Shop by style, staggered arch tiles. */
 export function ShopByStyle({ tiles }: { tiles: StyleTileSetting[] }) {
-  const reveal = useReveal<HTMLDivElement>();
   if (tiles.length === 0) return null;
 
   return (
     <section className="bg-linen py-16 md:py-24" aria-labelledby="shop-by-style-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="max-w-2xl">
           <ChapterLabel>CHAPTER III</ChapterLabel>
           <h2
             id="shop-by-style-heading"
             className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            Shop by <em className="font-accent text-brass">style</em>
+            Shop by style
           </h2>
         </div>
 
@@ -755,19 +743,18 @@ export function JerliaWaySection({
   steps: JerliaWayStep[];
   dispatchDays?: number;
 }) {
-  const reveal = useReveal<HTMLDivElement>();
   if (steps.length === 0) return null;
 
   return (
     <section className="bg-parchment py-16 md:py-24" aria-labelledby="atelier-steps-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="max-w-2xl">
           <ChapterLabel>CHAPTER IV</ChapterLabel>
           <h2
             id="atelier-steps-heading"
             className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            From our <em className="font-accent text-brass">atelier</em>
+            From our atelier
           </h2>
         </div>
 
@@ -820,7 +807,6 @@ export function KnowBeforeYouSay({
   faqs: { id: string; question: string; answer: string }[];
   dispatchDays?: number;
 }) {
-  const reveal = useReveal<HTMLDivElement>();
   const [openId, setOpenId] = useState<string | null>(faqs[0]?.id ?? null);
 
   useEffect(() => {
@@ -845,7 +831,7 @@ export function KnowBeforeYouSay({
     },
     {
       title: "Diamond shapes",
-      text: "From the soft curve of an oval to the clean lines of an emerald cut, find the silhouette that suits you.",
+      text: "From the soft curve of an oval to the clean lines of an emerald cut, see every shape we make.",
       href: "/shapes",
       cta: "Explore shapes",
       icon: (
@@ -871,14 +857,13 @@ export function KnowBeforeYouSay({
 
   return (
     <section className="bg-parchment py-16 md:py-24" aria-labelledby="know-before-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="max-w-2xl">
-          <p className="label-caps">Good to know</p>
           <h2
             id="know-before-heading"
-            className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
+            className="font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            Know before you <em className="font-accent text-brass">say yes</em>
+            Know before you say yes
           </h2>
         </div>
 
@@ -907,9 +892,8 @@ export function KnowBeforeYouSay({
 
         <div className="mt-14 grid gap-8 border-t border-hairline pt-10 md:mt-20 md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] md:gap-16">
           <div>
-            <p className="label-caps">Questions, answered</p>
-            <h3 className="mt-3 font-display text-3xl leading-[1.08] text-olive md:text-4xl">
-              A few things to <em className="font-accent text-brass">know</em>
+            <h3 className="font-display text-3xl leading-[1.08] text-olive md:text-4xl">
+              A few things to know
             </h3>
             <p className="mt-4 max-w-sm text-sm leading-7 text-stone">
               Still unsure about something? Our team is happy to help before you order.

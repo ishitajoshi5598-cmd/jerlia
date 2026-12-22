@@ -4,7 +4,7 @@ import { Layout } from "../components/Layout";
 import { ShapeIcon } from "../components/ShapeIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
-import { ChapterLabel, Ornament } from "../components/Atelier";
+import { Ornament } from "../components/Atelier";
 import { labelForShape } from "../lib/catalog";
 import { fetchShapes, type PublicShapeCount } from "../lib/homeApi";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -37,16 +37,14 @@ export function ShapesPage() {
         <section className="border-b border-hairline bg-parchment py-10 md:py-16">
           <div className="container-page">
             <div className="max-w-3xl">
-              <ChapterLabel>SHAPES</ChapterLabel>
-              <h1 className="mt-4 font-display text-4xl leading-[1.05] text-olive sm:text-5xl md:text-6xl">
-                Shop by <em className="font-accent text-brass">shape</em>
+              <h1 className="font-display text-4xl leading-[1.05] text-olive sm:text-5xl md:text-6xl">
+                Shop by shape
               </h1>
               <div className="mt-5">
                 <Ornament />
               </div>
               <p className="mt-4 max-w-xl text-base leading-7 text-stone">
-                From the soft curve of an oval to the clean lines of an emerald cut, find the
-                silhouette that feels like yours.
+                Find the shape that suits you, then browse the rings made in it.
               </p>
             </div>
           </div>

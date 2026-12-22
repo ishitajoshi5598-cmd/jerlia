@@ -82,11 +82,10 @@ export function NewsletterSignup({ imageUrl }: { imageUrl?: string | null }) {
               id="newsletter-heading"
               className="mt-4 font-display text-4xl leading-[1.05] text-linen md:text-5xl"
             >
-              Stay in <em className="font-accent italic text-linen">touch</em>
+              Stay in touch
             </h2>
             <p className="mt-5 max-w-lg text-sm leading-7 text-linen">
-              Occasional notes on new rings, the craft behind them and thoughtful ways to care for
-              your jewellery.
+              New rings, how they&rsquo;re made, and care notes. Sent occasionally.
             </p>
 
             <form onSubmit={(event) => void handleSubmit(event)} className="mt-8" noValidate>

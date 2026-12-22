@@ -987,7 +987,8 @@ export function RingsPage() {
               <Ornament />
             </div>
             <p className="mt-5 max-w-2xl text-sm leading-7 text-stone md:text-base">
-              Fine rings in precious metals and considered stones, made to be worn and kept.
+              Fine rings in precious metals and considered stones. Filter by shape, metal, style,
+              size and price.
             </p>
           </div>
         </section>

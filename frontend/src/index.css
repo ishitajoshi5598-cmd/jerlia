@@ -43,13 +43,8 @@
   --dur-fast: 200ms;
   --dur-base: 320ms;
   --dur-slow: 700ms;
-  --dur-reveal: 760ms;
   --dur-hero: 1200ms;
   --dur-page: 320ms;
-  --dur-orbit: 44s;
-  --dur-badge: 26s;
-  --dur-marquee: 38s;
-  --dur-draw: 1800ms;
 }
 
 @layer base {
@@ -246,6 +241,41 @@
     opacity: 0.4;
   }
 
+  /* Storefront polish: sentence-case labels with a plain colour-change hover.
+     Admin keeps the original button styling. */
+  .storefront :is(.btn-primary, .btn-secondary, .btn-on-dark, .btn-outline-dark, .btn-on-brass) {
+    text-transform: none;
+    letter-spacing: normal;
+    transition:
+      background-color var(--dur-base) var(--ease-out-soft),
+      color var(--dur-base) var(--ease-out-soft),
+      border-color var(--dur-base) var(--ease-out-soft);
+  }
+  .storefront
+    :is(.btn-primary, .btn-secondary, .btn-on-dark, .btn-outline-dark, .btn-on-brass)::before {
+    content: none;
+  }
+  .storefront .btn-primary:hover,
+  .storefront .btn-primary:focus-visible {
+    @apply border-olive bg-olive text-linen;
+  }
+  .storefront .btn-secondary:hover,
+  .storefront .btn-secondary:focus-visible {
+    @apply border-brass bg-brass text-linen;
+  }
+  .storefront .btn-on-dark:hover,
+  .storefront .btn-on-dark:focus-visible {
+    @apply border-lime bg-olive text-lime;
+  }
+  .storefront .btn-outline-dark:hover,
+  .storefront .btn-outline-dark:focus-visible {
+    @apply border-lime bg-lime text-olive;
+  }
+  .storefront .btn-on-brass:hover,
+  .storefront .btn-on-brass:focus-visible {
+    @apply border-olive bg-olive text-linen;
+  }
+
   .input-base {
     @apply min-h-[44px] w-full border border-hairline bg-linen px-3 py-3 text-sm text-olive placeholder:text-stone focus-visible:border-brass;
   }
@@ -324,20 +354,6 @@
 }
 .page-enter {
   animation: pageFade var(--dur-page) ease-out both;
-}
-
-/* Scroll reveal: sections fade and rise once when they enter the viewport. */
-.reveal {
-  opacity: 0;
-  transform: translate3d(0, 22px, 0);
-  transition:
-    opacity var(--dur-reveal) var(--ease-out-soft),
-    transform var(--dur-reveal) var(--ease-out-soft);
-  transition-delay: var(--reveal-delay, 0ms);
-}
-.reveal.is-visible {
-  opacity: 1;
-  transform: translate3d(0, 0, 0);
 }
 
 /* Subtle olive grain texture for dark sections. */
@@ -420,62 +436,10 @@
   animation-delay: 320ms;
 }
 
-@keyframes orbitSpin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
-}
-.orbit-spin {
-  animation: orbitSpin var(--dur-badge) linear infinite;
-  transform-origin: 50% 50%;
-  will-change: transform;
-}
-
 /* Quote band: slow transform-only parallax. */
 .quote-parallax-img {
   transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.12);
   will-change: transform;
-}
-
-/* Shapes ring line: draws on scroll via stroke-dashoffset. */
-.ring-draw {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  transition: stroke-dashoffset var(--dur-draw) var(--ease-out-soft) 160ms;
-}
-.ring-draw.is-visible {
-  stroke-dashoffset: 0;
-}
-
-/* Marquee strip. */
-@keyframes marquee {
-  from {
-    transform: translate3d(0, 0, 0);
-  }
-  to {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-.marquee {
-  overflow: hidden;
-}
-.marquee-track {
-  display: flex;
-  width: max-content;
-  animation: marquee var(--dur-marquee) linear infinite;
-  will-change: transform;
-}
-.marquee:hover .marquee-track,
-.marquee:focus-within .marquee-track {
-  animation-play-state: paused;
-}
-.marquee-group {
-  display: flex;
-  flex-shrink: 0;
-  align-items: center;
 }
 
 /* Product / gallery cards: parchment 4:5 well which morphs into an arch on
@@ -734,9 +698,7 @@ h2,
   .page-enter,
   .home-preview-fade,
   .hero-rise,
-  .orbit-spin,
-  .bag-bounce,
-  .marquee-track {
+  .bag-bounce {
     animation: none !important;
   }
   .hero-slide {
@@ -748,17 +710,9 @@ h2,
   .quote-parallax-img {
     transform: scale(1.04) !important;
   }
-  .ring-draw {
-    stroke-dashoffset: 0 !important;
-    transition: none !important;
-  }
-  .hero-rise,
-  .reveal {
+  .hero-rise {
     opacity: 1 !important;
     transform: none !important;
-  }
-  .reveal {
-    transition: none !important;
   }
   .gallery-card,
   .gallery-card-well,
@@ -792,19 +746,5 @@ h2,
   .gallery-card:focus-within .gallery-card-well {
     border-top-left-radius: 2px;
     border-top-right-radius: 2px;
-  }
-  .marquee-track {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
-  }
-  .marquee-group {
-    width: 100%;
-    flex-wrap: wrap;
-    justify-content: center;
-    row-gap: 0.25rem;
-  }
-  .marquee-group[aria-hidden="true"] {
-    display: none;
   }
 }

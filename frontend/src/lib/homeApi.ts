@@ -471,7 +471,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   giftGuideLinks: DEFAULT_GIFT_GUIDE_LINKS,
   aboutTitle: "About Jerlia",
   aboutDraft:
-    "Jerlia was founded on a simple belief: fine jewellery should feel personal, considered and made to last. Each ring is designed in-house and handcrafted in India by artisans who care about every setting, surface and stone.\n\nWe work in precious metals and thoughtfully chosen stones, making pieces meant for everyday wear and for keeping. Our collections are released slowly, with attention to proportion, comfort and detail.\n\nThis page is a working draft and will be expanded as our story grows.",
+    "Jerlia was founded on a simple belief: fine jewellery should feel personal, considered and made to last. Each ring is designed in-house and handcrafted in India by artisans who care about every setting, surface and stone.\n\nWe work in precious metals and thoughtfully chosen stones, making pieces meant for everyday wear and for keeping. Our collections are released slowly, with attention to proportion, comfort and detail.",
 };
 
 export const DEFAULT_HOME_CONTENT: HomeContent = {

@@ -72,33 +72,9 @@ export function Ornament({
   );
 }
 
-/** Split an editable heading at its last comma so the closing phrase can be
- * rendered in the Cormorant italic accent without hard-coding the copy. */
-export function splitHeadline(headline: string): { lead: string; accent: string | null } {
-  const trimmed = headline.trim();
-  const comma = trimmed.lastIndexOf(",");
-  if (comma > 0 && comma < trimmed.length - 1) {
-    return {
-      lead: trimmed.slice(0, comma + 1),
-      accent: trimmed.slice(comma + 1).trim(),
-    };
-  }
-  return { lead: trimmed, accent: null };
-}
-
+/** Editable hero headline, rendered in the heading's own style. */
 export function HeroHeadline({ text }: { text: string }) {
-  const { lead, accent } = splitHeadline(text);
-  return (
-    <>
-      <span>{lead}</span>
-      {accent ? (
-        <>
-          {" "}
-          <em className="font-accent font-normal italic text-brass">{accent}</em>
-        </>
-      ) : null}
-    </>
-  );
+  return <>{text}</>;
 }
 
 /** Small uppercase chapter label, e.g. CHAPTER I. */

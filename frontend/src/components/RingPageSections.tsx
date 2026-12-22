@@ -1,7 +1,6 @@
 import { Link } from "react-router";
 import { GalleryProductCard } from "./GalleryProductCard";
 import { ArchFrame, Ornament } from "./Atelier";
-import { useReveal } from "../lib/useReveal";
 import type { Product } from "../lib/types";
 import type {
   PublicRingPromiseSection,
@@ -130,7 +129,6 @@ export function PromiseSection({
   promise: PublicRingPromiseSection;
   embedded?: boolean;
 }) {
-  const reveal = useReveal<HTMLElement>();
   const hasImage = Boolean(promise.imageUrl);
   const hasBoxItems = promise.boxItems.length > 0;
   const frameClass = embedded
@@ -139,9 +137,7 @@ export function PromiseSection({
 
   return (
     <section
-      ref={reveal.ref}
-      className={`${reveal.className} ${frameClass}`.trim()}
-      style={reveal.style}
+      className={frameClass}
       aria-labelledby="ring-promise-heading"
     >
       <div
@@ -255,7 +251,6 @@ export function TimelineSection({
   dispatchDays: number;
   embedded?: boolean;
 }) {
-  const reveal = useReveal<HTMLElement>();
   const steps = resolveSteps(timeline, madeToOrder, dispatchDays);
   const contactLine = madeToOrder ? timeline.contactLine : timeline.readyContactLine;
   const contactIndex = contactLine.indexOf("Contact us");
@@ -263,9 +258,7 @@ export function TimelineSection({
 
   return (
     <section
-      ref={reveal.ref}
-      className={`${reveal.className} ${frameClass}`.trim()}
-      style={reveal.style}
+      className={frameClass}
       aria-labelledby="ring-timeline-heading"
     >
       <p className="label-caps">
@@ -334,7 +327,6 @@ export function TimelineSection({
 }
 
 export function PairItWithSection({ products }: { products: Product[] }) {
-  const reveal = useReveal<HTMLElement>();
   const items = products.slice(0, 4);
   const desktopCols =
     items.length === 4
@@ -347,9 +339,7 @@ export function PairItWithSection({ products }: { products: Product[] }) {
 
   return (
     <section
-      ref={reveal.ref}
-      className={`${reveal.className} mt-20 border-t border-hairline pt-12`}
-      style={reveal.style}
+      className="mt-20 border-t border-hairline pt-12"
       aria-labelledby="pair-it-with-heading"
     >
       <h2

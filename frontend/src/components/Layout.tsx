@@ -18,7 +18,7 @@ export function Layout({
   // Captured once per mount so later data renders do not start the fade.
   const [fade] = useState(() => shouldFadeOnMount());
   return (
-    <div className="min-h-screen flex flex-col bg-linen text-olive">
+    <div className="storefront min-h-screen flex flex-col bg-linen text-olive">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:border focus:border-brass focus:bg-linen focus:px-4 focus:py-3 focus:text-olive"

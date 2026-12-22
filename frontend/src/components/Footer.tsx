@@ -50,7 +50,7 @@ export function Footer() {
               Jerlia
             </p>
             <p className="mt-3 max-w-md font-accent text-lg italic leading-7 text-linen/85">
-              Rings designed with intention, handcrafted in India, and made to be kept.
+              Fine rings, handcrafted in India.
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-linen/75">

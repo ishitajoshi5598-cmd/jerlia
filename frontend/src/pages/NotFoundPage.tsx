@@ -13,7 +13,7 @@ export function NotFoundPage() {
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-7 text-stone">
           The page you&rsquo;re looking for may have moved, or it may never have existed.
-          Let&rsquo;s get you back to something beautiful.
+          Let&rsquo;s get you back to the rings.
         </p>
         <div className="mt-10 flex flex-wrap gap-3">
           <Link to="/" className="btn-primary">

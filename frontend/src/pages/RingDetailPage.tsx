@@ -30,7 +30,6 @@ import {
   type StoreSettings,
   type TrustIcon,
 } from "../lib/checkoutApi";
-import { useReveal } from "../lib/useReveal";
 import type { Product, ProductOptionGroup } from "../lib/types";
 
 type DetailResponse = { product: Product & { relatedRings: Product[] } };
@@ -256,8 +255,7 @@ function RingSizeGuideModal({
       <div id="size-guide-modal" className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-line bg-paper p-6 md:p-8">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="label-caps">Guide</p>
-            <h2 id="size-guide-title" className="mt-2 font-display text-3xl font-medium text-ink-900">Ring size guide</h2>
+            <h2 id="size-guide-title" className="font-display text-3xl font-medium text-ink-900">Ring size guide</h2>
           </div>
           <button
             ref={closeRef}
@@ -471,7 +469,6 @@ export function RingDetailPage() {
   const mobileImageButtonRef = useRef<HTMLButtonElement | null>(null);
   const zoomWasOpen = useRef(false);
   const touchStartX = useRef<number | null>(null);
-  const relatedReveal = useReveal<HTMLDivElement>();
 
   const load = useCallback(async () => {
     if (!slug) return;
@@ -1297,7 +1294,7 @@ export function RingDetailPage() {
                   type="button"
                   onClick={handleAddToCart}
                   disabled={!canPurchase}
-                  className="w-full uppercase tracking-[0.18em]"
+                  className="w-full"
                 >
                   Add to bag
                 </Button>
@@ -1305,7 +1302,7 @@ export function RingDetailPage() {
                   type="button"
                   onClick={handleBuyNow}
                   disabled={!canPurchase}
-                  className="btn-secondary w-full uppercase tracking-[0.18em]"
+                  className="btn-secondary w-full"
                 >
                   Buy it now
                 </button>
@@ -1603,23 +1600,21 @@ export function RingDetailPage() {
           {/* You may also love */}
           {related.length > 0 && (
             <section className="mt-20 border-t border-hairline pt-12" aria-labelledby="related-heading">
-              <div ref={relatedReveal.ref} className={relatedReveal.className} style={relatedReveal.style}>
-                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
-                  <h2 id="related-heading" className="font-display text-3xl text-olive md:text-4xl">
-                    You may also <em className="font-accent italic">love</em>
-                  </h2>
-                  <Link
-                    to="/rings"
-                    className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-wideish text-brass transition-colors hover:text-olive"
-                  >
-                    View all <span aria-hidden="true">&rarr;</span>
-                  </Link>
-                </div>
-                <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
-                  {related.map((p) => (
-                    <GalleryProductCard key={p.id} product={p} className="h-full" />
-                  ))}
-                </div>
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-hairline pb-4">
+                <h2 id="related-heading" className="font-display text-3xl text-olive md:text-4xl">
+                  You may also love
+                </h2>
+                <Link
+                  to="/rings"
+                  className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-wideish text-brass transition-colors hover:text-olive"
+                >
+                  View all <span aria-hidden="true">&rarr;</span>
+                </Link>
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
+                {related.map((p) => (
+                  <GalleryProductCard key={p.id} product={p} className="h-full" />
+                ))}
               </div>
             </section>
           )}

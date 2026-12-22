@@ -3,7 +3,6 @@ import { Link } from "react-router";
 import { ENGRAVING_MAX_LENGTH, validateEngravingInput } from "../lib/engraving";
 import { formatPriceCents } from "../lib/format";
 import type { HomeSettings } from "../lib/homeApi";
-import { useReveal } from "../lib/useReveal";
 import { ArchFrame, ArchPlaceholder, Ornament } from "./Atelier";
 
 /** 9. Home page live engraving preview on olive-night with a lime/champagne
@@ -15,7 +14,6 @@ export function EngravingSection({
   settings: HomeSettings;
   engravingPriceCents: number | null;
 }) {
-  const reveal = useReveal<HTMLDivElement>();
   const [text, setText] = useState("");
   const validation = validateEngravingInput(text);
   const trimmed = text.trim();
@@ -36,7 +34,7 @@ export function EngravingSection({
       className="grain-olive on-dark relative isolate scroll-mt-[116px] overflow-hidden bg-olive py-16 text-linen md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
       aria-labelledby="engraving-heading"
     >
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-16">
           <div className="min-w-0">
             <p className="label-caps text-lime">{settings.engravingLabel}</p>
@@ -214,7 +212,6 @@ export function EngravingSection({
 
 /** 10. Gift guide split: arch-framed photo left, three editable links right. */
 export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
-  const reveal = useReveal<HTMLDivElement>();
   const hasImage = Boolean(settings.giftGuideImageUrl);
   const links = settings.giftGuideLinks.slice(0, 3);
 
@@ -224,7 +221,7 @@ export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
       className="scroll-mt-[116px] bg-linen py-16 md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
       aria-labelledby="gift-guide-heading"
     >
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="grid items-center gap-10 md:grid-cols-12 md:gap-14">
           <div className="min-w-0 md:col-span-6">
             <ArchFrame className="mx-auto aspect-[4/5] w-full max-w-[460px] md:max-w-none">

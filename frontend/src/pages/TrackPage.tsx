@@ -77,8 +77,7 @@ function LookupForm({
           {notice}
         </p>
       )}
-      <p className="label-caps">Order lookup</p>
-      <h2 className="mt-1 font-serif text-2xl text-ink-900">Find your order</h2>
+      <h2 className="font-serif text-2xl text-ink-900">Find your order</h2>
       <p className="mt-2 text-sm leading-6 text-stone">
         Enter the order number from your confirmation email and the email address used at
         checkout.
@@ -215,10 +214,9 @@ function TrackingResult({
 
       {/* Timeline */}
       <section className="border border-hairline bg-linen p-6 md:p-8" aria-labelledby="track-timeline-heading">
-        <p className="label-caps">Progress</p>
         <h2
           id="track-timeline-heading"
-          className="mt-1 font-display text-2xl text-olive md:text-3xl"
+          className="font-display text-2xl text-olive md:text-3xl"
         >
           Your order&apos;s journey
         </h2>
@@ -457,12 +455,11 @@ export function TrackPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <div className="max-w-3xl">
-          <p className="label-caps">Order tracking</p>
-          <h1 className="mt-4 font-display text-5xl leading-[1.04] text-olive md:text-6xl">
+          <h1 className="font-display text-5xl leading-[1.04] text-olive md:text-6xl">
             Track your order
           </h1>
           <p className="mt-4 max-w-xl text-base leading-7 text-stone">
-            Follow each step of your ring&apos;s journey, from the atelier bench to your door.
+            See where your order is, from the workshop to delivery.
           </p>
         </div>
 

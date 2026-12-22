@@ -58,26 +58,28 @@ test("home sections cover the required Atelier content and interactions", () => 
   assert.match(sections, /bg-brass text-linen/);
   assert.match(sections, /reducedMotion/);
 
-  // 2. Hero slider: arch, video + poster, badge, chapter split headline.
+  // 2. Hero slider: arch, video + poster, static badge, chapter split headline.
   assert.match(sections, /export function HeroSlider/);
   assert.match(sections, /videoUrl/);
   assert.match(sections, /posterUrl/);
   assert.match(sections, /<ArchFrame/);
-  assert.match(sections, /orbit-spin/);
+  assert.match(sections, /hero-badge-circle/);
+  assert.doesNotMatch(sections, /orbit-spin/);
   assert.match(sections, /<HeroHeadline/);
   assert.match(sections, /bg-lime text-olive/);
   assert.match(sections, /loading=\{index === 0 \? "eager" : "lazy"\}/);
 
-  // 3. Trust ribbon on olive-night with lime text and marquee.
+  // 3. Trust ribbon on olive-night with lime text, held still.
   assert.match(sections, /export function TrustMarquee/);
-  assert.match(sections, /marquee bg-olive/);
+  assert.match(sections, /bg-olive py-4 text-lime/);
+  assert.doesNotMatch(sections, /marquee-track/);
 
   // 4. Shape circle: active products, aria-pressed, drawn ring line, mobile chips.
   assert.match(sections, /export function ShapesSection/);
   assert.match(sections, /shapeProducts/);
   assert.match(sections, /aria-pressed=\{isSelected\}/);
-  assert.match(sections, /ring-draw/);
-  assert.match(sections, /stroke-dashoffset|ring-draw/);
+  assert.match(sections, /r="43"/);
+  assert.doesNotMatch(sections, /ring-draw/);
   assert.match(sections, /\/rings\?shape=/);
   assert.match(sections, /CHAPTER I/);
   assert.match(sections, /Choose your/);
@@ -222,11 +224,15 @@ test("motion is CSS/hooks only, transform/opacity based and disabled for reduced
   const css = read("src/index.css");
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
   assert.match(css, /\.hero-slide/);
-  assert.match(css, /\.orbit-spin/);
   assert.match(css, /\.quote-parallax-img/);
-  assert.match(css, /\.ring-draw/);
-  assert.match(css, /\.reveal/);
   assert.match(css, /\.page-enter/);
+  // Decorative loops are gone; storefront buttons use a plain colour hover.
+  assert.doesNotMatch(css, /\.orbit-spin/);
+  assert.doesNotMatch(css, /\.reveal/);
+  assert.doesNotMatch(css, /@keyframes marquee/);
+  assert.match(css, /\.storefront :is\(\.btn-primary/);
+  assert.match(css, /\.storefront \.btn-primary:hover/);
+  // Admin keeps the original sliding-fill button.
   assert.match(css, /\.btn-primary:hover::before/);
   assert.match(css, /transform: translate3d\(-101%, 0, 0\)/);
   // No heavy animation library is pulled in for motion.

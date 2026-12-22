@@ -394,8 +394,8 @@ async function run() {
       await evaluate(
         `(() => { document.querySelector('#engraving svg[role="img"]').scrollIntoView({ block: "center", behavior: "instant" }); return true; })()`
       );
-      await waitFor(`document.querySelector("#engraving .reveal")?.classList.contains("is-visible") === true`, 5000);
-      await sleep(1100);
+      await waitFor(`document.querySelector("#engraving svg[role='img']") !== null`, 5000);
+      await sleep(300);
 
       const readEngraving = async (slug) => {
         const meta = await evaluate(`(() => {

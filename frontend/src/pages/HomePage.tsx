@@ -16,7 +16,6 @@ import {
 } from "../components/HomeSections";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
-import { useReveal } from "../lib/useReveal";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import {
   DEFAULT_HOME_CONTENT,
@@ -79,18 +78,17 @@ function StarRating({ rating }: { rating: number }) {
 
 /** Reviews only ever render once at least one is approved. */
 function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
-  const reveal = useReveal<HTMLDivElement>();
   if (reviews.length === 0) return null;
   return (
     <section className="bg-parchment py-16 md:py-24" aria-labelledby="reviews-heading">
-      <div ref={reveal.ref} className={`container-page ${reveal.className}`} style={reveal.style}>
+      <div className="container-page">
         <div className="mx-auto max-w-2xl text-center">
           <p className="label-caps">In their words</p>
           <h2
             id="reviews-heading"
             className="mt-4 font-display text-4xl leading-[1.05] text-olive md:text-5xl"
           >
-            Loved &amp; <em className="font-accent text-brass">worn</em>
+            Loved &amp; worn
           </h2>
         </div>
         <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
