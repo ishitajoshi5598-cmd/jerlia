@@ -839,8 +839,8 @@ export function KnowBeforeYouSay({
       text: "From the soft curve of an oval to the clean lines of an emerald cut, see every shape we make.",
       href: "/shapes",
       cta: "Explore shapes",
-      image: "/uploads/diamonds-loose-setting.jpg",
-      imageAlt: "Loose diamonds of several cuts beside a diamond ring setting.",
+      image: "/uploads/mxsjrhay-ab3b50e08eb2e8a989454ae3875ced81.jpg",
+      imageAlt: "A toi et moi ring set with an oval and an emerald-cut diamond.",
     },
     {
       title: "Ring care",

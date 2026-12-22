@@ -7,6 +7,10 @@ The Cameolle image set was supplied by the site owner. No permission claim
 is made on behalf of Cameolle.
 
 Used on the site (resized and compressed to JPEG, originals kept by the owner):
+  none at the moment - the site uses its own SVG ring illustrations and the
+  Unsplash home photos below.
+
+Previously prepared from this set (not currently used):
   ring-round-solitaire-yellow-gold.jpg  <- 4ring style/classic.png
   ring-oval-solitaire-yellow-gold.jpg    <- 4ring style/soliter.png
   diamonds-loose-setting.jpg            <- 5Our services/diomd.png
