@@ -401,27 +401,47 @@ export function ShapesSection({
   return (
     <section className="bg-parchment py-12 sm:py-16 md:py-24" aria-labelledby="silhouette-heading">
       <div className="container-page">
-        <div className="mx-auto max-w-2xl text-center">
-          <div className="flex justify-center">
+        <div className="mx-auto max-w-2xl text-left sm:text-center">
+          <div className="flex justify-start sm:justify-center">
             <ChapterLabel>CHAPTER I</ChapterLabel>
           </div>
           <h2
             id="silhouette-heading"
-            className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
+            className="mt-3 font-display text-[22px] leading-[1.2] text-olive sm:mt-4 sm:text-3xl sm:leading-[1.05] md:text-5xl"
           >
             Choose your silhouette
           </h2>
-          <div className="mt-5 flex justify-center">
+          <div className="mt-4 flex justify-start sm:mt-5 sm:justify-center">
             <Ornament />
           </div>
-          <p className="mx-auto mt-4 max-w-lg text-sm leading-7 text-stone">
+          <p className="mt-3 max-w-lg text-sm leading-7 text-stone sm:mx-auto sm:mt-4">
             Choose a shape to see rings made to order in your metal and size.
           </p>
         </div>
 
-        {/* Phone: horizontal chips above the centre arch */}
+        {/* Phone: compact shape grid */}
+        <ul className="mt-6 grid grid-cols-3 gap-2 px-3 sm:hidden">
+          {shapes.map((shape) => (
+            <li key={shape.value} className="min-w-0">
+              <Link
+                to={`/rings?shape=${encodeURIComponent(shape.value)}`}
+                className="flex h-24 flex-col items-center justify-center gap-1 border border-hairline px-1 text-center transition-colors hover:border-brass focus-visible:outline-offset-2"
+              >
+                <ShapeIcon shape={shape.value} className="h-6 w-6 text-olive" />
+                <span className="font-display text-[13px] leading-tight text-olive">
+                  {labelForShape(shape.value)}
+                </span>
+                <span className="text-xs text-stone">
+                  {shape.count} {shape.count === 1 ? "ring" : "rings"}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+
+        {/* Phone (640px+): horizontal chips above the centre arch */}
         <div
-          className="no-scrollbar -mx-5 mt-7 flex gap-2 overflow-x-auto px-5 pb-2 md:hidden"
+          className="no-scrollbar -mx-5 mt-7 hidden gap-2 overflow-x-auto px-5 pb-2 sm:flex md:hidden"
           role="group"
           aria-label="Ring shapes"
         >
@@ -449,12 +469,14 @@ export function ShapesSection({
           })}
         </div>
 
-        <ShapeCentre
-          product={activeProduct}
-          shapeLabel={activeLabel}
-          shapeValue={activeShape.value}
-          className="mx-auto mt-6 w-[72%] max-w-[280px] md:hidden"
-        />
+        <div className="hidden sm:block">
+          <ShapeCentre
+            product={activeProduct}
+            shapeLabel={activeLabel}
+            shapeValue={activeShape.value}
+            className="mx-auto mt-6 w-[72%] max-w-[280px] md:hidden"
+          />
+        </div>
 
         {/* Tablet and desktop: shapes around a drawn brass circle */}
         <div className="relative mx-auto mt-10 hidden aspect-square w-full max-w-[580px] md:block lg:max-w-[640px]">

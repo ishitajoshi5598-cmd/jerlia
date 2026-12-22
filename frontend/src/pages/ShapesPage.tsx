@@ -37,7 +37,7 @@ export function ShapesPage() {
         <section className="border-b border-hairline bg-parchment py-10 md:py-16">
           <div className="container-page">
             <div className="max-w-3xl">
-              <h1 className="font-display text-4xl leading-[1.05] text-olive sm:text-5xl md:text-6xl">
+              <h1 className="font-display text-[22px] leading-[1.2] text-olive sm:text-5xl md:text-6xl">
                 Shop by shape
               </h1>
               <div className="mt-5">
@@ -76,7 +76,32 @@ export function ShapesPage() {
           )}
 
           {!loading && !error && shapes.length > 0 && (
-            <ul className="grid grid-cols-2 gap-x-4 gap-y-10 sm:grid-cols-4 sm:gap-x-6 lg:grid-cols-6">
+            <>
+              <ul className="grid grid-cols-3 gap-2 px-3 sm:hidden">
+                {shapes.map((shape) => {
+                  const label = labelForShape(shape.value);
+                  return (
+                    <li key={shape.value} className="min-w-0">
+                      <Link
+                        to={shape.href}
+                        className="flex h-24 flex-col items-center justify-center gap-1 border border-hairline px-1 text-center transition-colors hover:border-brass focus-visible:outline-offset-2"
+                        aria-label={`Shop ${label} rings, ${shape.count} ${
+                          shape.count === 1 ? "ring" : "rings"
+                        }`}
+                      >
+                        <ShapeIcon shape={shape.value} className="h-6 w-6 text-olive" />
+                        <span className="font-display text-[13px] leading-tight text-olive">
+                          {label}
+                        </span>
+                        <span className="text-xs text-stone">
+                          {shape.count} {shape.count === 1 ? "ring" : "rings"}
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+              <ul className="hidden sm:grid sm:grid-cols-4 sm:gap-x-6 sm:gap-y-10 lg:grid-cols-6">
               {shapes.map((shape) => {
                 const label = labelForShape(shape.value);
                 return (
@@ -106,7 +131,8 @@ export function ShapesPage() {
                   </li>
                 );
               })}
-            </ul>
+              </ul>
+            </>
           )}
         </div>
       </main>
