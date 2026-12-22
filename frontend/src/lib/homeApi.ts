@@ -404,7 +404,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   signatureImageUrl: null,
   signatureLabel: "THE SIGNATURE",
   signatureStory:
-    "A considered setting, a stone with depth, and a band shaped to be worn every day.",
+    "A hand-set stone, a considered setting, and a band shaped to sit comfortably every day.",
   signatureCtaLabel: "Discover the ring",
   productTabs: DEFAULT_PRODUCT_TABS,
   momentsMosaic: [],
@@ -413,7 +413,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   statementLead: "Jewellery should feel personal,",
   statementItalic: "not performative.",
   statementBody:
-    "Every Jerlia ring is designed with intention – a considered setting, a stone with depth, and a band shaped to be worn every day. Handcrafted in India and made to be kept.",
+    "Every Jerlia ring is designed with intention. The setting is considered, the stone has depth, and the band is shaped for everyday wear. Each piece is handcrafted in India.",
   createRingLabel: "CREATE YOUR RING",
   createRingHeading: "Three choices. One ring that's yours.",
   createRingCtaLabel: "SEE YOUR RINGS",
