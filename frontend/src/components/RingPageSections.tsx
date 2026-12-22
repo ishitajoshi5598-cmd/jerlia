@@ -349,16 +349,16 @@ export function PairItWithSection({ products }: { products: Product[] }) {
         Pair it with
       </h2>
       <div
-        className={`no-scrollbar -mx-5 mt-7 flex snap-x snap-mandatory overflow-x-auto border-y border-hairline bg-parchment sm:-mx-8 md:mx-0 md:grid md:overflow-visible ${desktopCols}`}
+        className={`no-scrollbar mt-6 grid grid-cols-2 gap-3 border-y border-hairline bg-parchment sm:-mx-8 sm:mt-7 sm:flex sm:snap-x sm:snap-mandatory sm:gap-0 sm:overflow-x-auto md:mx-0 md:grid md:overflow-visible ${desktopCols}`}
       >
         {items.map((product, index) => (
           <div
             key={product.id}
-            className={`w-[72%] shrink-0 snap-start bg-parchment ${
-              index < items.length - 1 ? "border-r border-hairline" : ""
+            className={`min-w-0 bg-parchment sm:w-[72%] sm:shrink-0 sm:snap-start ${
+              index < items.length - 1 ? "sm:border-r sm:border-hairline" : ""
             }`}
           >
-            <GalleryProductCard product={product} className="h-full" />
+            <GalleryProductCard product={product} className="h-full" compact />
           </div>
         ))}
       </div>

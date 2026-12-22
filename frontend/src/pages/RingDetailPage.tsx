@@ -1380,7 +1380,7 @@ export function RingDetailPage() {
           className="grain-olive on-dark relative isolate mt-8 overflow-hidden bg-olive py-16 text-linen sm:mt-16 md:mt-24 md:py-24"
           aria-labelledby="ring-story-heading"
         >
-          <div className="container-page grid items-center gap-10 lg:grid-cols-12 lg:gap-16">
+          <div className="container-page grid items-center gap-6 sm:gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="min-w-0 lg:col-span-5">
               <ArchFrame tone="dark" className="aspect-[4/5]">
                 <img
@@ -1394,18 +1394,18 @@ export function RingDetailPage() {
                 />
               </ArchFrame>
             </div>
-            <div className="min-w-0 lg:col-span-7">
+            <div className="min-w-0 text-center sm:text-left lg:col-span-7">
               <p className="label-gold text-lime">The story</p>
               <h2
                 id="ring-story-heading"
-                className="mt-3 font-display text-4xl leading-[1.06] text-linen md:text-5xl"
+                className="mt-2 font-display text-2xl leading-[1.2] text-linen sm:mt-3 sm:text-4xl sm:leading-[1.06] md:text-5xl"
               >
                 {product.name}
               </h2>
-              <div className="mt-5">
+              <div className="mt-2 flex justify-center sm:mt-5 sm:justify-start">
                 <Ornament tone="dark" />
               </div>
-              <p className="mt-6 whitespace-pre-line font-accent text-2xl italic leading-[1.4] text-linen/90 md:text-[1.85rem]">
+              <p className="mt-2 whitespace-pre-line font-accent text-sm italic leading-6 text-linen/90 sm:mt-6 sm:text-2xl sm:leading-[1.4] md:text-[1.85rem]">
                 {product.description}
               </p>
             </div>
