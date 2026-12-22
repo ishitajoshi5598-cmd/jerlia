@@ -17,8 +17,8 @@ export function AdminLoginPage() {
 
   if (status === "loading") {
     return (
-      <div className="min-h-screen bg-ivory-50 flex items-center justify-center px-5">
-        <p className="text-sm text-ink-700">Checking admin session...</p>
+      <div className="flex min-h-screen items-center justify-center bg-parchment px-5">
+        <p className="text-sm text-stone">Checking admin session...</p>
       </div>
     );
   }
@@ -42,59 +42,63 @@ export function AdminLoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-ivory-50 text-ink-900 flex flex-col">
-      <header className="border-b border-line">
-        <div className="container-page py-5">
-          <span className="font-serif text-2xl tracking-[0.08em]">Jerlia</span>{" "}
-          <span className="text-xs uppercase tracking-wideish text-ink-500">Admin</span>
-        </div>
-      </header>
-      <main className="flex-1 flex items-center justify-center px-5 py-14">
-        <div className="w-full max-w-md border border-line bg-ivory-100 p-7 sm:p-9">
-          <p className="text-xs tracking-wideish uppercase text-ink-500">Protected area</p>
-          <h1 className="mt-3 font-serif text-3xl text-ink-900">Admin login</h1>
-          <form onSubmit={onSubmit} className="mt-7 space-y-5">
-            <div>
-              <label htmlFor="admin-email" className="block text-sm text-ink-900">
-                Email
-              </label>
-              <input
-                id="admin-email"
-                type="email"
-                autoComplete="username"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
-              />
-            </div>
-            <div>
-              <label htmlFor="admin-password" className="block text-sm text-ink-900">
-                Password
-              </label>
-              <input
-                id="admin-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
-              />
-            </div>
-            {error && (
-              <p className="text-sm text-red-800" role="alert">
-                {error}
-              </p>
-            )}
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {submitting ? "Signing in..." : "Sign in"}
-            </button>
-          </form>
+    <div className="flex min-h-screen flex-col bg-parchment text-olive">
+      <main className="flex flex-1 items-center justify-center px-5 py-14">
+        <div className="w-full max-w-md">
+          <div className="flex flex-col items-center">
+            <span
+              aria-hidden="true"
+              className="block h-20 w-16 rounded-t-[999px] border border-b-0 border-brass/40"
+            />
+            <p className="mt-4 font-display text-2xl tracking-[0.3em] text-olive">JERLIA</p>
+            <p className="mt-1 text-[10px] uppercase tracking-[0.24em] text-brass">admin</p>
+            <span className="mt-3 flex items-center gap-2 text-[8px] text-champagne" aria-hidden="true">
+              <span className="h-px w-8 bg-champagne" />&#9670;<span className="h-px w-8 bg-champagne" />
+            </span>
+          </div>
+
+          <div className="mt-6 rounded-[14px] border border-hairline bg-linen p-7 sm:p-9">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-brass">Protected area</p>
+            <h1 className="mt-2 font-display text-3xl text-olive">Admin login</h1>
+            <form onSubmit={onSubmit} className="mt-7 space-y-5">
+              <div>
+                <label htmlFor="admin-email" className="block text-sm text-olive">
+                  Email
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="input-base mt-2"
+                />
+              </div>
+              <div>
+                <label htmlFor="admin-password" className="block text-sm text-olive">
+                  Password
+                </label>
+                <input
+                  id="admin-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="input-base mt-2"
+                />
+              </div>
+              {error && (
+                <p className="text-sm text-red-800" role="alert">
+                  {error}
+                </p>
+              )}
+              <button type="submit" disabled={submitting} className="admin-btn-primary w-full">
+                {submitting ? "Signing in..." : "Sign in"}
+              </button>
+            </form>
+          </div>
         </div>
       </main>
     </div>

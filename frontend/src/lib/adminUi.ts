@@ -1,33 +1,36 @@
 import type { AdminPaymentStatus } from "./adminApi";
 import type { FulfillmentStatus } from "./fulfillment";
 
+/**
+ * Atelier Brass admin badges. Each class is a rounded pill with WCAG AA text on
+ * its own tint (tokens live in index.css).
+ */
 export function statusBadgeClass(status: string): string {
   switch (status) {
     case "PENDING":
-      return "bg-ivory-200 text-ink-700";
+      return "admin-badge-placed";
     case "CONFIRMED":
-      return "bg-emerald-50 text-emerald-800";
+      return "admin-badge-progress";
     case "SHIPPED":
-      return "bg-amber-50 text-amber-800";
     case "DELIVERED":
-      return "bg-emerald-800 text-ivory-50";
+      return "admin-badge-shipped";
     case "CANCELLED":
-      return "bg-red-50 text-red-800";
+      return "admin-badge-danger";
     default:
-      return "bg-ivory-200 text-ink-700";
+      return "admin-badge-neutral";
   }
 }
 
 export function paymentBadgeClass(status: AdminPaymentStatus): string {
   switch (status) {
     case "PAID":
-      return "bg-emerald-50 text-emerald-800";
+      return "admin-badge-paid";
     case "AWAITING_PAYMENT":
-      return "bg-amber-50 text-amber-800";
+      return "admin-badge-placed";
     case "PAYMENT_FAILED":
-      return "bg-red-50 text-red-800";
+      return "admin-badge-danger";
     default:
-      return "bg-ivory-200 text-ink-700";
+      return "admin-badge-neutral";
   }
 }
 
@@ -35,34 +38,27 @@ export function paymentBadgeClass(status: AdminPaymentStatus): string {
 export function fulfillmentBadgeClass(status: FulfillmentStatus | null | undefined): string {
   switch (status) {
     case "PLACED":
-      return "bg-ivory-200 text-ink-700";
-    case "ACCEPTED":
-      return "bg-lime/45 text-olive";
-    case "IN_PRODUCTION":
-      return "bg-brass/15 text-olive";
-    case "QUALITY_CHECK":
-      return "bg-champagne/70 text-olive";
-    case "READY_TO_SHIP":
-      return "bg-lime/70 text-olive";
-    case "SHIPPED":
-      return "bg-amber-50 text-amber-800";
-    case "DELIVERED":
-      return "bg-olive text-linen";
     case "ON_HOLD":
-      return "bg-amber-100 text-amber-900";
+      return "admin-badge-placed";
+    case "ACCEPTED":
+    case "IN_PRODUCTION":
+    case "QUALITY_CHECK":
+    case "READY_TO_SHIP":
+      return "admin-badge-progress";
+    case "SHIPPED":
+    case "DELIVERED":
+      return "admin-badge-shipped";
     case "CANCELLED":
-      return "bg-red-50 text-red-800";
+      return "admin-badge-danger";
     case "RETURN_REQUESTED":
-      return "bg-orange-50 text-orange-900";
     case "RETURNED":
-      return "bg-ivory-200 text-ink-700";
     case "REFUNDED":
-      return "bg-brass text-linen";
+      return "admin-badge-neutral";
     default:
-      return "bg-ivory-200 text-ink-700";
+      return "admin-badge-neutral";
   }
 }
 
-export const LATE_BADGE_CLASS = "bg-red-700 text-white";
-export const REFUND_DUE_BADGE_CLASS = "bg-amber-100 text-amber-900 border border-amber-300";
-export const PARTIALLY_REFUNDED_BADGE_CLASS = "bg-ivory-200 text-ink-700 border border-line";
+export const LATE_BADGE_CLASS = "admin-badge-danger";
+export const REFUND_DUE_BADGE_CLASS = "admin-badge-neutral";
+export const PARTIALLY_REFUNDED_BADGE_CLASS = "admin-badge-neutral";

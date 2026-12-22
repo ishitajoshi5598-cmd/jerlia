@@ -54,6 +54,12 @@ const AdminPolicyEditPage = lazy(() =>
 const AdminHomePage = lazy(() =>
   import("./pages/admin/AdminHomePage").then((m) => ({ default: m.AdminHomePage }))
 );
+const AdminCustomersPage = lazy(() =>
+  import("./pages/admin/AdminCustomersPage").then((m) => ({ default: m.AdminCustomersPage }))
+);
+const AdminAnalyticsPage = lazy(() =>
+  import("./pages/admin/AdminAnalyticsPage").then((m) => ({ default: m.AdminAnalyticsPage }))
+);
 
 function RouteFallback() {
   return (
@@ -104,6 +110,8 @@ export default function App() {
             <Route path="products/:id/edit" element={<AdminProductFormPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
+            <Route path="customers" element={<AdminCustomersPage />} />
+            <Route path="analytics" element={<AdminAnalyticsPage />} />
             <Route path="home" element={<AdminHomePage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
             <Route path="policies" element={<AdminPoliciesPage />} />

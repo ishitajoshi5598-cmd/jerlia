@@ -150,14 +150,13 @@ test("standalone refund form requires confirmation and supports partial refunds"
   assert.doesNotMatch(form, /dangerouslySetInnerHTML/);
 });
 
-test("admin dashboard tiles link to filtered order lists and /admin renders it", () => {
+test("admin dashboard action chips link to filtered order lists and /admin renders it", () => {
   const dashboard = read("src/pages/admin/AdminDashboardPage.tsx");
   assert.match(dashboard, /adminGetOrderDashboard/);
-  for (const label of ["To accept", "In production", "Ready to ship", "Late", "Refund due"]) {
+  for (const label of ["Accept orders", "Ship orders", "Late", "Refunds due"]) {
     assert.match(dashboard, new RegExp(`label: "${label}"`));
   }
   assert.match(dashboard, /\/admin\/orders\?fulfillmentStatus=PLACED/);
-  assert.match(dashboard, /\/admin\/orders\?fulfillmentStatus=IN_PRODUCTION/);
   assert.match(dashboard, /\/admin\/orders\?fulfillmentStatus=READY_TO_SHIP/);
   assert.match(dashboard, /\/admin\/orders\?filter=LATE/);
   assert.match(dashboard, /\/admin\/orders\?filter=REFUND_DUE/);
@@ -169,7 +168,7 @@ test("admin dashboard tiles link to filtered order lists and /admin renders it",
   assert.match(app, /<Route path="\/track\/:token" element=\{<TrackPage \/>\} \/>/);
 
   const shell = read("src/components/AdminShell.tsx");
-  assert.match(shell, /<NavLink to="\/admin" end className=\{navClass\}>\s*Dashboard\s*<\/NavLink>/);
+  assert.match(shell, /\{ label: "Home", to: "\/admin", icon: "home", end: true \}/);
 });
 
 test("/track page is noindex and renders only safe customer-facing fields", () => {

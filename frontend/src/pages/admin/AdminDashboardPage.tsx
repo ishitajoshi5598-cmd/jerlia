@@ -1,55 +1,172 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { adminGetOrderDashboard, type AdminOrderDashboard } from "../../lib/adminApi";
+import {
+  adminGetOrderDashboard,
+  adminRequest,
+  buildAdminOrderListQuery,
+  type AdminOrderDashboard,
+  type AdminOrderListItem,
+  type AdminOrderListResponse,
+} from "../../lib/adminApi";
+import { fulfillmentBadgeClass, paymentBadgeClass } from "../../lib/adminUi";
+import { formatPriceCents } from "../../lib/format";
 
-type DashboardTile = {
-  key: keyof Pick<AdminOrderDashboard, "toAccept" | "inProduction" | "readyToShip" | "late" | "refundDue">;
-  label: string;
-  caption: string;
-  href: string;
-  alert?: boolean;
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const DAY_MS = 86400000;
+
+const PERIODS = [
+  { key: "today", label: "Today", days: 1 },
+  { key: "7d", label: "Last 7 days", days: 7 },
+  { key: "30d", label: "Last 30 days", days: 30 },
+  { key: "90d", label: "Last 90 days", days: 90 },
+] as const;
+type PeriodKey = (typeof PERIODS)[number]["key"];
+
+/** Start of the current IST day for a timestamp. */
+function istDayStart(ms: number): number {
+  return Math.floor((ms + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
+}
+
+function greetingLine(): string {
+  const hour = new Date(Date.now() + IST_OFFSET_MS).getUTCHours();
+  if (hour < 12) return "Good morning";
+  if (hour < 17) return "Good afternoon";
+  return "Good evening";
+}
+
+function relativeTime(iso: string): string {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 60) return `${Math.max(1, minutes)}m ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+type Kpis = {
+  sales: number;
+  orders: number;
+  aov: number;
+  items: number;
+  refunds: number;
+  series: number[];
 };
 
-const TILES: DashboardTile[] = [
-  {
-    key: "toAccept",
-    label: "To accept",
-    caption: "New paid orders waiting for acceptance",
-    href: "/admin/orders?fulfillmentStatus=PLACED",
-  },
-  {
-    key: "inProduction",
-    label: "In production",
-    caption: "Orders currently being crafted",
-    href: "/admin/orders?fulfillmentStatus=IN_PRODUCTION",
-  },
-  {
-    key: "readyToShip",
-    label: "Ready to ship",
-    caption: "Packed orders awaiting dispatch",
-    href: "/admin/orders?fulfillmentStatus=READY_TO_SHIP",
-  },
-  {
-    key: "late",
-    label: "Late",
-    caption: "Past the dispatch-by date, not shipped yet",
-    href: "/admin/orders?filter=LATE",
-    alert: true,
-  },
-  {
-    key: "refundDue",
-    label: "Refund due",
-    caption: "Cancelled paid orders with money still owed back",
-    href: "/admin/orders?filter=REFUND_DUE",
-    alert: true,
-  },
-];
+/** KPIs for a window: only PAID orders, sales net of refunds. */
+function computeKpis(orders: AdminOrderListItem[], start: number, end: number): Kpis {
+  const paid = orders.filter((order) => {
+    if (order.paymentStatus !== "PAID" || !order.paidAt) return false;
+    const paidAt = new Date(order.paidAt).getTime();
+    return paidAt >= start && paidAt < end;
+  });
+  const days = Math.max(1, Math.round((end - start) / DAY_MS));
+  const series = Array.from({ length: days }, () => 0);
+  let sales = 0;
+  let refunds = 0;
+  let items = 0;
+  for (const order of paid) {
+    const net = order.totalCents - order.refundedCents;
+    sales += net;
+    refunds += order.refundedCents;
+    items += order.itemCount;
+    const day = Math.floor((new Date(order.paidAt as string).getTime() - start) / DAY_MS);
+    if (day >= 0 && day < series.length) series[day] += net;
+  }
+  return {
+    sales,
+    orders: paid.length,
+    aov: paid.length > 0 ? Math.round(sales / paid.length) : 0,
+    items,
+    refunds,
+    series,
+  };
+}
+
+function delta(current: number, previous: number): { label: string; className: string } {
+  if (previous <= 0) return { label: "No earlier data", className: "text-stone" };
+  const pct = Math.round(((current - previous) / previous) * 100);
+  if (pct === 0) return { label: "0%", className: "text-stone" };
+  return pct > 0
+    ? { label: `+${pct}%`, className: "admin-delta-up" }
+    : { label: `${pct}%`, className: "admin-delta-down" };
+}
+
+function Sparkline({ points }: { points: number[] }) {
+  const width = 92;
+  const height = 26;
+  const max = Math.max(...points, 1);
+  const coords = points.map((value, index) => {
+    const x = points.length > 1 ? (index / (points.length - 1)) * width : width;
+    const y = height - (value / max) * (height - 4) - 2;
+    return { x, y };
+  });
+  const last = coords[coords.length - 1] ?? { x: 0, y: height };
+  return (
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="overflow-visible">
+      <polyline
+        points={coords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")}
+        fill="none"
+        stroke="rgb(var(--color-brass))"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      <circle cx={last.x} cy={last.y} r="2.5" fill="rgb(var(--color-lime))" stroke="rgb(var(--color-brass))" strokeWidth="1" />
+    </svg>
+  );
+}
+
+function SalesChart({ series, periodLabel }: { series: number[]; periodLabel: string }) {
+  const width = 600;
+  const height = 160;
+  const max = Math.max(...series, 1);
+  const points = series.map((value, index) => {
+    const x = series.length > 1 ? (index / (series.length - 1)) * width : width;
+    const y = height - (value / max) * (height - 16) - 8;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  });
+  const total = series.reduce((sum, value) => sum + value, 0);
+  return (
+    <div>
+      <svg viewBox={`0 0 ${width} ${height}`} className="h-40 w-full" role="img" aria-label={`Sales chart for ${periodLabel}`}>
+        <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="rgb(var(--color-hairline))" strokeWidth="1" />
+        <polyline points={points.join(" ")} fill="none" stroke="rgb(var(--color-brass))" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+      </svg>
+      <details className="mt-2">
+        <summary className="cursor-pointer text-xs text-brass">View data table</summary>
+        <table className="mt-2 w-full text-left text-xs text-stone">
+          <caption className="sr-only">Daily sales for {periodLabel}</caption>
+          <thead>
+            <tr>
+              <th scope="col" className="py-1 font-semibold text-olive">Day</th>
+              <th scope="col" className="py-1 text-right font-semibold text-olive">Sales</th>
+            </tr>
+          </thead>
+          <tbody>
+            {series.map((value, index) => (
+              <tr key={index} className="border-t border-hairline">
+                <td className="py-1">Day {index + 1}</td>
+                <td className="py-1 text-right tabular-nums">{formatPriceCents(value)}</td>
+              </tr>
+            ))}
+            <tr className="border-t border-hairline font-semibold text-olive">
+              <td className="py-1">Total</td>
+              <td className="py-1 text-right tabular-nums">{formatPriceCents(total)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </details>
+    </div>
+  );
+}
 
 export function AdminDashboardPage() {
-  useDocumentTitle("Fulfilment dashboard | Jerlia Admin", { noindex: true });
-
-  const [dashboard, setDashboard] = useState<AdminOrderDashboard | null>(null);
+  useDocumentTitle("Home | Jerlia Admin", { noindex: true });
+  const [period, setPeriod] = useState<PeriodKey>("30d");
+  const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
+  const [fulfilment, setFulfilment] = useState<AdminOrderDashboard | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,10 +174,27 @@ export function AdminDashboardPage() {
     setLoading(true);
     setError(null);
     try {
-      setDashboard(await adminGetOrderDashboard());
+      const [dashboard, allOrders] = await Promise.all([
+        adminGetOrderDashboard(),
+        (async () => {
+          const all: AdminOrderListItem[] = [];
+          let page = 1;
+          let totalPages = 1;
+          do {
+            const res = await adminRequest<AdminOrderListResponse>(
+              `/api/admin/orders?${buildAdminOrderListQuery({ page, limit: 50 })}`
+            );
+            all.push(...res.items);
+            totalPages = Math.min(res.totalPages, 10);
+            page += 1;
+          } while (page <= totalPages);
+          return all;
+        })(),
+      ]);
+      setFulfilment(dashboard);
+      setOrders(allOrders);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to load the fulfilment dashboard.");
-      setDashboard(null);
+      setError(err instanceof Error ? err.message : "Unable to load the dashboard.");
     } finally {
       setLoading(false);
     }
@@ -70,80 +204,166 @@ export function AdminDashboardPage() {
     void load();
   }, [load]);
 
+  const periodConfig = PERIODS.find((item) => item.key === period) ?? PERIODS[2];
+  const { current, previous } = useMemo(() => {
+    const end = Date.now();
+    const start = istDayStart(end) - (periodConfig.days - 1) * DAY_MS;
+    const previousEnd = start;
+    const previousStart = start - periodConfig.days * DAY_MS;
+    return {
+      current: computeKpis(orders, start, end + 1),
+      previous: computeKpis(orders, previousStart, previousEnd),
+    };
+  }, [orders, periodConfig.days]);
+
+  const recentOrders = useMemo(
+    () =>
+      [...orders]
+        .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+        .slice(0, 5),
+    [orders]
+  );
+
+  const kpiTiles = [
+    { label: "Total sales", value: formatPriceCents(current.sales), series: current.series, change: delta(current.sales, previous.sales) },
+    { label: "Orders", value: String(current.orders), series: current.series, change: delta(current.orders, previous.orders) },
+    { label: "Average order value", value: formatPriceCents(current.aov), series: current.series, change: delta(current.aov, previous.aov) },
+    { label: "Items sold", value: String(current.items), series: current.series, change: delta(current.items, previous.items) },
+    { label: "Refunds", value: formatPriceCents(current.refunds), series: current.series, change: delta(current.refunds, previous.refunds) },
+    { label: "Store visits", value: "\u2014", series: current.series, change: { label: "Not tracked yet", className: "text-stone" } },
+    { label: "Conversion rate", value: "\u2014", series: current.series, change: { label: "Needs visit data", className: "text-stone" } },
+  ];
+
+  const chips = fulfilment
+    ? [
+        { label: "Accept orders", count: fulfilment.toAccept, to: "/admin/orders?fulfillmentStatus=PLACED" },
+        { label: "Ship orders", count: fulfilment.readyToShip, to: "/admin/orders?fulfillmentStatus=READY_TO_SHIP" },
+        { label: "Late", count: fulfilment.late, to: "/admin/orders?filter=LATE" },
+        { label: "Refunds due", count: fulfilment.refundDue, to: "/admin/orders?filter=REFUND_DUE" },
+      ].filter((chip) => chip.count > 0)
+    : [];
+
   return (
     <div>
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="label-caps">Atelier operations</p>
-          <h1 className="mt-2 font-serif text-4xl text-ink-900">Fulfilment dashboard</h1>
-          <p className="mt-2 max-w-xl text-sm leading-6 text-stone">
-            Every tile opens the order list pre-filtered to those orders. Counts update on every
-            visit.
-          </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-1 rounded-[14px] border border-hairline bg-linen p-1">
+          {PERIODS.map((item) => (
+            <button
+              key={item.key}
+              type="button"
+              onClick={() => setPeriod(item.key)}
+              aria-pressed={period === item.key}
+              className={`min-h-[44px] px-3 text-sm transition-colors ${
+                period === item.key ? "bg-brass text-linen" : "text-stone hover:text-olive"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
         </div>
-        <Link
-          to="/admin/orders"
-          className="inline-flex min-h-[44px] items-center border border-olive px-4 text-xs font-semibold uppercase tracking-[0.14em] text-olive transition-colors hover:bg-parchment"
-        >
-          All orders
-        </Link>
+        <p className="text-xs uppercase tracking-[0.16em] text-stone">
+          {periodConfig.label} &middot; Online store
+        </p>
       </div>
 
-      {loading && !dashboard && <p className="mt-8 text-sm text-stone">Loading dashboard...</p>}
+      <div className="mt-8 text-center">
+        <h1 className="font-display text-4xl leading-tight text-olive md:text-5xl">
+          {greetingLine()}
+        </h1>
+        <p className="mt-1 font-accent text-2xl italic text-brass md:text-3xl">
+          Here&apos;s what needs your attention.
+        </p>
+      </div>
 
-      {error && (
-        <div className="mt-8 max-w-2xl border border-hairline bg-linen p-6">
-          <p className="text-sm text-ink-900">{error}</p>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="mt-3 text-sm text-brass underline underline-offset-4 hover:text-olive"
-          >
+      {chips.length > 0 ? (
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          {chips.map((chip) => (
+            <Link
+              key={chip.label}
+              to={chip.to}
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-hairline bg-linen px-4 text-sm text-olive transition-colors hover:bg-brass hover:text-linen"
+            >
+              {chip.label}
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] font-semibold text-linen">
+                {chip.count}
+              </span>
+            </Link>
+          ))}
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="mx-auto mt-8 max-w-xl rounded-[14px] border border-hairline bg-linen p-6 text-center">
+          <p className="text-sm text-olive">{error}</p>
+          <button type="button" onClick={() => void load()} className="admin-btn-secondary mt-3">
             Try again
           </button>
         </div>
-      )}
+      ) : null}
 
-      {dashboard && (
-        <div
-          className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5"
-          aria-busy={loading}
-          aria-live="polite"
-        >
-          {TILES.map((tile) => {
-            const count = dashboard[tile.key];
-            const accent = tile.alert
-              ? "border-l-4 border-l-red-700"
-              : "border-l-4 border-l-brass";
-            return (
-              <Link
-                key={tile.key}
-                to={tile.href}
-                className={`group flex min-h-[164px] flex-col justify-between border border-hairline ${accent} bg-linen p-5 transition-colors hover:border-brass hover:bg-parchment`}
-              >
-                <div>
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.2em] text-brass">
-                    {tile.label}
-                  </p>
-                  <p
-                    className={`mt-3 font-serif text-5xl leading-none tabular-nums ${
-                      tile.alert && count > 0 ? "text-red-800" : "text-olive"
-                    }`}
-                  >
-                    {count}
-                  </p>
-                </div>
-                <div className="mt-4">
-                  <p className="text-xs leading-5 text-stone">{tile.caption}</p>
-                  <p className="mt-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-olive underline decoration-brass/60 underline-offset-4 group-hover:text-brass">
-                    View orders
-                  </p>
-                </div>
-              </Link>
-            );
-          })}
-        </div>
-      )}
+      <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
+        {kpiTiles.map((tile) => (
+          <article key={tile.label} className="rounded-[14px] border border-hairline bg-linen p-4">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-brass">{tile.label}</p>
+            <p className="mt-2 font-display text-2xl leading-none text-olive tabular-nums">
+              {loading && orders.length === 0 ? "\u2026" : tile.value}
+            </p>
+            <div className="mt-3 flex items-center justify-between gap-2">
+              <Sparkline points={tile.series} />
+              <span className={`text-[11px] ${tile.change.className}`}>{tile.change.label}</span>
+            </div>
+          </article>
+        ))}
+      </div>
+
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="recent-orders-heading">
+          <div className="flex items-center justify-between gap-3">
+            <h2 id="recent-orders-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+              Recent orders
+            </h2>
+            <Link to="/admin/orders" className="text-xs text-brass underline underline-offset-4 hover:text-olive">
+              View all
+            </Link>
+          </div>
+          {recentOrders.length === 0 ? (
+            <p className="mt-4 text-sm text-stone">{loading ? "Loading orders..." : "No orders yet."}</p>
+          ) : (
+            <ul className="mt-3 divide-y divide-hairline">
+              {recentOrders.map((order) => (
+                <li key={order.orderNumber}>
+                  <Link to={`/admin/orders/${order.orderNumber}`} className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 py-3 transition-colors hover:text-brass">
+                    <span className="font-display text-base text-olive">{order.orderNumber}</span>
+                    <span className="text-sm text-stone">
+                      {order.customerName.split(" ")[0]} {order.customerName.split(" ").slice(-1)[0]?.[0] ?? ""}.
+                    </span>
+                    <span className="ml-auto text-sm tabular-nums text-olive">{formatPriceCents(order.totalCents)}</span>
+                    <span className={`admin-badge ${paymentBadgeClass(order.paymentStatus)}`}>{order.paymentStatus ?? "Legacy"}</span>
+                    <span className={`admin-badge ${fulfillmentBadgeClass(order.fulfillmentStatus)}`}>
+                      {order.fulfillmentStatus ?? "Placed"}
+                    </span>
+                    <span className="w-full text-[11px] text-stone sm:w-auto">{relativeTime(order.createdAt)}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="sales-heading">
+          <h2 id="sales-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+            Sales over time
+          </h2>
+          <p className="mt-1 text-sm text-stone">{periodConfig.label} &middot; paid orders only</p>
+          <div className="mt-4">
+            <SalesChart series={current.series} periodLabel={periodConfig.label} />
+          </div>
+        </section>
+      </div>
+
+      <p className="mt-6 text-xs text-stone">
+        Store visits, conversion rate, top rings and low stock need the visit counter and extra endpoints - not built yet.
+      </p>
     </div>
   );
 }
