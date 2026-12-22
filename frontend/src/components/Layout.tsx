@@ -19,6 +19,11 @@ export function Layout({
   const [fade] = useState(() => shouldFadeOnMount());
   return (
     <div className="storefront min-h-screen flex flex-col bg-linen text-olive">
+      <div className="bg-olive-deep text-lime">
+        <p className="container-page py-2 text-center text-[11px] font-semibold tracking-[0.06em]">
+          Demo site. Products are not for sale and no orders will be fulfilled.
+        </p>
+      </div>
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:border focus:border-brass focus:bg-linen focus:px-4 focus:py-3 focus:text-olive"

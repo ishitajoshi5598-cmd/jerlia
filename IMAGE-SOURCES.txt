@@ -1,0 +1,27 @@
+JERLIA IMAGE SOURCES
+====================
+
+Home page photos (demo-photos/)
+-------------------------------
+Source: Unsplash. Licence: https://unsplash.com/license
+(free for commercial use, no attribution required).
+The same eight photos are used for the home page and are listed in
+demo-photos/CREDITS.txt:
+
+  hero.jpg             https://unsplash.com/photos/sqWzP97H_bo
+  style-solitaire.jpg  https://unsplash.com/photos/f3gcUmrR4eQ
+  style-halo.jpg       https://unsplash.com/photos/IYVmfONBrF4
+  style-vintage.jpg    https://unsplash.com/photos/bj60QB8xBl8
+  style-band.jpg       https://unsplash.com/photos/V_GVvZFKSYE
+  style-stackable.jpg  https://unsplash.com/photos/R-Us1TGFioQ
+  craft.jpg            https://unsplash.com/photos/B07sbiunrtY
+  values.jpg           https://unsplash.com/photos/2lQQkvY9G5k
+
+Ring product photos
+-------------------
+The previous demo ring photos in /uploads had an unknown source (stripped
+EXIF, "(demo photo)" alt text, no credit file), so they are no longer used.
+Product images now point at the ring illustrations made in this project:
+frontend/public/images/rings/*.svg
+
+No Pexels or Unsplash+ photos are used on the site.

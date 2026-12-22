@@ -25,7 +25,7 @@ function truncate(text: string, max = 160): string {
 }
 
 export function useDocumentTitle(title: string, options: DocumentTitleOptions = {}) {
-  const { description, noindex = false, canonicalPath } = options;
+  const { description, noindex = true, canonicalPath } = options;
 
   useEffect(() => {
     document.title = title;
