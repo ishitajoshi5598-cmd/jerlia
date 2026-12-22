@@ -37,9 +37,9 @@ The export was supplied by the site owner for this demo. Only product names,
 photos, shapes, styles and gold purity were imported. Descriptions, vendor
 names and any certification, returns, warranty or shipping claims were not
 copied.
-Photos: the first two images of each imported ring from the export's Shopify
-CDN, downloaded, resized (max 900px) and compressed to JPEG in /uploads
-(demo-shop-01-1.jpg ... demo-shop-12-2.jpg).
+Photos: every image of each imported ring from the export's Shopify CDN,
+downloaded, resized (max 900px) and compressed to JPEG in /uploads
+(demo-shop-01-1.jpg ... demo-shop-12-10.jpg).
 
 Home page photos (demo-photos/)
 -------------------------------
