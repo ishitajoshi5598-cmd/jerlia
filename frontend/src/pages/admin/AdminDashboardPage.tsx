@@ -125,7 +125,7 @@ function AlertBanner({
     tone === "danger"
       ? "border-[rgb(var(--color-admin-danger-fg))]/30 bg-[rgb(var(--color-admin-danger-bg))] text-[rgb(var(--color-admin-danger-fg))]"
       : tone === "warn"
-        ? "border-champagne bg-champagne/30 text-midnight"
+        ? "border-[#F3EBDD] border-l-4 border-l-[#D4BC8D] bg-[#F3EBDD] text-midnight"
         : "border-line bg-mist text-midnight";
   return (
     <div

@@ -706,7 +706,7 @@ export function RingsPage() {
           products.find((product) => product.onHandImageUrl)?.onHandImageUrl ??
           null;
         return { value: option.value, label: option.label, count: products.length, imageUrl };
-      }).filter((tile) => tile.count > 0),
+      }).filter((tile) => tile.count > 0 && tile.imageUrl),
     [catalog]
   );
 

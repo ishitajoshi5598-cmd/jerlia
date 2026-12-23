@@ -153,14 +153,15 @@ test("admin status tints and dashboard alerts keep AA contrast", () => {
   assert.ok(contrast(paidFg, paidBg) >= AA, "paid badge");
   assert.ok(contrast(dangerFg, dangerBg) >= AA, "danger badge");
   assert.ok(contrast(neutralFg, neutralBg) >= AA, "neutral badge");
-  assert.ok(contrast(tokens.midnight, overlay(tokens.champagne, 0.3, tokens.white)) >= AA, "warning banner");
+  assert.ok(contrast(tokens.midnight, [243, 235, 221]) >= AA, "warning banner");
   assert.ok(contrast(tokens.midnight, tokens.mist) >= AA, "info banner");
 
-  // The dashboard uses champagne for warnings, soft red for errors and mist
-  // for info; no olive or khaki tints remain.
+  // The dashboard uses a solid warm ground with a champagne edge for
+  // warnings, soft red for errors and mist for info; no olive or khaki tints.
   const dashboard = read("src/pages/admin/AdminDashboardPage.tsx");
-  assert.match(dashboard, /bg-champagne\/30/);
+  assert.match(dashboard, /bg-\[#F3EBDD\]/);
+  assert.match(dashboard, /border-l-\[#D4BC8D\]/);
   assert.match(dashboard, /bg-mist/);
   assert.match(dashboard, /admin-danger-bg/);
-  assert.doesNotMatch(dashboard, /bg-olive|bg-lime|bg-brass/);
+  assert.doesNotMatch(dashboard, /bg-olive|bg-lime|bg-brass|bg-champagne\/30/);
 });

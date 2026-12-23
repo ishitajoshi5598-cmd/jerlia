@@ -1432,7 +1432,7 @@ export function RingDetailPage() {
                       aria-selected={selected}
                       aria-controls={`ring-panel-${tab.id}`}
                       onClick={() => setInfoTab(tab.id)}
-                      className="tab-btn"
+                      className="tab-btn normal-case tracking-normal"
                     >
                       {tab.label}
                     </button>

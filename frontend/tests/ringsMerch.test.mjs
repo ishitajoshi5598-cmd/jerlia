@@ -30,6 +30,9 @@ test("/rings has a desktop filter column, a phone bottom sheet and a 3-column ca
   // Three columns on desktop, two on phones, editorial tile every 9 products.
   assert.match(page, /grid-cols-2[^"]*lg:grid-cols-3/);
   assert.match(page, /position % 9 === 0/);
+
+  // Style tiles only render when a ring in that style has a real photo.
+  assert.match(page, /filter\(\(tile\) => tile\.count > 0 && tile\.imageUrl\)/);
 });
 
 test("ring page keeps the product gallery and offers the new buy box", () => {
@@ -70,6 +73,8 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   assert.match(page, /role="tablist"/);
   assert.match(page, /aria-selected=\{selected\}/);
   assert.match(page, /role="tabpanel"/);
+  // Tabs are sentence case: the uppercase transform is overridden.
+  assert.match(page, /className="tab-btn normal-case tracking-normal"/);
 
   // Pairs well with and the sticky phone bar.
   assert.match(page, /<PairItWithSection/);
