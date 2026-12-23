@@ -4,6 +4,7 @@ import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { requireCsrf } from "../lib/adminAuth";
 import {
+  adminBulkProductsSchema,
   adminPairingOptionsQuerySchema,
   adminProductListQuerySchema,
   adminProductParamsSchema,
@@ -188,15 +189,24 @@ function mapPrismaError(err: unknown): unknown {
 adminProductsRouter.get("/", async (req, res, next) => {
   try {
     const q = adminProductListQuerySchema.parse(req.query);
-    const where: Prisma.ProductWhereInput = q.search
-      ? {
-          OR: [
-            { name: { contains: q.search, mode: "insensitive" } },
-            { slug: { contains: q.search, mode: "insensitive" } },
-            { variants: { some: { sku: { contains: q.search, mode: "insensitive" } } } },
-          ],
-        }
-      : {};
+    const conditions: Prisma.ProductWhereInput[] = [];
+    if (q.search) {
+      conditions.push({
+        OR: [
+          { name: { contains: q.search, mode: "insensitive" } },
+          { slug: { contains: q.search, mode: "insensitive" } },
+          { variants: { some: { sku: { contains: q.search, mode: "insensitive" } } } },
+        ],
+      });
+    }
+    if (q.shape) conditions.push({ shape: q.shape });
+    if (q.style) conditions.push({ style: q.style });
+    if (q.metal) conditions.push({ metal: q.metal });
+    if (q.stone) conditions.push({ stone: q.stone });
+    if (q.status === "active") conditions.push({ isActive: true });
+    if (q.status === "inactive") conditions.push({ isActive: false });
+    if (q.status === "demo") conditions.push({ name: { startsWith: "DEMO" } });
+    const where: Prisma.ProductWhereInput = conditions.length ? { AND: conditions } : {};
 
     const skip = (q.page - 1) * q.limit;
     const [total, items] = await Promise.all([
@@ -445,6 +455,19 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     });
 
     res.json({ product });
+  } catch (err) {
+    next(mapPrismaError(err));
+  }
+});
+
+adminProductsRouter.post("/bulk", requireCsrf, async (req, res, next) => {
+  try {
+    const { action, ids } = adminBulkProductsSchema.parse(req.body);
+    const result = await prisma.product.updateMany({
+      where: { id: { in: ids } },
+      data: { isActive: action === "activate" },
+    });
+    res.json({ updated: result.count });
   } catch (err) {
     next(mapPrismaError(err));
   }

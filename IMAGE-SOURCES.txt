@@ -32,9 +32,12 @@ Not used:
 
 Shopify product export (engagement rings)
 -----------------------------------------
-Source: https://cameolle.com/collections/engagement-rings/products.json
-The export was supplied by the site owner for this demo. Only product names,
-photos, shapes, styles and gold purity were imported. Descriptions, vendor
+Source: cameolle.com - https://cameolle.com/collections/engagement-rings/products.json
+These images come from cameolle.com, not from the owner's store. They are used
+for the local demo only and must be removed before launch. No permission claim
+is made on behalf of Cameolle.
+
+Only product names, photos, shapes, styles and gold purity were imported. Descriptions, vendor
 names and any certification, returns, warranty or shipping claims were not
 copied.
 Photos: every image of each imported ring from the export's Shopify CDN,

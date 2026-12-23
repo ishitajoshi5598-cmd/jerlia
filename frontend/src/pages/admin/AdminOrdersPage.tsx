@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import {
   adminRequest,
@@ -58,6 +58,14 @@ function filterKey(filter: OrderFilter): string {
   }
 }
 
+const IST_OFFSET_MS = 330 * 60 * 1000;
+const DAY_MS = 86400000;
+
+/** Start of the current IST day for a timestamp. */
+function istDayStart(ms: number): number {
+  return Math.floor((ms + IST_OFFSET_MS) / DAY_MS) * DAY_MS - IST_OFFSET_MS;
+}
+
 function formatOrderDate(iso: string): string {
   const day = new Intl.DateTimeFormat("en-US", {
     timeZone: "Asia/Kolkata",
@@ -102,6 +110,7 @@ function csvCell(value: string | number | null | undefined): string {
 export function AdminOrdersPage() {
   useDocumentTitle("Orders | Jerlia Admin", { noindex: true });
   const [searchParams, setSearchParams] = useSearchParams();
+  const navigate = useNavigate();
 
   const [filter, setFilter] = useState<OrderFilter>(() => {
     const queryFilter = searchParams.get("filter");
@@ -120,6 +129,13 @@ export function AdminOrdersPage() {
   const [data, setData] = useState<AdminOrderListResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [todaySummary, setTodaySummary] = useState<{
+    orders: number;
+    items: number;
+    refunds: number;
+    shipped: number;
+    delivered: number;
+  } | null>(null);
   const requestIdRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -149,6 +165,44 @@ export function AdminOrdersPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  // Today (IST) summary strip.
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const all: AdminOrderListResponse["items"] = [];
+        let currentPage = 1;
+        let pages = 1;
+        do {
+          const res = await adminRequest<AdminOrderListResponse>(
+            `/api/admin/orders?${buildAdminOrderListQuery({ page: currentPage, limit: 50 })}`
+          );
+          all.push(...res.items);
+          pages = Math.min(res.totalPages, 10);
+          currentPage += 1;
+        } while (currentPage <= pages);
+        const start = istDayStart(Date.now());
+        const today = all.filter((order) => new Date(order.createdAt).getTime() >= start);
+        if (!cancelled) {
+          setTodaySummary({
+            orders: today.length,
+            items: today.reduce((sum, order) => sum + order.itemCount, 0),
+            refunds: today.reduce((sum, order) => sum + order.refundedCents, 0),
+            shipped: today.filter(
+              (order) => order.shippedAt && new Date(order.shippedAt).getTime() >= start
+            ).length,
+            delivered: today.filter((order) => order.fulfillmentStatus === "DELIVERED").length,
+          });
+        }
+      } catch {
+        // The strip is optional.
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Keep the list state in the URL so Back and browser history restore it.
   useEffect(() => {
@@ -255,6 +309,23 @@ export function AdminOrdersPage() {
           Export
         </button>
       </div>
+
+      {todaySummary ? (
+        <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
+          {[
+            ["Orders", String(todaySummary.orders)],
+            ["Items ordered", String(todaySummary.items)],
+            ["Refunds", formatPriceCents(todaySummary.refunds)],
+            ["Orders shipped", String(todaySummary.shipped)],
+            ["Orders delivered", String(todaySummary.delivered)],
+          ].map(([label, value]) => (
+            <div key={label} className="rounded-[14px] border border-hairline bg-linen px-4 py-3">
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-brass">{label} · today</dt>
+              <dd className="mt-1 font-display text-xl text-olive tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
 
       <div
         className="no-scrollbar -mx-1 mt-6 flex gap-2 overflow-x-auto px-1 pb-2"
@@ -445,27 +516,55 @@ export function AdminOrdersPage() {
                   <table className="w-full min-w-[960px] border-collapse text-sm">
                     <caption className="sr-only">Admin order list</caption>
                     <thead className="sticky top-0 z-10 bg-parchment">
-                      <tr className="border-b border-hairline text-left">
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Order</th>
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Placed</th>
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Dispatch by</th>
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Customer</th>
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Items</th>
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Total</th>
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Status</th>
-                        <th scope="col" className="px-4 py-3 font-medium text-ink-900">Actions</th>
+                      <tr className="border-b border-hairline text-left text-[11px] uppercase tracking-[0.14em] text-stone">
+                        <th scope="col" className="px-4 py-3 font-semibold">Order</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Date</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Customer</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Fulfil by</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Total</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Payment</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Fulfilment</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Items</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Delivery status</th>
+                        <th scope="col" className="px-4 py-3 font-semibold">Delivery method</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-hairline">
                       {items.map((order) => (
-                        <tr key={order.orderNumber} className="align-top">
+                        <tr
+                          key={order.orderNumber}
+                          tabIndex={0}
+                          aria-label={`Open order ${order.orderNumber}`}
+                          onClick={() => navigate(`/admin/orders/${encodeURIComponent(order.orderNumber)}`)}
+                          onKeyDown={(event) => {
+                            if (event.key === "Enter" || event.key === " ") {
+                              event.preventDefault();
+                              navigate(`/admin/orders/${encodeURIComponent(order.orderNumber)}`);
+                            }
+                          }}
+                          className="cursor-pointer align-top transition-colors hover:bg-champagne/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                        >
                           <td className="px-4 py-4 font-medium text-ink-900 whitespace-nowrap">
-                            <Link
-                              to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                              className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
-                            >
-                              {order.orderNumber}
-                            </Link>
+                            <span className="inline-flex items-center gap-1.5">
+                              <Link
+                                to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
+                                className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
+                              >
+                                {order.orderNumber}
+                              </Link>
+                              {order.isLate ? (
+                                <span
+                                  title="Late: past the fulfilment deadline"
+                                  aria-label="Late order"
+                                  className="inline-flex text-[rgb(var(--color-admin-danger-fg))]"
+                                >
+                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M12 3 22 21H2L12 3Z" />
+                                    <path d="M12 10v5M12 18h.01" />
+                                  </svg>
+                                </span>
+                              ) : null}
+                            </span>
                           </td>
                           <td className="px-4 py-4 text-ink-700 whitespace-nowrap">
                             {formatOrderDate(order.createdAt)}
@@ -484,12 +583,12 @@ export function AdminOrdersPage() {
                             <p className="text-ink-900">{order.customerName}</p>
                             <p className="mt-1 text-xs text-stone break-all">{order.email}</p>
                           </td>
-                          <td className="px-4 py-4 text-ink-700">{order.itemCount}</td>
+                          <td className="px-4 py-4 text-ink-700">{order.itemCount} {order.itemCount === 1 ? "item" : "items"}</td>
                           <td className="px-4 py-4 whitespace-nowrap">
                             <p className="text-ink-900">{formatPriceCents(order.totalCents)}</p>
-                            <span
-                              className={`mt-1 inline-block px-2 py-0.5 text-[11px] ${paymentBadgeClass(order.paymentStatus)}`}
-                            >
+                          </td>
+                          <td className="px-4 py-4">
+                            <span className={paymentBadgeClass(order.paymentStatus)}>
                               {paymentStatusLabel(order.paymentStatus)}
                             </span>
                           </td>
@@ -516,14 +615,10 @@ export function AdminOrdersPage() {
                               )}
                             </div>
                           </td>
-                          <td className="px-4 py-4">
-                            <Link
-                              to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                              className="text-brass underline underline-offset-4 hover:text-olive"
-                            >
-                              Details
-                            </Link>
+                          <td className="px-4 py-4 text-ink-700 whitespace-nowrap">
+                            {order.shippedAt ? (order.fulfillmentStatus === "DELIVERED" ? "Delivered" : "Shipped") : "Not shipped"}
                           </td>
+                          <td className="px-4 py-4 text-ink-700 whitespace-nowrap">International</td>
                         </tr>
                       ))}
                     </tbody>

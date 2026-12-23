@@ -275,6 +275,18 @@ export const adminProductParamsSchema = z.object({
 
 export const adminProductListQuerySchema = z.object({
   search: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
+  shape: z.preprocess(
+    emptyToUndefined,
+    z.enum([
+      "ROUND", "OVAL", "PEAR", "EMERALD", "RADIANT", "MARQUISE",
+      "CUSHION", "ELONGATED_CUSHION", "ELONGATED_HEXAGON", "PRINCESS",
+      "ASSCHER", "TOI_ET_MOI",
+    ]).optional()
+  ),
+  style: z.preprocess(emptyToUndefined, z.enum(["SOLITAIRE", "HALO", "BAND", "VINTAGE", "STACKABLE"]).optional()),
+  metal: z.preprocess(emptyToUndefined, z.enum(["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD", "PLATINUM", "SILVER"]).optional()),
+  stone: z.preprocess(emptyToUndefined, z.enum(["DIAMOND", "RUBY", "EMERALD", "SAPPHIRE", "NONE"]).optional()),
+  status: z.preprocess(emptyToUndefined, z.enum(["active", "inactive", "demo"]).optional()),
   page: z.preprocess((v) => (v === "" || v === undefined ? "1" : v), intFromQuery("page")).refine((v) => v >= 1, {
     message: "page must be >= 1",
   }),
@@ -282,6 +294,11 @@ export const adminProductListQuerySchema = z.object({
     (v) => v >= 1 && v <= 100,
     { message: "limit must be between 1 and 100" }
   ),
+});
+
+export const adminBulkProductsSchema = z.object({
+  action: z.enum(["activate", "deactivate"]),
+  ids: z.array(z.number().int().positive()).min(1).max(200, { message: "At most 200 products per bulk action" }),
 });
 
 export const adminPairingOptionsQuerySchema = z.object({

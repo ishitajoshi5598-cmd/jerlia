@@ -528,13 +528,7 @@ export function AdminOrderDetailPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0">
-          <Link
-            to="/admin/orders"
-            className="text-sm text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
-          >
-            &larr; Back to orders
-          </Link>
-          <h1 className="mt-3 break-all font-serif text-4xl text-ink-900">{order.orderNumber}</h1>
+          <h1 className="break-all font-serif text-4xl text-ink-900">{order.orderNumber}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-stone">
             <span
               className={`inline-block px-2.5 py-1 text-xs font-semibold ${fulfillmentBadgeClass(currentStatus)}`}

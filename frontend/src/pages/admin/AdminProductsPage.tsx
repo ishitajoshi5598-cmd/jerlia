@@ -1,32 +1,121 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { adminRequest, type AdminProduct, type AdminProductListResponse } from "../../lib/adminApi";
 import { formatPriceCents } from "../../lib/format";
+import { labelForMetal, labelForShape, labelForStyle, METAL_OPTIONS, SHAPE_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS } from "../../lib/catalog";
+
+const COLUMNS = [
+  { key: "status", label: "Status" },
+  { key: "inventory", label: "Inventory" },
+  { key: "shape", label: "Shape" },
+  { key: "style", label: "Style" },
+  { key: "metal", label: "Metal" },
+  { key: "price", label: "Price" },
+  { key: "created", label: "Created" },
+  { key: "updated", label: "Updated" },
+] as const;
+type ColumnKey = (typeof COLUMNS)[number]["key"];
+const ALL_COLUMNS = COLUMNS.map((column) => column.key);
+const COLUMNS_KEY = "jerlia-admin-products-columns";
+
+function readStoredColumns(): ColumnKey[] {
+  try {
+    const raw = window.localStorage.getItem(COLUMNS_KEY);
+    if (!raw) return ALL_COLUMNS;
+    const parsed = JSON.parse(raw);
+    if (!Array.isArray(parsed)) return ALL_COLUMNS;
+    return ALL_COLUMNS.filter((key) => parsed.includes(key));
+  } catch {
+    return ALL_COLUMNS;
+  }
+}
+
+/** Lowest price with the cheapest enabled variant and option adjustments. */
+function fromPriceCents(product: AdminProduct): number {
+  let total = product.basePrice;
+  const variantAdjustments = product.variants.map((variant) => variant.priceAdjustment ?? 0);
+  if (variantAdjustments.length > 0) total += Math.min(0, ...variantAdjustments);
+  for (const group of product.optionGroups) {
+    const adjustments = group.options
+      .filter((option) => option.enabled)
+      .map((option) => option.priceAdjustment ?? 0);
+    if (adjustments.length > 0) total += Math.min(...adjustments);
+  }
+  return Math.max(0, total);
+}
+
+function csvCell(value: string | number | null | undefined): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  const guarded = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${guarded.replace(/"/g, '""')}"`;
+}
+
+function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
+}
 
 export function AdminProductsPage() {
   useDocumentTitle("Products | Jerlia Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
 
-  const [searchInput, setSearchInput] = useState("");
-  const [search, setSearch] = useState("");
-  const [page, setPage] = useState(1);
+  const status = searchParams.get("status") ?? "";
+  const search = searchParams.get("q") ?? "";
+  const shape = searchParams.get("shape") ?? "";
+  const style = searchParams.get("style") ?? "";
+  const metal = searchParams.get("metal") ?? "";
+  const stone = searchParams.get("stone") ?? "";
+  const page = Math.max(1, Number(searchParams.get("page") ?? "1") || 1);
+
+  const [searchInput, setSearchInput] = useState(search);
+  useEffect(() => setSearchInput(search), [search]);
+
   const [data, setData] = useState<AdminProductListResponse | null>(null);
+  const [allProducts, setAllProducts] = useState<AdminProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [pendingBulk, setPendingBulk] = useState<"activate" | "deactivate" | null>(null);
+  const [columns, setColumns] = useState<ColumnKey[]>(readStoredColumns);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(COLUMNS_KEY, JSON.stringify(columns));
+    } catch {
+      // Storage may be unavailable.
+    }
+  }, [columns]);
+
+  const setParam = useCallback(
+    (key: string, value: string) => {
+      const next = new URLSearchParams(searchParams);
+      if (value) next.set(key, value);
+      else next.delete(key);
+      if (key !== "page") next.delete("page");
+      setSearchParams(next, { replace: true });
+    },
+    [searchParams, setSearchParams]
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const q = new URLSearchParams();
-      q.set("page", String(page));
-      q.set("limit", "20");
-      if (search) q.set("search", search);
-      const res = await adminRequest<AdminProductListResponse>(`/api/admin/products?${q.toString()}`);
+      const query = new URLSearchParams();
+      query.set("page", String(page));
+      query.set("limit", "50");
+      if (search) query.set("search", search);
+      if (shape) query.set("shape", shape);
+      if (style) query.set("style", style);
+      if (metal) query.set("metal", metal);
+      if (stone) query.set("stone", stone);
+      if (status === "active" || status === "inactive" || status === "demo") query.set("status", status);
+      const res = await adminRequest<AdminProductListResponse>(`/api/admin/products?${query.toString()}`);
       setData(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load products.");
@@ -34,259 +123,395 @@ export function AdminProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search]);
+  }, [page, search, shape, style, metal, stone, status]);
 
   useEffect(() => {
     void load();
   }, [load]);
 
-  function onSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setPage(1);
-    setSearch(searchInput.trim());
+  // Every product (paged) for the summary strip.
+  const loadAll = useCallback(async () => {
+    try {
+      const all: AdminProduct[] = [];
+      let currentPage = 1;
+      let pages = 1;
+      do {
+        const res = await adminRequest<AdminProductListResponse>(`/api/admin/products?page=${currentPage}&limit=100`);
+        all.push(...res.items);
+        pages = Math.min(res.totalPages, 10);
+        currentPage += 1;
+      } while (currentPage <= pages);
+      setAllProducts(all);
+    } catch {
+      // The strip hides when the catalogue cannot be loaded.
+    }
+  }, []);
+
+  useEffect(() => {
+    void loadAll();
+  }, [loadAll, busy]);
+
+  const summary = useMemo(() => {
+    const variants = allProducts.flatMap((product) =>
+      product.variants.map((variant) => ({
+        stock: variant.stock,
+        price: product.basePrice + (variant.priceAdjustment ?? 0),
+      }))
+    );
+    return {
+      active: allProducts.filter((product) => product.isActive).length,
+      inactive: allProducts.filter((product) => !product.isActive).length,
+      lowStock: variants.filter((variant) => variant.stock > 0 && variant.stock <= 1).length,
+      outOfStock: variants.filter((variant) => variant.stock <= 0).length,
+      inventoryValue: variants.reduce((sum, variant) => sum + Math.max(0, variant.stock) * variant.price, 0),
+    };
+  }, [allProducts]);
+
+  const items = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const totalPages = data?.totalPages ?? 1;
+  const pageStart = total === 0 ? 0 : (page - 1) * 50 + 1;
+  const pageEnd = Math.min(page * 50, total);
+  const allSelected = items.length > 0 && items.every((item) => selected.includes(item.id));
+
+  function toggleSelected(id: number) {
+    setSelected((current) => (current.includes(id) ? current.filter((value) => value !== id) : [...current, id]));
   }
 
-  async function deactivate(product: AdminProduct) {
-    if (!csrfToken) return;
-    if (!window.confirm(`Deactivate "${product.name}"? It will no longer appear in the shop.`)) return;
-    setBusyId(product.id);
+  async function runBulk(action: "activate" | "deactivate") {
+    if (!csrfToken || selected.length === 0) return;
+    setBusy(true);
     setActionError(null);
     try {
-      await adminRequest(`/api/admin/products/${product.id}/deactivate`, { method: "POST", csrfToken });
+      await adminRequest("/api/admin/products/bulk", {
+        method: "POST",
+        csrfToken,
+        body: { action, ids: selected.slice(0, 200) },
+      });
+      setSelected([]);
+      setPendingBulk(null);
       await load();
     } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Unable to deactivate product.");
+      setActionError(err instanceof Error ? err.message : "Unable to update products.");
     } finally {
-      setBusyId(null);
+      setBusy(false);
     }
   }
 
-  const total = data?.total ?? 0;
-  const totalPages = data?.totalPages ?? 1;
-  const items = data?.items ?? [];
+  /** Export the current filter (CSV-safe, no descriptions). */
+  async function exportCsv() {
+    try {
+      const rows: AdminProduct[] = [];
+      let currentPage = 1;
+      let pages = 1;
+      do {
+        const query = new URLSearchParams();
+        query.set("page", String(currentPage));
+        query.set("limit", "100");
+        if (search) query.set("search", search);
+        if (shape) query.set("shape", shape);
+        if (style) query.set("style", style);
+        if (metal) query.set("metal", metal);
+        if (stone) query.set("stone", stone);
+        if (status === "active" || status === "inactive" || status === "demo") query.set("status", status);
+        const res = await adminRequest<AdminProductListResponse>(`/api/admin/products?${query.toString()}`);
+        rows.push(...res.items);
+        pages = Math.min(res.totalPages, 20);
+        currentPage += 1;
+      } while (currentPage <= pages);
+
+      const header = ["Product", "Slug", "Status", "Shape", "Style", "Metal", "Stone", "Price USD", "Created"];
+      const lines = [header.map(csvCell).join(",")];
+      for (const product of rows) {
+        lines.push(
+          [
+            product.name,
+            product.slug,
+            product.isActive ? "Active" : "Inactive",
+            product.shape ?? "",
+            product.style,
+            product.metal,
+            product.stone,
+            (fromPriceCents(product) / 100).toFixed(2),
+            formatDate(product.createdAt),
+          ]
+            .map(csvCell)
+            .join(",")
+        );
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `products-${new Date().toISOString().slice(0, 10)}.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setActionError(err instanceof Error ? err.message : "Unable to export products.");
+    }
+  }
+
+  const tabs = [
+    { key: "", label: "All" },
+    { key: "active", label: "Active" },
+    { key: "inactive", label: "Inactive" },
+    { key: "demo", label: "Demo" },
+  ];
 
   return (
     <div>
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs tracking-wideish uppercase text-ink-500">Catalog</p>
-          <h1 className="mt-2 font-serif text-4xl text-ink-900">Products</h1>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="font-display text-3xl text-olive md:text-4xl">Products</h1>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={() => void exportCsv()} className="admin-btn-secondary">
+            Export
+          </button>
+          <Link to="/admin/products/new" className="admin-btn-primary">
+            + Add product
+          </Link>
         </div>
-        <Link
-          to="/admin/products/new"
-          className="inline-flex items-center justify-center px-5 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700"
-        >
-          New product
-        </Link>
       </div>
 
-      <form onSubmit={onSearchSubmit} className="mt-8 flex flex-col gap-3 sm:flex-row max-w-xl" role="search">
-        <label htmlFor="admin-product-search" className="sr-only">
-          Search products
-        </label>
+      {/* Summary strip */}
+      <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-5">
+        {[
+          ["Active", summary.active],
+          ["Inactive", summary.inactive],
+          ["Low stock variants", summary.lowStock],
+          ["Out of stock variants", summary.outOfStock],
+          ["Inventory value", formatPriceCents(summary.inventoryValue)],
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-[14px] border border-hairline bg-linen px-4 py-3">
+            <dt className="text-[10px] uppercase tracking-[0.16em] text-brass">{label}</dt>
+            <dd className="mt-1 font-display text-xl text-olive tabular-nums">{value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {/* Tabs */}
+      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-hairline" role="tablist" aria-label="Product status">
+        {tabs.map((tab) => {
+          const active = status === tab.key;
+          return (
+            <button
+              key={tab.key || "all"}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setParam("status", tab.key)}
+              className={`min-h-[44px] shrink-0 border-b-2 px-4 text-sm transition-colors ${
+                active ? "border-brass font-medium text-olive" : "border-transparent text-stone hover:text-olive"
+              }`}
+            >
+              {tab.label}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Search + filters */}
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setParam("q", searchInput.trim());
+        }}
+        className="mt-4 flex flex-wrap items-center gap-2"
+        role="search"
+      >
         <input
-          id="admin-product-search"
           type="search"
           value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Search by name, slug or SKU..."
-          className="w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900 placeholder:text-ink-500"
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="Search and filter"
+          aria-label="Search products"
+          className="input-base max-w-xs"
         />
-        <button
-          type="submit"
-          className="px-5 py-3 text-sm border border-ink-900 text-ink-900 hover:bg-ivory-100 whitespace-nowrap"
-        >
-          Search
-        </button>
+        <select aria-label="Filter by shape" value={shape} onChange={(event) => setParam("shape", event.target.value)} className="input-base max-w-[150px]">
+          <option value="">Shape</option>
+          {SHAPE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <select aria-label="Filter by style" value={style} onChange={(event) => setParam("style", event.target.value)} className="input-base max-w-[150px]">
+          <option value="">Style</option>
+          {STYLE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <select aria-label="Filter by metal" value={metal} onChange={(event) => setParam("metal", event.target.value)} className="input-base max-w-[150px]">
+          <option value="">Metal</option>
+          {METAL_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <select aria-label="Filter by stone" value={stone} onChange={(event) => setParam("stone", event.target.value)} className="input-base max-w-[150px]">
+          <option value="">Stone</option>
+          {STONE_OPTIONS.map((option) => (
+            <option key={option.value} value={option.value}>{option.label}</option>
+          ))}
+        </select>
+        <button type="submit" className="admin-btn-secondary">Search</button>
+        <div className="relative ml-auto">
+          <button type="button" onClick={() => setColumnsOpen((open) => !open)} aria-expanded={columnsOpen} className="admin-btn-secondary">
+            Columns
+          </button>
+          {columnsOpen ? (
+            <div className="absolute right-0 z-20 mt-1 w-48 border border-hairline bg-linen p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
+              {COLUMNS.map((column) => (
+                <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-olive">
+                  <input
+                    type="checkbox"
+                    checked={columns.includes(column.key)}
+                    onChange={() =>
+                      setColumns((current) =>
+                        current.includes(column.key)
+                          ? current.filter((key) => key !== column.key)
+                          : [...current, column.key]
+                      )
+                    }
+                  />
+                  {column.label}
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </form>
 
-      {actionError && (
-        <p className="mt-5 text-sm text-red-800" role="alert">
-          {actionError}
-        </p>
-      )}
-
-      {loading && <p className="mt-8 text-sm text-ink-700">Loading products...</p>}
-
-      {!loading && error && (
-        <div className="mt-8 border border-line bg-ivory-100 p-6 max-w-2xl">
-          <p className="text-sm text-ink-900">{error}</p>
-          <button
-            type="button"
-            onClick={() => void load()}
-            className="mt-3 text-sm text-emerald-800 underline underline-offset-4"
-          >
-            Try again
-          </button>
+      {actionError ? <p className="mt-4 text-sm text-[rgb(var(--color-admin-danger-fg))]" role="alert">{actionError}</p> : null}
+      {error ? (
+        <div className="mt-4 rounded-[14px] border border-hairline bg-linen p-6">
+          <p className="text-sm text-olive">{error}</p>
+          <button type="button" onClick={() => void load()} className="admin-btn-secondary mt-3">Try again</button>
         </div>
-      )}
+      ) : null}
 
-      {!loading && !error && (
-        <>
-          <p className="mt-6 text-sm text-ink-700" aria-live="polite">
-            {total} {total === 1 ? "product" : "products"}
-          </p>
+      <p className="mt-4 text-sm text-stone" aria-live="polite">
+        {loading ? "Loading products..." : `Showing ${pageStart}\u2013${pageEnd} of ${total} products`}
+      </p>
 
-          {items.length === 0 ? (
-            <div className="mt-6 border border-line bg-ivory-100 px-6 py-10 text-center">
-              <p className="font-serif text-2xl text-ink-900">No products found</p>
-              <p className="mt-2 text-sm text-ink-700">Try a different search or create a new product.</p>
-            </div>
-          ) : (
-            <>
-              <ul className="mt-4 space-y-4 lg:hidden">
-                {items.map((product) => (
-                  <li key={product.id} className="border border-line bg-ivory-50 p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="min-w-0">
-                        <Link
-                          to={`/admin/products/${product.id}/edit`}
-                          className="font-medium text-ink-900 hover:text-emerald-800 break-words"
-                        >
-                          {product.name}
-                        </Link>
-                        <p className="mt-1 text-xs text-ink-500 break-all">{product.slug}</p>
-                      </div>
-                      <span
-                        className={`inline-block shrink-0 px-2 py-1 text-xs ${
-                          product.isActive ? "bg-emerald-50 text-emerald-800" : "bg-ivory-200 text-ink-500"
-                        }`}
-                      >
-                        {product.isActive ? "Active" : "Inactive"}
+      {/* Bulk bar */}
+      {selected.length > 0 ? (
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-hairline bg-linen px-4 py-2">
+          <span className="text-sm text-olive">{selected.length} selected</span>
+          <button type="button" onClick={() => setPendingBulk("activate")} className="admin-btn-secondary">Activate</button>
+          <button type="button" onClick={() => setPendingBulk("deactivate")} className="admin-btn-danger">Deactivate</button>
+          <button type="button" onClick={() => setSelected([])} className="text-sm text-stone underline underline-offset-4">Clear</button>
+        </div>
+      ) : null}
+
+      {/* Table */}
+      <div className="mt-4 overflow-x-auto rounded-[14px] border border-hairline bg-linen">
+        <table className="w-full min-w-[1020px] text-left text-sm">
+          <caption className="sr-only">Admin product list</caption>
+          <thead className="bg-parchment text-[11px] uppercase tracking-[0.14em] text-stone">
+            <tr>
+              <th scope="col" className="w-10 px-3 py-3">
+                <input
+                  type="checkbox"
+                  aria-label="Select all products on this page"
+                  checked={allSelected}
+                  onChange={() => setSelected(allSelected ? [] : items.map((item) => item.id))}
+                />
+              </th>
+              <th scope="col" className="px-3 py-3 font-semibold">Product</th>
+              {columns.includes("status") ? <th scope="col" className="px-3 py-3 font-semibold">Status</th> : null}
+              {columns.includes("inventory") ? <th scope="col" className="px-3 py-3 font-semibold">Inventory</th> : null}
+              {columns.includes("shape") ? <th scope="col" className="px-3 py-3 font-semibold">Shape</th> : null}
+              {columns.includes("style") ? <th scope="col" className="px-3 py-3 font-semibold">Style</th> : null}
+              {columns.includes("metal") ? <th scope="col" className="px-3 py-3 font-semibold">Metal</th> : null}
+              {columns.includes("price") ? <th scope="col" className="px-3 py-3 font-semibold">Price</th> : null}
+              {columns.includes("created") ? <th scope="col" className="px-3 py-3 font-semibold">Created</th> : null}
+              {columns.includes("updated") ? <th scope="col" className="px-3 py-3 font-semibold">Updated</th> : null}
+              <th scope="col" className="px-3 py-3 font-semibold"><span className="sr-only">View</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-hairline">
+            {items.map((product) => {
+              const stock = product.variants.reduce((sum, variant) => sum + Math.max(0, variant.stock), 0);
+              const sizes = product.variants.filter((variant) => variant.stock > 0).length;
+              const hasLow = product.variants.some((variant) => variant.stock <= 1);
+              return (
+                <tr key={product.id} className={`transition-colors hover:bg-champagne/20 ${selected.includes(product.id) ? "bg-lime/20" : ""}`}>
+                  <td className="px-3 py-3">
+                    <input type="checkbox" aria-label={`Select ${product.name}`} checked={selected.includes(product.id)} onChange={() => toggleSelected(product.id)} />
+                  </td>
+                  <td className="px-3 py-3">
+                    <div className="flex items-center gap-3">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
+                        {product.images[0] ? (
+                          <img src={product.images[0].url} alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
+                        ) : null}
+                      </span>
+                      <span className="min-w-0">
+                        <Link to={`/admin/products/${product.id}/edit`} className="block truncate font-medium text-olive hover:text-brass">{product.name}</Link>
+                        <span className="block truncate text-xs text-stone">{product.slug}</span>
                       </span>
                     </div>
-                    <p className="mt-3 text-sm text-ink-900">{formatPriceCents(product.basePrice)}</p>
-                    <ul className="mt-2 space-y-1 text-xs text-ink-700">
-                      {product.variants.map((v) => (
-                        <li key={v.id} className="break-words">
-                          Size {v.ringSize}: stock {v.stock} · {v.sku} ·{" "}
-                          {v.priceAdjustment === null
-                            ? "no adjustment"
-                            : `${v.priceAdjustment > 0 ? "+" : ""}${formatPriceCents(v.priceAdjustment)}`}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-line pt-3">
-                      <Link
-                        to={`/admin/products/${product.id}/edit`}
-                        className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
-                      >
-                        Edit
-                      </Link>
-                      {product.isActive && (
-                        <button
-                          type="button"
-                          disabled={busyId === product.id}
-                          onClick={() => void deactivate(product)}
-                          className="text-sm text-red-800 underline underline-offset-4 hover:text-red-700 disabled:opacity-50"
-                        >
-                          {busyId === product.id ? "Deactivating..." : "Deactivate"}
-                        </button>
-                      )}
-                    </div>
-                  </li>
-                ))}
-              </ul>
+                  </td>
+                  {columns.includes("status") ? (
+                    <td className="px-3 py-3">
+                      <span className={`admin-badge ${product.isActive ? "admin-badge-paid" : "admin-badge-neutral"}`}>
+                        {product.isActive ? "Active" : "Inactive"}
+                      </span>
+                    </td>
+                  ) : null}
+                  {columns.includes("inventory") ? (
+                    <td className={`px-3 py-3 text-xs ${hasLow ? "text-[rgb(var(--color-admin-danger-fg))]" : "text-stone"}`}>
+                      {stock} in stock for {sizes} {sizes === 1 ? "size" : "sizes"}
+                    </td>
+                  ) : null}
+                  {columns.includes("shape") ? <td className="px-3 py-3 text-xs text-stone">{product.shape ? labelForShape(product.shape) : "\u2014"}</td> : null}
+                  {columns.includes("style") ? <td className="px-3 py-3 text-xs text-stone">{labelForStyle(product.style)}</td> : null}
+                  {columns.includes("metal") ? <td className="px-3 py-3 text-xs text-stone">{labelForMetal(product.metal)}</td> : null}
+                  {columns.includes("price") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-olive">from {formatPriceCents(fromPriceCents(product))}</td> : null}
+                  {columns.includes("created") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-stone">{formatDate(product.createdAt)}</td> : null}
+                  {columns.includes("updated") ? <td className="px-3 py-3 text-xs text-stone">&mdash;</td> : null}
+                  <td className="px-3 py-3">
+                    <a href={`/rings/${product.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${product.name} on the storefront`} className="inline-flex h-11 w-11 items-center justify-center text-brass hover:text-olive">
+                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+            {!loading && !error && items.length === 0 ? (
+              <tr>
+                <td colSpan={columns.length + 3} className="px-4 py-12 text-center text-sm text-stone">No products match this filter.</td>
+              </tr>
+            ) : null}
+          </tbody>
+        </table>
+      </div>
 
-              <div className="mt-4 hidden overflow-x-auto border border-line lg:block">
-                <table className="w-full text-sm border-collapse min-w-[820px]">
-                  <caption className="sr-only">Admin product list</caption>
-                  <thead>
-                    <tr className="border-b border-line bg-ivory-100 text-left">
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Product</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Status</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Base price</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Sizes, stock &amp; SKU</th>
-                      <th scope="col" className="px-4 py-3 font-medium text-ink-900">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-line">
-                    {items.map((product) => (
-                      <tr key={product.id} className="align-top">
-                        <td className="px-4 py-4">
-                          <Link
-                            to={`/admin/products/${product.id}/edit`}
-                            className="text-ink-900 hover:text-emerald-800 font-medium"
-                          >
-                            {product.name}
-                          </Link>
-                          <p className="mt-1 text-xs text-ink-500">{product.slug}</p>
-                        </td>
-                        <td className="px-4 py-4">
-                          <span
-                            className={`inline-block px-2 py-1 text-xs ${
-                              product.isActive ? "bg-emerald-50 text-emerald-800" : "bg-ivory-200 text-ink-500"
-                            }`}
-                          >
-                            {product.isActive ? "Active" : "Inactive"}
-                          </span>
-                        </td>
-                        <td className="px-4 py-4 text-ink-900 whitespace-nowrap">{formatPriceCents(product.basePrice)}</td>
-                        <td className="px-4 py-4">
-                          <ul className="space-y-1 text-xs text-ink-700">
-                            {product.variants.map((v) => (
-                              <li key={v.id}>
-                                Size {v.ringSize}: stock {v.stock} · {v.sku} ·{" "}
-                                {v.priceAdjustment === null
-                                  ? "no adjustment"
-                                  : `${v.priceAdjustment > 0 ? "+" : ""}${formatPriceCents(v.priceAdjustment)}`}
-                              </li>
-                            ))}
-                          </ul>
-                        </td>
-                        <td className="px-4 py-4">
-                          <div className="flex flex-col items-start gap-2">
-                            <Link
-                              to={`/admin/products/${product.id}/edit`}
-                              className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
-                            >
-                              Edit
-                            </Link>
-                            {product.isActive && (
-                              <button
-                                type="button"
-                                disabled={busyId === product.id}
-                                onClick={() => void deactivate(product)}
-                                className="text-sm text-red-800 underline underline-offset-4 hover:text-red-700 disabled:opacity-50"
-                              >
-                                {busyId === product.id ? "Deactivating..." : "Deactivate"}
-                              </button>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </>
-          )}
+      {totalPages > 1 ? (
+        <nav className="mt-6 flex items-center justify-center gap-3" aria-label="Pagination">
+          <button type="button" onClick={() => setParam("page", String(Math.max(1, page - 1)))} disabled={page <= 1} className="admin-btn-secondary">Previous</button>
+          <p className="text-sm text-stone">Page {page} of {totalPages}</p>
+          <button type="button" onClick={() => setParam("page", String(Math.min(totalPages, page + 1)))} disabled={page >= totalPages} className="admin-btn-secondary">Next</button>
+        </nav>
+      ) : null}
 
-          {totalPages > 1 && (
-            <nav className="mt-8 flex items-center justify-center gap-3" aria-label="Pagination">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="px-4 py-2 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Previous
+      {/* Bulk confirm */}
+      {pendingBulk ? (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-olive-deep/50 px-4" role="dialog" aria-modal="true" aria-labelledby="bulk-title">
+          <div className="w-full max-w-sm rounded-[14px] border border-hairline bg-linen p-6">
+            <h2 id="bulk-title" className="font-display text-2xl text-olive">
+              {pendingBulk === "activate" ? "Activate" : "Deactivate"} {selected.length} {selected.length === 1 ? "product" : "products"}?
+            </h2>
+            <p className="mt-2 text-sm leading-6 text-stone">
+              {pendingBulk === "activate" ? "They will appear in the shop again." : "They will no longer appear in the shop."}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setPendingBulk(null)} className="admin-btn-secondary">Cancel</button>
+              <button type="button" disabled={busy} onClick={() => void runBulk(pendingBulk)} className={pendingBulk === "deactivate" ? "admin-btn-danger" : "admin-btn-primary"}>
+                {busy ? "Saving..." : pendingBulk === "activate" ? "Activate" : "Deactivate"}
               </button>
-              <p className="text-sm text-ink-700 px-2">
-                Page <span className="text-ink-900">{page}</span> of <span className="text-ink-900">{totalPages}</span>
-              </p>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="px-4 py-2 text-sm border border-line text-ink-900 hover:bg-ivory-100 disabled:opacity-40 disabled:cursor-not-allowed"
-              >
-                Next
-              </button>
-            </nav>
-          )}
-        </>
-      )}
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
+
