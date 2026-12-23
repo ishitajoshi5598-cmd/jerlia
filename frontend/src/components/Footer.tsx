@@ -54,7 +54,7 @@ export function Footer() {
             </p>
           </div>
           <div className="flex items-center gap-3 text-xs uppercase tracking-[0.18em] text-linen/75">
-            <span aria-hidden="true" className="text-[9px] text-lime">
+            <span aria-hidden="true" className="text-xs text-lime">
               &#9670;
             </span>
             <span className="text-lime">Prices shown in USD</span>
@@ -64,7 +64,7 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-10 md:grid-cols-4">
           {FOOTER_COLUMNS.map((column) => (
             <div key={column.heading}>
-              <h2 className="text-[11px] font-semibold uppercase tracking-[0.22em] text-lime">
+              <h2 className="text-xs font-semibold uppercase tracking-[0.22em] text-lime">
                 {column.heading}
               </h2>
               <ul className="mt-3">
@@ -89,7 +89,7 @@ export function Footer() {
           </p>
           <span aria-hidden="true" className="inline-flex items-center gap-3 text-lime/70">
             <span className="block h-px w-10 bg-lime/30" />
-            <span className="text-[9px]">&#9670;</span>
+            <span className="text-xs">&#9670;</span>
             <span className="block h-px w-10 bg-lime/30" />
           </span>
         </div>

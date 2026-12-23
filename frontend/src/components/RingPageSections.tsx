@@ -159,7 +159,7 @@ export function PromiseSection({
               />
             </ArchFrame>
             {promise.caption ? (
-              <figcaption className="mt-3 text-[11px] uppercase tracking-[0.14em] text-stone">{promise.caption}</figcaption>
+              <figcaption className="mt-3 text-xs uppercase tracking-[0.14em] text-stone">{promise.caption}</figcaption>
             ) : null}
           </figure>
         ) : null}
@@ -180,7 +180,7 @@ export function PromiseSection({
           {hasBoxItems ? (
             <>
               <div className="mt-7 border-t border-hairline pt-5">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brass">In the box</p>
+                <p className="text-xs font-semibold uppercase tracking-[0.16em] text-brass">In the box</p>
               </div>
               <ul className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6" aria-label="In the box">
                 {promise.boxItems.map((item) => (
@@ -189,7 +189,7 @@ export function PromiseSection({
                     className="flex aspect-square min-h-[76px] flex-col items-center justify-center gap-2 rounded-sm border border-hairline bg-linen px-1.5 text-center"
                   >
                     <BoxIcon icon={item.icon} className="h-7 w-7 shrink-0 text-brass" />
-                    <span className="text-[9px] font-semibold uppercase leading-3 tracking-[0.12em] text-stone sm:text-[10px]">
+                    <span className="text-xs font-semibold uppercase leading-3 tracking-[0.12em] text-stone sm:text-xs">
                       {item.label}
                     </span>
                   </li>
@@ -232,7 +232,7 @@ function StepCopy({ step }: { step: DisplayTimelineStep }) {
     <>
       <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
         <span className="font-display text-[13px] tabular-nums tracking-[0.08em] text-brass">{stepNumber(step.number)}</span>
-        <span className="text-[10px] font-semibold uppercase tracking-[0.16em] text-brass">{step.timing}</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.16em] text-brass">{step.timing}</span>
       </p>
       <h3 className="mt-2 font-display text-lg leading-snug text-olive">{step.title}</h3>
       <p className="mt-1.5 text-sm leading-6 text-stone">{step.text}</p>

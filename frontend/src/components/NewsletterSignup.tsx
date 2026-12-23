@@ -75,7 +75,7 @@ export function NewsletterSignup({ imageUrl }: { imageUrl?: string | null }) {
       <div className="container-page">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
           <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-linen">
+            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-linen">
               The Jerlia letter
             </p>
             <h2

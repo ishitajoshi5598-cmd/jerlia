@@ -86,7 +86,7 @@ function LookupForm({
         <div>
           <label
             htmlFor="track-order-number"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-brass"
+            className="block text-xs font-semibold uppercase tracking-[0.18em] text-brass"
           >
             Order number
           </label>
@@ -107,7 +107,7 @@ function LookupForm({
         <div>
           <label
             htmlFor="track-email"
-            className="block text-[11px] font-semibold uppercase tracking-[0.18em] text-brass"
+            className="block text-xs font-semibold uppercase tracking-[0.18em] text-brass"
           >
             Email address
           </label>
@@ -177,7 +177,7 @@ function TrackingResult({
             </p>
           </div>
           <div className="text-left sm:text-right">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
               Current status
             </p>
             <p
@@ -253,7 +253,7 @@ function TrackingResult({
                     >
                       {entry.label}
                       {isCurrent && (
-                        <span className="ml-2 inline-block border border-brass/50 bg-lime/70 px-2 py-0.5 font-sans text-[10px] font-semibold uppercase tracking-[0.14em] text-olive align-middle">
+                        <span className="ml-2 inline-block border border-brass/50 bg-lime/70 px-2 py-0.5 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-olive align-middle">
                           Current
                         </span>
                       )}
@@ -287,7 +287,7 @@ function TrackingResult({
           <dl className="mt-5 grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             {order.tracking.carrier && (
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
                   Carrier
                 </dt>
                 <dd className="mt-1 text-olive">{order.tracking.carrier}</dd>
@@ -295,7 +295,7 @@ function TrackingResult({
             )}
             {order.tracking.trackingNumber && (
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
                   Tracking number
                 </dt>
                 <dd className="mt-1 break-all font-mono text-olive">
@@ -305,7 +305,7 @@ function TrackingResult({
             )}
             {order.tracking.expectedDeliveryDate && (
               <div>
-                <dt className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
                   Expected delivery
                 </dt>
                 <dd className="mt-1 text-olive">

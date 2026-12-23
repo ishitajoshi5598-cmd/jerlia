@@ -132,7 +132,7 @@ function MobileMenuIcon({ name }: { name: string }) {
 }
 
 function navLinkClass(active: boolean): string {
-  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2 text-[11px] font-semibold uppercase tracking-[0.16em] transition-colors xl:px-2.5 ${
+  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors xl:px-2.5 ${
     active
       ? "text-olive underline decoration-lime decoration-[3px] underline-offset-[9px]"
       : "text-olive hover:text-brass"
@@ -143,7 +143,7 @@ const megaSubLinkClass =
   "flex min-h-[44px] items-center justify-between gap-3 text-sm text-stone transition-colors hover:text-olive hover:underline hover:decoration-brass hover:underline-offset-4";
 
 const quickLinkClass = (active: boolean) =>
-  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
     active
       ? "rounded-sm bg-lime/25 text-olive underline decoration-lime decoration-2 underline-offset-2"
       : "text-stone hover:text-olive"
@@ -611,7 +611,7 @@ export function Header() {
                       }}
                     >
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
                           Shop all
                         </p>
                         <ul className="mt-3">
@@ -627,7 +627,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
                           Style
                         </p>
                         <ul className="mt-3">
@@ -649,7 +649,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
                           Metal
                         </p>
                         <ul className="mt-3">
@@ -672,7 +672,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
                           Budget
                         </p>
                         <ul className="mt-3">
@@ -705,7 +705,7 @@ export function Header() {
                           aria-hidden="true"
                           className="absolute inset-0 bg-gradient-to-t from-olive/85 via-olive/10 to-transparent"
                         />
-                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-[10px] font-semibold uppercase tracking-[0.18em] text-linen">
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-xs font-semibold uppercase tracking-[0.18em] text-linen">
                           <span>Shop all rings</span>
                           <span aria-hidden="true">&rarr;</span>
                         </span>
@@ -736,12 +736,12 @@ export function Header() {
                   >
                     <div className="container-page py-8 xl:py-10">
                       <div className="flex items-center justify-between gap-4">
-                        <p className="text-[10px] font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
                           Shop by shape
                         </p>
                         <Link
                           to="/shapes"
-                          className="inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.14em] text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
+                          className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
                         >
                           View all shapes <span aria-hidden="true">&rarr;</span>
                         </Link>
@@ -861,7 +861,7 @@ export function Header() {
               >
                 <path d="M6 8V6a6 6 0 1 1 12 0v2" /><path d="M3 8h18l-1 13H4L3 8Z" />
               </svg>
-              <span className="text-[11px] tabular-nums" aria-hidden="true">{count}</span>
+              <span className="text-xs tabular-nums" aria-hidden="true">{count}</span>
             </button>
             <button
               ref={menuButtonRef}

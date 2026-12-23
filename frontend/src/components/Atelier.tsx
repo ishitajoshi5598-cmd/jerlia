@@ -44,7 +44,7 @@ export function ArchPlaceholder({
         </span>
       )}
       {label ? (
-        <span className="text-[10px] font-semibold uppercase tracking-[0.2em]">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.2em]">{label}</span>
       ) : null}
     </div>
   );
@@ -66,7 +66,7 @@ export function Ornament({
       className={`inline-flex items-center gap-3 ${className}`.trim()}
     >
       <span className={`block h-px w-10 ${line}`} />
-      <span className={`text-[9px] leading-none ${diamond}`}>&#9670;</span>
+      <span className={`text-xs leading-none ${diamond}`}>&#9670;</span>
       <span className={`block h-px w-10 ${line}`} />
     </span>
   );
@@ -87,7 +87,7 @@ export function ChapterLabel({
 }) {
   return (
     <p
-      className={`flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] ${
+      className={`flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] ${
         tone === "dark" ? "text-lime" : "text-brass"
       }`}
     >

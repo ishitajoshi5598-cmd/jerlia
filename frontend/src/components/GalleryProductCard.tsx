@@ -113,13 +113,13 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
         ) : null}
 
         {badgeLabel ? (
-          <span className="absolute bottom-3 left-3 bg-lime px-2.5 py-1 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive">
+          <span className="absolute bottom-3 left-3 bg-lime px-2.5 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-olive">
             {badgeLabel}
           </span>
         ) : null}
 
         <span
-          className="gallery-card-view pointer-events-none absolute bottom-3 right-3 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-linen/95 px-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-olive shadow-sm"
+          className="gallery-card-view pointer-events-none absolute bottom-3 right-3 inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-linen/95 px-3 text-xs font-semibold uppercase tracking-[0.16em] text-olive shadow-sm"
           aria-hidden="true"
         >
           View <span aria-hidden="true">&rarr;</span>

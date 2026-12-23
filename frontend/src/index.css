@@ -111,12 +111,12 @@
   }
 
   .label-caps {
-    @apply text-[11px] font-semibold uppercase tracking-[0.22em];
+    @apply text-xs font-semibold uppercase tracking-[0.22em];
     color: rgb(var(--color-brass));
   }
 
   .label-gold {
-    @apply text-[11px] font-semibold uppercase tracking-[0.22em];
+    @apply text-xs font-semibold uppercase tracking-[0.22em];
     color: rgb(var(--color-brass));
   }
 
@@ -152,7 +152,7 @@
     justify-content: center;
     border-width: 1px;
     padding: 0.75rem 1.75rem;
-    font-size: 0.6875rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.18em;
     text-transform: uppercase;
@@ -302,7 +302,7 @@
     align-items: center;
     justify-content: center;
     padding: 0 0.5rem;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     letter-spacing: 0.18em;
     text-transform: uppercase;

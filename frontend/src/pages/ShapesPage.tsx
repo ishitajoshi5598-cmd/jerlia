@@ -105,7 +105,7 @@ export function ShapesPage() {
                         <span className="block font-display text-lg leading-tight text-olive transition-colors group-hover:text-brass">
                           {label}
                         </span>
-                        <span className="mt-1.5 block text-[11px] font-semibold uppercase tracking-[0.16em] text-stone">
+                        <span className="mt-1.5 block text-xs font-semibold uppercase tracking-[0.16em] text-stone">
                           {shape.count} {shape.count === 1 ? "ring" : "rings"}
                         </span>
                       </span>

@@ -39,7 +39,7 @@ export function EditorialTile({ tile, className = "" }: Props) {
         {tile.label ? (
           <p className="font-display text-2xl leading-tight sm:text-3xl">{label}</p>
         ) : null}
-        <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-linen/95">
+        <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-linen/95">
           Shop the look <span aria-hidden="true">&rarr;</span>
         </span>
       </div>

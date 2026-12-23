@@ -550,7 +550,7 @@ function FilterPanel({
         type="button"
         onClick={onClearAll}
         disabled={!hasActiveFilters}
-        className="inline-flex min-h-[44px] items-center text-[11px] font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500 disabled:cursor-not-allowed disabled:text-ink-500/60 disabled:no-underline"
+        className="inline-flex min-h-[44px] items-center text-xs font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500 disabled:cursor-not-allowed disabled:text-ink-500/60 disabled:no-underline"
       >
         Clear all
       </button>
@@ -1014,7 +1014,7 @@ export function RingsPage() {
           <div className="container-page">
             <nav
               aria-label="Breadcrumb"
-              className="text-[11px] uppercase tracking-[0.12em] text-stone"
+              className="text-xs uppercase tracking-[0.12em] text-stone"
             >
               <ol className="flex flex-wrap items-center gap-1">
                 <li>
@@ -1132,7 +1132,7 @@ export function RingsPage() {
                 type="button"
                 aria-pressed={onHandView}
                 onClick={() => setOnHandView(!onHandView)}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-[11px] font-medium uppercase tracking-wideish text-ink-900"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-xs font-medium uppercase tracking-wideish text-ink-900"
               >
                 <span
                   className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
@@ -1156,11 +1156,11 @@ export function RingsPage() {
                 onClick={() => setSidebarOpen((open) => !open)}
                 aria-expanded={sidebarOpen}
                 aria-controls="rings-sidebar"
-                className="hidden min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:inline-flex"
+                className="hidden min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-xs font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:inline-flex"
               >
                 Filter and sort
                 {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] leading-none text-pearl">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-xs leading-none text-pearl">
                     {activeFilters.length}
                   </span>
                 ) : null}
@@ -1172,11 +1172,11 @@ export function RingsPage() {
                 onClick={openFilters}
                 aria-expanded={filtersOpen}
                 aria-controls="mobile-filters-panel"
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:hidden"
+                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-xs font-medium uppercase tracking-wideish text-ink-900 transition-colors hover:border-ink-900 lg:hidden"
               >
                 Filter and sort
                 {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] leading-none text-pearl">
+                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-xs leading-none text-pearl">
                     {activeFilters.length}
                   </span>
                 ) : null}
@@ -1220,7 +1220,7 @@ export function RingsPage() {
                   key={filter.key}
                   type="button"
                   onClick={filter.onRemove}
-                  className="inline-flex min-h-[44px] items-center gap-2 border border-line px-3 text-[11px] font-medium uppercase tracking-wideish text-ink-900 hover:border-ink-900"
+                  className="inline-flex min-h-[44px] items-center gap-2 border border-line px-3 text-xs font-medium uppercase tracking-wideish text-ink-900 hover:border-ink-900"
                   aria-label={`Remove filter: ${filter.label}`}
                 >
                   <span>{filter.label}</span>
@@ -1230,7 +1230,7 @@ export function RingsPage() {
               <button
                 type="button"
                 onClick={clearAll}
-                className="ml-1 inline-flex min-h-[44px] items-center text-[11px] font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500"
+                className="ml-1 inline-flex min-h-[44px] items-center text-xs font-medium uppercase tracking-wideish text-ink-900 underline underline-offset-4 hover:text-ink-500"
               >
                 Clear all
               </button>
@@ -1355,9 +1355,9 @@ export function RingsPage() {
             {TRUST_LINES.map((line) => (
               <li
                 key={line}
-                className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-stone"
+                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-stone"
               >
-                <span aria-hidden="true" className="text-[8px] text-brass">
+                <span aria-hidden="true" className="text-xs text-brass">
                   &#9670;
                 </span>
                 {line}

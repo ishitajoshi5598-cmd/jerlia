@@ -99,7 +99,7 @@ export function AnnouncementBar({
       <div className="container-page flex min-h-[44px] items-center justify-center gap-3 py-1.5 text-center">
         <p
           key={message.id}
-          className={`flex flex-wrap items-center justify-center gap-x-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-linen sm:text-[11px] ${
+          className={`flex flex-wrap items-center justify-center gap-x-3 text-xs font-semibold uppercase tracking-[0.22em] text-linen sm:text-xs ${
             reducedMotion ? "" : "home-preview-fade"
           }`}
           aria-live="polite"
@@ -319,10 +319,10 @@ export function TrustMarquee({ items }: { items: string[] }) {
         {items.map((item, index) => (
           <span
             key={`${item}-${index}`}
-            className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-lime"
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.24em] text-lime"
           >
             <span>{item}</span>
-            <span aria-hidden="true" className="text-[8px] text-lime/80">
+            <span aria-hidden="true" className="text-xs text-lime/80">
               &#9670;
             </span>
           </span>
@@ -369,7 +369,7 @@ function ShapeCentre({
       </p>
       <Link
         to={`/rings?shape=${encodeURIComponent(shapeValue)}`}
-        className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-center text-[11px] font-semibold uppercase tracking-[0.18em] text-brass underline underline-offset-4 transition-colors hover:text-olive"
+        className="mt-1 inline-flex min-h-[44px] items-center gap-1.5 text-center text-xs font-semibold uppercase tracking-[0.18em] text-brass underline underline-offset-4 transition-colors hover:text-olive"
       >
         Shop {shapeLabel.toLowerCase()} rings <span aria-hidden="true">&rarr;</span>
       </Link>
@@ -444,7 +444,7 @@ export function ShapesSection({
                   setSelected(shape.value);
                   setHovered(null);
                 }}
-                className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 text-[11px] font-semibold uppercase tracking-[0.14em] transition-colors ${
+                className={`inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border px-4 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
                   isSelected
                     ? "border-brass bg-brass text-linen"
                     : "border-hairline bg-linen text-olive"
@@ -523,7 +523,7 @@ export function ShapesSection({
                   <ShapeIcon shape={shape.value} className="h-6 w-6" />
                 </span>
                 <span
-                  className={`text-center text-[10px] font-semibold uppercase leading-3 tracking-[0.12em] ${
+                  className={`text-center text-xs font-semibold uppercase leading-3 tracking-[0.12em] ${
                     isSelected ? "text-olive" : "text-stone"
                   }`}
                 >
@@ -576,7 +576,7 @@ export function ProductTabsSection({ tabs }: { tabs: PublicProductTab[] }) {
           </div>
           <Link
             to="/rings"
-            className="inline-flex min-h-[44px] items-center gap-2 self-start text-[11px] font-semibold uppercase tracking-[0.18em] text-brass underline underline-offset-4 transition-colors hover:text-olive md:self-auto"
+            className="inline-flex min-h-[44px] items-center gap-2 self-start text-xs font-semibold uppercase tracking-[0.18em] text-brass underline underline-offset-4 transition-colors hover:text-olive md:self-auto"
           >
             View all rings <span aria-hidden="true">&rarr;</span>
           </Link>
@@ -789,7 +789,7 @@ export function JerliaWaySection({
                   <ArchPlaceholder label={`Step ${ROMAN_NUMERALS[index] ?? index + 1}`} />
                 )}
               </ArchFrame>
-              <p className="mt-4 flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.24em] text-brass">
+              <p className="mt-4 flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] text-brass">
                 <span className="font-display text-base tracking-normal text-olive">
                   {ROMAN_NUMERALS[index] ?? index + 1}
                 </span>
@@ -885,7 +885,7 @@ export function KnowBeforeYouSay({
                     {card.title}
                   </h3>
                   <p className="mt-2 flex-1 text-sm leading-6 text-stone">{card.text}</p>
-                  <span className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+                  <span className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-brass">
                     {card.cta}
                     <span aria-hidden="true" className="transition-transform group-hover:translate-x-1">&rarr;</span>
                   </span>

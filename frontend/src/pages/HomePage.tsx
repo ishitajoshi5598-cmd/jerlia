@@ -98,7 +98,7 @@ function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
               <blockquote className="mt-4 flex-1 text-sm leading-7 text-stone">
                 &ldquo;{review.text}&rdquo;
               </blockquote>
-              <p className="mt-5 text-[11px] font-semibold uppercase tracking-[0.16em] text-olive">
+              <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-olive">
                 {review.name}
                 {review.city ? ` \u00b7 ${review.city}` : ""}
               </p>
