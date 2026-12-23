@@ -5,10 +5,16 @@ import { resetAndSeedTestDb, disconnectTestDb } from "./helpers";
 let app: import("express").Express;
 
 const previousIndexable = process.env.SITE_INDEXABLE;
+const previousDemoMode = process.env.DEMO_MODE;
 
 function setIndexable(value: string | undefined) {
   if (value === undefined) delete process.env.SITE_INDEXABLE;
   else process.env.SITE_INDEXABLE = value;
+}
+
+function setDemoMode(value: string | undefined) {
+  if (value === undefined) delete process.env.DEMO_MODE;
+  else process.env.DEMO_MODE = value;
 }
 
 describe("SEO routes", () => {
@@ -20,6 +26,7 @@ describe("SEO routes", () => {
 
   afterEach(() => {
     setIndexable(previousIndexable);
+    setDemoMode(previousDemoMode);
   });
 
   afterAll(async () => {
@@ -74,11 +81,15 @@ describe("SEO routes", () => {
 
   it("exposes the flag to the storefront through the public settings endpoint", async () => {
     setIndexable(undefined);
+    setDemoMode(undefined);
     let res = await request(app).get("/api/settings").expect(200);
     expect(res.body.settings.siteIndexable).toBe(false);
+    expect(res.body.settings.demoMode).toBe(false);
 
     setIndexable("true");
+    setDemoMode("true");
     res = await request(app).get("/api/settings").expect(200);
     expect(res.body.settings.siteIndexable).toBe(true);
+    expect(res.body.settings.demoMode).toBe(true);
   });
 });

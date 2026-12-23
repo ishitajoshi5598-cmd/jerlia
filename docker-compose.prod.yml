@@ -35,6 +35,9 @@ services:
       NODE_ENV: production
       PORT: "4000"
       UPLOAD_DIR: /app/uploads
+      SITE_INDEXABLE: ${SITE_INDEXABLE:-false}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      PAYMENT_PROVIDER: ${PAYMENT_PROVIDER:-razorpay}
     volumes:
       - uploads_data:/app/uploads
     depends_on:

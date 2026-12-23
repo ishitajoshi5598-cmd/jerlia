@@ -32,7 +32,7 @@ const TRUST_ICON_OPTIONS: { value: TrustIcon; label: string }[] = [
 
 const DEFAULT_TRUST_ITEMS: AdminTrustItem[] = [
   { icon: "shield", label: "Insured shipping to the USA", enabled: true },
-  { icon: "receipt", label: "Duties included at checkout", enabled: true },
+  { icon: "receipt", label: "Duties shown at checkout", enabled: true },
   { icon: "hand", label: "Handcrafted in India", enabled: true },
   { icon: "lock", label: "Secure payment", enabled: true },
 ];

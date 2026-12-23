@@ -1,6 +1,13 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { isSiteIndexable } from "../lib/siteIndexable";
+import { productSlugSchema } from "./productSchemas";
+import {
+  homePreviewMeta,
+  missingRingPreviewMeta,
+  renderPreviewHtml,
+  ringPreviewMeta,
+} from "../lib/linkPreviews";
 
 export const seoRouter = Router();
 
@@ -93,6 +100,41 @@ seoRouter.get("/sitemap.xml", async (_req, res, next) => {
     res.type("application/xml; charset=utf-8");
     res.setHeader("Cache-Control", "public, max-age=300");
     res.send(body);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// Server-rendered link previews. Production Nginx sends crawler requests for
+// the home page and ring pages here (see frontend/nginx); the SPA keeps serving
+// everyone else. The tags are the only thing bots without JS can read.
+seoRouter.get("/", (_req, res) => {
+  res.type("text/html; charset=utf-8");
+  res.setHeader("Cache-Control", "public, max-age=300");
+  res.send(renderPreviewHtml(homePreviewMeta(siteUrl())));
+});
+
+seoRouter.get("/rings/:slug", async (req, res, next) => {
+  try {
+    const parsed = productSlugSchema.safeParse(req.params);
+    const slug = parsed.success ? parsed.data.slug : "";
+    const product = slug
+      ? await prisma.product.findFirst({
+          where: { slug, isActive: true },
+          select: {
+            name: true,
+            slug: true,
+            description: true,
+            images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
+          },
+        })
+      : null;
+
+    const base = siteUrl();
+    const meta = product ? ringPreviewMeta(product, base) : missingRingPreviewMeta(slug || "unknown", base);
+    res.type("text/html; charset=utf-8");
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.send(renderPreviewHtml(meta));
   } catch (err) {
     next(err);
   }

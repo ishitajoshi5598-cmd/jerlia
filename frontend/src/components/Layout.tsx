@@ -4,6 +4,7 @@ import { Footer } from "./Footer";
 import { BackLink } from "./BackLink";
 import { useLocation } from "react-router";
 import { API_BASE } from "../lib/apiBase";
+import { useDemoMode } from "../lib/siteIndexable";
 
 // One visit ping per path per page load (React StrictMode runs effects twice).
 let lastVisitPing: { path: string; at: number } | null = null;
@@ -30,6 +31,7 @@ export function Layout({
   hideBackLink?: boolean;
 }) {
   const { pathname } = useLocation();
+  const demoMode = useDemoMode();
   // Anonymous visit ping: path only, no query string, no cookies.
   useEffect(() => {
     sendVisitPing(pathname);
@@ -38,12 +40,14 @@ export function Layout({
   // full load stays instantly visible so its LCP element is not delayed.
   return (
     <div className="storefront flex min-h-screen flex-col bg-paper text-midnight">
-      <div className="bg-midnight text-paper">
-        <p className="container-page py-2 text-center text-xs font-medium tracking-[0.06em]">
-          Demo site. Products are not for sale and no orders will be fulfilled. Images
-          are illustrative.
-        </p>
-      </div>
+      {demoMode ? (
+        <div className="bg-midnight text-paper">
+          <p className="container-page py-2 text-center text-xs font-medium tracking-[0.06em]">
+            Demo site. Products are not for sale and no orders will be fulfilled. Images
+            are illustrative.
+          </p>
+        </div>
+      ) : null}
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-3 focus:z-[60] focus:border focus:border-blue focus:bg-paper focus:px-4 focus:py-3 focus:text-midnight"

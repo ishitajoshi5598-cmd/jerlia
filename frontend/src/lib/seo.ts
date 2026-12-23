@@ -21,6 +21,12 @@ export function parseSiteIndexable(body: unknown): boolean | null {
   return typeof value === "boolean" ? value : null;
 }
 
+/** Reads the DEMO_MODE flag from the public settings payload. */
+export function parseDemoMode(body: unknown): boolean | null {
+  const value = (body as { settings?: { demoMode?: unknown } } | null)?.settings?.demoMode;
+  return typeof value === "boolean" ? value : null;
+}
+
 export type ProductJsonLdInput = {
   name: string;
   description: string;

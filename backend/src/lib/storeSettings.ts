@@ -23,7 +23,7 @@ export type TrustItem = {
 
 export const DEFAULT_TRUST_ITEMS: TrustItem[] = [
   { icon: "shield", label: "Insured shipping to the USA", enabled: true },
-  { icon: "receipt", label: "Duties included at checkout", enabled: true },
+  { icon: "receipt", label: "Duties shown at checkout", enabled: true },
   { icon: "hand", label: "Handcrafted in India", enabled: true },
   { icon: "lock", label: "Secure payment", enabled: true },
 ];

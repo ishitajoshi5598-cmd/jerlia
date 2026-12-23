@@ -167,7 +167,7 @@ Admins can download an HTML invoice for each **paid** order from the order detai
 - Each product also has **Ships in (business days)** (`dispatchDays`, 1–90, default 3) and **Made to order** (`madeToOrder`, default off). The ring page shows "In stock – ships in X business days" or "Made to order – ships in Y business days". Product images can carry an optional **metal tag**; when the shopper picks a metal colour that has tagged gallery images, the gallery switches to those images and otherwise keeps showing all images.
 - The ring detail page (`/rings/:slug`) is a configurator: live price, metal colour swatches, Purity/Carat buttons, ring size selector with the size guide, availability, expandable **Add engraving (optional)** (up to 20 letters/numbers/spaces/basic punctuation, live counter and preview), **Drop a hint** dialog (copy link, Web Share API where supported, `mailto:` email), **Add to bag**, **Buy it now** (adds the configured ring and opens `/checkout`), trust row, returns line, a **Your ring** summary card with thumbnails, and **Details & care** / **Shipping & returns** accordions. On phones a sticky bottom bar shows the live price and Add to bag. All option selections and engraving pass through Zod validation.
 - Selected options are stored on cart lines (same ring with different options/engraving are separate lines), priced by `POST /api/cart/quote`, and snapshotted onto order items (`selectedOptions`, `engravingText`, `engravingPriceCents`). They are shown in the cart drawer, cart page, checkout summary, order confirmation, admin order detail, order emails, and the export invoice. Existing orders and legacy carts/order payloads without options keep working unchanged.
-- **Admin → Settings → Product page configurator** controls the optional engraving price (USD, default `0.00`, charged only when engraving text is entered), the returns line (default "Easy returns – see our Returns policy", linked to `/returns`), and four trust items. Each trust item has an enabled toggle, a label, and an icon from the fixed list `shield`, `receipt`, `hand`, `lock`, `truck`, `gem`; defaults are **Insured shipping to the USA**, **Duties included at checkout**, **Handcrafted in India**, and **Secure payment**. Keep labels factual and avoid unverified claims such as "certified" or "conflict-free".
+- **Admin → Settings → Product page configurator** controls the optional engraving price (USD, default `0.00`, charged only when engraving text is entered), the returns line (default "Easy returns – see our Returns policy", linked to `/returns`), and four trust items. Each trust item has an enabled toggle, a label, and an icon from the fixed list `shield`, `receipt`, `hand`, `lock`, `truck`, `gem`; defaults are **Insured shipping to the USA**, **Duties shown at checkout**, **Handcrafted in India**, and **Secure payment**. Keep labels factual and avoid unverified claims such as "certified" or "conflict-free".
 - **DEMO products (development database only):** `backend/prisma/apply-demo-options.ts` is a safe, idempotent one-time script (not a migration) that applies the three option groups, `madeToOrder = true`, and `dispatchDays = 15` to every product whose name starts with `DEMO – `. Run it once against the dev database:
   ```bash
   docker compose exec -T backend npx tsx prisma/apply-demo-options.ts
@@ -378,6 +378,26 @@ bash scripts/restore.sh uploads backups/<timestamp>/uploads.tar.gz backups/uploa
    docker compose -f docker-compose.prod.yml up -d
    docker compose -f docker-compose.prod.yml ps
    ```
+
+## Before launch
+
+Replace every demo placeholder before announcing the store. The backend ships a launch check that connects to the database in `DATABASE_URL` and prints a PASS/FAIL list, exiting non-zero when anything fails:
+
+```bash
+docker compose exec backend npm run launch-check
+```
+
+It checks that:
+
+- no active product name starts with `DEMO`, no `ProductImage` or uploaded file is named `demo-shop-*`, and no active product still uses a bundled `/images/rings/*.svg` placeholder;
+- the StoreSettings seller fields contain no `TEST` text and the GSTIN / IEC / LUT reference are not test values;
+- no policy page contains `DRAFT` or `REVIEW WITH LAWYER`, and the contact page has an email address;
+- `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` present (presence only; values are never printed);
+- `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `STORE_ALERT_EMAIL` and `TRACKING_LINK_SECRET` are present and `SITE_URL` is https;
+- `ADMIN_PASSWORD` is no longer set (remove it after the admin account exists);
+- the demo banner is off (`DEMO_MODE` is not `true`).
+
+Run it against the production environment right before launch and fix every FAIL. The dev database is expected to fail on demo items.
 
 ## Security and SEO notes
 

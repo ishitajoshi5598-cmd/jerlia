@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from "react";
 import { API_BASE } from "./apiBase";
-import { parseSiteIndexable } from "./seo";
+import { parseDemoMode, parseSiteIndexable } from "./seo";
 
 let siteIndexable = false;
+let demoMode = false;
 let loaded = false;
 let pending: Promise<void> | null = null;
 const listeners = new Set<() => void>();
@@ -22,9 +23,14 @@ export function getSiteIndexable(): boolean {
   return siteIndexable;
 }
 
+export function getDemoMode(): boolean {
+  return demoMode;
+}
+
 /**
- * Loads the SITE_INDEXABLE flag once from the public settings endpoint.
- * Defaults to false (demo mode: noindex) until the API says otherwise.
+ * Loads the public storefront flags (SITE_INDEXABLE and DEMO_MODE) once from
+ * the public settings endpoint. Both default to false until the API answers:
+ * no search indexing and no demo bar.
  */
 export function loadSiteIndexable(): Promise<void> {
   if (loaded) return Promise.resolve();
@@ -32,11 +38,13 @@ export function loadSiteIndexable(): Promise<void> {
     pending = fetch(`${API_BASE}/api/settings`)
       .then((res) => (res.ok ? res.json() : null))
       .then((body) => {
-        const value = parseSiteIndexable(body);
-        if (value !== null) siteIndexable = value;
+        const indexable = parseSiteIndexable(body);
+        if (indexable !== null) siteIndexable = indexable;
+        const demo = parseDemoMode(body);
+        if (demo !== null) demoMode = demo;
       })
       .catch(() => {
-        // Keep the demo default (noindex) when the API cannot be reached.
+        // Keep the defaults (noindex, no demo bar) when the API cannot be reached.
       })
       .finally(() => {
         loaded = true;
@@ -52,9 +60,15 @@ export function useSiteIndexable(): boolean {
   return useSyncExternalStore(subscribe, getSiteIndexable, getSiteIndexable);
 }
 
-/** Test seam: forget the cached flag. */
+/** The DEMO_MODE flag, re-rendering when it has loaded. */
+export function useDemoMode(): boolean {
+  return useSyncExternalStore(subscribe, getDemoMode, getDemoMode);
+}
+
+/** Test seam: forget the cached flags. */
 export function resetSiteIndexable(): void {
   siteIndexable = false;
+  demoMode = false;
   loaded = false;
   pending = null;
 }
