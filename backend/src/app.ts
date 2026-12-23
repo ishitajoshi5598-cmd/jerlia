@@ -21,6 +21,7 @@ import { adminReviewsRouter } from "./routes/adminReviews";
 import { adminNewsletterRouter } from "./routes/adminNewsletter";
 import { adminAlertsRouter } from "./routes/adminAlerts";
 import { adminSearchRouter } from "./routes/adminSearch";
+import { adminCustomersRouter } from "./routes/adminCustomers";
 import { trackingRouter } from "./routes/tracking";
 import { visitRouter, adminVisitsRouter } from "./routes/visits";
 import { seoRouter } from "./routes/seo";
@@ -87,6 +88,7 @@ export function createApp() {
   app.use("/api/admin/alerts", requireAdmin, adminAlertsRouter);
   app.use("/api/admin/visits", requireAdmin, adminVisitsRouter);
   app.use("/api/admin/search", requireAdmin, adminSearchRouter);
+  app.use("/api/admin/customers", requireAdmin, adminCustomersRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

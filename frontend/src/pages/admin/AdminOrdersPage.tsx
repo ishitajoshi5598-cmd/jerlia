@@ -5,6 +5,7 @@ import {
   adminRequest,
   buildAdminOrderListQuery,
   type AdminFulfillmentStatus,
+  type AdminOrderListItem,
   type AdminOrderListResponse,
 } from "../../lib/adminApi";
 import {
@@ -21,6 +22,13 @@ import {
   paymentBadgeClass,
 } from "../../lib/adminUi";
 import { paymentStatusLabel } from "../../lib/payment";
+import {
+  ALL_ORDER_COLUMNS,
+  ORDER_COLUMNS,
+  readStoredOrderColumns,
+  storeOrderColumns,
+  type OrderColumnKey,
+} from "../../lib/adminOrderColumns";
 
 type OrderFilter =
   | { kind: "all" }
@@ -107,6 +115,73 @@ function csvCell(value: string | number | null | undefined): string {
   return `"${guarded.replace(/"/g, '""')}"`;
 }
 
+/**
+ * One renderer per column key. Headings, cells and the column toggle all come
+ * from ORDER_COLUMNS, so they can never drift out of order.
+ */
+const ORDER_CELLS: Record<OrderColumnKey, (order: AdminOrderListItem) => React.ReactNode> = {
+  order: (order) => (
+    <span className="inline-flex items-center gap-1.5">
+      <Link
+        to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
+        className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
+        onClick={(event) => event.stopPropagation()}
+      >
+        {order.orderNumber}
+      </Link>
+      {order.isLate ? (
+        <span
+          title="Late: past the fulfilment deadline"
+          aria-label="Late order"
+          className="inline-flex text-[rgb(var(--color-admin-danger-fg))]"
+        >
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3 22 21H2L12 3Z" />
+            <path d="M12 10v5M12 18h.01" />
+          </svg>
+        </span>
+      ) : null}
+    </span>
+  ),
+  date: (order) => <span className="whitespace-nowrap">{formatOrderDate(order.createdAt)}</span>,
+  customer: (order) => (
+    <>
+      <p className="text-ink-900">{order.customerName}</p>
+      <p className="mt-1 break-all text-xs text-stone">{order.email}</p>
+    </>
+  ),
+  fulfilBy: (order) => (
+    <>
+      <span className="whitespace-nowrap">{formatDispatchDate(order.dispatchBy)}</span>
+      {order.isLate ? (
+        <span className={`ml-2 inline-block px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${LATE_BADGE_CLASS}`}>
+          Late
+        </span>
+      ) : null}
+    </>
+  ),
+  items: (order) => `${order.itemCount} ${order.itemCount === 1 ? "item" : "items"}`,
+  total: (order) => <span className="whitespace-nowrap">{formatPriceCents(order.totalCents)}</span>,
+  payment: (order) => (
+    <span className={paymentBadgeClass(order.paymentStatus)}>{paymentStatusLabel(order.paymentStatus)}</span>
+  ),
+  fulfilment: (order) => (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <span className={fulfillmentBadgeClass(order.fulfillmentStatus)}>
+        {fulfillmentStatusLabel(order.fulfillmentStatus)}
+      </span>
+      {order.refundDue ? <span className={REFUND_DUE_BADGE_CLASS}>Refund due</span> : null}
+      {order.partiallyRefunded ? <span className={PARTIALLY_REFUNDED_BADGE_CLASS}>Partially refunded</span> : null}
+    </div>
+  ),
+  deliveryStatus: (order) => (
+    <span className="whitespace-nowrap">
+      {order.shippedAt ? (order.fulfillmentStatus === "DELIVERED" ? "Delivered" : "Shipped") : "Not shipped"}
+    </span>
+  ),
+  deliveryMethod: () => <span className="whitespace-nowrap">International</span>,
+};
+
 export function AdminOrdersPage() {
   useDocumentTitle("Orders | Jerlia Admin", { noindex: true });
   const [searchParams, setSearchParams] = useSearchParams();
@@ -136,6 +211,14 @@ export function AdminOrdersPage() {
     shipped: number;
     delivered: number;
   } | null>(null);
+  const [columns, setColumns] = useState<OrderColumnKey[]>(readStoredOrderColumns);
+  const [columnsOpen, setColumnsOpen] = useState(false);
+  useEffect(() => {
+    storeOrderColumns(columns);
+  }, [columns]);
+  const visibleColumns = ORDER_COLUMNS.filter(
+    (column) => column.key === "order" || columns.includes(column.key)
+  );
   const requestIdRef = useRef(0);
 
   const load = useCallback(async () => {
@@ -308,6 +391,37 @@ export function AdminOrdersPage() {
         <button type="button" onClick={() => void exportCsv()} className="admin-btn-secondary">
           Export
         </button>
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setColumnsOpen((open) => !open)}
+            aria-expanded={columnsOpen}
+            className="admin-btn-secondary"
+          >
+            Columns
+          </button>
+          {columnsOpen ? (
+            <div className="absolute right-0 z-20 mt-1 w-56 border border-hairline bg-linen p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
+              {ORDER_COLUMNS.map((column) => (
+                <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-olive">
+                  <input
+                    type="checkbox"
+                    checked={column.key === "order" || columns.includes(column.key)}
+                    disabled={column.key === "order"}
+                    onChange={() =>
+                      setColumns((current) =>
+                        current.includes(column.key)
+                          ? current.filter((key) => key !== column.key)
+                          : ALL_ORDER_COLUMNS.filter((key) => key === column.key || current.includes(key))
+                      )
+                    }
+                  />
+                  {column.heading}
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </div>
       </div>
 
       {todaySummary ? (
@@ -512,21 +626,16 @@ export function AdminOrdersPage() {
                   ))}
                 </ul>
 
-                <div className="mt-4 hidden max-h-[70vh] overflow-auto border border-hairline bg-linen lg:block">
+                <div className="relative mt-4 hidden max-h-[70vh] overflow-auto border border-hairline bg-linen lg:block">
                   <table className="w-full min-w-[960px] border-collapse text-sm">
                     <caption className="sr-only">Admin order list</caption>
                     <thead className="sticky top-0 z-10 bg-parchment">
                       <tr className="border-b border-hairline text-left text-[11px] uppercase tracking-[0.14em] text-stone">
-                        <th scope="col" className="px-4 py-3 font-semibold">Order</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Date</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Customer</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Fulfil by</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Total</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Payment</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Fulfilment</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Items</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Delivery status</th>
-                        <th scope="col" className="px-4 py-3 font-semibold">Delivery method</th>
+                        {visibleColumns.map((column) => (
+                          <th key={column.key} scope="col" className="px-4 py-3 font-semibold">
+                            {column.heading}
+                          </th>
+                        ))}
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-hairline">
@@ -544,81 +653,11 @@ export function AdminOrdersPage() {
                           }}
                           className="cursor-pointer align-top transition-colors hover:bg-champagne/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
                         >
-                          <td className="px-4 py-4 font-medium text-ink-900 whitespace-nowrap">
-                            <span className="inline-flex items-center gap-1.5">
-                              <Link
-                                to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                                className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
-                              >
-                                {order.orderNumber}
-                              </Link>
-                              {order.isLate ? (
-                                <span
-                                  title="Late: past the fulfilment deadline"
-                                  aria-label="Late order"
-                                  className="inline-flex text-[rgb(var(--color-admin-danger-fg))]"
-                                >
-                                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                    <path d="M12 3 22 21H2L12 3Z" />
-                                    <path d="M12 10v5M12 18h.01" />
-                                  </svg>
-                                </span>
-                              ) : null}
-                            </span>
-                          </td>
-                          <td className="px-4 py-4 text-ink-700 whitespace-nowrap">
-                            {formatOrderDate(order.createdAt)}
-                          </td>
-                          <td className="px-4 py-4 whitespace-nowrap">
-                            <span className="text-ink-700">{formatDispatchDate(order.dispatchBy)}</span>
-                            {order.isLate && (
-                              <span
-                                className={`ml-2 inline-block px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${LATE_BADGE_CLASS}`}
-                              >
-                                Late
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-4 py-4">
-                            <p className="text-ink-900">{order.customerName}</p>
-                            <p className="mt-1 text-xs text-stone break-all">{order.email}</p>
-                          </td>
-                          <td className="px-4 py-4 text-ink-700">{order.itemCount} {order.itemCount === 1 ? "item" : "items"}</td>
-                          <td className="px-4 py-4 whitespace-nowrap">
-                            <p className="text-ink-900">{formatPriceCents(order.totalCents)}</p>
-                          </td>
-                          <td className="px-4 py-4">
-                            <span className={paymentBadgeClass(order.paymentStatus)}>
-                              {paymentStatusLabel(order.paymentStatus)}
-                            </span>
-                          </td>
-                          <td className="px-4 py-4">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span
-                                className={`inline-block px-2 py-1 text-xs ${fulfillmentBadgeClass(order.fulfillmentStatus)}`}
-                              >
-                                {fulfillmentStatusLabel(order.fulfillmentStatus)}
-                              </span>
-                              {order.refundDue && (
-                                <span
-                                  className={`inline-block px-2 py-1 text-[11px] font-semibold ${REFUND_DUE_BADGE_CLASS}`}
-                                >
-                                  Refund due
-                                </span>
-                              )}
-                              {order.partiallyRefunded && (
-                                <span
-                                  className={`inline-block px-2 py-1 text-[11px] font-semibold ${PARTIALLY_REFUNDED_BADGE_CLASS}`}
-                                >
-                                  Partially refunded
-                                </span>
-                              )}
-                            </div>
-                          </td>
-                          <td className="px-4 py-4 text-ink-700 whitespace-nowrap">
-                            {order.shippedAt ? (order.fulfillmentStatus === "DELIVERED" ? "Delivered" : "Shipped") : "Not shipped"}
-                          </td>
-                          <td className="px-4 py-4 text-ink-700 whitespace-nowrap">International</td>
+                          {visibleColumns.map((column) => (
+                            <td key={column.key} className="px-4 py-4 align-top">
+                              {ORDER_CELLS[column.key](order)}
+                            </td>
+                          ))}
                         </tr>
                       ))}
                     </tbody>

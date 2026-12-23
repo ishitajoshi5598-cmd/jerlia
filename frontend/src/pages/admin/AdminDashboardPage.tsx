@@ -230,7 +230,7 @@ export function AdminDashboardPage() {
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [fulfilment, setFulfilment] = useState<AdminOrderDashboard | null>(null);
   const [alerts, setAlerts] = useState<AdminAlerts | null>(null);
-  const [visits, setVisits] = useState<{ uniqueVisits: number; visitorsNow: number } | null>(null);
+  const [visits, setVisits] = useState<{ uniqueVisits: number; visitorsNow: number; windowFrom: string } | null>(null);
   const [topRings, setTopRings] = useState<
     { productId: number; name: string; units: number; salesCents: number; imageUrl: string | null }[] | null
   >(null);
@@ -285,7 +285,7 @@ export function AdminDashboardPage() {
     const days = PERIODS.find((item) => item.key === period)?.days ?? 30;
     const end = new Date();
     const start = new Date(istDayStart(end.getTime()) - (days - 1) * DAY_MS);
-    adminRequest<{ uniqueVisits: number; visitorsNow: number }>(
+    adminRequest<{ uniqueVisits: number; visitorsNow: number; windowFrom: string }>(
       `/api/admin/visits?from=${encodeURIComponent(start.toISOString())}&to=${encodeURIComponent(end.toISOString())}`
     )
       .then(setVisits)
@@ -342,6 +342,26 @@ export function AdminDashboardPage() {
     [orders]
   );
 
+  // Conversion uses the same window as the visit count: visits only exist
+  // since the counter was deployed, so older orders are not counted.
+  const ordersInVisitWindow = useMemo(() => {
+    if (!visits) return 0;
+    const from = new Date(visits.windowFrom).getTime();
+    return orders.filter(
+      (order) =>
+        order.paymentStatus === "PAID" && order.paidAt && new Date(order.paidAt).getTime() >= from
+    ).length;
+  }, [orders, visits]);
+  const conversion =
+    visits && visits.uniqueVisits >= 50 ? (ordersInVisitWindow / visits.uniqueVisits) * 100 : null;
+  const conversionNote = !visits
+    ? "Loading"
+    : visits.uniqueVisits < 50
+      ? "Collecting visit data"
+      : conversion !== null && conversion > 100
+        ? "Check data"
+        : "Paid orders \u00f7 visits";
+
   const kpiTiles = [
     { label: "Total sales", value: formatPriceCents(current.sales), series: current.series, change: delta(current.sales, previous.sales) },
     { label: "Orders", value: String(current.orders), series: current.series, change: delta(current.orders, previous.orders) },
@@ -349,7 +369,7 @@ export function AdminDashboardPage() {
     { label: "Items sold", value: String(current.items), series: current.series, change: delta(current.items, previous.items) },
     { label: "Refunds", value: formatPriceCents(current.refunds), series: current.series, change: delta(current.refunds, previous.refunds) },
     { label: "Store visits", value: visits ? String(visits.uniqueVisits) : "\u2014", series: current.series, change: { label: "Unique per day", className: "text-stone" } },
-    { label: "Conversion rate", value: visits && visits.uniqueVisits > 0 ? `${((current.orders / visits.uniqueVisits) * 100).toFixed(1)}%` : "\u2014", series: current.series, change: { label: "Paid orders \u00f7 visits", className: "text-stone" } },
+    { label: "Conversion rate", value: conversion === null ? "\u2014" : `${conversion.toFixed(1)}%`, series: current.series, change: { label: conversionNote, className: "text-stone" } },
   ];
 
   const chips = fulfilment

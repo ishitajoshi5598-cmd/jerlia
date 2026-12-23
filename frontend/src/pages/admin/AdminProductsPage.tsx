@@ -56,6 +56,14 @@ function formatDate(iso: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }).format(new Date(iso));
 }
 
+function inventoryOf(product: AdminProduct): { stock: number; sizes: number; hasLow: boolean } {
+  return {
+    stock: product.variants.reduce((sum, variant) => sum + Math.max(0, variant.stock), 0),
+    sizes: product.variants.filter((variant) => variant.stock > 0).length,
+    hasLow: product.variants.some((variant) => variant.stock <= 1),
+  };
+}
+
 export function AdminProductsPage() {
   useDocumentTitle("Products | Jerlia Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
@@ -401,7 +409,52 @@ export function AdminProductsPage() {
       ) : null}
 
       {/* Table */}
-      <div className="mt-4 overflow-x-auto rounded-[14px] border border-hairline bg-linen">
+      <ul className="mt-4 space-y-3 md:hidden">
+        {items.map((product) => {
+          const { stock, sizes, hasLow } = inventoryOf(product);
+          return (
+            <li key={product.id} className="rounded-[14px] border border-hairline bg-linen p-4">
+              <div className="flex items-start gap-3">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
+                  {product.images[0] ? (
+                    <img src={product.images[0].url} alt="" width={56} height={56} loading="lazy" className="h-full w-full object-cover" />
+                  ) : null}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate font-medium text-olive">{product.name}</p>
+                  <div className="mt-1 flex flex-wrap items-center gap-2">
+                    <span className={`admin-badge ${product.isActive ? "admin-badge-paid" : "admin-badge-neutral"}`}>
+                      {product.isActive ? "Active" : "Inactive"}
+                    </span>
+                    <span className={`text-xs ${hasLow ? "text-[rgb(var(--color-admin-danger-fg))]" : "text-stone"}`}>
+                      {stock} in stock for {sizes} {sizes === 1 ? "size" : "sizes"}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm text-olive">from {formatPriceCents(fromPriceCents(product))}</p>
+                </div>
+              </div>
+              <div className="mt-3 flex items-center justify-between border-t border-hairline pt-2">
+                <Link
+                  to={`/admin/products/${product.id}/edit`}
+                  className="inline-flex min-h-[44px] items-center text-sm text-brass underline underline-offset-4 hover:text-olive"
+                >
+                  Edit
+                </Link>
+                <a
+                  href={`/rings/${product.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[44px] items-center text-sm text-stone hover:text-olive"
+                >
+                  View
+                </a>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="relative mt-4 hidden overflow-x-auto rounded-[14px] border border-hairline bg-linen md:block">
         <table className="w-full min-w-[1020px] text-left text-sm">
           <caption className="sr-only">Admin product list</caption>
           <thead className="bg-parchment text-[11px] uppercase tracking-[0.14em] text-stone">

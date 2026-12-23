@@ -6,6 +6,23 @@ import { useLocation } from "react-router";
 import { shouldFadeOnMount } from "../lib/pageTransition";
 import { API_BASE } from "../lib/apiBase";
 
+// One visit ping per path per page load (React StrictMode runs effects twice).
+let lastVisitPing: { path: string; at: number } | null = null;
+
+function sendVisitPing(path: string) {
+  const now = Date.now();
+  if (lastVisitPing && lastVisitPing.path === path && now - lastVisitPing.at < 2000) return;
+  lastVisitPing = { path, at: now };
+  fetch(`${API_BASE}/api/visit`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ path }),
+    keepalive: true,
+  }).catch(() => {
+    // Counting is best-effort and never blocks the page.
+  });
+}
+
 export function Layout({
   children,
   hideBackLink = false,
@@ -16,14 +33,7 @@ export function Layout({
   const { pathname } = useLocation();
   // Anonymous visit ping: path only, no query string, no cookies.
   useEffect(() => {
-    fetch(`${API_BASE}/api/visit`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ path: pathname }),
-      keepalive: true,
-    }).catch(() => {
-      // Counting is best-effort and never blocks the page.
-    });
+    sendVisitPing(pathname);
   }, [pathname]);
   // Fade content in on client-side route changes only. The first page after a
   // full load stays instantly visible so its LCP element is not delayed.

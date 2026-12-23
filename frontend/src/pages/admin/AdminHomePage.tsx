@@ -489,7 +489,7 @@ function SubscribersPanel({
       {subscribers.length === 0 ? (
         <p className="mt-6 text-sm text-ink-600">No subscribers yet.</p>
       ) : (
-        <div className="mt-6 overflow-x-auto border border-line bg-paper">
+        <div className="relative mt-6 overflow-x-auto border border-line bg-paper">
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">Newsletter subscribers</caption>
             <thead className="border-b border-line bg-ivory-50 text-xs uppercase tracking-wideish text-ink-600">

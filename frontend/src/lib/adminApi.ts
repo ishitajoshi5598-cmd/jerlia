@@ -354,6 +354,41 @@ export async function adminGetAlerts(): Promise<AdminAlerts> {
   return adminRequest<AdminAlerts>("/api/admin/alerts");
 }
 
+export type AdminCustomerSummary = {
+  id: string;
+  name: string;
+  email: string;
+  orders: number;
+  spentCents: number;
+  lastOrderAt: string;
+};
+
+export type AdminCustomerDetail = AdminCustomerSummary & {
+  city: string | null;
+  country: string | null;
+  orderItems: Array<{
+    orderNumber: string;
+    createdAt: string;
+    totalCents: number;
+    paymentStatus: AdminPaymentStatus;
+    fulfillmentStatus: AdminFulfillmentStatus | null;
+    city: string | null;
+    country: string | null;
+  }>;
+};
+
+export async function adminListCustomers(): Promise<AdminCustomerSummary[]> {
+  const data = await adminRequest<{ customers: AdminCustomerSummary[] }>("/api/admin/customers");
+  return data.customers;
+}
+
+export async function adminGetCustomer(id: string): Promise<AdminCustomerDetail> {
+  const data = await adminRequest<{ customer: AdminCustomerDetail }>(
+    `/api/admin/customers/${encodeURIComponent(id)}`
+  );
+  return data.customer;
+}
+
 export type AdminFulfillmentTransitionInput = {
   toStatus: AdminFulfillmentStatus;
   version: number;

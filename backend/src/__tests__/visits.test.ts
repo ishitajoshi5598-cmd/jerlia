@@ -87,6 +87,28 @@ describe("anonymous visit counter", () => {
     await request(app).post("/api/visit").set("User-Agent", BROWSER_UA).send({ path: "/" }).expect(429);
   });
 
+  it("ignores an identical visit within 2 seconds", async () => {
+    await request(app).post("/api/visit").set("User-Agent", BROWSER_UA).send({ path: "/rings" }).expect(204);
+    await request(app).post("/api/visit").set("User-Agent", BROWSER_UA).send({ path: "/rings" }).expect(204);
+    expect(await prisma.storeVisit.count()).toBe(1);
+  });
+
+  it("starts the counting window at the first recorded visit", async () => {
+    const cookie = await loginAsAdmin();
+    const from = encodeURIComponent(new Date(Date.now() - 30 * 86400000).toISOString());
+
+    const empty = await request(app).get(`/api/admin/visits?from=${from}`).set("Cookie", cookie).expect(200);
+    expect(empty.body.uniqueVisits).toBe(0);
+
+    await request(app).post("/api/visit").set("User-Agent", BROWSER_UA).send({ path: "/" }).expect(204);
+    const after = await request(app).get(`/api/admin/visits?from=${from}`).set("Cookie", cookie).expect(200);
+    expect(after.body.uniqueVisits).toBe(1);
+    // The window now starts at the first visit day, not 30 days ago.
+    expect(new Date(after.body.windowFrom).getTime()).toBeGreaterThan(
+      new Date(empty.body.windowFrom).getTime()
+    );
+  });
+
   it("counts unique visitors per day and recent visitors for admins only", async () => {
     await request(app).post("/api/visit").set("User-Agent", BROWSER_UA).send({ path: "/" }).expect(204);
     await request(app).post("/api/visit").set("User-Agent", BROWSER_UA).send({ path: "/rings" }).expect(204);

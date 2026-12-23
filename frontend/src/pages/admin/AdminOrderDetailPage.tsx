@@ -962,7 +962,7 @@ export function AdminOrderDetailPage() {
             <h2 id="order-items-heading" className="mt-1 font-serif text-2xl text-ink-900">
               Items
             </h2>
-            <div className="mt-4 overflow-x-auto border border-hairline">
+            <div className="relative mt-4 overflow-x-auto border border-hairline">
               <table className="w-full min-w-[520px] border-collapse text-sm">
                 <caption className="sr-only">Order items</caption>
                 <thead>
