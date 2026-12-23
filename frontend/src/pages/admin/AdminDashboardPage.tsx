@@ -142,7 +142,9 @@ function AlertBanner({
         onClick={() => {
           try {
             window.sessionStorage.setItem(`admin-alert-${id}`, "1");
-          } catch {}
+          } catch {
+            // Storage can be unavailable (private mode); dismissal still applies.
+          }
           setDismissed(true);
         }}
         aria-label="Dismiss alert"
@@ -247,16 +249,13 @@ export function AdminDashboardPage() {
         adminGetOrderDashboard(),
         (async () => {
           const all: AdminOrderListItem[] = [];
-          let page = 1;
-          let totalPages = 1;
-          do {
+          for (let page = 1; page <= 10; page += 1) {
             const res = await adminRequest<AdminOrderListResponse>(
               `/api/admin/orders?${buildAdminOrderListQuery({ page, limit: 50 })}`
             );
             all.push(...res.items);
-            totalPages = Math.min(res.totalPages, 10);
-            page += 1;
-          } while (page <= totalPages);
+            if (page >= res.totalPages) break;
+          }
           return all;
         })(),
       ]);

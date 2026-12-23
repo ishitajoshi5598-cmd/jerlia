@@ -48,15 +48,6 @@ export const cartQuoteRequestSchema = z.object({
 
 export type CartQuoteItemInput = z.infer<typeof cartQuoteItemSchema>;
 
-const intFromQuery = (label: string) =>
-  z.preprocess(
-    emptyToUndefined,
-    z
-      .string()
-      .regex(/^\d+$/, `${label} must be an integer`)
-      .transform((v) => Number(v))
-  );
-
 export const cartQuoteQuerySchema = z.object({
   ids: z
     .string()

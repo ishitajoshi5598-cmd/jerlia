@@ -34,13 +34,6 @@ const trackingNumberSchema = z
 
 const carrierSchema = z.enum(CARRIERS);
 
-const httpsUrlSchema = z
-  .string()
-  .trim()
-  .min(1, "Tracking URL is required for Other carrier")
-  .max(500, "Tracking URL must be 500 characters or fewer")
-  .refine((value) => isValidHttpsUrl(value), "Tracking URL must be a valid https:// URL");
-
 export const refundDetailsSchema = z.object({
   amountCents: z
     .number({ error: "Refund amount is required" })

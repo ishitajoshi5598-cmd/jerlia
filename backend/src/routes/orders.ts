@@ -99,7 +99,6 @@ async function respondWithExistingOrder(
   idempotent: boolean
 ) {
   let order = existing;
-  const isPaid = order.paymentStatus === "PAID";
   const isUnpaid = order.paymentStatus === "AWAITING_PAYMENT" || order.paymentStatus === "PAYMENT_FAILED";
   const isStillReserved =
     isUnpaid &&

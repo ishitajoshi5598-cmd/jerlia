@@ -209,7 +209,9 @@ async function run() {
       try {
         const targets = await (await fetch(`http://127.0.0.1:${port}/json`)).json();
         wsUrl = targets.find((target) => target.type === "page")?.webSocketDebuggerUrl ?? null;
-      } catch {}
+      } catch {
+        // Transient failure; retry until the deadline.
+      }
       if (!wsUrl) await sleep(200);
     }
     if (!wsUrl) throw new Error("Chrome did not expose a debugging target");
@@ -228,7 +230,8 @@ async function run() {
       if (message.id && pending.has(message.id)) {
         const request = pending.get(message.id);
         pending.delete(message.id);
-        message.error ? request.reject(new Error(JSON.stringify(message.error))) : request.resolve(message.result);
+        if (message.error) request.reject(new Error(JSON.stringify(message.error)));
+        else request.resolve(message.result);
       }
       if (message.method === "Runtime.exceptionThrown") {
         runtimeErrors.push(message.params.exceptionDetails.exception?.description ?? message.params.exceptionDetails.text);
@@ -253,7 +256,9 @@ async function run() {
       while (Date.now() - start < timeout) {
         try {
           if (await evaluate(expression)) return true;
-        } catch {}
+        } catch {
+          // Not ready yet; keep polling until the timeout.
+        }
         await sleep(200);
       }
       return false;
@@ -323,7 +328,7 @@ async function run() {
       })()`);
 
       const quoteRect = { left: quote.section.left, top: quote.section.top, width: quote.section.width, height: quote.section.height };
-      const quoteVisible = await screenshot();
+      await screenshot();
       const parallax = [];
       for (const delta of [-height, -Math.round(height * 0.4), 0, Math.round(height * 0.4), height]) {
         await evaluate(`window.scrollTo(0, ${Math.round(quote.scrollY + delta)})`);

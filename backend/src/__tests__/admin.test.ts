@@ -55,7 +55,7 @@ async function loginAsAdmin(email = ADMIN_EMAIL, password = ADMIN_PASSWORD) {
 async function getVariant(slug: string, ringSize: string) {
   const product = await prisma.product.findUnique({ where: { slug }, include: { variants: true } });
   if (!product) throw new Error(`missing product ${slug}`);
-  const variant = product.variants.find((v) => v.ringSize === ringSize);
+  const variant = product.variants.find((v: { ringSize: string }) => v.ringSize === ringSize);
   if (!variant) throw new Error(`missing variant ${slug} ${ringSize}`);
   return { product, variant };
 }
@@ -463,8 +463,8 @@ describe("Admin panel API", () => {
       expect(product.hsCode).toBe("7113");
       expect(Number(product.weightGrams)).toBe(3.25);
       expect(product.variants).toHaveLength(2);
-      const size5 = product.variants.find((v: any) => v.ringSize === "5");
-      const size6 = product.variants.find((v: any) => v.ringSize === "6");
+      const size5 = product.variants.find((v: { ringSize: string }) => v.ringSize === "5");
+      const size6 = product.variants.find((v: { ringSize: string }) => v.ringSize === "6");
       expect(size5).toMatchObject({ stock: 4, sku: "ADMIN-TEST-5", priceAdjustment: -5025 });
       expect(size6).toMatchObject({ stock: 0, sku: "ADMIN-TEST-6", priceAdjustment: null });
 
@@ -474,7 +474,7 @@ describe("Admin panel API", () => {
       expect(stored?.onHandImageUrl).toBeNull();
       expect(stored?.badge).toBeNull();
       expect(stored?.compareAtPrice).toBeNull();
-      expect(stored?.variants.find((v) => v.ringSize === "5")?.priceAdjustment).toBe(-5025);
+      expect(stored?.variants.find((v: { ringSize: string }) => v.ringSize === "5")?.priceAdjustment).toBe(-5025);
 
       // Visible on the public shop.
       const publicRes = await request(app).get("/api/products/admin-test-ring").expect(200);
@@ -678,8 +678,8 @@ describe("Admin panel API", () => {
         )
         .expect(201);
       const product = created.body.product;
-      expect(product.images.map((img: any) => img.url)).toEqual(images.map((img) => img.url));
-      expect(product.images.map((img: any) => img.sortOrder)).toEqual([1, 2, 3]);
+      expect(product.images.map((img: { url: string }) => img.url)).toEqual(images.map((img: { url: string }) => img.url));
+      expect(product.images.map((img: { sortOrder: number }) => img.sortOrder)).toEqual([1, 2, 3]);
 
       // Reordering the array (with the third image first) changes the stored
       // sort order and makes the first image the main image everywhere.
@@ -770,8 +770,8 @@ describe("Admin panel API", () => {
         .send(productPayload())
         .expect(201);
       const product = created.body.product;
-      const v5 = product.variants.find((v: any) => v.ringSize === "5");
-      const v6 = product.variants.find((v: any) => v.ringSize === "6");
+      const v5 = product.variants.find((v: { ringSize: string }) => v.ringSize === "5");
+      const v6 = product.variants.find((v: { ringSize: string }) => v.ringSize === "6");
 
       const res = await request(app)
         .patch(`/api/admin/products/${product.id}`)
@@ -794,9 +794,9 @@ describe("Admin panel API", () => {
       expect(updated.basePrice).toBe(130000);
       expect(updated.hsCode).toBe("71131910");
       expect(updated.variants).toHaveLength(3);
-      const updated5 = updated.variants.find((v: any) => v.ringSize === "5");
-      const updated6 = updated.variants.find((v: any) => v.ringSize === "6");
-      const updated7 = updated.variants.find((v: any) => v.ringSize === "7");
+      const updated5 = updated.variants.find((v: { ringSize: string }) => v.ringSize === "5");
+      const updated6 = updated.variants.find((v: { ringSize: string }) => v.ringSize === "6");
+      const updated7 = updated.variants.find((v: { ringSize: string }) => v.ringSize === "7");
       expect(updated5).toMatchObject({ id: v5.id, stock: 9, sku: "ADMIN-TEST-5B", priceAdjustment: 1234 });
       expect(updated6).toMatchObject({ id: v6.id, stock: 2, sku: "ADMIN-TEST-6", priceAdjustment: null });
       expect(updated7).toMatchObject({ stock: 3, sku: "ADMIN-TEST-7", priceAdjustment: -1000 });
@@ -1090,7 +1090,6 @@ describe("Admin panel API", () => {
       // Cancelled cannot move directly to CONFIRMED.
       const wrongTransition = await transitionFulfillment(order.orderNumber, cookie, csrfToken, "ACCEPTED");
       expect(wrongTransition.status).toBe(409);
-      const stored = await prisma.order.findUniqueOrThrow({ where: { orderNumber: order.orderNumber } });
       expect((await prisma.productVariant.findUniqueOrThrow({ where: { id: variant.id } })).stock).toBe(2);
     });
 
@@ -1251,7 +1250,7 @@ describe("Admin panel API", () => {
     });
 
     it("keeps legacy Cash on Delivery orders readable and manageable in the admin panel", async () => {
-      const { cookie, csrfToken } = await loginAsAdmin();
+      const { cookie } = await loginAsAdmin();
       const { product, variant } = await getVariant("alpha-diamond-solitaire", "5");
       const legacy = await prisma.order.create({
         data: {

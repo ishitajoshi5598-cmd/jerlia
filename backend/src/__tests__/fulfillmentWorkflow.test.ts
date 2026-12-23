@@ -3,7 +3,7 @@ import request from "supertest";
 import bcrypt from "bcryptjs";
 import { promises as fs } from "fs";
 import path from "path";
-import { OrderEventActorType, OrderStatus, PaymentStatus, Prisma } from "@prisma/client";
+import { OrderEventActorType, OrderStatus, PaymentStatus } from "@prisma/client";
 import {
   clearTestMailEnv,
   disconnectTestDb,
@@ -87,14 +87,6 @@ async function loginAsAdmin() {
   const raw = list.find((c) => c.startsWith("jerlia_admin_session="));
   if (!raw) throw new Error("Expected admin session cookie");
   return { cookie: raw.split(";")[0], csrfToken: res.body.csrfToken as string };
-}
-
-function cookieHeaderFrom(res: request.Response): string {
-  const setCookie = res.headers["set-cookie"];
-  const list = Array.isArray(setCookie) ? setCookie : setCookie ? [String(setCookie)] : [];
-  const raw = list.find((c) => c.startsWith("jerlia_admin_session="));
-  if (!raw) throw new Error("Expected admin session cookie");
-  return raw.split(";")[0];
 }
 
 async function placePaidOrder(idempotencyKey: string, ringSize = "5") {

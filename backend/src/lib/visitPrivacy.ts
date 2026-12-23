@@ -1,7 +1,6 @@
 import { createHmac } from "crypto";
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
-const DAY_MS = 86400000;
 
 /** IST calendar day as YYYY-MM-DD. */
 export function istDayKey(moment: Date = new Date()): string {

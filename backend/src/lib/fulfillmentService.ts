@@ -401,7 +401,6 @@ export async function recordOrderRefund(params: {
   now?: Date;
 }): Promise<FulfillmentActionResult> {
   const { orderNumber, input, adminId } = params;
-  const now = params.now ?? new Date();
 
   return prisma.$transaction(async (tx) => {
     const current = await tx.order.findUnique({

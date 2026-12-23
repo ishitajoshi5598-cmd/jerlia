@@ -36,7 +36,7 @@ type TabProduct = Prisma.ProductGetPayload<{ select: typeof publicProductSelect 
 async function resolveProductTabs(tabs: ProductTab[]) {
   const resolved = await Promise.all(
     tabs.map(async (tab) => {
-      let products: TabProduct[] = [];
+      let products: TabProduct[];
 
       if (tab.source === "PICKS") {
         const found = await prisma.product.findMany({

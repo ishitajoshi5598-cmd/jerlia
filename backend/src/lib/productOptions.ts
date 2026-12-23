@@ -2,7 +2,7 @@ import type { ProductOptionGroupKind } from "@prisma/client";
 
 export const ENGRAVING_MAX_LENGTH = 20;
 // Letters, numbers, spaces and basic punctuation only.
-export const ENGRAVING_PATTERN = /^[A-Za-z0-9 .,'&!?()\-]+$/;
+export const ENGRAVING_PATTERN = /^[A-Za-z0-9 .,'&!?()-]+$/;
 
 export function normalizeEngravingText(raw: string | null | undefined): string | null {
   if (raw === null || raw === undefined) return null;

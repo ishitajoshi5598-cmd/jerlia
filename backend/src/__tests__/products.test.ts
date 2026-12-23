@@ -4,6 +4,9 @@ import { resetAndSeedTestDb, disconnectTestDb, getDevDbUrl } from "./helpers";
 
 let app: import("express").Express;
 
+// Shape of the public product fields these tests read from JSON responses.
+type ProductSummary = { slug: string; basePrice: number; isFeatured: boolean };
+
 describe("Products API", () => {
   beforeAll(async () => {
     await resetAndSeedTestDb();
@@ -85,16 +88,16 @@ describe("Products API", () => {
 
     // size 7 is out of stock for Alpha but in stock for Beta/Gamma => Alpha excluded
     const size7 = await request(app).get("/api/products?size=7").expect(200);
-    const slugs = size7.body.items.map((p: any) => p.slug).sort();
+    const slugs = size7.body.items.map((p: ProductSummary) => p.slug).sort();
     expect(slugs).toEqual(["beta-emerald-halo", "gamma-ruby-band"]);
   });
 
   it("supports sorting by price ascending and descending", async () => {
     const asc = await request(app).get("/api/products?sort=price_asc").expect(200);
-    expect(asc.body.items.map((p: any) => p.basePrice)).toEqual([50000, 100000, 200000]);
+    expect(asc.body.items.map((p: ProductSummary) => p.basePrice)).toEqual([50000, 100000, 200000]);
 
     const desc = await request(app).get("/api/products?sort=price_desc").expect(200);
-    expect(desc.body.items.map((p: any) => p.basePrice)).toEqual([200000, 100000, 50000]);
+    expect(desc.body.items.map((p: ProductSummary) => p.basePrice)).toEqual([200000, 100000, 50000]);
   });
 
   it("supports pagination and caps page size", async () => {
@@ -129,9 +132,9 @@ describe("Products API", () => {
   it("GET /api/products/featured returns only active featured products", async () => {
     const res = await request(app).get("/api/products/featured").expect(200);
     expect(res.body.items).toHaveLength(2);
-    const slugs = res.body.items.map((p: any) => p.slug).sort();
+    const slugs = res.body.items.map((p: ProductSummary) => p.slug).sort();
     expect(slugs).toEqual(["alpha-diamond-solitaire", "beta-emerald-halo"]);
-    expect(res.body.items.every((p: any) => p.isFeatured === true)).toBe(true);
+    expect(res.body.items.every((p: ProductSummary) => p.isFeatured === true)).toBe(true);
   });
 
   it("GET /api/products/:slug returns product detail with images, variants, and 4 related rings", async () => {
@@ -145,7 +148,7 @@ describe("Products API", () => {
     expect(Array.isArray(product.relatedRings)).toBe(true);
     // only 2 other active rings exist in test data
     expect(product.relatedRings).toHaveLength(2);
-    expect(product.relatedRings.find((p: any) => p.slug === "alpha-diamond-solitaire")).toBeUndefined();
+    expect(product.relatedRings.find((p: ProductSummary) => p.slug === "alpha-diamond-solitaire")).toBeUndefined();
   });
 
   it("GET /api/products/:slug returns 404 for unknown slug and does not expose inactive products", async () => {

@@ -47,7 +47,6 @@ const nullableLinkUrlFor = (label: string) =>
     });
 
 const nullableLinkUrl = nullableLinkUrlFor("Announcement link");
-const giftGuideLinkUrl = nullableLinkUrlFor("Gift guide link");
 
 const priceBound = (min: number, label: string) =>
   z
