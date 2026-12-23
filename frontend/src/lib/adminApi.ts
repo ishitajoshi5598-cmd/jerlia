@@ -340,6 +340,20 @@ export type AdminOrderDashboard = {
   refundDue: number;
 };
 
+/** Launch checks - booleans and counts only, never setting values. */
+export type AdminAlerts = {
+  trackingLinkSecret: { ok: boolean };
+  sellerDetails: { complete: boolean };
+  storeAlertEmail: { set: boolean };
+  paymentProvider: { fake: boolean; name: string };
+  demoProducts: { count: number };
+  failedEmails: { count: number };
+};
+
+export async function adminGetAlerts(): Promise<AdminAlerts> {
+  return adminRequest<AdminAlerts>("/api/admin/alerts");
+}
+
 export type AdminFulfillmentTransitionInput = {
   toStatus: AdminFulfillmentStatus;
   version: number;

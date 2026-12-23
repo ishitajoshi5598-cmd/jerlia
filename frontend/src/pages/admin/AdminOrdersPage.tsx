@@ -59,11 +59,20 @@ function filterKey(filter: OrderFilter): string {
 }
 
 function formatOrderDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-US", {
-    year: "numeric",
+  const day = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
     month: "short",
     day: "numeric",
-  });
+  }).format(new Date(iso));
+  const time = new Intl.DateTimeFormat("en-US", {
+    timeZone: "Asia/Kolkata",
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  })
+    .format(new Date(iso))
+    .toLowerCase();
+  return `${day} at ${time}`;
 }
 
 function formatDispatchDate(iso: string | null): string {
@@ -83,9 +92,16 @@ function filterLabel(filter: OrderFilter): string {
   }
 }
 
+/** CSV-safe cell: quotes escaped, formula prefixes neutralised. */
+function csvCell(value: string | number | null | undefined): string {
+  const text = value === null || value === undefined ? "" : String(value);
+  const guarded = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${guarded.replace(/"/g, '""')}"`;
+}
+
 export function AdminOrdersPage() {
   useDocumentTitle("Orders | Jerlia Admin", { noindex: true });
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [filter, setFilter] = useState<OrderFilter>(() => {
     const queryFilter = searchParams.get("filter");
@@ -113,7 +129,7 @@ export function AdminOrdersPage() {
     try {
       const query = buildAdminOrderListQuery({
         page,
-        limit: 20,
+        limit: 50,
         search,
         fulfillmentStatus: filter.kind === "status" ? filter.status : "",
         filter: filter.kind === "late" ? "LATE" : filter.kind === "refundDue" ? "REFUND_DUE" : "",
@@ -134,6 +150,17 @@ export function AdminOrdersPage() {
     void load();
   }, [load]);
 
+  // Keep the list state in the URL so Back and browser history restore it.
+  useEffect(() => {
+    const next = new URLSearchParams();
+    if (filter.kind === "status") next.set("fulfillmentStatus", filter.status);
+    if (filter.kind === "late") next.set("filter", "LATE");
+    if (filter.kind === "refundDue") next.set("filter", "REFUND_DUE");
+    if (search) next.set("search", search);
+    if (page > 1) next.set("page", String(page));
+    setSearchParams(next, { replace: true });
+  }, [filter, search, page, setSearchParams]);
+
   function applySearch(e: React.FormEvent) {
     e.preventDefault();
     setPage(1);
@@ -144,6 +171,58 @@ export function AdminOrdersPage() {
     setSearchInput("");
     setSearch("");
     setPage(1);
+  }
+
+  /** Export every order in the current filter (no addresses, CSV-safe). */
+  async function exportCsv() {
+    try {
+      const rows: AdminOrderListResponse["items"] = [];
+      let currentPage = 1;
+      let pages = 1;
+      do {
+        const query = buildAdminOrderListQuery({
+          page: currentPage,
+          limit: 50,
+          search,
+          fulfillmentStatus: filter.kind === "status" ? filter.status : "",
+          filter: filter.kind === "late" ? "LATE" : filter.kind === "refundDue" ? "REFUND_DUE" : "",
+        });
+        const res = await adminRequest<AdminOrderListResponse>(`/api/admin/orders?${query}`);
+        rows.push(...res.items);
+        pages = Math.min(res.totalPages, 20);
+        currentPage += 1;
+      } while (currentPage <= pages);
+
+      const header = ["Order", "Date (IST)", "Customer", "Fulfil by", "Total USD", "Payment", "Fulfilment", "Items", "Delivery status", "Delivery method"];
+      const lines = [header.map(csvCell).join(",")];
+      for (const order of rows) {
+        lines.push(
+          [
+            order.orderNumber,
+            formatOrderDate(order.createdAt),
+            order.customerName,
+            order.dispatchBy ? formatOrderDate(order.dispatchBy) : "",
+            (order.totalCents / 100).toFixed(2),
+            order.paymentStatus ?? "",
+            order.fulfillmentStatus ?? "",
+            order.itemCount,
+            order.shippedAt ? "Shipped" : order.fulfillmentStatus === "DELIVERED" ? "Delivered" : "Not shipped",
+            "International",
+          ]
+            .map(csvCell)
+            .join(",")
+        );
+      }
+      const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = `orders-${new Date().toISOString().slice(0, 10)}.csv`;
+      anchor.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Unable to export orders.");
+    }
   }
 
   const total = data?.total ?? 0;
@@ -172,6 +251,9 @@ export function AdminOrdersPage() {
         >
           Fulfilment dashboard
         </Link>
+        <button type="button" onClick={() => void exportCsv()} className="admin-btn-secondary">
+          Export
+        </button>
       </div>
 
       <div
@@ -359,11 +441,11 @@ export function AdminOrdersPage() {
                   ))}
                 </ul>
 
-                <div className="mt-4 hidden overflow-x-auto border border-hairline bg-linen lg:block">
+                <div className="mt-4 hidden max-h-[70vh] overflow-auto border border-hairline bg-linen lg:block">
                   <table className="w-full min-w-[960px] border-collapse text-sm">
                     <caption className="sr-only">Admin order list</caption>
-                    <thead>
-                      <tr className="border-b border-hairline bg-parchment text-left">
+                    <thead className="sticky top-0 z-10 bg-parchment">
+                      <tr className="border-b border-hairline text-left">
                         <th scope="col" className="px-4 py-3 font-medium text-ink-900">Order</th>
                         <th scope="col" className="px-4 py-3 font-medium text-ink-900">Placed</th>
                         <th scope="col" className="px-4 py-3 font-medium text-ink-900">Dispatch by</th>

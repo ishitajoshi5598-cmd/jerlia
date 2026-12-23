@@ -2,6 +2,8 @@
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../lib/adminAuth";
 import { fetchStoreSettings } from "../lib/checkoutApi";
+import { adminBackTarget, readAdminStack, recordAdminPath } from "../lib/adminHistory";
+import { AdminLeaveProvider, useAdminLeave } from "../lib/adminLeave";
 
 type IconName =
   | "home"
@@ -151,6 +153,31 @@ const QUICK_LINKS = [
   { label: "Settings", to: "/admin/settings" },
 ];
 
+/** Small "Back" control: previous admin page, or the parent when direct. */
+function BackControl({ where }: { where: "bar" | "workspace" }) {
+  const { confirmLeave } = useAdminLeave();
+  const navigate = useNavigate();
+  const location = useLocation();
+  const onClick = () => {
+    const target = adminBackTarget(location.pathname + location.search, readAdminStack());
+    confirmLeave(() => navigate(target.to));
+  };
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={
+        where === "bar"
+          ? "inline-flex h-11 min-w-[44px] items-center justify-center gap-1 px-2 text-sm text-linen"
+          : "inline-flex min-h-[44px] items-center gap-1.5 text-sm text-brass transition-colors hover:text-olive focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+      }
+      aria-label="Back to the previous admin page"
+    >
+      <span aria-hidden="true">&larr;</span> Back
+    </button>
+  );
+}
+
 export function AdminShell() {
   const { status, admin, logout } = useAdminAuth();
   const location = useLocation();
@@ -200,6 +227,11 @@ export function AdminShell() {
     setDrawerOpen(false);
     setPaletteOpen(false);
   }, [location.pathname]);
+
+  // Remember admin pages for the Back control (session only).
+  useEffect(() => {
+    recordAdminPath(location.pathname + location.search);
+  }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -396,19 +428,23 @@ export function AdminShell() {
   );
 
   return (
+    <AdminLeaveProvider>
     <div className="min-h-screen bg-parchment text-olive">
       {/* Mobile top bar */}
-      <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-3 bg-olive px-4 text-linen lg:hidden">
-        <button
-          type="button"
-          onClick={() => setDrawerOpen(true)}
-          aria-label="Open admin menu"
-          aria-expanded={drawerOpen}
-          className="inline-flex h-11 w-11 items-center justify-center text-linen"
-        >
-          <AdminIcon name="menu" />
-        </button>
-        <Link to="/admin" className="flex items-center gap-2">
+      <div className="sticky top-0 z-40 flex h-14 items-center justify-between gap-2 bg-olive px-4 text-linen lg:hidden">
+        <div className="flex min-w-0 items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open admin menu"
+            aria-expanded={drawerOpen}
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-linen"
+          >
+            <AdminIcon name="menu" />
+          </button>
+          {location.pathname !== "/admin" ? <BackControl where="bar" /> : null}
+        </div>
+        <Link to="/admin" className="flex shrink-0 items-center gap-2">
           <span className="font-display text-base tracking-[0.28em]">JERLIA</span>
           <span className="text-[9px] uppercase tracking-[0.2em] text-lime">admin</span>
         </Link>
@@ -416,7 +452,7 @@ export function AdminShell() {
           type="button"
           onClick={() => setPaletteOpen(true)}
           aria-label="Search admin"
-          className="inline-flex h-11 w-11 items-center justify-center text-linen"
+          className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-linen"
         >
           <AdminIcon name="search" />
         </button>
@@ -514,6 +550,11 @@ export function AdminShell() {
 
         {/* Workspace */}
         <main className="min-w-0 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+          {location.pathname !== "/admin" ? (
+            <div className="mb-3 hidden lg:block">
+              <BackControl where="workspace" />
+            </div>
+          ) : null}
           <Outlet />
         </main>
       </div>
@@ -590,6 +631,7 @@ export function AdminShell() {
         </div>
       ) : null}
     </div>
+    </AdminLeaveProvider>
   );
 }
 

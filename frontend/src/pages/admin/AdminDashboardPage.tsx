@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import {
+  adminGetAlerts,
   adminGetOrderDashboard,
   adminRequest,
   buildAdminOrderListQuery,
+  type AdminAlerts,
   type AdminOrderDashboard,
   type AdminOrderListItem,
   type AdminOrderListResponse,
@@ -93,6 +95,65 @@ function delta(current: number, previous: number): { label: string; className: s
     : { label: `${pct}%`, className: "admin-delta-down" };
 }
 
+type AlertTone = "danger" | "warn" | "info";
+
+/** Dismissible (per session) launch alert with a Fix link. */
+function AlertBanner({
+  id,
+  tone,
+  message,
+  fixTo,
+  fixLabel = "Fix",
+}: {
+  id: string;
+  tone: AlertTone;
+  message: string;
+  fixTo: string;
+  fixLabel?: string;
+}) {
+  const [dismissed, setDismissed] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(`admin-alert-${id}`) === "1";
+    } catch {
+      return false;
+    }
+  });
+  if (dismissed) return null;
+  const toneClass =
+    tone === "danger"
+      ? "border-[rgb(var(--color-admin-danger-fg))]/30 bg-[rgb(var(--color-admin-danger-bg))] text-[rgb(var(--color-admin-danger-fg))]"
+      : tone === "warn"
+        ? "border-champagne bg-champagne/40 text-olive"
+        : "border-hairline bg-parchment text-olive";
+  return (
+    <div className={`flex items-center gap-3 border px-4 py-2 text-sm ${toneClass}`} role="status">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+        <path d="M12 3 22 21H2L12 3Z" />
+        <path d="M12 10v5M12 18h.01" />
+      </svg>
+      <p className="min-w-0 flex-1">{message}</p>
+      <Link to={fixTo} className="shrink-0 text-sm font-medium text-brass underline underline-offset-4 hover:text-olive">
+        {fixLabel}
+      </Link>
+      <button
+        type="button"
+        onClick={() => {
+          try {
+            window.sessionStorage.setItem(`admin-alert-${id}`, "1");
+          } catch {}
+          setDismissed(true);
+        }}
+        aria-label="Dismiss alert"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center text-current opacity-70 hover:opacity-100"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="M6 6l12 12M18 6 6 18" />
+        </svg>
+      </button>
+    </div>
+  );
+}
+
 function Sparkline({ points }: { points: number[] }) {
   const width = 92;
   const height = 26;
@@ -167,6 +228,7 @@ export function AdminDashboardPage() {
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [fulfilment, setFulfilment] = useState<AdminOrderDashboard | null>(null);
+  const [alerts, setAlerts] = useState<AdminAlerts | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -203,6 +265,14 @@ export function AdminDashboardPage() {
   useEffect(() => {
     void load();
   }, [load]);
+
+  useEffect(() => {
+    adminGetAlerts()
+      .then(setAlerts)
+      .catch(() => {
+        // Banners are optional; the dashboard still renders.
+      });
+  }, []);
 
   const periodConfig = PERIODS.find((item) => item.key === period) ?? PERIODS[2];
   const { current, previous } = useMemo(() => {
@@ -245,6 +315,28 @@ export function AdminDashboardPage() {
 
   return (
     <div>
+      {alerts ? (
+        <div className="mb-6 space-y-2">
+          {!alerts.trackingLinkSecret.ok ? (
+            <AlertBanner id="tracking" tone="danger" message="Tracking link secret is missing or shorter than 32 characters." fixTo="/admin/settings" />
+          ) : null}
+          {!alerts.sellerDetails.complete ? (
+            <AlertBanner id="seller" tone="warn" message="Seller / invoice details are incomplete." fixTo="/admin/settings" />
+          ) : null}
+          {!alerts.storeAlertEmail.set ? (
+            <AlertBanner id="alert-email" tone="warn" message="Store alert email is not set." fixTo="/admin/settings" />
+          ) : null}
+          {alerts.paymentProvider.fake ? (
+            <AlertBanner id="payments" tone="info" message="Test payments: the fake payment provider is in use, so no real money can be charged." fixTo="/admin/settings" fixLabel="View" />
+          ) : null}
+          {alerts.demoProducts.count > 0 ? (
+            <AlertBanner id="demo" tone="warn" message={`${alerts.demoProducts.count} active products still start with "DEMO".`} fixTo="/admin/products" />
+          ) : null}
+          {alerts.failedEmails.count > 0 ? (
+            <AlertBanner id="emails" tone="danger" message={`${alerts.failedEmails.count} emails failed and may need a retry.`} fixTo="/admin/orders" />
+          ) : null}
+        </div>
+      ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-1 rounded-[14px] border border-hairline bg-linen p-1">
           {PERIODS.map((item) => (
