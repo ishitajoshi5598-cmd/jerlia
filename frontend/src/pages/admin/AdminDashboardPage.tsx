@@ -166,7 +166,7 @@ function Sparkline({ points }: { points: number[] }) {
   });
   const last = coords[coords.length - 1] ?? { x: 0, y: height };
   return (
-    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="overflow-visible">
+    <svg width={width} height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true" className="h-auto max-w-full shrink overflow-visible">
       <polyline
         points={coords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")}
         fill="none"
@@ -478,14 +478,14 @@ export function AdminDashboardPage() {
 
       <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {kpiTiles.map((tile) => (
-          <article key={tile.label} className="rounded-[14px] border border-hairline bg-linen p-4">
+          <article key={tile.label} className="min-w-0 rounded-[14px] border border-hairline bg-linen p-4">
             <p className="text-[10px] uppercase tracking-[0.16em] text-brass">{tile.label}</p>
             <p className="mt-2 font-display text-2xl leading-none text-olive tabular-nums">
               {loading && orders.length === 0 ? "\u2026" : tile.value}
             </p>
-            <div className="mt-3 flex items-center justify-between gap-2">
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-1">
               <Sparkline points={tile.series} />
-              <span className={`text-[11px] ${tile.change.className}`}>{tile.change.label}</span>
+              <span className={`shrink-0 text-[11px] ${tile.change.className}`}>{tile.change.label}</span>
             </div>
           </article>
         ))}
@@ -537,22 +537,22 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="top-rings-heading">
+        <section className="min-w-0 overflow-hidden rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="top-rings-heading">
           <h2 id="top-rings-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
             Top rings
           </h2>
           {topRings && topRings.length > 0 ? (
             <ol className="mt-3 divide-y divide-hairline">
               {topRings.map((ring) => (
-                <li key={ring.productId} className="flex items-center gap-3 py-3">
+                <li key={ring.productId} className="flex min-w-0 items-center gap-3 py-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
                     {ring.imageUrl ? (
                       <img src={ring.imageUrl} alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
                     ) : null}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-olive">{ring.name}</span>
-                  <span className="whitespace-nowrap text-xs text-stone">{ring.units} sold</span>
-                  <span className="whitespace-nowrap text-sm tabular-nums text-olive">{formatPriceCents(ring.salesCents)}</span>
+                  <span className="shrink-0 whitespace-nowrap text-xs text-stone">{ring.units} sold</span>
+                  <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-olive">{formatPriceCents(ring.salesCents)}</span>
                 </li>
               ))}
             </ol>
@@ -561,16 +561,16 @@ export function AdminDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="low-stock-heading">
+        <section className="min-w-0 overflow-hidden rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="low-stock-heading">
           <h2 id="low-stock-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
             Low stock
           </h2>
           {lowStock && lowStock.length > 0 ? (
             <ul className="mt-3 divide-y divide-hairline">
               {lowStock.map((product) => (
-                <li key={product.id} className="flex items-center gap-3 py-3">
+                <li key={product.id} className="flex min-w-0 items-center gap-3 py-3">
                   <span className="min-w-0 flex-1 truncate text-sm text-olive">{product.name}</span>
-                  <span className="whitespace-nowrap text-xs text-[rgb(var(--color-admin-danger-fg))]">
+                  <span className="shrink-0 whitespace-nowrap text-xs text-[rgb(var(--color-admin-danger-fg))]">
                     {product.lowVariants} {product.lowVariants === 1 ? "size" : "sizes"} low
                   </span>
                   <Link

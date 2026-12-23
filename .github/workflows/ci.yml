@@ -4,7 +4,7 @@ on:
   push:
 
 jobs:
-  build-and-test:
+  backend:
     runs-on: ubuntu-latest
 
     services:
@@ -21,14 +21,33 @@ jobs:
           --health-interval=5s
           --health-timeout=5s
           --health-retries=10
+      # The suite has a guard test that opens the development database and
+      # expects seeded data, so it must be a separate database.
+      postgres-dev:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: jerlia
+          POSTGRES_PASSWORD: jerlia_test_password
+          POSTGRES_DB: jerlia_dev
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd="pg_isready -U jerlia -d jerlia_dev"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=10
 
     env:
       DATABASE_URL: postgresql://jerlia:jerlia_test_password@localhost:5432/jerlia_test?schema=public
       TEST_DATABASE_URL: postgresql://jerlia:jerlia_test_password@localhost:5432/jerlia_test?schema=public
-      DEV_DATABASE_URL: postgresql://jerlia:jerlia_test_password@localhost:5432/jerlia_test?schema=public
+      DEV_DATABASE_URL: postgresql://jerlia:jerlia_test_password@localhost:5433/jerlia_dev?schema=public
       FRONTEND_URL: http://localhost:5173
       PORT: 4000
       NODE_ENV: test
+      PAYMENT_PROVIDER: fake
+      # Test-only values. Never put real secrets in CI.
+      TRACKING_LINK_SECRET: ci-only-tracking-link-secret-0123456789abcdef
+      UPLOAD_DIR: ${{ github.workspace }}/backend/uploads
 
     steps:
       - name: Checkout
@@ -39,17 +58,7 @@ jobs:
         with:
           node-version: 24
           cache: npm
-          cache-dependency-path: |
-            frontend/package-lock.json
-            backend/package-lock.json
-
-      - name: Install frontend dependencies
-        working-directory: frontend
-        run: npm ci
-
-      - name: Build frontend
-        working-directory: frontend
-        run: npm run build
+          cache-dependency-path: backend/package-lock.json
 
       - name: Install backend dependencies
         working-directory: backend
@@ -63,14 +72,48 @@ jobs:
         working-directory: backend
         run: npx prisma migrate deploy
 
+      - name: Apply migrations (development database)
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ env.DEV_DATABASE_URL }}
+        run: npx prisma migrate deploy
+
+      - name: Seed the development database
+        working-directory: backend
+        env:
+          DATABASE_URL: ${{ env.DEV_DATABASE_URL }}
+        run: npm run seed
+
       - name: Build backend
         working-directory: backend
         run: npm run build
 
       - name: Run backend tests
         working-directory: backend
-        run: npm run test
+        run: npm test
 
-      - name: Run frontend tests (if present)
+  frontend:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
         working-directory: frontend
-        run: npm run test --if-present
+        run: npm ci
+
+      - name: Build frontend
+        working-directory: frontend
+        run: npm run build
+
+      - name: Run frontend tests
+        working-directory: frontend
+        run: npm test
