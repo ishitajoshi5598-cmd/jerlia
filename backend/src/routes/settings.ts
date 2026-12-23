@@ -2,6 +2,7 @@ import { Router } from "express";
 import { getStoreSettings, serializePublicStoreSettings } from "../lib/storeSettings";
 import { isOnlinePaymentAvailable, getPaymentProviderName } from "../lib/paymentProvider";
 import { STOCK_RESERVATION_MINUTES } from "../lib/stockReservations";
+import { isSiteIndexable } from "../lib/siteIndexable";
 
 export const settingsRouter = Router();
 
@@ -16,6 +17,7 @@ settingsRouter.get("/", async (_req, res, next) => {
         onlinePaymentAvailable: isOnlinePaymentAvailable(),
         paymentProvider: getPaymentProviderName(),
         stockReservationMinutes: STOCK_RESERVATION_MINUTES,
+        siteIndexable: isSiteIndexable(),
       },
     });
   } catch (err) {

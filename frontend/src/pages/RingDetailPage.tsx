@@ -12,6 +12,9 @@ import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
 import { PairItWithSection, PromiseSection, TimelineSection } from "../components/RingPageSections";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { absoluteUrl, productJsonLd } from "../lib/seo";
+import { fromPriceCents } from "../lib/productPrice";
+import { JsonLd } from "../components/JsonLd";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
 import { shipsByLabel } from "../lib/shipsBy";
@@ -536,6 +539,7 @@ export function RingDetailPage() {
       description: product?.description,
       noindex: notFound,
       canonicalPath: product ? `/rings/${product.slug}` : undefined,
+      image: product?.images[0]?.url ?? product?.onHandImageUrl ?? undefined,
     }
   );
 
@@ -802,6 +806,19 @@ export function RingDetailPage() {
     ? swatchForOption(selectedMetalOption)
     : metalSwatchBackground(product.metal);
   const ringUrl = typeof window !== "undefined" ? `${window.location.origin}/rings/${product.slug}` : `/rings/${product.slug}`;
+  const productLd = productJsonLd({
+    name: product.name,
+    description: product.description,
+    images:
+      product.images.length > 0
+        ? product.images.map((img) => absoluteUrl(img.url, window.location.origin))
+        : product.onHandImageUrl
+          ? [absoluteUrl(product.onHandImageUrl, window.location.origin)]
+          : [],
+    url: ringUrl,
+    priceCents: fromPriceCents(product),
+    inStock: product.variants.some((variant) => variant.stock > 0),
+  });
   const shipsByText = shipsByLabel(product.dispatchDays);
   const storyImageUrl =
     product.onHandImageUrl ?? baseImages[1]?.url ?? baseImages[0]?.url ?? currentImage.url;
@@ -871,6 +888,7 @@ export function RingDetailPage() {
 
   return (
     <Layout hideBackLink>
+      <JsonLd id="product-jsonld" data={productLd} />
       <main className="pb-28 md:pb-24 lg:pb-12">
         <div className="container-page pt-5 md:pt-8">
           <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">

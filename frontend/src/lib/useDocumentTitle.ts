@@ -1,12 +1,17 @@
 import { useEffect } from "react";
+import { useSiteIndexable } from "./siteIndexable";
+import { absoluteUrl, robotsMetaContent } from "./seo";
 
 export const DEFAULT_DESCRIPTION =
   "Jerlia crafts fine rings in precious metals and thoughtful stones — designed to be worn, loved, and kept.";
 
 export type DocumentTitleOptions = {
   description?: string;
+  /** Force noindex (cart, checkout, track, order confirmation, admin, 404). */
   noindex?: boolean;
   canonicalPath?: string;
+  /** og:image source; defaults to the site image bundled in index.html. */
+  image?: string;
 };
 
 function ensureMeta(attribute: "name" | "property", key: string): HTMLMetaElement {
@@ -24,8 +29,15 @@ function truncate(text: string, max = 160): string {
   return normalized.length <= max ? normalized : `${normalized.slice(0, max - 1).trimEnd()}…`;
 }
 
+// Captured once so pages without their own image can restore the site default.
+const DEFAULT_OG_IMAGE =
+  typeof document === "undefined"
+    ? ""
+    : document.head.querySelector<HTMLMetaElement>('meta[property="og:image"]')?.content ?? "";
+
 export function useDocumentTitle(title: string, options: DocumentTitleOptions = {}) {
-  const { description, noindex = true, canonicalPath } = options;
+  const { description, noindex = false, canonicalPath, image } = options;
+  const siteIndexable = useSiteIndexable();
 
   useEffect(() => {
     document.title = title;
@@ -33,9 +45,18 @@ export function useDocumentTitle(title: string, options: DocumentTitleOptions = 
     ensureMeta("name", "description").setAttribute("content", metaDescription);
     ensureMeta("property", "og:title").setAttribute("content", title);
     ensureMeta("property", "og:description").setAttribute("content", metaDescription);
+    ensureMeta("name", "twitter:card").setAttribute("content", "summary_large_image");
     ensureMeta("name", "twitter:title").setAttribute("content", title);
     ensureMeta("name", "twitter:description").setAttribute("content", metaDescription);
-    ensureMeta("name", "robots").setAttribute("content", noindex ? "noindex, nofollow" : "index, follow");
+    ensureMeta("name", "robots").setAttribute("content", robotsMetaContent(noindex, siteIndexable));
+
+    const ogImage = image || DEFAULT_OG_IMAGE;
+    if (ogImage) {
+      ensureMeta("property", "og:image").setAttribute(
+        "content",
+        absoluteUrl(ogImage, window.location.origin)
+      );
+    }
 
     const existingCanonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (canonicalPath) {
@@ -46,5 +67,5 @@ export function useDocumentTitle(title: string, options: DocumentTitleOptions = 
     } else if (existingCanonical) {
       existingCanonical.remove();
     }
-  }, [title, description, noindex, canonicalPath]);
+  }, [title, description, noindex, canonicalPath, image, siteIndexable]);
 }

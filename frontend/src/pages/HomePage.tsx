@@ -16,6 +16,8 @@ import {
 } from "../components/HomeSections";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { organizationJsonLd } from "../lib/seo";
+import { JsonLd } from "../components/JsonLd";
 import { uploadSrcSet } from "../lib/responsiveImage";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import {
@@ -123,7 +125,6 @@ function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
 }
 
 export function HomePage() {
-  useDocumentTitle("Jerlia | Heirloom Rings, Made to Order", { canonicalPath: "/" });
   const reducedMotion = usePrefersReducedMotion();
   const location = useLocation();
   const deepLinkHandledRef = useRef(false);
@@ -133,6 +134,11 @@ export function HomePage() {
   // The hero paints immediately from defaults; the below-the-fold sections
   // mount once the editable home content has loaded (or failed to load).
   const [belowFoldReady, setBelowFoldReady] = useState(false);
+
+  useDocumentTitle("Jerlia | Heirloom Rings, Made to Order", {
+    canonicalPath: "/",
+    image: content.settings.heroSlides[0]?.imageUrl ?? undefined,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -191,6 +197,7 @@ export function HomePage() {
 
   return (
     <Layout>
+      <JsonLd id="organization-jsonld" data={organizationJsonLd(window.location.origin)} />
       <main>
         {/* 1. Announcement bar: rotating messages on brass */}
         {settings.announcementEnabled ? (

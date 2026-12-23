@@ -1,7 +1,22 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
+import { isSiteIndexable } from "../lib/siteIndexable";
 
 export const seoRouter = Router();
+
+/** Public pages that belong in the sitemap (private/transactional routes never do). */
+export const PUBLIC_PAGE_PATHS = [
+  "/",
+  "/rings",
+  "/shapes",
+  "/about",
+  "/contact",
+  "/shipping",
+  "/returns",
+  "/terms",
+  "/privacy",
+  "/ring-size-guide",
+] as const;
 
 function siteUrl(): string {
   const configured = process.env.SITE_URL?.trim() || process.env.FRONTEND_URL?.trim() || "http://localhost:8080";
@@ -19,21 +34,23 @@ function escapeXml(value: string): string {
 
 seoRouter.get("/robots.txt", (_req, res) => {
   const base = siteUrl();
+  const indexable = isSiteIndexable();
+  const lines = [
+    "User-agent: *",
+    // Demo mode keeps the whole site out of search engines; private routes are
+    // disallowed either way.
+    indexable ? "Allow: /" : "Disallow: /",
+    "Disallow: /admin",
+    "Disallow: /cart",
+    "Disallow: /checkout",
+    "Disallow: /track",
+    "Disallow: /order-confirmation/",
+    "",
+    ...(indexable ? [`Sitemap: ${base}/sitemap.xml`, ""] : []),
+  ];
   res.type("text/plain; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300");
-  res.send(
-    [
-      "User-agent: *",
-      "Allow: /",
-      "Disallow: /admin",
-      "Disallow: /cart",
-      "Disallow: /checkout",
-      "Disallow: /order-confirmation/",
-      "",
-      `Sitemap: ${base}/sitemap.xml`,
-      "",
-    ].join("\n")
-  );
+  res.send(lines.join("\n"));
 });
 
 seoRouter.get("/sitemap.xml", async (_req, res, next) => {
@@ -47,8 +64,11 @@ seoRouter.get("/sitemap.xml", async (_req, res, next) => {
     const base = siteUrl();
     const newest = products[0]?.createdAt.toISOString().slice(0, 10);
     const entries: { loc: string; lastmod?: string }[] = [
-      { loc: `${base}/` },
-      { loc: `${base}/rings`, ...(newest ? { lastmod: newest } : {}) },
+      ...PUBLIC_PAGE_PATHS.map((pagePath) =>
+        pagePath === "/rings" && newest
+          ? { loc: `${base}/rings`, lastmod: newest }
+          : { loc: `${base}${pagePath === "/" ? "/" : pagePath}` }
+      ),
       ...products.map((product) => ({
         loc: `${base}/rings/${encodeURIComponent(product.slug)}`,
         lastmod: product.createdAt.toISOString().slice(0, 10),

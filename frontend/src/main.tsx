@@ -12,7 +12,10 @@ import "@fontsource/manrope/latin-600.css";
 import "@fontsource/manrope/latin-700.css";
 import App from "./App";
 import { ScrollToTop } from "./components/ScrollToTop";
+import { loadSiteIndexable } from "./lib/siteIndexable";
 import "./index.css";
+
+void loadSiteIndexable();
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
