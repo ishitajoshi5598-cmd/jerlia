@@ -28,7 +28,7 @@ function renderPolicyContent(content: string): ReactNode[] {
       return (
         <p
           key={index}
-          className="inline-block border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium tracking-wide text-amber-900"
+          className="inline-block border border-champagne bg-champagne/25 px-3 py-1.5 text-xs font-medium tracking-wide text-midnight"
         >
           {lines[0]}
         </p>
@@ -115,7 +115,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
         {!loading && !error && page && (
           <div className="mt-10 max-w-3xl border-t border-line pt-8">
             {isDraft && (
-              <p className="mb-6 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+              <p className="mb-6 border border-champagne bg-champagne/25 px-4 py-3 text-sm text-midnight" role="note">
                 This policy is a draft outline awaiting legal review and is not finished legal wording.
               </p>
             )}

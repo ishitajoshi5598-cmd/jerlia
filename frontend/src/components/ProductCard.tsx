@@ -3,7 +3,8 @@ import type { Product } from "../lib/types";
 import { labelForMetal, labelForShape } from "../lib/catalog";
 import { formatPriceCents } from "../lib/format";
 import { ResponsiveImage } from "./ResponsiveImage";
-import { JerliaMark } from "./graphics/JerliaMark";
+import { isPlaceholderRingImage } from "../lib/responsiveImage";
+import { ShapeIcon } from "./ShapeIcon";
 
 type Props = {
   product: Product;
@@ -11,8 +12,9 @@ type Props = {
 
 /** Shared legacy product card, kept in the same language as the gallery card. */
 export function ProductCard({ product }: Props) {
-  const image = product.images[0];
-  const hoverImage = product.images[1];
+  const realImages = product.images.filter((image) => !isPlaceholderRingImage(image.url));
+  const image = realImages[0];
+  const hoverImage = realImages[1];
   const shapeLabel = labelForShape(product.shape);
   const meta = [labelForMetal(product.metal), shapeLabel].filter(Boolean).join(" \u00b7 ");
 
@@ -36,7 +38,7 @@ export function ProductCard({ product }: Props) {
               />
             ) : (
               <div className="flex h-full w-full items-center justify-center text-blue" aria-hidden="true">
-                <JerliaMark className="h-8 w-8" />
+                <ShapeIcon shape={product.shape ?? ""} className="h-10 w-10" />
               </div>
             )}
             {hoverImage ? (

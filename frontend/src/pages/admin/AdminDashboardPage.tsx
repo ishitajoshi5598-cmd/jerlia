@@ -125,13 +125,30 @@ function AlertBanner({
     tone === "danger"
       ? "border-[rgb(var(--color-admin-danger-fg))]/30 bg-[rgb(var(--color-admin-danger-bg))] text-[rgb(var(--color-admin-danger-fg))]"
       : tone === "warn"
-        ? "border-champagne bg-champagne/40 text-midnight"
+        ? "border-champagne bg-champagne/30 text-midnight"
         : "border-line bg-mist text-midnight";
   return (
-    <div className={`flex items-center gap-3 border px-4 py-2 text-sm ${toneClass}`} role="status">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-        <path d="M12 3 22 21H2L12 3Z" />
-        <path d="M12 10v5M12 18h.01" />
+    <div
+      className={`flex items-center gap-3 border px-4 py-2 text-sm ${toneClass}`}
+      role={tone === "danger" ? "alert" : "status"}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+        {tone === "danger" ? (
+          <>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 7.5v5.5M12 16.5h.01" />
+          </>
+        ) : tone === "warn" ? (
+          <>
+            <path d="M12 3 22 21H2L12 3Z" />
+            <path d="M12 10v5M12 18h.01" />
+          </>
+        ) : (
+          <>
+            <circle cx="12" cy="12" r="9" />
+            <path d="M12 10.5V17M12 7h.01" />
+          </>
+        )}
       </svg>
       <p className="min-w-0 flex-1">{message}</p>
       <Link to={fixTo} className="shrink-0 text-sm font-medium text-blue underline underline-offset-4 hover:text-midnight">
@@ -173,12 +190,12 @@ function Sparkline({ points }: { points: number[] }) {
       <polyline
         points={coords.map((point) => `${point.x.toFixed(1)},${point.y.toFixed(1)}`).join(" ")}
         fill="none"
-        stroke="rgb(var(--color-brass))"
+        stroke="rgb(var(--color-blue))"
         strokeWidth="1.5"
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={last.x} cy={last.y} r="2.5" fill="rgb(var(--color-lime))" stroke="rgb(var(--color-brass))" strokeWidth="1" />
+      <circle cx={last.x} cy={last.y} r="2.5" fill="rgb(var(--color-serenity))" stroke="rgb(var(--color-blue))" strokeWidth="1" />
     </svg>
   );
 }
@@ -196,8 +213,8 @@ function SalesChart({ series, periodLabel }: { series: number[]; periodLabel: st
   return (
     <div>
       <svg viewBox={`0 0 ${width} ${height}`} className="h-40 w-full" role="img" aria-label={`Sales chart for ${periodLabel}`}>
-        <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="rgb(var(--color-hairline))" strokeWidth="1" />
-        <polyline points={points.join(" ")} fill="none" stroke="rgb(var(--color-brass))" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
+        <line x1="0" y1={height - 1} x2={width} y2={height - 1} stroke="rgb(var(--color-line))" strokeWidth="1" />
+        <polyline points={points.join(" ")} fill="none" stroke="rgb(var(--color-blue))" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
       <details className="mt-2">
         <summary className="cursor-pointer text-xs text-blue">View data table</summary>

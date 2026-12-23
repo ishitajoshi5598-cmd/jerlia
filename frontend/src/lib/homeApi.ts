@@ -464,7 +464,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   giftGuideLinks: DEFAULT_GIFT_GUIDE_LINKS,
   aboutTitle: "About Jerlia",
   aboutDraft:
-    "Jerlia was founded on a simple belief: fine jewellery should feel personal, considered and made to last. Each ring is designed in-house and handcrafted in India by artisans who care about every setting, surface and stone.\n\nWe work in precious metals and thoughtfully chosen stones, making pieces meant for everyday wear and for keeping. Our collections are released slowly, with attention to proportion, comfort and detail.",
+    "Jerlia makes rings to order in gold, platinum and silver, set with diamonds and coloured stones. Every ring is made in India and shipped insured to the USA.\n\nYou choose the metal, the stone size and your ring size, and we make the ring for you. Prices are in USD, and shipping and duties are shown at checkout before you pay.\n\nThe collection is small on purpose. If you are unsure about a size or a stone, contact us and we will answer before you order.",
 };
 
 export const DEFAULT_HOME_CONTENT: HomeContent = {

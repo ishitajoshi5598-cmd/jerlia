@@ -407,12 +407,13 @@ export function MadeToOrderSection({
                   <h3 className="font-display text-xl leading-snug text-midnight">
                     {formatLeadTime(step.title, dispatchDays)}
                   </h3>
-                  <p className="mt-1 text-sm leading-6 text-stone">
-                    {formatLeadTime(step.text, dispatchDays)}
-                  </p>
                   {index === 2 ? (
-                    <p className="mt-1 text-[13px] leading-5 text-stone">{notes[index]}</p>
-                  ) : null}
+                    <p className="mt-1 text-sm leading-6 text-stone">{notes[2]}</p>
+                  ) : (
+                    <p className="mt-1 text-sm leading-6 text-stone">
+                      {formatLeadTime(step.text, dispatchDays)}
+                    </p>
+                  )}
                 </div>
               </li>
             ))}

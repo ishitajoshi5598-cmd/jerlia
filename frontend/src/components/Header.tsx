@@ -20,10 +20,10 @@ import { StyleIcon } from "./StyleIcon";
 import { CartDrawer } from "./CartDrawer";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { JerliaMark } from "./graphics/JerliaMark";
+import { isPlaceholderRingImage } from "../lib/responsiveImage";
 
 const STYLE_MENU = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
 const METAL_MENU = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
-const MENU_IMAGE_FALLBACK = "/images/rings/aurora-solitaire-diamond-ring-1.svg";
 
 type MegaMenuId = "rings" | "shapes";
 type MobileGroupId = "rings" | "shape" | "style" | "metal" | "budget";
@@ -229,7 +229,8 @@ export function Header() {
           items?: Array<{ images?: Array<{ url: string }>; onHandImageUrl?: string | null }>;
         }) => {
           const item = json.items?.[0];
-          return item?.images?.[0]?.url ?? item?.onHandImageUrl ?? null;
+          const real = item?.images?.find((image) => !isPlaceholderRingImage(image.url))?.url;
+          return real ?? item?.onHandImageUrl ?? null;
         };
         const featured = toImage(await responses[0].json());
         const styles: Record<string, string> = {};
@@ -445,7 +446,7 @@ export function Header() {
   const metalCounts = new Map(
     navContent.menu.metals.map((item) => [item.value, item.count])
   );
-  const giftGuideImage = navContent.settings.giftGuideImageUrl || MENU_IMAGE_FALLBACK;
+  const giftGuideImage = navContent.settings.giftGuideImageUrl || null;
 
   const shopAllLinks = [
     { label: "All rings", to: "/rings", count: navContent.menu.all },
@@ -689,14 +690,20 @@ export function Header() {
                         className="media-frame group relative block min-h-[230px] focus-visible:outline-offset-4"
                         aria-label="Shop all rings"
                       >
-                        <ResponsiveImage
-                          src={giftGuideImage}
-                          alt=""
-                          width={400}
-                          height={480}
-                          sizes="(min-width: 768px) 260px, 45vw"
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
+                        {giftGuideImage ? (
+                          <ResponsiveImage
+                            src={giftGuideImage}
+                            alt=""
+                            width={400}
+                            height={480}
+                            sizes="(min-width: 768px) 260px, 45vw"
+                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <span className="absolute inset-0 flex items-center justify-center bg-mist text-blue">
+                            <JerliaMark className="h-12 w-12" />
+                          </span>
+                        )}
                         <span
                           aria-hidden="true"
                           className="absolute inset-0 bg-gradient-to-t from-midnight/85 via-midnight/10 to-transparent"
@@ -781,14 +788,20 @@ export function Header() {
                         className="media-frame group relative hidden min-h-[260px] focus-visible:outline-offset-4 lg:block"
                         aria-label="See every ring shape"
                       >
-                        <ResponsiveImage
-                          src={giftGuideImage}
-                          alt=""
-                          width={520}
-                          height={640}
-                          sizes="260px"
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                        />
+                        {giftGuideImage ? (
+                          <ResponsiveImage
+                            src={giftGuideImage}
+                            alt=""
+                            width={520}
+                            height={640}
+                            sizes="260px"
+                            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                          />
+                        ) : (
+                          <span className="absolute inset-0 flex items-center justify-center bg-mist text-blue">
+                            <JerliaMark className="h-12 w-12" />
+                          </span>
+                        )}
                         <span
                           aria-hidden="true"
                           className="absolute inset-0 bg-gradient-to-t from-midnight/80 via-midnight/5 to-transparent"

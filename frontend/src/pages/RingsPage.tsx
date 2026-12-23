@@ -10,7 +10,7 @@ import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { MediaFrame, MediaPlaceholder } from "../components/Atelier";
 import { ResponsiveImage } from "../components/ResponsiveImage";
-import { ShapeTileGrid } from "../components/ShapeTileGrid";
+import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
@@ -32,7 +32,7 @@ import {
 } from "../lib/catalog";
 import { productMatchesCarat, productMatchesMetal } from "../lib/productFilterRules";
 import { setOnHandView, useOnHandView } from "../lib/onHandPreference";
-import { fetchHomeContent, fetchShapes, type GalleryTileSetting, type PublicShapeCount } from "../lib/homeApi";
+import { fetchHomeContent, type GalleryTileSetting } from "../lib/homeApi";
 import type { Product } from "../lib/types";
 
 type ProductsResponse = {
@@ -248,23 +248,35 @@ function FilterPanel({
 
   return (
     <div className="space-y-7">
-      <div>
-        <label htmlFor={`${idPrefix}-sort`} className="label-caps block">
-          Sort
-        </label>
-        <select
-          id={`${idPrefix}-sort`}
-          value={value.sort}
-          onChange={(event) => onChange({ sort: event.target.value as SortValue })}
-          className="input-base mt-2"
-        >
-          {SORT_OPTIONS.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-      </div>
+      {availableShapes.length > 0 ? (
+        <div>
+          <p className="label-caps">Shape</p>
+          <div className="mt-2 grid grid-cols-3 gap-1.5" role="group" aria-label="Shape">
+            {availableShapes.map((shapeOption) => {
+              const active = value.shape === shapeOption.value;
+              return (
+                <button
+                  key={shapeOption.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ shape: active ? "" : shapeOption.value })}
+                  className={`flex min-h-[84px] flex-col items-center justify-center gap-1 border px-1 py-2 text-center text-xs leading-tight transition-colors ${
+                    active
+                      ? "border-blue bg-serenity/40 text-midnight"
+                      : "border-line bg-white text-stone hover:border-blue"
+                  }`}
+                >
+                  <ShapeIcon
+                    shape={shapeOption.value}
+                    className={`h-7 w-7 shrink-0 ${active ? "text-blue" : "text-midnight"}`}
+                  />
+                  <span>{shapeOption.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <div>
         <p className="label-caps">Metal</p>
@@ -358,37 +370,6 @@ function FilterPanel({
           })}
         </div>
       </div>
-
-      {availableShapes.length > 0 ? (
-        <div>
-          <p className="label-caps">Shape</p>
-          <div className="mt-1.5">
-            {availableShapes.map((shapeOption) => {
-              const active = value.shape === shapeOption.value;
-              return (
-                <button
-                  key={shapeOption.value}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => onChange({ shape: active ? "" : shapeOption.value })}
-                  className={`flex min-h-[44px] w-full items-center gap-3 border-b border-line/70 text-left text-sm transition-colors last:border-b-0 ${
-                    active ? "font-medium text-midnight" : "text-stone hover:text-midnight"
-                  }`}
-                >
-                  <ShapeIcon
-                    shape={shapeOption.value}
-                    className={`h-6 w-6 shrink-0 ${active ? "text-midnight" : "text-stone"}`}
-                  />
-                  <span>{shapeOption.label}</span>
-                  {active ? (
-                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-blue" aria-hidden="true" />
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      ) : null}
 
       <div>
         <div className="flex items-baseline justify-between gap-2">
@@ -568,7 +549,6 @@ export function RingsPage() {
   const [params, setParams] = useSearchParams();
   const onHandView = useOnHandView();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
   const filtersButtonRef = useRef<HTMLButtonElement | null>(null);
   const closeDrawerRef = useRef<HTMLButtonElement | null>(null);
   const drawerWasOpen = useRef(false);
@@ -720,7 +700,11 @@ export function RingsPage() {
       STYLE_OPTIONS.map((option) => {
         const products = catalog.filter((product) => product.style === option.value);
         const imageUrl =
-          products.find((product) => product.images.length > 0)?.images[0]?.url ?? null;
+          products
+            .flatMap((product) => product.images)
+            .find((image) => !isPlaceholderRingImage(image.url))?.url ??
+          products.find((product) => product.onHandImageUrl)?.onHandImageUrl ??
+          null;
         return { value: option.value, label: option.label, count: products.length, imageUrl };
       }).filter((tile) => tile.count > 0),
     [catalog]
@@ -732,28 +716,25 @@ export function RingsPage() {
     let cancelled = false;
     fetchHomeContent()
       .then((data) => {
-        if (!cancelled) {
-          setGalleryTiles(data.settings.galleryTiles.filter(isRenderableGalleryTile));
+        if (cancelled) return;
+        const tiles = data.settings.galleryTiles.filter(isRenderableGalleryTile);
+        if (tiles.length > 0) {
+          setGalleryTiles(tiles);
+        } else if (data.settings.giftGuideImageUrl) {
+          // Keep the editorial rhythm even before an admin adds gallery tiles.
+          setGalleryTiles([
+            {
+              id: "gift-guide-fallback",
+              imageUrl: data.settings.giftGuideImageUrl,
+              linkUrl: "/shapes",
+              label: "Find your shape",
+              enabled: true,
+            },
+          ]);
         }
       })
       .catch(() => {
         // No gallery tiles is a valid state.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  // Shape counts for the "Shop by shape" grid (active shapes only).
-  const [shapes, setShapes] = useState<PublicShapeCount[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    fetchShapes()
-      .then((items) => {
-        if (!cancelled) setShapes(items);
-      })
-      .catch(() => {
-        // The shape grid is optional; the rest of the page still works.
       });
     return () => {
       cancelled = true;
@@ -990,8 +971,8 @@ export function RingsPage() {
     items.forEach((product, index) => {
       cells.push({ kind: "product", product });
       const position = index + 1;
-      if (position % 6 === 0 && galleryTiles.length > 0) {
-        const slot = Math.floor(position / 6) - 1;
+      if (position % 9 === 0 && galleryTiles.length > 0) {
+        const slot = Math.floor(position / 9) - 1;
         cells.push({
           kind: "tile",
           tile: galleryTiles[slot % galleryTiles.length],
@@ -1083,7 +1064,9 @@ export function RingsPage() {
                           className="h-full w-full object-cover"
                         />
                       ) : (
-                        <MediaPlaceholder label={tile.label} />
+                        <MediaPlaceholder label={tile.label}>
+                          <StyleIcon style={tile.value} className="h-10 w-10" />
+                        </MediaPlaceholder>
                       )}
                     </MediaFrame>
                     <span className="mt-2 flex items-baseline justify-between gap-2">
@@ -1101,93 +1084,77 @@ export function RingsPage() {
           </section>
         ) : null}
 
-        {/* Shop by shape */}
-        {shapes.length > 0 ? (
-          <section
-            aria-labelledby="rings-shape-heading"
-            className="container-page mt-10 md:mt-14"
-          >
-            <h2
-              id="rings-shape-heading"
-              className="font-display text-2xl leading-tight text-midnight md:text-3xl"
-            >
-              Shop by shape
-            </h2>
-            <ShapeTileGrid
-              shapes={shapes}
-              selected={shape}
-              onSelect={(item) =>
-                updateParams({ shape: shape === item.value ? null : item.value })
-              }
-              className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6"
-            />
-          </section>
-        ) : null}
-
         <div className="container-page">
-          {/* Slim toolbar: on-hand toggle, filters button, count, quick stone chips */}
+          {/* Result count and sort sit at the top of the grid */}
           <div className="mt-6 border-y border-line py-2.5">
-            <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
-              <button
-                type="button"
-                aria-pressed={onHandView}
-                onClick={() => setOnHandView(!onHandView)}
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-xs font-medium uppercase tracking-wideish text-midnight"
-              >
-                <span
-                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
-                    onHandView ? "border-blue bg-blue" : "border-stone bg-paper"
-                  }`}
-                  aria-hidden="true"
-                >
-                  <span
-                    className={`block h-3.5 w-3.5 rounded-full transition-transform ${
-                      onHandView
-                        ? "translate-x-[18px] bg-paper"
-                        : "translate-x-[3px] bg-stone"
-                    }`}
-                  />
-                </span>
-                On-hand view
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setSidebarOpen((open) => !open)}
-                aria-expanded={sidebarOpen}
-                aria-controls="rings-sidebar"
-                className="hidden min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-xs font-medium uppercase tracking-wideish text-midnight transition-colors hover:border-midnight lg:inline-flex"
-              >
-                Filter and sort
-                {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue px-1 text-xs leading-none text-white">
-                    {activeFilters.length}
-                  </span>
-                ) : null}
-              </button>
-
-              <button
-                ref={filtersButtonRef}
-                type="button"
-                onClick={openFilters}
-                aria-expanded={filtersOpen}
-                aria-controls="mobile-filters-panel"
-                className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-xs font-medium uppercase tracking-wideish text-midnight transition-colors hover:border-midnight lg:hidden"
-              >
-                Filter and sort
-                {desktopHasActiveFilters ? (
-                  <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue px-1 text-xs leading-none text-white">
-                    {activeFilters.length}
-                  </span>
-                ) : null}
-              </button>
-
-              <p className="shrink-0 text-xs text-stone" aria-live="polite">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <p className="shrink-0 text-sm font-medium text-midnight" aria-live="polite">
                 {loading ? "Loading rings..." : `${total} ${total === 1 ? "ring" : "rings"}`}
               </p>
 
+              <div className="ml-auto flex flex-wrap items-center gap-2">
+                <label htmlFor="rings-sort" className="sr-only">
+                  Sort rings
+                </label>
+                <select
+                  id="rings-sort"
+                  value={sort}
+                  onChange={(event) =>
+                    updateParams({
+                      sort: event.target.value === "newest" ? null : event.target.value,
+                    })
+                  }
+                  className="min-h-[44px] border border-line bg-white px-3 text-sm text-midnight focus-visible:border-blue"
+                >
+                  {SORT_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+
+                <button
+                  type="button"
+                  aria-pressed={onHandView}
+                  onClick={() => setOnHandView(!onHandView)}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 border border-line px-3 text-sm text-midnight transition-colors hover:border-blue"
+                >
+                  <span
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                      onHandView ? "border-blue bg-blue" : "border-stone bg-paper"
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <span
+                      className={`block h-3.5 w-3.5 rounded-full transition-transform ${
+                        onHandView
+                          ? "translate-x-[18px] bg-paper"
+                          : "translate-x-[3px] bg-stone"
+                      }`}
+                    />
+                  </span>
+                  On-hand
+                </button>
+
+                <button
+                  ref={filtersButtonRef}
+                  type="button"
+                  onClick={openFilters}
+                  aria-expanded={filtersOpen}
+                  aria-controls="mobile-filters-panel"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-sm text-midnight transition-colors hover:border-blue lg:hidden"
+                >
+                  Filters
+                  {desktopHasActiveFilters ? (
+                    <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue px-1 text-xs leading-none text-white">
+                      {activeFilters.length}
+                    </span>
+                  ) : null}
+                </button>
+              </div>
+
               <div
-                className="no-scrollbar -mx-5 flex w-[calc(100%+2.5rem)] items-center gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:ml-auto lg:w-auto lg:px-0"
+                className="no-scrollbar -mx-5 mt-2 flex w-[calc(100%+2.5rem)] items-center gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:w-full lg:px-0"
                 role="group"
                 aria-label="Quick stone filters"
               >
@@ -1220,7 +1187,7 @@ export function RingsPage() {
                   key={filter.key}
                   type="button"
                   onClick={filter.onRemove}
-                  className="inline-flex min-h-[44px] items-center gap-2 border border-line px-3 text-xs font-medium uppercase tracking-wideish text-midnight hover:border-midnight"
+                  className="inline-flex min-h-[44px] items-center gap-2 border border-line px-3 text-[13px] font-medium text-midnight hover:border-midnight"
                   aria-label={`Remove filter: ${filter.label}`}
                 >
                   <span>{filter.label}</span>
@@ -1230,7 +1197,7 @@ export function RingsPage() {
               <button
                 type="button"
                 onClick={clearAll}
-                className="ml-1 inline-flex min-h-[44px] items-center text-xs font-medium uppercase tracking-wideish text-midnight underline underline-offset-4 hover:text-stone"
+                className="ml-1 inline-flex min-h-[44px] items-center text-[13px] font-medium text-midnight underline underline-offset-4 hover:text-stone"
               >
                 Clear all
               </button>
@@ -1243,36 +1210,30 @@ export function RingsPage() {
             Ring results
           </h2>
 
-          <div
-            className={
-              sidebarOpen ? "lg:grid lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-8" : ""
-            }
-          >
-            {sidebarOpen ? (
-              <aside
-                id="rings-sidebar"
-                aria-label="Filters and sort"
-                className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
-              >
-                <FilterPanel
-                  idPrefix="desktop"
-                  value={urlFilters}
-                  onChange={updateFiltersFromPanel}
-                  onClearAll={clearAll}
-                  availableMetals={availableMetals}
-                  availableCarats={availableCarats}
-                  availableShapes={availableShapes}
-                  priceBounds={priceBounds}
-                  hasActiveFilters={desktopHasActiveFilters}
-                />
-              </aside>
-            ) : null}
+          <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
+            <aside
+              id="rings-sidebar"
+              aria-label="Filters"
+              className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
+            >
+              <FilterPanel
+                idPrefix="desktop"
+                value={urlFilters}
+                onChange={updateFiltersFromPanel}
+                onClearAll={clearAll}
+                availableMetals={availableMetals}
+                availableCarats={availableCarats}
+                availableShapes={availableShapes}
+                priceBounds={priceBounds}
+                hasActiveFilters={desktopHasActiveFilters}
+              />
+            </aside>
 
             <div className="min-w-0">
               <div className="-mx-5 lg:mx-0">
                 {loading && (
                   <div
-                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4"
+                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3"
                     aria-label="Loading rings"
                   >
                     {Array.from({ length: 12 }).map((_, index) => (
@@ -1295,7 +1256,7 @@ export function RingsPage() {
                 )}
 
                 {!loading && !error && !pageOutOfRange && items.length > 0 && (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-4">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
                     {gridCells.map((cell) =>
                       cell.kind === "product" ? (
                         <GalleryProductCard
@@ -1364,67 +1325,80 @@ export function RingsPage() {
           </ul>
         </section>
 
-        {/* Mobile filters: full-screen panel */}
+        {/* Phone filters: bottom sheet with a live result count */}
         {filtersOpen && (
-          <div
-            id="mobile-filters-panel"
-            className="fixed inset-0 z-50 flex flex-col bg-paper lg:hidden"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Filters and sort"
-          >
-            <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-line">
-              <h2 className="text-sm font-medium uppercase tracking-wideish text-midnight">
-                Filters &amp; sort
-              </h2>
-              <button
-                ref={closeDrawerRef}
-                type="button"
-                className="inline-flex h-11 w-11 items-center justify-center text-midnight"
-                onClick={() => setFiltersOpen(false)}
-                aria-label="Close filters"
-              >
-                <svg
-                  width="22"
-                  height="22"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  aria-hidden="true"
+          <div className="fixed inset-0 z-50 lg:hidden">
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden="true"
+              onClick={() => setFiltersOpen(false)}
+              className="absolute inset-0 bg-midnight/50"
+            />
+            <div
+              id="mobile-filters-panel"
+              className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col bg-white shadow-[0_-12px_40px_-20px_rgba(19,41,75,0.5)]"
+              role="dialog"
+              aria-modal="true"
+              aria-label="Filters"
+            >
+              <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-5 py-2.5">
+                <div className="flex items-center gap-3">
+                  <span aria-hidden="true" className="h-1 w-8 rounded-full bg-line" />
+                  <h2 className="text-sm font-medium text-midnight">Filters</h2>
+                </div>
+                <button
+                  ref={closeDrawerRef}
+                  type="button"
+                  className="-mr-2 inline-flex h-11 w-11 items-center justify-center text-midnight"
+                  onClick={() => setFiltersOpen(false)}
+                  aria-label="Close filters"
                 >
-                  <path d="M6 6l12 12M18 6 6 18" />
-                </svg>
-              </button>
-            </div>
-            <div className="container-page flex-1 overflow-y-auto py-6">
-              <FilterPanel
-                idPrefix="mobile"
-                value={draft}
-                onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
-                onClearAll={() => setDraft(DEFAULT_FILTERS)}
-                availableMetals={availableMetals}
-                availableCarats={availableCarats}
-                availableShapes={availableShapes}
-                priceBounds={priceBounds}
-                hasActiveFilters={draftHasActiveFilters}
-              />
-            </div>
-            <div className="container-page flex shrink-0 gap-3 border-t border-line py-4">
-              <button
-                type="button"
-                onClick={() => setDraft(DEFAULT_FILTERS)}
-                className="btn-secondary flex-1 px-3"
+                  <svg
+                    width="22"
+                    height="22"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    aria-hidden="true"
+                  >
+                    <path d="M6 6l12 12M18 6 6 18" />
+                  </svg>
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+                <FilterPanel
+                  idPrefix="mobile"
+                  value={draft}
+                  onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
+                  onClearAll={() => setDraft(DEFAULT_FILTERS)}
+                  availableMetals={availableMetals}
+                  availableCarats={availableCarats}
+                  availableShapes={availableShapes}
+                  priceBounds={priceBounds}
+                  hasActiveFilters={draftHasActiveFilters}
+                />
+              </div>
+              <div
+                className="flex shrink-0 gap-3 border-t border-line px-5 py-3"
+                style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
               >
-                Clear all
-              </button>
-              <button
-                type="button"
-                onClick={applyDraft}
-                className="btn-primary flex-1 px-3"
-              >
-                Apply ({applyButtonCount} {applyButtonCount === 1 ? "result" : "results"})
-              </button>
+                <button
+                  type="button"
+                  onClick={() => setDraft(DEFAULT_FILTERS)}
+                  className="btn-secondary flex-1 px-3"
+                >
+                  Clear all
+                </button>
+                <button
+                  type="button"
+                  onClick={applyDraft}
+                  className="btn-primary flex-1 px-3"
+                >
+                  Show {applyButtonCount} {applyButtonCount === 1 ? "ring" : "rings"}
+                </button>
+              </div>
             </div>
           </div>
         )}

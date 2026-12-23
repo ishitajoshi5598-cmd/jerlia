@@ -3,8 +3,8 @@ import { HeroUnderline } from "./graphics/HeroUnderline";
 import { JerliaMark } from "./graphics/JerliaMark";
 
 /**
- * Plain rectangular media frame. No arch, no ornament: a quiet mist well
- * with the photograph or illustration sitting edge to edge.
+ * Plain rectangular media frame: a quiet mist well with the photograph or
+ * illustration sitting edge to edge.
  */
 export function MediaFrame({
   children,

@@ -141,3 +141,26 @@ test("champagne and serenity are accents, never body text on light surfaces", ()
   const underline = read("src/components/graphics/HeroUnderline.tsx");
   assert.match(underline, /stroke="currentColor"/);
 });
+
+test("admin status tints and dashboard alerts keep AA contrast", () => {
+  const paidBg = readToken("admin-paid-bg");
+  const paidFg = readToken("admin-paid-fg");
+  const dangerBg = readToken("admin-danger-bg");
+  const dangerFg = readToken("admin-danger-fg");
+  const neutralBg = readToken("admin-neutral-bg");
+  const neutralFg = readToken("admin-neutral-fg");
+
+  assert.ok(contrast(paidFg, paidBg) >= AA, "paid badge");
+  assert.ok(contrast(dangerFg, dangerBg) >= AA, "danger badge");
+  assert.ok(contrast(neutralFg, neutralBg) >= AA, "neutral badge");
+  assert.ok(contrast(tokens.midnight, overlay(tokens.champagne, 0.3, tokens.white)) >= AA, "warning banner");
+  assert.ok(contrast(tokens.midnight, tokens.mist) >= AA, "info banner");
+
+  // The dashboard uses champagne for warnings, soft red for errors and mist
+  // for info; no olive or khaki tints remain.
+  const dashboard = read("src/pages/admin/AdminDashboardPage.tsx");
+  assert.match(dashboard, /bg-champagne\/30/);
+  assert.match(dashboard, /bg-mist/);
+  assert.match(dashboard, /admin-danger-bg/);
+  assert.doesNotMatch(dashboard, /bg-olive|bg-lime|bg-brass/);
+});

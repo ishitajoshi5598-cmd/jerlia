@@ -6,7 +6,8 @@ import { labelForMetal, labelForShape, metalSwatchBackground } from "../lib/cata
 import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
 import { buildRingDetailHref } from "../lib/productFilterRules";
 import { ResponsiveImage } from "./ResponsiveImage";
-import { JerliaMark } from "./graphics/JerliaMark";
+import { isPlaceholderRingImage } from "../lib/responsiveImage";
+import { ShapeIcon } from "./ShapeIcon";
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
   NEW: "New",
@@ -44,10 +45,11 @@ export function GalleryProductCard({
     metal: activeMetal || metal,
     carat,
   });
-  const baseImage = product.images[0] ?? null;
+  const realImages = product.images.filter((image) => !isPlaceholderRingImage(image.url));
+  const baseImage = realImages[0] ?? null;
   const taggedImage =
     activeMetal && baseImage
-      ? product.images.find((image) => image.metal === activeMetal) ?? null
+      ? realImages.find((image) => image.metal === activeMetal) ?? null
       : null;
   const primaryImage = taggedImage ?? baseImage;
   const primaryUrl = primaryImage?.url ?? product.onHandImageUrl ?? null;
@@ -55,7 +57,7 @@ export function GalleryProductCard({
   const hoverCandidate =
     product.onHandImageUrl && product.onHandImageUrl !== primaryUrl
       ? { url: product.onHandImageUrl, altText: "" }
-      : product.images.find((image) => image.url !== primaryUrl) ?? null;
+      : realImages.find((image) => image.url !== primaryUrl) ?? null;
   const hoverUrl = hoverCandidate?.url ?? null;
 
   const badgeLabel = product.badge
@@ -110,7 +112,7 @@ export function GalleryProductCard({
           />
         ) : (
           <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-mist text-blue">
-            <JerliaMark className="h-8 w-8" />
+            <ShapeIcon shape={product.shape ?? ""} className="h-10 w-10" />
             <span className="font-display text-lg text-midnight">{product.name}</span>
           </span>
         )}

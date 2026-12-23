@@ -587,7 +587,7 @@ export function CheckoutPage() {
         )}
 
         {!settingsLoading && !settingsError && checkoutBlockedReason && (
-          <div className="mt-8 max-w-3xl border border-amber-300 bg-amber-50 p-5 text-sm text-amber-900" role="alert">
+          <div className="mt-8 max-w-3xl border border-champagne bg-champagne/25 p-5 text-sm text-midnight" role="alert">
             {checkoutBlockedReason}
           </div>
         )}

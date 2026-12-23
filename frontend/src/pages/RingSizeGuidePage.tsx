@@ -7,7 +7,7 @@ export function RingSizeGuidePage() {
   return (
     <InfoPage
       title="Ring size guide"
-      description="A comfortable fit makes all the difference — and finding yours takes only a moment."
+      description="How to measure your ring size at home, and what to do if you are between sizes."
     >
       <p>
         Measure a ring you already own that fits the intended finger, or measure your finger at

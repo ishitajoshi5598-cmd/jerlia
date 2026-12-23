@@ -1143,7 +1143,7 @@ export function AdminHomePage() {
                   value={form.badgeText}
                   onChange={(value) => setField("badgeText", value)}
                   maxLength={140}
-                  helperText="Shown around the circular lime-gold badge overlapping the hero image. Separate phrases with a bullet (•)."
+                  helperText="Short badge phrases for promotional use. Separate phrases with a bullet (•)."
                 />
               </div>
             </section>
@@ -1170,7 +1170,7 @@ export function AdminHomePage() {
               <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
                 Full-width lifestyle photo with a slow parallax and the large italic quote shown
                 between the collection tabs and Shop by style. Leave the image empty to show a
-                parchment placeholder.
+                mist placeholder.
               </p>
               <div className="mt-4 grid max-w-3xl gap-4 md:grid-cols-2">
                 <div className="md:col-span-2">
@@ -1190,7 +1190,7 @@ export function AdminHomePage() {
                   value={form.quoteImageUrl ?? ""}
                   onChange={(url) => setField("quoteImageUrl", url)}
                   csrfToken={csrfToken}
-                  emptyText="No image uploaded yet - a parchment placeholder is shown."
+                  emptyText="No image uploaded yet - a mist placeholder is shown."
                 />
               </div>
             </section>
@@ -1380,7 +1380,7 @@ export function AdminHomePage() {
               <h2 className={sectionHeadingClass}>Newsletter signup</h2>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
                 Brass newsletter strip at the bottom of the home page. Upload an optional
-                lifestyle image for its arch frame; leave empty for a parchment arch placeholder.
+                lifestyle image; leave empty for a mist placeholder.
               </p>
               <div className="mt-4 max-w-xl">
                 <ImageUploadField
@@ -1389,7 +1389,7 @@ export function AdminHomePage() {
                   value={form.newsletterImageUrl ?? ""}
                   onChange={(url) => setField("newsletterImageUrl", url)}
                   csrfToken={csrfToken}
-                  emptyText="No image uploaded yet - a parchment arch placeholder is shown."
+                  emptyText="No image uploaded yet - a mist placeholder is shown."
                 />
               </div>
             </section>
@@ -1399,7 +1399,7 @@ export function AdminHomePage() {
                 <div>
                   <h2 className={sectionHeadingClass}>Rings gallery tiles</h2>
                   <p className="mt-1 max-w-2xl text-sm text-midnight">
-                    Up to four editorial &ldquo;Shop the look&rdquo; arch tiles. They appear in the
+                    Up to four editorial &ldquo;Shop the look&rdquo; editorial tiles. They appear in the
                     rings page grid after every six rings.
                   </p>
                 </div>

@@ -94,7 +94,7 @@ export function AnnouncementMessagesEditor({
   return (
     <div>
       <p className="mt-1 text-sm leading-6 text-midnight">
-        One to three messages rotate in the brass announcement bar above the hero, in linen text.
+        One to three messages rotate in the midnight announcement bar above the hero, in paper text.
         Each message can link to a site page or an https:// URL.
       </p>
       <div className="mt-4 space-y-4">
@@ -374,8 +374,7 @@ export function TrustItemsEditor({
   return (
     <div>
       <p className="mt-1 text-sm leading-6 text-midnight">
-        Short statements shown in the olive-night trust ribbon marquee below the hero, in
-        lime-gold text. Use one to six items; keep them factual and specific to Jerlia.
+        Short statements shown in the trust row. Use one to six items; keep them factual and specific to Jerlia.
       </p>
       <div className="mt-4 space-y-3">
         {items.map((item, index) => (
@@ -792,7 +791,7 @@ export function JerliaWayEditor({
       <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
         Exactly four numbered steps shown in the atelier story row after Shop by style. Use{" "}
         {"{dispatchDays}"} in the step text if you want the ring&apos;s dispatch days substituted
-        automatically. Step photos are optional and fall back to a parchment arch placeholder.
+        automatically. Step photos are optional and fall back to a mist placeholder.
       </p>
       <div className="mt-4 grid gap-5 md:grid-cols-2">
         {steps.map((step, index) => (
@@ -823,7 +822,7 @@ export function JerliaWayEditor({
                 value={step.imageUrl}
                 onChange={(url) => update(step.id, { imageUrl: url })}
                 csrfToken={csrfToken}
-                emptyText="No photo uploaded yet - a parchment arch placeholder is shown."
+                emptyText="No photo uploaded yet - a mist placeholder is shown."
               />
             </div>
           </div>

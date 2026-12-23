@@ -3,7 +3,7 @@ import { useSiteIndexable } from "./siteIndexable";
 import { absoluteUrl, robotsMetaContent } from "./seo";
 
 export const DEFAULT_DESCRIPTION =
-  "Jerlia crafts fine rings in precious metals and thoughtful stones — designed to be worn, loved, and kept.";
+  "Rings made to order in gold, platinum and silver with diamonds and coloured stones. Made in India, shipped insured to the USA.";
 
 export type DocumentTitleOptions = {
   description?: string;

@@ -17,8 +17,8 @@ import { absoluteUrl, productJsonLd } from "../lib/seo";
 import { fromPriceCents } from "../lib/productPrice";
 import { JsonLd } from "../components/JsonLd";
 import { API_BASE } from "../lib/apiBase";
+import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { formatPriceCents } from "../lib/format";
-import { shipsByLabel } from "../lib/shipsBy";
 import {
   METAL_OPTIONS,
   formatEnumLabel,
@@ -31,20 +31,11 @@ import { addToCart, lineKey, readCart, type SelectedOption } from "../lib/cart";
 import { validateEngravingInput, ENGRAVING_MAX_LENGTH } from "../lib/engraving";
 import {
   fetchStoreSettings,
-  type PublicTrustItem,
   type StoreSettings,
-  type TrustIcon,
 } from "../lib/checkoutApi";
 import type { Product, ProductOptionGroup } from "../lib/types";
 
 type DetailResponse = { product: Product & { relatedRings: Product[] } };
-
-const DEFAULT_TRUST_ITEMS: PublicTrustItem[] = [
-  { icon: "shield", label: "Insured shipping to the USA" },
-  { icon: "receipt", label: "Duties included at checkout" },
-  { icon: "hand", label: "Handcrafted in India" },
-  { icon: "lock", label: "Secure payment" },
-];
 
 const DEFAULT_RETURNS_LINE = "Easy returns – see our Returns policy";
 
@@ -108,8 +99,23 @@ function findGroup(product: Product, kind: ProductOptionGroup["kind"]): ProductO
   return group ?? null;
 }
 
-function TrustIconSvg({ icon, className = "" }: { icon: TrustIcon; className?: string }) {
-  return <TrustLineIcon name={icon} className={className} />;
+function ShapeImagePlaceholder({
+  shape,
+  label,
+  className = "",
+}: {
+  shape: string | null;
+  label: string;
+  className?: string;
+}) {
+  return (
+    <div
+      className={`flex flex-col items-center justify-center gap-3 bg-mist px-4 text-center text-blue ${className}`}
+    >
+      <ShapeIcon shape={shape ?? ""} className="h-16 w-16 sm:h-20 sm:w-20" />
+      <span className="text-xs font-medium uppercase tracking-[0.06em] text-stone">{label}</span>
+    </div>
+  );
 }
 
 async function copyText(text: string): Promise<boolean> {
@@ -407,6 +413,7 @@ export function RingDetailPage() {
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const [infoTab, setInfoTab] = useState<"details" | "care" | "shipping">("details");
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [settingsError, setSettingsError] = useState(false);
@@ -483,7 +490,10 @@ export function RingDetailPage() {
       description: product?.description,
       noindex: notFound,
       canonicalPath: product ? `/rings/${product.slug}` : undefined,
-      image: product?.images[0]?.url ?? product?.onHandImageUrl ?? undefined,
+      image:
+      product?.images.find((image) => !isPlaceholderRingImage(image.url))?.url ??
+      product?.onHandImageUrl ??
+      undefined,
     }
   );
 
@@ -536,8 +546,21 @@ export function RingDetailPage() {
 
   const baseImages = useMemo(() => {
     if (!product) return [];
-    if (product.images.length > 0) return product.images;
-    return [{ url: "/images/rings/aurora-solitaire-diamond-ring-1.svg", altText: product.name, sortOrder: 1, metal: null }];
+    const realImages = product.images.filter(
+      (image) => !isPlaceholderRingImage(image.url)
+    );
+    if (realImages.length > 0) return realImages;
+    if (product.onHandImageUrl) {
+      return [
+        {
+          url: product.onHandImageUrl,
+          altText: product.name,
+          sortOrder: 1,
+          metal: null,
+        },
+      ];
+    }
+    return [];
   }, [product]);
 
   const selectedMetalValue = selectedMetalOption?.value ?? null;
@@ -726,9 +749,8 @@ export function RingDetailPage() {
   }
 
   const imageIndex = Math.min(selectedImage, Math.max(0, images.length - 1));
-  const currentImage = images[imageIndex];
+  const currentImage = images[imageIndex] ?? null;
   const related = (data?.product.relatedRings ?? []).slice(0, 4);
-  const trustItems = settings ? settings.trustItems : DEFAULT_TRUST_ITEMS;
   const returnsLine = settings?.returnsLineText || DEFAULT_RETURNS_LINE;
 
   const selectedMetalLabel = selectedMetalOption?.label ?? formatMetal(product.metal);
@@ -753,84 +775,22 @@ export function RingDetailPage() {
   const productLd = productJsonLd({
     name: product.name,
     description: product.description,
-    images:
-      product.images.length > 0
-        ? product.images.map((img) => absoluteUrl(img.url, window.location.origin))
-        : product.onHandImageUrl
-          ? [absoluteUrl(product.onHandImageUrl, window.location.origin)]
-          : [],
+    images: (() => {
+      const real = product.images
+        .filter((image) => !isPlaceholderRingImage(image.url))
+        .map((img) => absoluteUrl(img.url, window.location.origin));
+      if (real.length > 0) return real;
+      return product.onHandImageUrl
+        ? [absoluteUrl(product.onHandImageUrl, window.location.origin)]
+        : [];
+    })(),
     url: ringUrl,
     priceCents: fromPriceCents(product),
     inStock: product.variants.some((variant) => variant.stock > 0),
   });
-  const shipsByText = shipsByLabel(product.dispatchDays);
   const storyImageUrl =
-    product.onHandImageUrl ?? baseImages[1]?.url ?? baseImages[0]?.url ?? currentImage.url;
-  const specItems: { label: string; value: string; icon: React.ReactNode }[] = [
-    {
-      label: "Metal",
-      value: selectedMetalLabel,
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-          <circle cx="12" cy="14" r="6.5" />
-          <path d="M12 2.8 14.6 6 12 9 9.4 6 12 2.8Z" />
-        </svg>
-      ),
-    },
-    {
-      label: "Purity",
-      value: selectedPurityLabel,
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3 5 6v5c0 4.4 2.9 8.2 7 9.5 4.1-1.3 7-5.1 7-9.5V6l-7-3Z" />
-          <path d="m9 11.5 2 2 4-4" />
-        </svg>
-      ),
-    },
-    {
-      label: "Stone",
-      value: formatStone(product.stone),
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">
-          <path d="M7 4h10l4 5-9 11L3 9l4-5Z" />
-          <path d="M3 9h18M9 9l3 11 3-11M9 9l3-5 3 5" />
-        </svg>
-      ),
-    },
-  ];
-  if (product.shape) {
-    specItems.push({
-      label: "Shape",
-      value: formatShape(product.shape),
-      icon: <ShapeIcon shape={product.shape} className="h-5 w-5" />,
-    });
-  }
-  if (selectedCaratOption) {
-    specItems.push({
-      label: "Carat",
-      value: selectedCaratOption.label,
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3 4.5 8.5 12 21l7.5-12.5L12 3Z" />
-          <path d="M4.5 8.5h15M12 3v18" />
-        </svg>
-      ),
-    });
-  }
-  if (product.weightGrams) {
-    specItems.push({
-      label: "Approx. weight",
-      value: `${product.weightGrams} g`,
-      icon: (
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 4v3M6 8h12l3 11H3L6 8Z" />
-          <path d="M9.5 12.5a2.5 2.5 0 0 1 5 0" />
-        </svg>
-      ),
-    });
-  }
-
-  return (
+    product.onHandImageUrl ?? baseImages[1]?.url ?? baseImages[0]?.url ?? null;
+    return (
     <Layout hideBackLink>
       <JsonLd id="product-jsonld" data={productLd} />
       <main className="pb-28 md:pb-24 lg:pb-12">
@@ -847,23 +807,31 @@ export function RingDetailPage() {
                   onTouchStart={onTouchStart}
                   onTouchEnd={onTouchEnd}
                 >
-                  <button
-                    ref={mobileImageButtonRef}
-                    type="button"
-                    className="h-full w-full cursor-zoom-in"
-                    onClick={() => openZoom(imageIndex)}
-                    aria-label={`Zoom image: ${currentImage.altText}`}
-                  >
-                    <ResponsiveImage
-                      src={currentImage.url}
-                      alt={currentImage.altText}
-                      width={1000}
-                      height={1250}
-                      sizes="100vw"
-                      loading="eager"
-                      className="h-full w-full object-cover"
+                  {currentImage ? (
+                    <button
+                      ref={mobileImageButtonRef}
+                      type="button"
+                      className="h-full w-full cursor-zoom-in"
+                      onClick={() => openZoom(imageIndex)}
+                      aria-label={`Zoom image: ${currentImage.altText}`}
+                    >
+                      <ResponsiveImage
+                        src={currentImage.url}
+                        alt={currentImage.altText}
+                        width={1000}
+                        height={1250}
+                        sizes="100vw"
+                        loading="eager"
+                        className="h-full w-full object-cover"
+                      />
+                    </button>
+                  ) : (
+                    <ShapeImagePlaceholder
+                      shape={product.shape}
+                      label={product.name}
+                      className="h-full w-full"
                     />
-                  </button>
+                  )}
                   {images.length > 1 && (
                     <>
                       <button
@@ -927,17 +895,17 @@ export function RingDetailPage() {
               </div>
 
               <div className="hidden lg:block">
-                <button
-                  ref={mainImageButtonRef}
-                  type="button"
-                  onClick={() => openZoom(0)}
-                  className="detail-zoom block w-full cursor-zoom-in overflow-hidden border border-line bg-mist"
-                  aria-label={`Zoom image: ${images[0]?.altText ?? product.name}`}
-                >
-                  {images[0] ? (
+                {currentImage ? (
+                  <button
+                    ref={mainImageButtonRef}
+                    type="button"
+                    onClick={() => openZoom(imageIndex)}
+                    className="detail-zoom block w-full cursor-zoom-in overflow-hidden bg-mist"
+                    aria-label={`Zoom image: ${currentImage.altText}`}
+                  >
                     <ResponsiveImage
-                      src={images[0].url}
-                      alt={images[0].altText}
+                      src={currentImage.url}
+                      alt={currentImage.altText}
                       width={1200}
                       height={1500}
                       sizes="(min-width: 1024px) 50vw, 100vw"
@@ -945,36 +913,43 @@ export function RingDetailPage() {
                       fetchPriority="high"
                       className="aspect-[4/5] h-auto w-full object-cover"
                     />
-                  ) : null}
-                </button>
+                  </button>
+                ) : (
+                  <ShapeImagePlaceholder
+                    shape={product.shape}
+                    label={product.name}
+                    className="aspect-[4/5] w-full"
+                  />
+                )}
                 {images.length > 1 && (
-                  <div className="mt-3 grid grid-cols-2 gap-3">
-                    {images.slice(1, 9).map((img, offset) => {
-                      const idx = offset + 1;
+                  <div
+                    className="no-scrollbar mt-3 flex gap-2 overflow-x-auto"
+                    role="tablist"
+                    aria-label="Ring images"
+                  >
+                    {images.map((img, idx) => {
+                      const selected = idx === imageIndex;
                       return (
                         <button
                           key={`${img.url}-${idx}`}
                           type="button"
-                          onClick={() => openZoom(idx)}
-                          className="detail-zoom group relative aspect-[4/5] cursor-zoom-in overflow-hidden border border-line bg-mist"
-                          aria-label={`Zoom image ${idx + 1}: ${img.altText}`}
+                          role="tab"
+                          aria-selected={selected}
+                          onClick={() => setSelectedImage(idx)}
+                          className={`relative h-[72px] w-[72px] shrink-0 overflow-hidden border transition-colors ${
+                            selected ? "border-blue" : "border-line hover:border-blue"
+                          }`}
+                          aria-label={`Show image ${idx + 1}: ${img.altText}`}
                         >
                           <ResponsiveImage
                             src={img.url}
-                            alt={img.altText}
-                            width={900}
-                            height={1125}
-                            sizes="(min-width: 1024px) 25vw, 50vw"
+                            alt=""
+                            width={144}
+                            height={144}
+                            sizes="72px"
+                            ariaHidden
                             className="h-full w-full object-cover"
                           />
-                          <span
-                            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-midnight/0 opacity-0 transition-all duration-300 group-hover:bg-midnight/25 group-hover:opacity-100"
-                            aria-hidden="true"
-                          >
-                            <span className="border border-paper/60 bg-midnight/85 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-paper">
-                              Zoom
-                            </span>
-                          </span>
                         </button>
                       );
                     })}
@@ -991,7 +966,7 @@ export function RingDetailPage() {
               <div className="-mt-1 hidden lg:block">
                 <BackLink />
               </div>
-              <nav aria-label="Breadcrumb" className="-mb-3 text-xs uppercase tracking-[0.06em] text-stone sm:mb-0">
+              <nav aria-label="Breadcrumb" className="-mb-3 text-[13px] text-stone sm:mb-0">
                 <ol className="flex flex-wrap items-start gap-1 sm:items-center">
                   <li>
                     <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-blue sm:items-center">
@@ -1004,28 +979,36 @@ export function RingDetailPage() {
                       Rings
                     </Link>
                   </li>
-                  <li aria-hidden="true">/</li>
-                  <li className="px-1 text-midnight" aria-current="page">
-                    {product.name}
-                  </li>
+                  {product.shape ? (
+                    <>
+                      <li aria-hidden="true">/</li>
+                      <li className="px-1 text-midnight" aria-current="page">
+                        {formatShape(product.shape)}
+                      </li>
+                    </>
+                  ) : null}
                 </ol>
               </nav>
 
-              <p className="label-gold leading-none sm:leading-normal">{product.category.name}</p>
-              <h1 className="mt-0.5 font-display text-2xl leading-[1.2] text-midnight sm:mt-2 sm:text-4xl sm:leading-[1.04] md:text-5xl">
+              <h1 className="mt-2 font-display text-[28px] leading-[1.15] text-midnight sm:text-[32px] sm:leading-[1.1]">
                 {product.name}
               </h1>
-              <p className="mt-1.5 font-display text-2xl text-midnight sm:mt-3 md:text-3xl" aria-live="polite">
+              <p className="mt-2 font-display text-2xl text-midnight sm:text-3xl" aria-live="polite">
                 {formatPriceCents(displayPriceCents)}
               </p>
+              <p className="mt-3 text-sm leading-6 text-stone">
+                {product.category.name} in {selectedPurityLabel} {selectedMetalLabel}, set with{" "}
+                {formatStone(product.stone).toLowerCase()}
+                {product.shape ? `, ${formatShape(product.shape).toLowerCase()} cut` : ""}.
+              </p>
 
-              {/* Metal colour swatches with names */}
+              {/* Metal colour swatches with full names */}
               {metalGroup && selectedMetalOption && (
-                <div className="mt-3 sm:mt-5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone" aria-live="polite">
-                    Metal colour: <span className="text-midnight">{selectedMetalOption.label}</span>
+                <div className="mt-4 sm:mt-5">
+                  <p className="label-caps" aria-live="polite">
+                    Metal
                   </p>
-                  <div className="mt-2 flex flex-nowrap gap-2 sm:flex-wrap" role="group" aria-label="Metal colour">
+                  <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Metal colour">
                     {metalGroup.options.map((option) => {
                       const selected = option.value === selectedMetalOption.value;
                       const label = `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
@@ -1037,18 +1020,18 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`inline-flex min-h-[60px] min-w-[44px] flex-col items-center justify-center gap-2 rounded-sm border px-2 py-1 transition-colors sm:min-w-[56px] sm:gap-1.5 sm:px-2.5 sm:py-2 ${
+                          className={`inline-flex min-h-[48px] min-w-[104px] flex-1 basis-[104px] items-center gap-2.5 border px-3 py-2 text-left text-sm transition-colors ${
                             selected
-                              ? "border-blue bg-paper shadow-[inset_0_0_0_1px_rgb(var(--color-brass))]"
-                              : "border-line bg-paper hover:border-blue"
+                              ? "border-blue bg-white shadow-[inset_0_0_0_1px_rgb(var(--color-blue))]"
+                              : "border-line bg-white hover:border-blue"
                           }`}
                         >
                           <span
-                            className="block h-6 w-6 rounded-full border border-midnight/15 sm:h-7 sm:w-7"
+                            className="block h-6 w-6 shrink-0 rounded-full border border-midnight/15"
                             style={{ background: swatchForOption(option) }}
                             aria-hidden="true"
                           />
-                          <span className="max-w-[92px] truncate text-xs font-semibold uppercase tracking-[0.06em] text-midnight sm:text-xs">
+                          <span className="min-w-0 whitespace-normal break-words text-midnight">
                             {option.label}
                           </span>
                         </button>
@@ -1074,10 +1057,10 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`min-h-[44px] rounded-full border px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
+                          className={`min-h-[44px] rounded-[2px] border px-4 text-sm font-medium transition-colors ${
                             selected
                               ? "border-blue bg-blue text-paper"
-                              : "border-line bg-paper text-midnight hover:border-blue"
+                              : "border-blue bg-transparent text-blue hover:bg-blue/5"
                           }`}
                         >
                           {option.label}
@@ -1104,10 +1087,10 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`min-h-[44px] rounded-full border px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
+                          className={`min-h-[44px] rounded-[2px] border px-4 text-sm font-medium transition-colors ${
                             selected
                               ? "border-blue bg-blue text-paper"
-                              : "border-line bg-paper text-midnight hover:border-blue"
+                              : "border-blue bg-transparent text-blue hover:bg-blue/5"
                           }`}
                         >
                           {option.label}
@@ -1269,14 +1252,30 @@ export function RingDetailPage() {
                   disabled={!canPurchase}
                   className="btn-secondary w-full"
                 >
-                  Buy it now
+                  Buy now
                 </button>
               </div>
 
-              <p className="mt-4 text-sm font-semibold text-midnight">{shipsByText}</p>
-              <p className="mt-1 text-xs leading-5 text-stone">
-                Insured shipping to the USA &middot; Duties shown at checkout
-              </p>
+              <ul className="mt-5 space-y-2 border-y border-line py-4" aria-label="Order facts">
+                <li className="flex items-center gap-2.5">
+                  <TrustLineIcon name="box" className="h-5 w-5 shrink-0 text-blue" />
+                  <span className="text-[13px] leading-5 text-stone">
+                    Dispatch in {product.dispatchDays} days
+                  </span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <TrustLineIcon name="shield" className="h-5 w-5 shrink-0 text-blue" />
+                  <span className="text-[13px] leading-5 text-stone">
+                    Insured shipping to the USA
+                  </span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <TrustLineIcon name="receipt" className="h-5 w-5 shrink-0 text-blue" />
+                  <span className="text-[13px] leading-5 text-stone">
+                    Duties shown at checkout
+                  </span>
+                </li>
+              </ul>
 
               {confirmation && (
                 <div
@@ -1298,35 +1297,6 @@ export function RingDetailPage() {
                 <p className="mt-3 text-sm text-red-800">Fix the engraving text to continue.</p>
               )}
 
-              {/* Spec grid with icons for fields that exist */}
-              <dl className="mt-6 grid grid-cols-2 gap-x-4 gap-y-4 border-y border-line py-5">
-                {specItems.map((item) => (
-                  <div key={item.label} className="flex min-w-0 items-center gap-2.5">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-blue/40 bg-paper text-blue" aria-hidden="true">
-                      {item.icon}
-                    </span>
-                    <div className="min-w-0">
-                      <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
-                        {item.label}
-                      </dt>
-                      <dd className="mt-0.5 truncate text-sm text-midnight">{item.value}</dd>
-                    </div>
-                  </div>
-                ))}
-              </dl>
-
-              {/* Trust row */}
-              {trustItems.length > 0 && (
-                <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3" aria-label="Why shop with Jerlia">
-                  {trustItems.map((item, idx) => (
-                    <li key={`${item.icon}-${idx}`} className="flex items-center gap-2">
-                      <TrustIconSvg icon={item.icon} className="h-5 w-5 shrink-0 text-blue" />
-                      <span className="text-xs leading-5 text-stone">{item.label}</span>
-                    </li>
-                  ))}
-                </ul>
-              )}
-
               {/* Returns line */}
               <p className="mt-4">
                 <Link
@@ -1340,7 +1310,7 @@ export function RingDetailPage() {
           </div>
         </div>
 
-        {/* Full-width olive-night STORY band with arch lifestyle photo */}
+        {/* Full-width story band with a lifestyle photo */}
         <section
           className="on-dark relative isolate mt-8 overflow-hidden bg-midnight py-16 text-paper sm:mt-16 md:mt-24 md:py-24"
           aria-labelledby="ring-story-heading"
@@ -1348,14 +1318,22 @@ export function RingDetailPage() {
           <div className="container-page grid items-center gap-4 sm:gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="mx-auto w-[70%] min-w-0 sm:mx-0 sm:w-auto lg:col-span-5">
               <MediaFrame tone="dark" className="aspect-square sm:aspect-[4/5]">
-                <ResponsiveImage
-                  src={storyImageUrl}
-                  alt={product.onHandImageUrl ? `${product.name} on hand` : product.name}
-                  width={1000}
-                  height={1250}
-                  sizes="(min-width: 1024px) 40vw, 70vw"
-                  className="h-full w-full object-cover"
-                />
+                {storyImageUrl ? (
+                  <ResponsiveImage
+                    src={storyImageUrl}
+                    alt={product.onHandImageUrl ? `${product.name} on hand` : product.name}
+                    width={1000}
+                    height={1250}
+                    sizes="(min-width: 1024px) 40vw, 70vw"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <ShapeImagePlaceholder
+                    shape={product.shape}
+                    label={product.name}
+                    className="h-full w-full"
+                  />
+                )}
               </MediaFrame>
             </div>
             <div className="min-w-0 text-center sm:text-left lg:col-span-7">
@@ -1430,119 +1408,155 @@ export function RingDetailPage() {
               </dl>
             </section>
 
-            {/* Details accordions */}
-            <div className="border-t border-line">
-              <details className="group border-b border-line">
-                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-medium text-midnight [&::-webkit-details-marker]:hidden">
-                  <span>Details &amp; care</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="shrink-0 text-blue transition-transform group-open:rotate-180">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </summary>
-                <div className="pb-5 text-sm leading-7 text-stone">
-                  <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+            {/* Details / Care / Shipping tabs */}
+            <div className="min-w-0">
+              <div
+                role="tablist"
+                aria-label="Ring information"
+                className="flex flex-wrap gap-1 border-b border-line"
+              >
+                {(
+                  [
+                    { id: "details", label: "Details" },
+                    { id: "care", label: "Care" },
+                    { id: "shipping", label: "Shipping & returns" },
+                  ] as const
+                ).map((tab) => {
+                  const selected = infoTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      role="tab"
+                      id={`ring-tab-${tab.id}`}
+                      aria-selected={selected}
+                      aria-controls={`ring-panel-${tab.id}`}
+                      onClick={() => setInfoTab(tab.id)}
+                      className="tab-btn"
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div
+                id="ring-panel-details"
+                role="tabpanel"
+                aria-labelledby="ring-tab-details"
+                hidden={infoTab !== "details"}
+                tabIndex={0}
+                className="py-5 text-sm leading-7 text-stone"
+              >
+                <dl className="grid grid-cols-2 gap-x-6 gap-y-4">
+                  <div>
+                    <dt className="text-stone">Metal</dt>
+                    <dd className="mt-1 text-midnight">{formatMetal(product.metal)}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-stone">Purity</dt>
+                    <dd className="mt-1 text-midnight">{product.purity}</dd>
+                  </div>
+                  <div>
+                    <dt className="text-stone">Stone</dt>
+                    <dd className="mt-1 text-midnight">{formatStone(product.stone)}</dd>
+                  </div>
+                  {product.shape ? (
                     <div>
-                      <dt className="text-stone">Metal</dt>
-                      <dd className="mt-1 text-midnight">{formatMetal(product.metal)}</dd>
+                      <dt className="text-stone">Shape</dt>
+                      <dd className="mt-1 text-midnight">{formatShape(product.shape)}</dd>
                     </div>
-                    <div>
-                      <dt className="text-stone">Purity</dt>
-                      <dd className="mt-1 text-midnight">{product.purity}</dd>
-                    </div>
-                    <div>
-                      <dt className="text-stone">Stone</dt>
-                      <dd className="mt-1 text-midnight">{formatStone(product.stone)}</dd>
-                    </div>
-                    {product.shape ? (
-                      <div>
-                        <dt className="text-stone">Shape</dt>
-                        <dd className="mt-1 text-midnight">{formatShape(product.shape)}</dd>
-                      </div>
-                    ) : null}
-                    <div>
-                      <dt className="text-stone">Weight</dt>
-                      <dd className="mt-1 text-midnight">{product.weightGrams} g</dd>
-                    </div>
-                    <div>
-                      <dt className="text-stone">Style</dt>
-                      <dd className="mt-1 text-midnight">{formatEnumLabel(product.style)}</dd>
-                    </div>
-                  </dl>
-                  <div className="mt-5 space-y-3">
+                  ) : null}
+                  <div>
+                    <dt className="text-stone">Weight</dt>
+                    <dd className="mt-1 text-midnight">{product.weightGrams} g</dd>
+                  </div>
+                  <div>
+                    <dt className="text-stone">Style</dt>
+                    <dd className="mt-1 text-midnight">{formatEnumLabel(product.style)}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div
+                id="ring-panel-care"
+                role="tabpanel"
+                aria-labelledby="ring-tab-care"
+                hidden={infoTab !== "care"}
+                tabIndex={0}
+                className="space-y-3 py-5 text-sm leading-7 text-stone"
+              >
+                <p>
+                  Keep your ring away from harsh chemicals, lotions and perfume, and remove it
+                  before swimming, showering or exercising.
+                </p>
+                <p>
+                  Store it separately in a soft pouch or box to prevent scratches. Clean gently
+                  with a soft, dry cloth; for a deeper clean, use warm water with a drop of mild
+                  soap and a soft brush, then dry thoroughly.
+                </p>
+              </div>
+
+              <div
+                id="ring-panel-shipping"
+                role="tabpanel"
+                aria-labelledby="ring-tab-shipping"
+                hidden={infoTab !== "shipping"}
+                tabIndex={0}
+                className="py-5 text-sm leading-7 text-stone"
+              >
+                {settingsLoading ? (
+                  <p>Loading shipping details...</p>
+                ) : settingsError || !settings ? (
+                  <div className="space-y-3">
+                    <p>Shipping and import duties are calculated at checkout.</p>
                     <p>
-                      Keep your ring away from harsh chemicals, lotions and perfume, and remove it
-                      before swimming, showering or exercising.
-                    </p>
-                    <p>
-                      Store it separately in a soft pouch or box to prevent scratches. Clean gently
-                      with a soft, dry cloth; for a deeper clean, use warm water with a drop of mild
-                      soap and a soft brush, then dry thoroughly.
+                      See our{" "}
+                      <Link to="/shipping" className="text-link inline-flex min-h-[44px] items-center">
+                        Shipping
+                      </Link>{" "}
+                      and{" "}
+                      <Link to="/returns" className="text-link inline-flex min-h-[44px] items-center">
+                        Returns
+                      </Link>{" "}
+                      pages for full details.
                     </p>
                   </div>
-                </div>
-              </details>
-
-              <details className="group border-b border-line">
-                <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 py-3 text-sm font-medium text-midnight [&::-webkit-details-marker]:hidden">
-                  <span>Shipping &amp; returns</span>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true" className="shrink-0 text-blue transition-transform group-open:rotate-180">
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </summary>
-                <div className="pb-5 text-sm leading-7 text-stone">
-                  {settingsLoading ? (
-                    <p>Loading shipping details...</p>
-                  ) : settingsError || !settings ? (
-                    <div className="space-y-3">
-                      <p>Shipping and import duties are calculated at checkout.</p>
-                      <p>
-                        See our{" "}
-                        <Link to="/shipping" className="text-link inline-flex min-h-[44px] items-center">
-                          Shipping
-                        </Link>{" "}
-                        and{" "}
-                        <Link to="/returns" className="text-link inline-flex min-h-[44px] items-center">
-                          Returns
-                        </Link>{" "}
-                        pages for full details.
-                      </p>
-                    </div>
-                  ) : (
-                    <div className="space-y-3">
-                      <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
-                        <div>
-                          <dt className="text-stone">Flat shipping fee</dt>
-                          <dd className="mt-1 text-midnight">{formatPriceCents(settings.shippingFeeCents)}</dd>
-                        </div>
-                        <div>
-                          <dt className="text-stone">US import duties</dt>
-                          <dd className="mt-1 text-midnight">{settings.importDutyPercent}% of subtotal</dd>
-                        </div>
-                      </dl>
-                      <p>
-                        Shipping is a flat fee and import duties are calculated at checkout. Orders
-                        are shipped insured to addresses in the United States.
-                      </p>
-                      <p>
-                        See our{" "}
-                        <Link to="/shipping" className="text-link inline-flex min-h-[44px] items-center">
-                          Shipping
-                        </Link>{" "}
-                        and{" "}
-                        <Link to="/returns" className="text-link inline-flex min-h-[44px] items-center">
-                          Returns
-                        </Link>{" "}
-                        pages for full details.
-                      </p>
-                    </div>
-                  )}
-                  <p className="mt-3">
-                    <Link to="/returns" className="text-link inline-flex min-h-[44px] items-center">
-                      {returnsLine}
-                    </Link>
-                  </p>
-                </div>
-              </details>
+                ) : (
+                  <div className="space-y-3">
+                    <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
+                      <div>
+                        <dt className="text-stone">Flat shipping fee</dt>
+                        <dd className="mt-1 text-midnight">{formatPriceCents(settings.shippingFeeCents)}</dd>
+                      </div>
+                      <div>
+                        <dt className="text-stone">US import duties</dt>
+                        <dd className="mt-1 text-midnight">{settings.importDutyPercent}% of subtotal</dd>
+                      </div>
+                    </dl>
+                    <p>
+                      Shipping is a flat fee and import duties are calculated at checkout. Orders
+                      are shipped insured to addresses in the United States.
+                    </p>
+                    <p>
+                      See our{" "}
+                      <Link to="/shipping" className="text-link inline-flex min-h-[44px] items-center">
+                        Shipping
+                      </Link>{" "}
+                      and{" "}
+                      <Link to="/returns" className="text-link inline-flex min-h-[44px] items-center">
+                        Returns
+                      </Link>{" "}
+                      pages for full details.
+                    </p>
+                  </div>
+                )}
+                <p className="mt-3">
+                  <Link to="/returns" className="text-link inline-flex min-h-[44px] items-center">
+                    {returnsLine}
+                  </Link>
+                </p>
+              </div>
             </div>
           </div>
 

@@ -5,6 +5,7 @@ import { useAdminAuth } from "../../lib/adminAuth";
 import { adminRequest, type AdminProduct, type AdminProductListResponse } from "../../lib/adminApi";
 import { formatPriceCents } from "../../lib/format";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
+import { isPlaceholderRingImage } from "../../lib/responsiveImage";
 import { labelForMetal, labelForShape, labelForStyle, METAL_OPTIONS, SHAPE_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS } from "../../lib/catalog";
 
 const COLUMNS = [
@@ -413,12 +414,13 @@ export function AdminProductsPage() {
       <ul className="mt-4 space-y-3 md:hidden">
         {items.map((product) => {
           const { stock, sizes, hasLow } = inventoryOf(product);
+          const thumb = product.images.find((image) => !isPlaceholderRingImage(image.url)) ?? null;
           return (
             <li key={product.id} className="rounded-[14px] border border-line bg-paper p-4">
               <div className="flex items-start gap-3">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-mist">
-                  {product.images[0] ? (
-                    <ResponsiveImage src={product.images[0].url} alt="" width={56} height={56} sizes="56px" className="h-full w-full object-cover" />
+                  {thumb ? (
+                    <ResponsiveImage src={thumb.url} alt="" width={56} height={56} sizes="56px" className="h-full w-full object-cover" />
                   ) : null}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -485,6 +487,7 @@ export function AdminProductsPage() {
               const stock = product.variants.reduce((sum, variant) => sum + Math.max(0, variant.stock), 0);
               const sizes = product.variants.filter((variant) => variant.stock > 0).length;
               const hasLow = product.variants.some((variant) => variant.stock <= 1);
+              const thumb = product.images.find((image) => !isPlaceholderRingImage(image.url)) ?? null;
               return (
                 <tr key={product.id} className={`transition-colors hover:bg-champagne/20 ${selected.includes(product.id) ? "bg-serenity/20" : ""}`}>
                   <td className="px-3 py-3">
@@ -493,8 +496,8 @@ export function AdminProductsPage() {
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-mist">
-                        {product.images[0] ? (
-                          <ResponsiveImage src={product.images[0].url} alt="" width={40} height={40} sizes="40px" className="h-full w-full object-cover" />
+                        {thumb ? (
+                          <ResponsiveImage src={thumb.url} alt="" width={40} height={40} sizes="40px" className="h-full w-full object-cover" />
                         ) : null}
                       </span>
                       <span className="min-w-0">
