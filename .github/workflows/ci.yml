@@ -82,7 +82,7 @@ jobs:
         working-directory: backend
         env:
           DATABASE_URL: ${{ env.DEV_DATABASE_URL }}
-        run: npm run seed
+        run: npm run prisma:seed
 
       - name: Build backend
         working-directory: backend
