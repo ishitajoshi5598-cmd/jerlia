@@ -291,7 +291,7 @@ export function AdminProductsPage() {
           ["Inventory value", formatPriceCents(summary.inventoryValue)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-[14px] border border-line bg-paper px-4 py-3">
-            <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">{label}</dt>
+            <dt className="text-[10px] uppercase tracking-[0.06em] text-blue">{label}</dt>
             <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{value}</dd>
           </div>
         ))}
@@ -458,7 +458,7 @@ export function AdminProductsPage() {
       <div className="relative mt-4 hidden overflow-x-auto rounded-[14px] border border-line bg-paper md:block">
         <table className="w-full min-w-[1020px] text-left text-sm">
           <caption className="sr-only">Admin product list</caption>
-          <thead className="bg-mist text-[11px] uppercase tracking-[0.14em] text-stone">
+          <thead className="bg-mist text-[11px] uppercase tracking-[0.06em] text-stone">
             <tr>
               <th scope="col" className="w-10 px-3 py-3">
                 <input

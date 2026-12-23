@@ -169,7 +169,7 @@ export function CartPage() {
                           <button
                             type="button"
                             onClick={() => remove(line.key)}
-                            className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-stone underline underline-offset-4 hover:text-midnight"
+                            className="min-h-[44px] text-xs uppercase tracking-[0.06em] text-stone underline underline-offset-4 hover:text-midnight"
                           >
                             Remove
                           </button>
@@ -183,7 +183,7 @@ export function CartPage() {
 
             <aside className="lg:col-span-4" aria-label="Order summary">
               <div className="border-t border-line pt-6 lg:sticky lg:top-24">
-                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Summary</h2>
+                <h2 className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Summary</h2>
                 <dl className="mt-6 space-y-3 text-sm">
                   <div className="flex items-center justify-between">
                     <dt className="text-stone">Subtotal</dt>
@@ -211,7 +211,7 @@ export function CartPage() {
                 )}
 
                 {hasIssues ? (
-                  <span className="mt-6 inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center bg-mist px-7 py-3 text-xs font-medium uppercase tracking-[0.16em] text-stone" aria-disabled="true">
+                  <span className="mt-6 inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center bg-mist px-7 py-3 text-xs font-medium uppercase tracking-[0.06em] text-stone" aria-disabled="true">
                     Checkout
                   </span>
                 ) : (

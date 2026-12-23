@@ -99,7 +99,7 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
         <p className="label-caps">Fulfilment progress</p>
         {isException && current && (
           <span
-            className={`inline-block px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.12em] ${fulfillmentBadgeClass(current)}`}
+            className={`inline-block px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] ${fulfillmentBadgeClass(current)}`}
           >
             {fulfillmentStatusLabel(current)}
           </span>
@@ -129,7 +129,7 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
                 >
                   {step.state === "done" ? "\u2713" : index + 1}
                 </span>
-                <span className={`mt-2 text-[10px] uppercase leading-4 tracking-[0.14em] ${labelClass}`}>
+                <span className={`mt-2 text-[10px] uppercase leading-4 tracking-[0.06em] ${labelClass}`}>
                   {step.label}
                   <span className="sr-only">
                     {step.state === "current"
@@ -292,7 +292,7 @@ function LegacyStatusPanel({
             type="button"
             disabled={updating !== null}
             onClick={() => void updateStatus(next)}
-            className="inline-flex min-h-[44px] items-center justify-center border border-midnight bg-midnight px-5 text-xs font-semibold uppercase tracking-[0.14em] text-paper hover:bg-midnight disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center border border-midnight bg-midnight px-5 text-xs font-semibold uppercase tracking-[0.06em] text-paper hover:bg-midnight disabled:opacity-50"
           >
             {updating === next ? "Updating..." : `Mark as ${formatEnumLabel(next)}`}
           </button>
@@ -606,7 +606,7 @@ export function AdminOrderDetailPage() {
               type="button"
               onClick={() => void downloadInvoice()}
               disabled={downloadingInvoice || sellerDetailsComplete === false}
-              className="mt-3 inline-flex min-h-[44px] items-center justify-center border border-midnight px-5 text-xs font-semibold uppercase tracking-[0.14em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center border border-midnight px-5 text-xs font-semibold uppercase tracking-[0.06em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
             >
               {downloadingInvoice ? "Preparing invoice..." : "Download invoice"}
             </button>
@@ -697,7 +697,7 @@ export function AdminOrderDetailPage() {
                       setRefundFormOpen(false);
                       setActiveToStatus((cur) => (cur === to ? null : to));
                     }}
-                    className={`inline-flex min-h-[44px] items-center justify-center border px-4 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${isActive ? activeOverride : base}`}
+                    className={`inline-flex min-h-[44px] items-center justify-center border px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${isActive ? activeOverride : base}`}
                   >
                     {transitionActionLabel(currentStatus, to)}
                   </button>
@@ -883,7 +883,7 @@ export function AdminOrderDetailPage() {
                     setActiveToStatus(null);
                     setRefundFormOpen(true);
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center border border-midnight px-4 text-xs font-semibold uppercase tracking-[0.14em] text-midnight transition-colors hover:bg-mist"
+                  className="inline-flex min-h-[44px] items-center justify-center border border-midnight px-4 text-xs font-semibold uppercase tracking-[0.06em] text-midnight transition-colors hover:bg-mist"
                 >
                   Record a refund
                 </button>
@@ -1112,7 +1112,7 @@ export function AdminOrderDetailPage() {
                           type="button"
                           disabled={retryingEmailId !== null || !csrfToken}
                           onClick={() => void retryEmail(email)}
-                          className="inline-flex min-h-[40px] items-center justify-center border border-midnight px-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex min-h-[40px] items-center justify-center border border-midnight px-3.5 text-xs font-semibold uppercase tracking-[0.06em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {retryingEmailId === email.id ? "Retrying..." : "Retry email"}
                         </button>

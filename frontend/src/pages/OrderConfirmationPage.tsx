@@ -215,7 +215,7 @@ export function OrderConfirmationPage() {
             </div>
 
             <div className="mt-10">
-              <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Items</h2>
+              <h2 className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Items</h2>
               <ul className="mt-4 divide-y divide-line border-y border-line">
                 {order.items.map((item, index) => (
                   <li key={`${item.productName}-${item.ringSize}-${index}`} className="flex items-start justify-between gap-4 py-4 text-sm">

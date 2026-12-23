@@ -83,7 +83,7 @@ export function FakePaymentScreen({
             disabled={busy !== null}
             aria-busy={busy === "fail"}
             data-testid="fake-pay-fail"
-            className="inline-flex min-h-[48px] w-full items-center justify-center border border-red-700 bg-paper px-6 py-3 text-xs font-medium uppercase tracking-[0.16em] text-red-800 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[48px] w-full items-center justify-center border border-red-700 bg-paper px-6 py-3 text-xs font-medium uppercase tracking-[0.06em] text-red-800 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Fail payment
           </button>

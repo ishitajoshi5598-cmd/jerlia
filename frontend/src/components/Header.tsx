@@ -134,7 +134,7 @@ function MobileMenuIcon({ name }: { name: string }) {
 }
 
 function navLinkClass(active: boolean): string {
-  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-medium tracking-[0.01em] transition-colors xl:px-3 ${
+  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-medium tracking-[0.06em] transition-colors xl:px-3 ${
     active
       ? "text-blue underline decoration-blue decoration-1 underline-offset-[7px]"
       : "text-midnight hover:text-blue"
@@ -145,7 +145,7 @@ const megaSubLinkClass =
   "flex min-h-[44px] items-center justify-between gap-3 text-sm text-midnight transition-colors hover:text-blue";
 
 const quickLinkClass = (active: boolean) =>
-  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[13px] tracking-[0.01em] transition-colors ${
+  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[13px] tracking-[0.06em] transition-colors ${
     active
       ? "bg-serenity/40 font-medium text-midnight"
       : "text-stone hover:text-midnight"

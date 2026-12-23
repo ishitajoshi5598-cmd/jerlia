@@ -626,14 +626,14 @@ export function CheckoutPage() {
             <section className="lg:col-span-7">
               <form onSubmit={onSubmit} noValidate className="space-y-8">
                 <fieldset className="space-y-5">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Contact</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Contact</legend>
                   {field("name", "Full name", { autoComplete: "name" })}
                   {field("email", "Email", { type: "email", autoComplete: "email" })}
                   {field("phone", "Phone", { type: "tel", autoComplete: "tel", placeholder: "+1 555 000 0000" })}
                 </fieldset>
 
                 <fieldset className="space-y-5 border-t border-line pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Shipping address</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Shipping address</legend>
                   <p className="text-sm text-stone">We currently ship to addresses in the United States only.</p>
                   {field("line1", "Address line 1", { autoComplete: "address-line1" })}
                   {field("line2", "Address line 2", { autoComplete: "address-line2", required: false })}
@@ -686,7 +686,7 @@ export function CheckoutPage() {
                 </fieldset>
 
                 <fieldset className="space-y-3 border-t border-line pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Payment</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Payment</legend>
                   {settings?.paymentProvider === "fake" ? (
                     <p className="text-sm text-stone">
                       After you continue, a test payment screen opens where you can simulate success, failure, or closing without paying. No real money is charged, and payment is still verified on our server before your order is confirmed.
@@ -754,7 +754,7 @@ export function CheckoutPage() {
 
             <aside className="lg:col-span-5" aria-label="Order summary">
               <div className="border-t border-line pt-6 lg:sticky lg:top-24">
-                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Order summary</h2>
+                <h2 className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Order summary</h2>
                 <ul className="mt-6 divide-y divide-line">
                   {lines.map((line) => {
                     const q = line.quote;

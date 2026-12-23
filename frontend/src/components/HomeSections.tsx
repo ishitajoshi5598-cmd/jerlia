@@ -94,7 +94,7 @@ export function AnnouncementBar({
       <div className="container-page flex min-h-[44px] items-center justify-center gap-3 py-1.5 text-center">
         <p
           key={message.id}
-          className="flex flex-wrap items-center justify-center gap-x-3 text-xs tracking-[0.04em] text-paper"
+          className="flex flex-wrap items-center justify-center gap-x-3 text-xs tracking-[0.06em] text-paper"
           aria-live="polite"
         >
           <span>{message.text}</span>

@@ -45,15 +45,15 @@ export function AdminCustomerDetailPage() {
 
           <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3">
             <div className="rounded-[14px] border border-line bg-paper px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">Orders</dt>
+              <dt className="text-[10px] uppercase tracking-[0.06em] text-blue">Orders</dt>
               <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{customer.orders}</dd>
             </div>
             <div className="rounded-[14px] border border-line bg-paper px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">Total spent (net)</dt>
+              <dt className="text-[10px] uppercase tracking-[0.06em] text-blue">Total spent (net)</dt>
               <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{formatPriceCents(customer.spentCents)}</dd>
             </div>
             <div className="rounded-[14px] border border-line bg-paper px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">Last order</dt>
+              <dt className="text-[10px] uppercase tracking-[0.06em] text-blue">Last order</dt>
               <dd className="mt-1 text-sm text-midnight">
                 {customer.orderItems[0]
                   ? new Date(customer.orderItems[0].createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
@@ -65,7 +65,7 @@ export function AdminCustomerDetailPage() {
           <div className="relative mt-6 overflow-x-auto rounded-[14px] border border-line bg-paper">
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">Orders for this customer</caption>
-              <thead className="bg-mist text-[11px] uppercase tracking-[0.14em] text-stone">
+              <thead className="bg-mist text-[11px] uppercase tracking-[0.06em] text-stone">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">Order</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Date</th>

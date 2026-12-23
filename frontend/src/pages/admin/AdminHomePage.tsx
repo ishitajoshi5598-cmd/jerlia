@@ -1204,7 +1204,7 @@ export function AdminHomePage() {
               <div className="mt-5 grid gap-6 md:grid-cols-2">
                 {form.styleTiles.map((tile) => (
                   <div key={tile.style} className="border border-line bg-paper p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
                       Style: {tile.style} · links to /rings?style={tile.style}
                     </p>
                     <div className="mt-3">
@@ -1336,7 +1336,7 @@ export function AdminHomePage() {
               <div className="mt-5 grid gap-4 lg:grid-cols-3">
                 {form.giftGuideLinks.map((link, index) => (
                   <div key={link.id} className="border border-line bg-paper p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
                       Link {index + 1}
                     </p>
                     <div className="mt-3 space-y-3">

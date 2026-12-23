@@ -430,7 +430,7 @@ export function AdminDashboardPage() {
             </button>
           ))}
         </div>
-        <p className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.16em] text-stone">
+        <p className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.06em] text-stone">
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className={`h-2 w-2 rounded-full ${visits ? "bg-emerald-600" : "bg-stone"}`} />
             Visitors now <span className="text-midnight">{visits?.visitorsNow ?? 0}</span>
@@ -479,7 +479,7 @@ export function AdminDashboardPage() {
       <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {kpiTiles.map((tile) => (
           <article key={tile.label} className="min-w-0 rounded-[14px] border border-line bg-paper p-4">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-blue">{tile.label}</p>
+            <p className="text-[10px] uppercase tracking-[0.06em] text-blue">{tile.label}</p>
             <p className="mt-2 font-display text-2xl leading-none text-midnight tabular-nums">
               {loading && orders.length === 0 ? "\u2026" : tile.value}
             </p>
@@ -494,7 +494,7 @@ export function AdminDashboardPage() {
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="rounded-[14px] border border-line bg-paper p-5" aria-labelledby="recent-orders-heading">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="recent-orders-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
+            <h2 id="recent-orders-heading" className="text-[11px] font-semibold uppercase tracking-[0.06em] text-blue">
               Recent orders
             </h2>
             <Link to="/admin/orders" className="text-xs text-blue underline underline-offset-4 hover:text-midnight">
@@ -526,7 +526,7 @@ export function AdminDashboardPage() {
         </section>
 
         <section className="rounded-[14px] border border-line bg-paper p-5" aria-labelledby="sales-heading">
-          <h2 id="sales-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
+          <h2 id="sales-heading" className="text-[11px] font-semibold uppercase tracking-[0.06em] text-blue">
             Sales over time
           </h2>
           <p className="mt-1 text-sm text-stone">{periodConfig.label} &middot; paid orders only</p>
@@ -538,7 +538,7 @@ export function AdminDashboardPage() {
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <section className="min-w-0 overflow-hidden rounded-[14px] border border-line bg-paper p-5" aria-labelledby="top-rings-heading">
-          <h2 id="top-rings-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
+          <h2 id="top-rings-heading" className="text-[11px] font-semibold uppercase tracking-[0.06em] text-blue">
             Top rings
           </h2>
           {topRings && topRings.length > 0 ? (
@@ -562,7 +562,7 @@ export function AdminDashboardPage() {
         </section>
 
         <section className="min-w-0 overflow-hidden rounded-[14px] border border-line bg-paper p-5" aria-labelledby="low-stock-heading">
-          <h2 id="low-stock-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
+          <h2 id="low-stock-heading" className="text-[11px] font-semibold uppercase tracking-[0.06em] text-blue">
             Low stock
           </h2>
           {lowStock && lowStock.length > 0 ? (

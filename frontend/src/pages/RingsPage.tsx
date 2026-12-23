@@ -1015,7 +1015,7 @@ export function RingsPage() {
           <div className="container-page">
             <nav
               aria-label="Breadcrumb"
-              className="text-xs uppercase tracking-[0.12em] text-stone"
+              className="text-xs uppercase tracking-[0.06em] text-stone"
             >
               <ol className="flex flex-wrap items-center gap-1">
                 <li>
@@ -1039,7 +1039,7 @@ export function RingsPage() {
               {ringsBannerTitle(urlFilters)}
             </h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-stone md:text-base">
-              Fine rings in precious metals and considered stones.
+              Rings in gold, platinum and silver with diamonds and coloured stones.
             </p>
           </div>
         </section>
@@ -1355,7 +1355,7 @@ export function RingsPage() {
             {TRUST_LINES.map((line) => (
               <li
                 key={line}
-                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-stone"
+                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-stone"
               >
                 <span aria-hidden="true" className="h-1 w-1 rounded-full bg-champagne" />
                 {line}

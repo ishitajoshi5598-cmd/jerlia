@@ -39,7 +39,7 @@ export function Layout({
   return (
     <div className="storefront flex min-h-screen flex-col bg-paper text-midnight">
       <div className="bg-midnight text-paper">
-        <p className="container-page py-2 text-center text-xs font-medium tracking-[0.02em]">
+        <p className="container-page py-2 text-center text-xs font-medium tracking-[0.06em]">
           Demo site. Products are not for sale and no orders will be fulfilled. Images
           are illustrative.
         </p>

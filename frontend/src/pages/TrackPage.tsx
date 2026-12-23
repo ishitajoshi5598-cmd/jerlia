@@ -87,7 +87,7 @@ function LookupForm({
         <div>
           <label
             htmlFor="track-order-number"
-            className="block text-xs font-semibold uppercase tracking-[0.18em] text-blue"
+            className="block text-xs font-semibold uppercase tracking-[0.06em] text-blue"
           >
             Order number
           </label>
@@ -108,7 +108,7 @@ function LookupForm({
         <div>
           <label
             htmlFor="track-email"
-            className="block text-xs font-semibold uppercase tracking-[0.18em] text-blue"
+            className="block text-xs font-semibold uppercase tracking-[0.06em] text-blue"
           >
             Email address
           </label>
@@ -178,11 +178,11 @@ function TrackingResult({
             </p>
           </div>
           <div className="text-left sm:text-right">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
+            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
               Current status
             </p>
             <p
-              className="mt-2 inline-block border border-blue/50 bg-serenity/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-midnight"
+              className="mt-2 inline-block border border-blue/50 bg-serenity/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-midnight"
             >
               {order.currentStatusLabel}
             </p>
@@ -254,12 +254,12 @@ function TrackingResult({
                     >
                       {entry.label}
                       {isCurrent && (
-                        <span className="ml-2 inline-block border border-blue/50 bg-serenity/70 px-2 py-0.5 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-midnight align-middle">
+                        <span className="ml-2 inline-block border border-blue/50 bg-serenity/70 px-2 py-0.5 font-sans text-xs font-semibold uppercase tracking-[0.06em] text-midnight align-middle">
                           Current
                         </span>
                       )}
                     </p>
-                    <p className="text-xs uppercase tracking-[0.12em] text-stone">
+                    <p className="text-xs uppercase tracking-[0.06em] text-stone">
                       <time dateTime={entry.date}>{formatPlacedDate(entry.date)}</time>
                     </p>
                   </div>
@@ -288,7 +288,7 @@ function TrackingResult({
           <dl className="mt-5 grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             {order.tracking.carrier && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
+                <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
                   Carrier
                 </dt>
                 <dd className="mt-1 text-midnight">{order.tracking.carrier}</dd>
@@ -296,7 +296,7 @@ function TrackingResult({
             )}
             {order.tracking.trackingNumber && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
+                <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
                   Tracking number
                 </dt>
                 <dd className="mt-1 break-all font-mono text-midnight">
@@ -306,7 +306,7 @@ function TrackingResult({
             )}
             {order.tracking.expectedDeliveryDate && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
+                <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
                   Expected delivery
                 </dt>
                 <dd className="mt-1 text-midnight">
@@ -335,7 +335,7 @@ function TrackingResult({
         <button
           type="button"
           onClick={onTrackAnother}
-          className="inline-flex min-h-[48px] items-center justify-center border border-blue px-6 text-xs font-semibold uppercase tracking-[0.16em] text-blue transition-colors hover:bg-mist"
+          className="inline-flex min-h-[48px] items-center justify-center border border-blue px-6 text-xs font-semibold uppercase tracking-[0.06em] text-blue transition-colors hover:bg-mist"
         >
           Track another order
         </button>

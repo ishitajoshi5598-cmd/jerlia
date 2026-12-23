@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../lib/adminAuth";
 import { fetchStoreSettings } from "../lib/checkoutApi";
@@ -371,7 +371,7 @@ export function AdminShell() {
   const navList = (
     <nav aria-label="Admin" className="mt-6 flex-1 overflow-y-auto px-3 pb-4">
       {collapsed ? null : (
-        <p className="px-2 pb-2 text-[10px] uppercase tracking-[0.2em] text-champagne/70">Manage</p>
+        <p className="px-2 pb-2 text-[10px] uppercase tracking-[0.06em] text-champagne/70">Manage</p>
       )}
       <ul className="space-y-1">
         {NAV.map((item) => {
@@ -522,7 +522,7 @@ export function AdminShell() {
                 wordmark
               )}
               <div className={`mt-4 flex items-center gap-2 ${collapsed ? "justify-center" : "justify-between"}`}>
-                <span className="text-[10px] uppercase tracking-[0.2em] text-champagne/70">Menu</span>
+                <span className="text-[10px] uppercase tracking-[0.06em] text-champagne/70">Menu</span>
                 <button
                   type="button"
                   onClick={() => setCollapsed((value) => !value)}
@@ -665,7 +665,7 @@ export function AdminShell() {
                       }`}
                     >
                       <span>{entry.label}</span>
-                      <span className="text-[10px] uppercase tracking-[0.16em] text-stone">{entry.group}</span>
+                      <span className="text-[10px] uppercase tracking-[0.06em] text-stone">{entry.group}</span>
                     </button>
                   </li>
                 ))

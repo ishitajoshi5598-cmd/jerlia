@@ -72,7 +72,7 @@ export const DEFAULT_ADMIN_RING_PAGE_SECTIONS: AdminRingPageSections = {
     imageUrl: null,
     caption: "At the bench, finishing your ring by hand.",
     label: "THE JERLIA PROMISE",
-    heading: "Crafted with patience. Made to be kept.",
+    heading: "Checked by hand before it ships.",
     text: "Every ring is checked by hand before it leaves us.",
     boxItems: [
       { icon: "box", label: "Ring box", enabled: true },

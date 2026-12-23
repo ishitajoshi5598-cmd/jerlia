@@ -886,7 +886,7 @@ export function RingDetailPage() {
                           <path d="m9 6 6 6-6 6" />
                         </svg>
                       </button>
-                      <span className="pointer-events-none absolute bottom-3 right-3 bg-midnight/85 px-2.5 py-1 text-xs font-semibold tabular-nums tracking-[0.12em] text-paper">
+                      <span className="pointer-events-none absolute bottom-3 right-3 bg-midnight/85 px-2.5 py-1 text-xs font-semibold tabular-nums tracking-[0.06em] text-paper">
                         {imageIndex + 1} / {images.length}
                       </span>
                     </>
@@ -971,7 +971,7 @@ export function RingDetailPage() {
                             className="pointer-events-none absolute inset-0 flex items-center justify-center bg-midnight/0 opacity-0 transition-all duration-300 group-hover:bg-midnight/25 group-hover:opacity-100"
                             aria-hidden="true"
                           >
-                            <span className="border border-paper/60 bg-midnight/85 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.18em] text-paper">
+                            <span className="border border-paper/60 bg-midnight/85 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-paper">
                               Zoom
                             </span>
                           </span>
@@ -991,7 +991,7 @@ export function RingDetailPage() {
               <div className="-mt-1 hidden lg:block">
                 <BackLink />
               </div>
-              <nav aria-label="Breadcrumb" className="-mb-3 text-xs uppercase tracking-[0.12em] text-stone sm:mb-0">
+              <nav aria-label="Breadcrumb" className="-mb-3 text-xs uppercase tracking-[0.06em] text-stone sm:mb-0">
                 <ol className="flex flex-wrap items-start gap-1 sm:items-center">
                   <li>
                     <Link to="/" className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-blue sm:items-center">
@@ -1022,7 +1022,7 @@ export function RingDetailPage() {
               {/* Metal colour swatches with names */}
               {metalGroup && selectedMetalOption && (
                 <div className="mt-3 sm:mt-5">
-                  <p className="text-xs font-semibold uppercase tracking-[0.18em] text-stone" aria-live="polite">
+                  <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone" aria-live="polite">
                     Metal colour: <span className="text-midnight">{selectedMetalOption.label}</span>
                   </p>
                   <div className="mt-2 flex flex-nowrap gap-2 sm:flex-wrap" role="group" aria-label="Metal colour">
@@ -1048,7 +1048,7 @@ export function RingDetailPage() {
                             style={{ background: swatchForOption(option) }}
                             aria-hidden="true"
                           />
-                          <span className="max-w-[92px] truncate text-xs font-semibold uppercase tracking-[0.08em] text-midnight sm:text-xs">
+                          <span className="max-w-[92px] truncate text-xs font-semibold uppercase tracking-[0.06em] text-midnight sm:text-xs">
                             {option.label}
                           </span>
                         </button>
@@ -1074,7 +1074,7 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`min-h-[44px] rounded-full border px-4 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+                          className={`min-h-[44px] rounded-full border px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
                             selected
                               ? "border-blue bg-blue text-paper"
                               : "border-line bg-paper text-midnight hover:border-blue"
@@ -1104,7 +1104,7 @@ export function RingDetailPage() {
                           aria-pressed={selected}
                           aria-label={label}
                           title={label}
-                          className={`min-h-[44px] rounded-full border px-4 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+                          className={`min-h-[44px] rounded-full border px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
                             selected
                               ? "border-blue bg-blue text-paper"
                               : "border-line bg-paper text-midnight hover:border-blue"
@@ -1306,7 +1306,7 @@ export function RingDetailPage() {
                       {item.icon}
                     </span>
                     <div className="min-w-0">
-                      <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-stone">
+                      <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
                         {item.label}
                       </dt>
                       <dd className="mt-0.5 truncate text-sm text-midnight">{item.value}</dd>

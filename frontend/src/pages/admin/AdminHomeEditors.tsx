@@ -101,7 +101,7 @@ export function AnnouncementMessagesEditor({
         {messages.map((message, index) => (
           <div key={message.id} className="border border-line bg-paper p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
                 Message {index + 1}
               </p>
               <SmallButton
@@ -209,7 +209,7 @@ export function HeroSlidesEditor({
         {slides.map((slide, index) => (
           <div key={slide.id} className="border border-line bg-paper p-4 md:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
                 Slide {index + 1}
               </p>
               <SmallButton
@@ -701,7 +701,7 @@ export function MomentsMosaicEditor({
           return (
             <div key={photo.id} className="border border-line bg-paper p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
+                <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
                   Photo {index + 1}
                 </p>
                 <SmallButton
@@ -797,7 +797,7 @@ export function JerliaWayEditor({
       <div className="mt-4 grid gap-5 md:grid-cols-2">
         {steps.map((step, index) => (
           <div key={step.id} className="border border-line bg-paper p-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
               Step {index + 1}
             </p>
             <div className="mt-3 space-y-4">
@@ -867,7 +867,7 @@ export function FaqEditor({
         {faqs.map((faq, index) => (
           <div key={faq.id} className="border border-line bg-paper p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
+              <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
                 Question {index + 1}
               </p>
               <SmallButton

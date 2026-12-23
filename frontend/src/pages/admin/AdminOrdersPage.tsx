@@ -434,7 +434,7 @@ export function AdminOrdersPage() {
             ["Orders delivered", String(todaySummary.delivered)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-[14px] border border-line bg-paper px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">{label} · today</dt>
+              <dt className="text-[10px] uppercase tracking-[0.06em] text-blue">{label} · today</dt>
               <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{value}</dd>
             </div>
           ))}
@@ -459,7 +459,7 @@ export function AdminOrdersPage() {
                 setFilter(chip.filter);
                 setPage(1);
               }}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap border px-3.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap border px-3.5 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
                 active
                   ? "border-midnight bg-midnight text-paper"
                   : isAlertChip
@@ -630,7 +630,7 @@ export function AdminOrdersPage() {
                   <table className="w-full min-w-[960px] border-collapse text-sm">
                     <caption className="sr-only">Admin order list</caption>
                     <thead className="sticky top-0 z-10 bg-mist">
-                      <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.14em] text-stone">
+                      <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.06em] text-stone">
                         {visibleColumns.map((column) => (
                           <th key={column.key} scope="col" className="px-4 py-3 font-semibold">
                             {column.heading}

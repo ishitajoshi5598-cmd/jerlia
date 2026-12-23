@@ -629,7 +629,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
         <button
           type="submit"
           disabled={submitting || (needsConfirmation && !confirmationMatches)}
-          className={`inline-flex min-h-[44px] items-center justify-center border px-5 text-xs font-semibold uppercase tracking-[0.16em] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${submitClass}`}
+          className={`inline-flex min-h-[44px] items-center justify-center border px-5 text-xs font-semibold uppercase tracking-[0.06em] transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${submitClass}`}
         >
           {submitting ? "Saving..." : submitLabel}
         </button>

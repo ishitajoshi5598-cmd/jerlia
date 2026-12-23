@@ -199,7 +199,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => onRemove(line.key)}
-                          className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-stone underline underline-offset-4 hover:text-midnight"
+                          className="min-h-[44px] text-xs uppercase tracking-[0.06em] text-stone underline underline-offset-4 hover:text-midnight"
                         >
                           Remove
                         </button>

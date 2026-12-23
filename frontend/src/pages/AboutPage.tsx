@@ -8,7 +8,7 @@ export function AboutPage() {
   useDocumentTitle("About Jerlia", {
     canonicalPath: "/about",
     description:
-      "Jerlia designs fine rings in precious metals and thoughtful stones, handcrafted in India and made to be kept.",
+      "Jerlia makes rings in gold, platinum and silver, set with diamonds and coloured stones. Each ring is made to order in India and shipped insured to the USA.",
   });
   const [page, setPage] = useState<AboutPageContent>(DEFAULT_ABOUT_PAGE);
 

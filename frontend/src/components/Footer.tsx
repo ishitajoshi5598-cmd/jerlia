@@ -57,8 +57,8 @@ export function Footer() {
               <span className="font-display text-xl leading-none">Jerlia</span>
             </Link>
             <p className="mt-3 max-w-sm text-sm leading-6 text-paper/75">
-              Fine rings in precious metals and considered stones. Made to order in India,
-              insured to the USA. Prices in USD.
+              Rings in gold, platinum and silver with diamonds and coloured stones. Made to
+              order in India, insured to the USA. Prices in USD.
             </p>
           </div>
 
@@ -96,10 +96,10 @@ export function Footer() {
         </div>
 
         <div className="flex flex-col gap-3 border-t border-paper/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs tracking-[0.02em] text-paper/70">
+          <p className="text-xs tracking-[0.06em] text-paper/70">
             &copy; {new Date().getFullYear()} Jerlia. All rights reserved.
           </p>
-          <p className="text-xs tracking-[0.02em] text-paper/70">
+          <p className="text-xs tracking-[0.06em] text-paper/70">
             Prices in USD &middot; Duties shown at checkout
           </p>
         </div>
