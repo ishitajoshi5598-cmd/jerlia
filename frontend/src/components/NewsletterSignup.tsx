@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { Link } from "react-router";
 import { API_BASE } from "../lib/apiBase";
 import { ArchFrame, ArchPlaceholder } from "./Atelier";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 type SubmitStatus = "idle" | "submitting" | "success" | "error";
 
@@ -146,13 +147,12 @@ export function NewsletterSignup({ imageUrl }: { imageUrl?: string | null }) {
           <div className="min-w-0">
             <ArchFrame className="mx-auto aspect-[4/5] w-full max-w-[340px] shadow-[0_24px_60px_-32px_rgba(0,0,0,0.5)] lg:max-w-[400px]">
               {imageUrl ? (
-                <img
+                <ResponsiveImage
                   src={imageUrl}
                   alt="Jerlia rings styled for the newsletter"
                   width={800}
                   height={1000}
-                  loading="lazy"
-                  decoding="async"
+                  sizes="(min-width: 1024px) 400px, 340px"
                   className="h-full w-full object-cover"
                 />
               ) : (

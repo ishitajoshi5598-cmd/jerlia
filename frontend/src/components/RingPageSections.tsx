@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { GalleryProductCard } from "./GalleryProductCard";
 import { ArchFrame, Ornament } from "./Atelier";
+import { ResponsiveImage } from "./ResponsiveImage";
 import type { Product } from "../lib/types";
 import type {
   PublicRingPromiseSection,
@@ -148,13 +149,12 @@ export function PromiseSection({
         {hasImage ? (
           <figure className="min-w-0">
             <ArchFrame className="aspect-[4/5]">
-              <img
+              <ResponsiveImage
                 src={promise.imageUrl ?? ""}
                 alt={promise.caption || promise.heading}
                 width={1000}
                 height={1250}
-                loading="lazy"
-                decoding="async"
+                sizes="(min-width: 1024px) 45vw, 100vw"
                 className="h-full w-full object-cover"
               />
             </ArchFrame>

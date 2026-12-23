@@ -18,6 +18,7 @@ import { API_BASE } from "../lib/apiBase";
 import { ShapeIcon } from "./ShapeIcon";
 import { StyleIcon } from "./StyleIcon";
 import { CartDrawer } from "./CartDrawer";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 const STYLE_MENU = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
 const METAL_MENU = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
@@ -692,13 +693,12 @@ export function Header() {
                         className="arch-frame group relative block min-h-[230px] focus-visible:outline-offset-4"
                         aria-label="Shop all rings"
                       >
-                        <img
+                        <ResponsiveImage
                           src={giftGuideImage}
                           alt=""
                           width={400}
                           height={480}
-                          loading="lazy"
-                          decoding="async"
+                          sizes="(min-width: 768px) 220px, 45vw"
                           className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
                         />
                         <span
@@ -1051,12 +1051,12 @@ export function Header() {
                               >
                                 <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-hairline bg-parchment">
                                   {link.iconValue && menuImages.styles[link.iconValue] ? (
-                                    <img
+                                    <ResponsiveImage
                                       src={menuImages.styles[link.iconValue]}
                                       alt=""
                                       width={44}
                                       height={44}
-                                      loading="lazy"
+                                      sizes="44px"
                                       className="h-full w-full object-cover"
                                     />
                                   ) : (
@@ -1136,12 +1136,12 @@ export function Header() {
               className="group relative mt-4 block aspect-[16/9] overflow-hidden border border-hairline"
             >
               {menuImages.featured ? (
-                <img
+                <ResponsiveImage
                   src={menuImages.featured}
                   alt=""
                   width={720}
                   height={405}
-                  loading="lazy"
+                  sizes="(min-width: 1024px) 380px, 92vw"
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : (

@@ -14,6 +14,7 @@ import {
 } from "../../lib/adminApi";
 import { fulfillmentBadgeClass, paymentBadgeClass } from "../../lib/adminUi";
 import { formatPriceCents } from "../../lib/format";
+import { ResponsiveImage } from "../../components/ResponsiveImage";
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 const DAY_MS = 86400000;
@@ -547,7 +548,7 @@ export function AdminDashboardPage() {
                 <li key={ring.productId} className="flex min-w-0 items-center gap-3 py-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
                     {ring.imageUrl ? (
-                      <img src={ring.imageUrl} alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
+                      <ResponsiveImage src={ring.imageUrl} alt="" width={40} height={40} sizes="40px" className="h-full w-full object-cover" />
                     ) : null}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-olive">{ring.name}</span>

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import type { Product } from "../lib/types";
 import { labelForShape } from "../lib/catalog";
 import { formatPriceCents } from "../lib/format";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 type Props = {
   product: Product;
@@ -51,27 +52,25 @@ export function ProductCard({ product }: Props) {
         <div ref={innerRef} className="product-card-inner">
           <div className="relative aspect-square overflow-hidden bg-ivory-50">
             {image ? (
-              <img
+              <ResponsiveImage
                 src={image.url}
                 alt={image.altText}
                 width={1200}
                 height={1200}
-                loading="lazy"
-                decoding="async"
+                sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
                 className="product-card-img h-full w-full object-cover"
               />
             ) : (
               <div className="h-full w-full" aria-hidden="true" />
             )}
             {hoverImage ? (
-              <img
+              <ResponsiveImage
                 src={hoverImage.url}
                 alt=""
                 width={1200}
                 height={1200}
-                loading="lazy"
-                decoding="async"
-                aria-hidden="true"
+                sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+                ariaHidden
                 className="product-card-img-hover absolute inset-0 h-full w-full object-cover"
               />
             ) : null}

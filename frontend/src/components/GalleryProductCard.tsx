@@ -5,6 +5,7 @@ import { formatPriceCents } from "../lib/format";
 import { labelForMetal, metalSwatchBackground } from "../lib/catalog";
 import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
 import { buildRingDetailHref } from "../lib/productFilterRules";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
   NEW: "New",
@@ -82,13 +83,12 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
         aria-label={accessibleLabel}
       >
         {primaryUrl ? (
-          <img
+          <ResponsiveImage
             src={primaryUrl}
             alt={primaryImage?.altText || product.name}
             width={900}
             height={1125}
-            loading="lazy"
-            decoding="async"
+            sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
             className="gallery-card-img h-full w-full object-cover"
           />
         ) : (
@@ -100,14 +100,13 @@ export function GalleryProductCard({ product, className = "", carat = null, meta
           </span>
         )}
         {hoverUrl ? (
-          <img
+          <ResponsiveImage
             src={hoverUrl}
             alt=""
             width={900}
             height={1125}
-            loading="lazy"
-            decoding="async"
-            aria-hidden="true"
+            sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+            ariaHidden
             className="gallery-card-img-hover absolute inset-0 h-full w-full object-cover"
           />
         ) : null}

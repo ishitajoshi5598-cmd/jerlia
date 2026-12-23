@@ -8,6 +8,7 @@ import { ApiError } from "../middleware/errorHandler";
 import { detectImageType, extensionFor, mimeTypeFor } from "../lib/imageType";
 import { detectVideoType } from "../lib/videoType";
 import { getUploadDir } from "../lib/uploads";
+import { generateImageVariants } from "../lib/imageVariants";
 
 export const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
 export const MAX_VIDEO_UPLOAD_BYTES = 15 * 1024 * 1024;
@@ -43,6 +44,13 @@ adminUploadsRouter.post("/", requireCsrf, upload.single("image"), async (req, re
 
     const filename = generatedFilename(extensionFor(type));
     await fs.writeFile(path.join(uploadDir, filename), file.buffer, { flag: "wx" });
+    // Responsive WebP + JPEG variants; the original is kept. A variant failure
+    // must not reject an upload that already passed validation.
+    try {
+      await generateImageVariants(uploadDir, filename, file.buffer);
+    } catch (error) {
+      console.warn(`Could not generate image variants for ${filename}`, error);
+    }
 
     res.status(201).json({
       url: `/uploads/${filename}`,

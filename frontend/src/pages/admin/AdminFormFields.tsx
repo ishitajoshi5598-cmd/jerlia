@@ -1,5 +1,6 @@
 import { useState, type ChangeEvent } from "react";
 import { adminUploadImage, adminUploadVideo } from "../../lib/adminApi";
+import { ResponsiveImage } from "../../components/ResponsiveImage";
 
 export const labelClass = "block text-sm text-ink-900";
 export const inputClass =
@@ -116,9 +117,12 @@ export function ImageUploadField({
       </label>
       {value ? (
         <div className="mt-2 flex flex-wrap items-start gap-3">
-          <img
+          <ResponsiveImage
             src={value}
             alt=""
+            width={128}
+            height={96}
+            sizes="128px"
             className="h-24 w-32 border border-line bg-ivory-50 object-cover"
           />
           <button

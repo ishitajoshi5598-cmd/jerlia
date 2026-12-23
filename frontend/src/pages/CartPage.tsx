@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Layout } from "../components/Layout";
 import { CartQuantitySelect } from "../components/CartQuantitySelect";
+import { ResponsiveImage } from "../components/ResponsiveImage";
 import { LineOptions } from "../components/LineOptions";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { CART_UPDATED_EVENT, lineKey, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
@@ -118,7 +119,14 @@ export function CartPage() {
                     <li key={line.key} className="flex gap-5 py-6">
                       <div className="aspect-square w-24 flex-shrink-0 overflow-hidden bg-parchment sm:w-32">
                         {q?.image ? (
-                          <img src={q.image.url} alt={q.image.altText} className="h-full w-full object-cover" loading="lazy" />
+                          <ResponsiveImage
+                            src={q.image.url}
+                            alt={q.image.altText}
+                            width={128}
+                            height={128}
+                            sizes="(min-width: 640px) 128px, 96px"
+                            className="h-full w-full object-cover"
+                          />
                         ) : null}
                       </div>
                       <div className="min-w-0 flex-1">

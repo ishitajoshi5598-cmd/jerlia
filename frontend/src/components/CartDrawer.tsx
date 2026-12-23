@@ -5,6 +5,7 @@ import type { CartLine } from "../lib/cartApi";
 import { lineIssue, cartSubtotalCents } from "../lib/cartApi";
 import { CartQuantitySelect } from "./CartQuantitySelect";
 import { LineOptions } from "./LineOptions";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 type Props = {
   open: boolean;
@@ -139,7 +140,14 @@ export function CartDrawer({
                   <li key={line.key} className="flex gap-4 py-5">
                     <div className="aspect-square w-20 flex-shrink-0 overflow-hidden bg-mist">
                       {q?.image ? (
-                        <img src={q.image.url} alt={q.image.altText} className="h-full w-full object-cover" loading="lazy" />
+                        <ResponsiveImage
+                          src={q.image.url}
+                          alt={q.image.altText}
+                          width={80}
+                          height={80}
+                          sizes="80px"
+                          className="h-full w-full object-cover"
+                        />
                       ) : null}
                     </div>
                     <div className="min-w-0 flex-1">

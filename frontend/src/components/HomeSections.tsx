@@ -14,6 +14,7 @@ import {
 } from "../lib/homeApi";
 import { useParallax } from "../lib/useReveal";
 import { ArchFrame, ArchPlaceholder, ChapterLabel, HeroHeadline, Ornament } from "./Atelier";
+import { ResponsiveImage } from "./ResponsiveImage";
 import { GalleryProductCard } from "./GalleryProductCard";
 import { ShapeIcon } from "./ShapeIcon";
 import { ShapeTileGrid } from "./ShapeTileGrid";
@@ -250,7 +251,7 @@ export function HeroSlider({
                           <source src={item.videoUrl} type="video/mp4" />
                         </video>
                       ) : item.imageUrl ? (
-                        <img
+                        <ResponsiveImage
                           src={item.imageUrl}
                           alt={
                             index === 0
@@ -259,9 +260,9 @@ export function HeroSlider({
                           }
                           width={1200}
                           height={1500}
+                          sizes="(min-width: 1024px) 460px, (min-width: 640px) 400px, 90vw"
                           loading={index === 0 ? "eager" : "lazy"}
-                          decoding="async"
-                          {...(index === 0 ? { fetchpriority: "high" } : {})}
+                          fetchPriority={index === 0 ? "high" : undefined}
                           className="hero-slide-img h-full w-full object-cover"
                           style={focusStyle}
                         />
@@ -351,13 +352,12 @@ function ShapeCentre({
     <div className={`flex flex-col items-center ${className}`}>
       <ArchFrame className="aspect-[4/5] w-full bg-linen shadow-[0_18px_44px_-28px_rgba(61,50,10,0.5)]">
         {product && productImageUrl ? (
-          <img
+          <ResponsiveImage
             src={productImageUrl}
             alt={product.name}
             width={600}
             height={750}
-            loading="lazy"
-            decoding="async"
+            sizes="(min-width: 768px) 25vw, 45vw"
             className="h-full w-full object-cover"
           />
         ) : (
@@ -649,16 +649,14 @@ export function QuoteBand({
       aria-label="From the atelier"
     >
       {imageUrl ? (
-        <img
-          ref={parallaxRef}
+        <ResponsiveImage
           src={imageUrl}
           alt=""
-          aria-hidden="true"
           width={2400}
           height={1350}
-          loading="lazy"
-          decoding="async"
+          sizes="100vw"
           className="quote-parallax-img absolute left-0 top-[-8%] -z-10 h-[116%] w-full max-w-none object-cover"
+          ref={parallaxRef}
         />
       ) : null}
       <div className="absolute inset-0 -z-10 bg-olive/[0.55]" aria-hidden="true" />
@@ -712,13 +710,12 @@ export function ShopByStyle({ tiles }: { tiles: StyleTileSetting[] }) {
                   className={`w-full max-h-[320px] sm:max-h-none ${index % 2 === 0 ? "aspect-[3/4]" : "aspect-[4/5]"}`}
                 >
                   {tile.imageUrl ? (
-                    <img
+                    <ResponsiveImage
                       src={tile.imageUrl}
                       alt={`${tile.name} rings`}
                       width={640}
                       height={800}
-                      loading="lazy"
-                      decoding="async"
+                      sizes="(min-width: 768px) 20vw, 45vw"
                       className="editorial-tile-img h-full w-full object-cover"
                     />
                   ) : (
@@ -776,13 +773,12 @@ export function JerliaWaySection({
             >
               <ArchFrame className="aspect-[4/5] w-full max-h-[320px] sm:max-h-none">
                 {step.imageUrl ? (
-                  <img
+                  <ResponsiveImage
                     src={step.imageUrl}
                     alt=""
                     width={640}
                     height={800}
-                    loading="lazy"
-                    decoding="async"
+                    sizes="(min-width: 768px) 25vw, 45vw"
                     className="h-full w-full object-cover"
                   />
                 ) : (
@@ -871,13 +867,12 @@ export function KnowBeforeYouSay({
                 to={card.href}
                 className="group flex h-full flex-col overflow-hidden border border-hairline bg-linen transition-colors hover:border-brass"
               >
-                <img
+                <ResponsiveImage
                   src={card.image}
                   alt={card.imageAlt}
                   width={800}
                   height={600}
-                  loading="lazy"
-                  decoding="async"
+                  sizes="(min-width: 768px) 33vw, 100vw"
                   className="aspect-[4/3] max-h-[200px] w-full object-cover object-center sm:max-h-none"
                 />
                 <span className="flex flex-1 flex-col p-6 md:p-8">

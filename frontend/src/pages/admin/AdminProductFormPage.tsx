@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { ResponsiveImage } from "../../components/ResponsiveImage";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { useUnsavedChanges } from "../../lib/adminLeave";
 import {
@@ -989,11 +990,12 @@ export function AdminProductFormPage() {
                     isMain ? "border-ink-900 bg-ivory-50" : "border-line bg-ivory-50"
                   }`}
                 >
-                  <img
+                  <ResponsiveImage
                     src={img.url}
                     alt={img.altText || "Product image"}
-                    loading="lazy"
-                    decoding="async"
+                    width={96}
+                    height={96}
+                    sizes="96px"
                     className="h-24 w-24 flex-shrink-0 border border-line bg-ivory-100 object-cover"
                   />
                   <div className="min-w-0 flex-1 space-y-3">
@@ -1110,11 +1112,12 @@ export function AdminProductFormPage() {
               </label>
               {onHandImageUrl ? (
                 <div className="mt-2 flex flex-wrap items-start gap-3">
-                  <img
+                  <ResponsiveImage
                     src={onHandImageUrl}
                     alt="On-hand product preview"
-                    loading="lazy"
-                    decoding="async"
+                    width={96}
+                    height={96}
+                    sizes="96px"
                     className="h-24 w-24 border border-line bg-ivory-100 object-cover"
                   />
                   <button

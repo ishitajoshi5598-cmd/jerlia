@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { GalleryTileSetting } from "../lib/homeApi";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 type Props = {
   tile: GalleryTileSetting;
@@ -21,15 +22,14 @@ export function EditorialTile({ tile, className = "" }: Props) {
 
   const inner = (
     <>
-      <img
+      <ResponsiveImage
         src={tile.imageUrl}
         alt=""
         width={900}
         height={1200}
-        loading="lazy"
-        decoding="async"
+        sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+        ariaHidden
         className="editorial-tile-img absolute inset-0 h-full w-full object-cover"
-        aria-hidden="true"
       />
       <div
         className="absolute inset-0 bg-gradient-to-t from-olive/85 via-olive/20 to-transparent"

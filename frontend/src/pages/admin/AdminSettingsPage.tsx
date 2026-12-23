@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { ResponsiveImage } from "../../components/ResponsiveImage";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { useUnsavedChanges } from "../../lib/adminLeave";
 import {
@@ -545,13 +546,12 @@ export function AdminSettingsPage() {
                   <p className="text-sm text-ink-900">Portrait image</p>
                   <div className="mt-3 flex flex-wrap items-start gap-4">
                     {ringSections.promise.imageUrl ? (
-                      <img
+                      <ResponsiveImage
                         src={ringSections.promise.imageUrl}
                         alt="Ring page section preview"
                         width={96}
                         height={120}
-                        loading="lazy"
-                        decoding="async"
+                        sizes="96px"
                         className="aspect-[4/5] w-24 border border-line bg-ivory-50 object-cover"
                       />
                     ) : (

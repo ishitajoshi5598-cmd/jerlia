@@ -4,6 +4,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { adminRequest, type AdminProduct, type AdminProductListResponse } from "../../lib/adminApi";
 import { formatPriceCents } from "../../lib/format";
+import { ResponsiveImage } from "../../components/ResponsiveImage";
 import { labelForMetal, labelForShape, labelForStyle, METAL_OPTIONS, SHAPE_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS } from "../../lib/catalog";
 
 const COLUMNS = [
@@ -417,7 +418,7 @@ export function AdminProductsPage() {
               <div className="flex items-start gap-3">
                 <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
                   {product.images[0] ? (
-                    <img src={product.images[0].url} alt="" width={56} height={56} loading="lazy" className="h-full w-full object-cover" />
+                    <ResponsiveImage src={product.images[0].url} alt="" width={56} height={56} sizes="56px" className="h-full w-full object-cover" />
                   ) : null}
                 </span>
                 <div className="min-w-0 flex-1">
@@ -493,7 +494,7 @@ export function AdminProductsPage() {
                     <div className="flex items-center gap-3">
                       <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
                         {product.images[0] ? (
-                          <img src={product.images[0].url} alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
+                          <ResponsiveImage src={product.images[0].url} alt="" width={40} height={40} sizes="40px" className="h-full w-full object-cover" />
                         ) : null}
                       </span>
                       <span className="min-w-0">

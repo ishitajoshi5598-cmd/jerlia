@@ -5,6 +5,7 @@ import { spawnSync } from "child_process";
 import { promises as fs } from "fs";
 import os from "os";
 import path from "path";
+import sharp from "sharp";
 import { resetAndSeedTestDb, disconnectTestDb, prisma } from "./helpers";
 import { resetLoginRateLimit } from "../lib/loginRateLimit";
 import { resetOrderRateLimit } from "../lib/orderRateLimit";
@@ -1600,6 +1601,35 @@ describe("Admin panel API", () => {
         const served = await request(app).get(res.body.url).expect(200);
         expect(served.headers["content-type"]).toContain(`image/${c.ext === "jpg" ? "jpeg" : c.ext}`);
       }
+    });
+
+    it("generates WebP and JPEG variants at every width for uploads", async () => {
+      const { cookie, csrfToken } = await loginAsAdmin();
+      const large = await sharp({
+        create: { width: 2000, height: 1600, channels: 3, background: { r: 10, g: 40, b: 80 } },
+      })
+        .jpeg()
+        .toBuffer();
+
+      const res = await request(app)
+        .post("/api/admin/uploads")
+        .set("Cookie", cookie)
+        .set("X-CSRF-Token", csrfToken)
+        .attach("image", large, { filename: "large.jpg", contentType: "image/jpeg" })
+        .expect(201);
+
+      const base = res.body.filename.replace(/\.[^.]+$/, "");
+      for (const width of [400, 800, 1200, 1600]) {
+        for (const format of ["webp", "jpg"]) {
+          const meta = await sharp(path.join(uploadDir, `${base}-${width}w.${format}`)).metadata();
+          expect(meta.width).toBe(width);
+          expect(meta.format).toBe(format === "webp" ? "webp" : "jpeg");
+        }
+      }
+
+      // The original upload is kept unchanged.
+      const stored = await fs.readFile(path.join(uploadDir, res.body.filename));
+      expect(stored.equals(large)).toBe(true);
     });
 
     it("can attach an uploaded image to a product", async () => {

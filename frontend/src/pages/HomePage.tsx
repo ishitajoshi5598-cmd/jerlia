@@ -16,6 +16,7 @@ import {
 } from "../components/HomeSections";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
+import { uploadSrcSet } from "../lib/responsiveImage";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import {
   DEFAULT_HOME_CONTENT,
@@ -26,6 +27,7 @@ import {
 } from "../lib/homeApi";
 
 const HERO_PRELOAD_ATTR = "data-hero-preload";
+const HERO_IMAGE_SIZES = "(min-width: 1024px) 460px, (min-width: 640px) 400px, 90vw";
 
 function heroPreloadHref(slide: HeroSlide | undefined): string | null {
   if (!slide) return null;
@@ -33,18 +35,28 @@ function heroPreloadHref(slide: HeroSlide | undefined): string | null {
   return slide.imageUrl ?? slide.posterUrl ?? null;
 }
 
-function applyHeroPreload(href: string) {
+function applyHeroPreload(src: string) {
   document.head.querySelectorAll(`link[${HERO_PRELOAD_ATTR}]`).forEach((el) => el.remove());
+  // Uploaded images are preloaded as the same WebP srcset the hero renders.
+  const srcset = uploadSrcSet(src, "webp");
   const staticPreload = document.getElementById("hero-default-preload");
   if (staticPreload) {
     // The bundled preload in index.html already covers this exact image.
-    if (staticPreload.getAttribute("href") === href) return;
+    const covered = srcset
+      ? staticPreload.getAttribute("imagesrcset") === srcset
+      : staticPreload.getAttribute("href") === src;
+    if (covered) return;
     staticPreload.remove();
   }
   const link = document.createElement("link");
   link.rel = "preload";
   link.as = "image";
-  link.href = href;
+  if (srcset) {
+    link.setAttribute("imagesrcset", srcset);
+    link.setAttribute("imagesizes", HERO_IMAGE_SIZES);
+  } else {
+    link.href = src;
+  }
   link.setAttribute("fetchpriority", "high");
   link.setAttribute(HERO_PRELOAD_ATTR, "true");
   document.head.appendChild(link);

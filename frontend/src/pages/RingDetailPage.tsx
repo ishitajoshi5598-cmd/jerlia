@@ -6,6 +6,7 @@ import { ArchFrame, Ornament } from "../components/Atelier";
 import { Button } from "../components/Button";
 import { LinkButton } from "../components/LinkButton";
 import { GalleryProductCard } from "../components/GalleryProductCard";
+import { ResponsiveImage } from "../components/ResponsiveImage";
 import { ErrorState } from "../components/ErrorState";
 import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
@@ -891,13 +892,13 @@ export function RingDetailPage() {
                     onClick={() => openZoom(imageIndex)}
                     aria-label={`Zoom image: ${currentImage.altText}`}
                   >
-                    <img
+                    <ResponsiveImage
                       src={currentImage.url}
                       alt={currentImage.altText}
                       width={1000}
                       height={1250}
+                      sizes="100vw"
                       className="h-full w-full object-cover"
-                      decoding="async"
                     />
                   </button>
                   {images.length > 1 && (
@@ -971,13 +972,13 @@ export function RingDetailPage() {
                   aria-label={`Zoom image: ${images[0]?.altText ?? product.name}`}
                 >
                   {images[0] ? (
-                    <img
+                    <ResponsiveImage
                       src={images[0].url}
                       alt={images[0].altText}
                       width={1200}
                       height={1500}
+                      sizes="(min-width: 1024px) 50vw, 100vw"
                       className="aspect-[4/5] h-auto w-full object-cover"
-                      decoding="async"
                     />
                   ) : null}
                 </button>
@@ -993,13 +994,12 @@ export function RingDetailPage() {
                           className="detail-zoom group relative aspect-[4/5] cursor-zoom-in overflow-hidden border border-hairline bg-parchment"
                           aria-label={`Zoom image ${idx + 1}: ${img.altText}`}
                         >
-                          <img
+                          <ResponsiveImage
                             src={img.url}
                             alt={img.altText}
                             width={900}
                             height={1125}
-                            loading="lazy"
-                            decoding="async"
+                            sizes="(min-width: 1024px) 25vw, 50vw"
                             className="h-full w-full object-cover"
                           />
                           <span
@@ -1383,13 +1383,12 @@ export function RingDetailPage() {
           <div className="container-page grid items-center gap-4 sm:gap-10 lg:grid-cols-12 lg:gap-16">
             <div className="mx-auto w-[70%] min-w-0 sm:mx-0 sm:w-auto lg:col-span-5">
               <ArchFrame tone="dark" className="aspect-square sm:aspect-[4/5]">
-                <img
+                <ResponsiveImage
                   src={storyImageUrl}
                   alt={product.onHandImageUrl ? `${product.name} on hand` : product.name}
                   width={1000}
                   height={1250}
-                  loading="lazy"
-                  decoding="async"
+                  sizes="(min-width: 1024px) 40vw, 70vw"
                   className="h-full w-full object-cover"
                 />
               </ArchFrame>
@@ -1709,13 +1708,14 @@ export function RingDetailPage() {
               className={`${zoomed ? "cursor-zoom-out" : "cursor-zoom-in"} max-w-full`}
               aria-label={zoomed ? "Zoom out" : "Zoom in"}
             >
-              <img
+              <ResponsiveImage
                 src={currentImage.url}
                 alt={currentImage.altText}
                 width={1200}
                 height={1200}
-                className={zoomed ? "h-auto w-[min(1400px,160vw)] max-w-none" : "max-h-[78vh] w-auto max-w-full"}
+                sizes="100vw"
                 draggable={false}
+                className={zoomed ? "h-auto w-[min(1400px,160vw)] max-w-none" : "max-h-[78vh] w-auto max-w-full"}
               />
             </button>
           </div>

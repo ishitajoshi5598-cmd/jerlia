@@ -9,6 +9,7 @@ import { StyleIcon } from "../components/StyleIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { ArchFrame, ArchPlaceholder } from "../components/Atelier";
+import { ResponsiveImage } from "../components/ResponsiveImage";
 import { ShapeTileGrid } from "../components/ShapeTileGrid";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
@@ -1073,13 +1074,12 @@ export function RingsPage() {
                   >
                     <ArchFrame className="aspect-[4/5] w-full">
                       {tile.imageUrl ? (
-                        <img
+                        <ResponsiveImage
                           src={tile.imageUrl}
                           alt=""
                           width={640}
                           height={800}
-                          loading="lazy"
-                          decoding="async"
+                          sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw"
                           className="h-full w-full object-cover"
                         />
                       ) : (

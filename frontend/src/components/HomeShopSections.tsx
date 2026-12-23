@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { HomeSettings } from "../lib/homeApi";
 import { ArchFrame, ArchPlaceholder, Ornament } from "./Atelier";
+import { ResponsiveImage } from "./ResponsiveImage";
 
 /** 10. Gift guide split: arch-framed photo left, three editable links right. */
 export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
@@ -18,13 +19,12 @@ export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
           <div className="min-w-0 md:col-span-6">
             <ArchFrame className="mx-auto aspect-[4/5] w-full max-w-[460px] md:max-w-none">
               {hasImage ? (
-                <img
+                <ResponsiveImage
                   src={settings.giftGuideImageUrl ?? ""}
                   alt={settings.giftGuideHeading}
                   width={1000}
                   height={1250}
-                  loading="lazy"
-                  decoding="async"
+                  sizes="(min-width: 768px) 45vw, 92vw"
                   className="h-full w-full object-cover"
                 />
               ) : (
