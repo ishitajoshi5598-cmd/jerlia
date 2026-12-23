@@ -6,13 +6,9 @@ import { GiftGuideSection } from "../components/HomeShopSections";
 import {
   AnnouncementBar,
   HeroSlider,
-  JerliaWaySection,
-  KnowBeforeYouSay,
-  ProductTabsSection,
-  QuoteBand,
-  ShapesSection,
-  ShopByStyle,
-  TrustMarquee,
+  MadeToOrderSection,
+  NewInSection,
+  ShapeRow,
 } from "../components/HomeSections";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -25,11 +21,10 @@ import {
   fetchHomeContent,
   type HeroSlide,
   type HomeContent,
-  type PublicReview,
 } from "../lib/homeApi";
 
 const HERO_PRELOAD_ATTR = "data-hero-preload";
-const HERO_IMAGE_SIZES = "(min-width: 1024px) 460px, (min-width: 640px) 400px, 90vw";
+const HERO_IMAGE_SIZES = "(min-width: 1024px) 58vw, 100vw";
 
 function heroPreloadHref(slide: HeroSlide | undefined): string | null {
   if (!slide) return null;
@@ -64,66 +59,6 @@ function applyHeroPreload(src: string) {
   document.head.appendChild(link);
 }
 
-function StarRating({ rating }: { rating: number }) {
-  const rounded = Math.max(1, Math.min(5, Math.round(rating)));
-  return (
-    <div
-      className="flex items-center gap-1 text-brass"
-      role="img"
-      aria-label={`${rounded} out of 5 stars`}
-    >
-      {Array.from({ length: 5 }).map((_, index) => (
-        <svg
-          key={index}
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill={index < rounded ? "currentColor" : "none"}
-          stroke="currentColor"
-          strokeWidth="1.2"
-          aria-hidden="true"
-        >
-          <path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8L12 3.6Z" />
-        </svg>
-      ))}
-    </div>
-  );
-}
-
-/** Reviews only ever render once at least one is approved. */
-function ReviewsSection({ reviews }: { reviews: PublicReview[] }) {
-  if (reviews.length === 0) return null;
-  return (
-    <section className="bg-parchment py-12 sm:py-16 md:py-24" aria-labelledby="reviews-heading">
-      <div className="container-page">
-        <div className="mx-auto max-w-2xl text-center">
-          <p className="label-caps">In their words</p>
-          <h2
-            id="reviews-heading"
-            className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
-          >
-            Loved &amp; worn
-          </h2>
-        </div>
-        <ul className="mt-10 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {reviews.slice(0, 6).map((review) => (
-            <li key={review.id} className="flex h-full flex-col border border-hairline bg-linen p-6">
-              <StarRating rating={review.rating} />
-              <blockquote className="mt-4 flex-1 text-sm leading-7 text-stone">
-                &ldquo;{review.text}&rdquo;
-              </blockquote>
-              <p className="mt-5 text-xs font-semibold uppercase tracking-[0.16em] text-olive">
-                {review.name}
-                {review.city ? ` \u00b7 ${review.city}` : ""}
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
-}
-
 export function HomePage() {
   const reducedMotion = usePrefersReducedMotion();
   const location = useLocation();
@@ -135,7 +70,7 @@ export function HomePage() {
   // mount once the editable home content has loaded (or failed to load).
   const [belowFoldReady, setBelowFoldReady] = useState(false);
 
-  useDocumentTitle("Jerlia | Heirloom Rings, Made to Order", {
+  useDocumentTitle("Jerlia | Rings Made to Order", {
     canonicalPath: "/",
     image: content.settings.heroSlides[0]?.imageUrl ?? undefined,
   });
@@ -192,14 +127,15 @@ export function HomePage() {
     if (target) target.scrollIntoView({ behavior: "instant", block: "start" });
   }, [belowFoldReady, location.hash]);
 
-  const { settings, reviews, productTabs } = content;
+  const { settings, productTabs } = content;
   const dispatchDays = storeSettings?.ringPageSections.timeline.defaultDispatchDays ?? 15;
+  const dutyPercent = storeSettings ? storeSettings.importDutyRateBps / 100 : undefined;
 
   return (
     <Layout>
       <JsonLd id="organization-jsonld" data={organizationJsonLd(window.location.origin)} />
       <main>
-        {/* 1. Announcement bar: rotating messages on brass */}
+        {/* Announcement bar stays at the top, on midnight. */}
         {settings.announcementEnabled ? (
           <AnnouncementBar
             messages={settings.announcementMessages}
@@ -207,40 +143,30 @@ export function HomePage() {
           />
         ) : null}
 
-        {/* 2. Arch hero on linen with rotating badge */}
+        {/* 1. Hero */}
         <HeroSlider slides={settings.heroSlides} reducedMotion={reducedMotion} settings={settings} />
-
-        {/* 3. Trust ribbon on olive-night */}
-        <TrustMarquee items={settings.trustItems} />
 
         {belowFoldReady ? (
           <>
-            {/* 4. Chapter I: Choose your silhouette */}
-            <ShapesSection shapes={content.shapes} shapeProducts={content.shapeProducts} />
+            {/* 2. Shop by shape */}
+            <ShapeRow shapes={content.shapes} />
 
-            {/* 5. Chapter II: The collection */}
-            <ProductTabsSection tabs={productTabs} />
+            {/* 3. New in */}
+            <NewInSection tabs={productTabs} />
 
-            {/* 6. Quote band with slow parallax */}
-            <QuoteBand imageUrl={settings.quoteImageUrl} text={settings.quoteText} />
+            {/* 4. Made to order, explained */}
+            <MadeToOrderSection
+              steps={settings.jerliaWay}
+              dispatchDays={dispatchDays}
+              shippingCents={storeSettings?.shippingFeeCents}
+              dutyPercent={dutyPercent}
+            />
 
-            {/* 7. Chapter III: Shop by style */}
-            <ShopByStyle tiles={settings.styleTiles} />
-
-            {/* 8. Chapter IV: From our atelier */}
-            <JerliaWaySection steps={settings.jerliaWay} dispatchDays={dispatchDays} />
-
-            {/* 9. Gift guide */}
+            {/* 5. Gift guide */}
             <GiftGuideSection settings={settings} />
 
-            {/* 10. Know before you say yes: education cards + FAQ */}
-            <KnowBeforeYouSay faqs={settings.faqs} dispatchDays={dispatchDays} />
-
-            {/* 11. Reviews: only once approved reviews exist */}
-            {reviews.length > 0 ? <ReviewsSection reviews={reviews} /> : null}
-
-            {/* 12. Newsletter on brass */}
-            <NewsletterSignup imageUrl={settings.newsletterImageUrl} />
+            {/* 6. Newsletter and FAQ */}
+            <NewsletterSignup faqs={settings.faqs} dispatchDays={dispatchDays} />
           </>
         ) : null}
       </main>

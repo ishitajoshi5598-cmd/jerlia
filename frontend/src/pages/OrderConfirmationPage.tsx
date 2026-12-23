@@ -141,7 +141,7 @@ export function OrderConfirmationPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Order confirmation</p>
-        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">{heading}</h1>
+        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">{heading}</h1>
 
         {loading && <p className="mt-8 text-sm text-stone">Loading your order...</p>}
         {!loading && error && (
@@ -173,31 +173,31 @@ export function OrderConfirmationPage() {
             )}
             {isLegacyCod && (
               <p className="text-base leading-7 text-stone">
-                Your order has been received. We&apos;ll confirm shipping and delivery details with you. Payment is <span className="text-olive">cash on delivery (legacy order)</span>.
+                Your order has been received. We&apos;ll confirm shipping and delivery details with you. Payment is <span className="text-midnight">cash on delivery (legacy order)</span>.
               </p>
             )}
 
-            <div className="mt-8 border-y border-hairline py-6">
+            <div className="mt-8 border-y border-line py-6">
               <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-stone">Order number</dt>
-                  <dd className="mt-1 font-medium text-olive">{order.orderNumber}</dd>
+                  <dd className="mt-1 font-medium text-midnight">{order.orderNumber}</dd>
                 </div>
                 <div>
                   <dt className="text-stone">Date</dt>
-                  <dd className="mt-1 text-olive">{new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</dd>
+                  <dd className="mt-1 text-midnight">{new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</dd>
                 </div>
                 <div>
                   <dt className="text-stone">Payment method</dt>
-                  <dd className="mt-1 text-olive">{paymentMethodLabel(order.paymentMethod)}</dd>
+                  <dd className="mt-1 text-midnight">{paymentMethodLabel(order.paymentMethod)}</dd>
                 </div>
                 <div>
                   <dt className="text-stone">Payment status</dt>
-                  <dd className="mt-1 text-olive">{paymentStatusLabel(order.paymentStatus)}</dd>
+                  <dd className="mt-1 text-midnight">{paymentStatusLabel(order.paymentStatus)}</dd>
                 </div>
                 <div>
                   <dt className="text-stone">Fulfilment status</dt>
-                  <dd className="mt-1 text-olive">
+                  <dd className="mt-1 text-midnight">
                     {order.fulfillmentStatus
                       ? fulfillmentStatusLabel(order.fulfillmentStatus)
                       : formatEnumLabel(order.status)}
@@ -206,7 +206,7 @@ export function OrderConfirmationPage() {
                 {order.paidAt && (
                   <div>
                     <dt className="text-stone">Paid on</dt>
-                    <dd className="mt-1 text-olive">
+                    <dd className="mt-1 text-midnight">
                       {new Date(order.paidAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}
                     </dd>
                   </div>
@@ -215,19 +215,19 @@ export function OrderConfirmationPage() {
             </div>
 
             <div className="mt-10">
-              <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Items</h2>
-              <ul className="mt-4 divide-y divide-hairline border-y border-hairline">
+              <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Items</h2>
+              <ul className="mt-4 divide-y divide-line border-y border-line">
                 {order.items.map((item, index) => (
                   <li key={`${item.productName}-${item.ringSize}-${index}`} className="flex items-start justify-between gap-4 py-4 text-sm">
                     <div>
-                      <p className="text-olive">{item.productName}</p>
+                      <p className="text-midnight">{item.productName}</p>
                       <p className="text-stone">Size {item.ringSize} · Qty {item.quantity}</p>
                       <LineOptions
                         options={parseOrderOptions(item.selectedOptions)}
                         engravingText={item.engravingText}
                       />
                     </div>
-                    <p className="whitespace-nowrap text-olive">{formatPriceCents(item.lineTotalCents)}</p>
+                    <p className="whitespace-nowrap text-midnight">{formatPriceCents(item.lineTotalCents)}</p>
                   </li>
                 ))}
               </ul>
@@ -235,11 +235,11 @@ export function OrderConfirmationPage() {
               <dl className="ml-auto mt-6 max-w-sm space-y-3 text-sm">
                 <div className="flex items-center justify-between">
                   <dt className="text-stone">Subtotal</dt>
-                  <dd className="text-olive">{formatPriceCents(order.subtotalCents)}</dd>
+                  <dd className="text-midnight">{formatPriceCents(order.subtotalCents)}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-stone">Shipping</dt>
-                  <dd className={order.shippingCents === null ? "text-stone" : "text-olive"}>
+                  <dd className={order.shippingCents === null ? "text-stone" : "text-midnight"}>
                     {order.shippingCents === null ? "To be confirmed" : formatPriceCents(order.shippingCents)}
                   </dd>
                 </div>
@@ -251,7 +251,7 @@ export function OrderConfirmationPage() {
                         <span className="block text-xs text-stone">{(order.importDutyRateBps / 100).toFixed(2)}% of subtotal</span>
                       )}
                     </dt>
-                    <dd className="whitespace-nowrap text-olive">{formatPriceCents(order.importDutyCents)}</dd>
+                    <dd className="whitespace-nowrap text-midnight">{formatPriceCents(order.importDutyCents)}</dd>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between">
@@ -259,9 +259,9 @@ export function OrderConfirmationPage() {
                     <dd className="text-stone">{order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}</dd>
                   </div>
                 )}
-                <div className="flex items-center justify-between border-t border-hairline pt-3">
-                  <dt className="text-olive">Total</dt>
-                  <dd className="text-olive">{formatPriceCents(order.totalCents)}</dd>
+                <div className="flex items-center justify-between border-t border-line pt-3">
+                  <dt className="text-midnight">Total</dt>
+                  <dd className="text-midnight">{formatPriceCents(order.totalCents)}</dd>
                 </div>
               </dl>
               {isLegacyCod && (

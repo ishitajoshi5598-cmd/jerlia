@@ -1,94 +1,92 @@
 import { Link } from "react-router";
 import type { HomeSettings } from "../lib/homeApi";
-import { ArchFrame, ArchPlaceholder, Ornament } from "./Atelier";
+import { MediaPlaceholder } from "./Atelier";
 import { ResponsiveImage } from "./ResponsiveImage";
 
-/** 10. Gift guide split: arch-framed photo left, three editable links right. */
+/**
+ * 5. Gift guide on a mist ground: three photo cards for the proposal,
+ * an anniversary and just because.
+ */
 export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
-  const hasImage = Boolean(settings.giftGuideImageUrl);
   const links = settings.giftGuideLinks.slice(0, 3);
+  const styleImages = settings.styleTiles.map((tile) => tile.imageUrl).filter(Boolean);
+  const images = [
+    settings.giftGuideImageUrl,
+    styleImages[0] ?? null,
+    styleImages[2] ?? styleImages[1] ?? null,
+  ];
 
   return (
     <section
       id="gift-guide"
-      className="scroll-mt-[116px] bg-linen py-12 sm:py-16 md:scroll-mt-[132px] md:py-24 lg:scroll-mt-24"
+      className="scroll-mt-[116px] bg-mist py-12 sm:py-16 md:scroll-mt-[132px] md:py-20 lg:scroll-mt-24"
       aria-labelledby="gift-guide-heading"
     >
       <div className="container-page">
-        <div className="grid items-center gap-10 md:grid-cols-12 md:gap-14">
-          <div className="min-w-0 md:col-span-6">
-            <ArchFrame className="mx-auto aspect-[4/5] w-full max-w-[460px] md:max-w-none">
-              {hasImage ? (
-                <ResponsiveImage
-                  src={settings.giftGuideImageUrl ?? ""}
-                  alt={settings.giftGuideHeading}
-                  width={1000}
-                  height={1250}
-                  sizes="(min-width: 768px) 45vw, 92vw"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <ArchPlaceholder label="Gift guide" />
-              )}
-            </ArchFrame>
-          </div>
-
-          <div className="min-w-0 md:col-span-6">
-            <p className="label-caps">{settings.giftGuideLabel}</p>
-            <h2
-              id="gift-guide-heading"
-              className="mt-4 font-display text-3xl leading-[1.05] text-olive sm:text-4xl md:text-5xl"
-            >
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="max-w-xl">
+            <p className="eyebrow">Gift guide</p>
+            <h2 id="gift-guide-heading" className="section-title mt-2">
               {settings.giftGuideHeading}
             </h2>
-            <div className="mt-5">
-              <Ornament />
-            </div>
-
-            <ul className="mt-8 border-t border-hairline">
-              {links.map((link) => {
-                const rowClass =
-                  "group flex min-h-[72px] items-start justify-between gap-6 border-b border-hairline py-5 transition-colors hover:bg-parchment focus-visible:outline-offset-[-2px]";
-                const inner = (
-                  <>
-                    <span className="min-w-0">
-                      <span className="block font-display text-2xl leading-tight text-olive">
-                        {link.title}
-                      </span>
-                      <span className="mt-1.5 block text-sm leading-6 text-stone">
-                        {link.text}
-                      </span>
-                    </span>
-                    <span
-                      aria-hidden="true"
-                      className="mt-1.5 inline-flex h-8 w-8 shrink-0 items-center justify-center text-lg text-brass transition-transform group-hover:translate-x-1"
-                    >
-                      &rarr;
-                    </span>
-                  </>
-                );
-                return (
-                  <li key={link.id}>
-                    {link.url.startsWith("/") ? (
-                      <Link to={link.url} className={rowClass}>
-                        {inner}
-                      </Link>
-                    ) : (
-                      <a
-                        href={link.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={rowClass}
-                      >
-                        {inner}
-                      </a>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
           </div>
+          <p className="max-w-xs text-sm leading-6 text-stone">
+            Three occasions, three starting points. Every ring is made to order.
+          </p>
         </div>
+
+        <ul className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:gap-6">
+          {links.map((link, index) => {
+            const image = images[index] ?? null;
+            const inner = (
+              <>
+                <div className="relative aspect-[4/5] w-full overflow-hidden bg-paper">
+                  {image ? (
+                    <ResponsiveImage
+                      src={image}
+                      alt=""
+                      width={800}
+                      height={1000}
+                      sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
+                      className="editorial-tile-img h-full w-full object-cover"
+                    />
+                  ) : (
+                    <MediaPlaceholder label={link.title} />
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col p-5">
+                  <h3 className="font-display text-xl leading-tight text-midnight">
+                    {link.title}
+                  </h3>
+                  <p className="mt-1.5 flex-1 text-[13px] leading-6 text-stone">{link.text}</p>
+                  <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-blue">
+                    Shop this edit <span aria-hidden="true">&rarr;</span>
+                  </span>
+                </div>
+              </>
+            );
+            const cardClass =
+              "editorial-tile group flex h-full flex-col overflow-hidden bg-white focus-visible:outline-offset-4";
+            return (
+              <li key={link.id} className="min-w-0">
+                {link.url.startsWith("/") ? (
+                  <Link to={link.url} className={cardClass}>
+                    {inner}
+                  </Link>
+                ) : (
+                  <a
+                    href={link.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={cardClass}
+                  >
+                    {inner}
+                  </a>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

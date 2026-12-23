@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
+import { JerliaMark } from "../../components/graphics/JerliaMark";
 
 export function AdminLoginPage() {
   useDocumentTitle("Admin login | Jerlia", { noindex: true });
@@ -17,7 +18,7 @@ export function AdminLoginPage() {
 
   if (status === "loading") {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-parchment px-5">
+      <div className="flex min-h-screen items-center justify-center bg-mist px-5">
         <p className="text-sm text-stone">Checking admin session...</p>
       </div>
     );
@@ -42,27 +43,23 @@ export function AdminLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-parchment text-olive">
+    <div className="flex min-h-screen flex-col bg-paper text-midnight">
       <main className="flex flex-1 items-center justify-center px-5 py-14">
         <div className="w-full max-w-md">
           <div className="flex flex-col items-center">
-            <span
-              aria-hidden="true"
-              className="block h-20 w-16 rounded-t-[999px] border border-b-0 border-brass/40"
-            />
-            <p className="mt-4 font-display text-2xl tracking-[0.3em] text-olive">JERLIA</p>
-            <p className="mt-1 text-[10px] uppercase tracking-[0.24em] text-brass">admin</p>
-            <span className="mt-3 flex items-center gap-2 text-[8px] text-champagne" aria-hidden="true">
-              <span className="h-px w-8 bg-champagne" />&#9670;<span className="h-px w-8 bg-champagne" />
-            </span>
+            <JerliaMark className="h-12 w-12 text-blue" />
+            <p className="mt-3 font-display text-2xl leading-none text-midnight">Jerlia</p>
+            <p className="mt-1.5 text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
+              Admin
+            </p>
           </div>
 
-          <div className="mt-6 rounded-[14px] border border-hairline bg-linen p-7 sm:p-9">
-            <p className="text-[11px] uppercase tracking-[0.18em] text-brass">Protected area</p>
-            <h1 className="mt-2 font-display text-3xl text-olive">Admin login</h1>
+          <div className="mt-6 rounded-[2px] border border-line bg-white p-7 sm:p-9">
+            <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">Protected area</p>
+            <h1 className="mt-2 font-display text-3xl text-midnight">Admin login</h1>
             <form onSubmit={onSubmit} className="mt-7 space-y-5">
               <div>
-                <label htmlFor="admin-email" className="block text-sm text-olive">
+                <label htmlFor="admin-email" className="block text-sm text-midnight">
                   Email
                 </label>
                 <input
@@ -76,7 +73,7 @@ export function AdminLoginPage() {
                 />
               </div>
               <div>
-                <label htmlFor="admin-password" className="block text-sm text-olive">
+                <label htmlFor="admin-password" className="block text-sm text-midnight">
                   Password
                 </label>
                 <input

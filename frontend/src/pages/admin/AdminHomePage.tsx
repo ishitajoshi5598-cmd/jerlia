@@ -48,7 +48,7 @@ import {
 } from "./AdminHomeEditors";
 
 const sectionClass = "border-t border-line pt-8";
-const sectionHeadingClass = "font-serif text-2xl font-medium text-ink-900";
+const sectionHeadingClass = "font-serif text-2xl font-medium text-midnight";
 
 const DOLLAR_DRAFT_PATTERN = /^\d+(?:\.\d{0,2})?$/;
 const GIFT_GUIDE_URL_PATTERN = /^(?:\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/;
@@ -146,12 +146,12 @@ function ReviewRow({
   return (
     <article className="border border-line bg-paper p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-500">
+        <p className="text-xs text-stone">
           Added {formatDateTime(review.createdAt)} · #{review.id}
         </p>
         <span
           className={`px-2.5 py-1 text-[11px] font-medium uppercase tracking-wideish ${
-            review.approved ? "bg-ivory-100 text-ink-900" : "bg-ivory-200 text-ink-700"
+            review.approved ? "bg-paper text-midnight" : "bg-line text-midnight"
           }`}
         >
           {review.approved ? "Approved" : "Hidden"}
@@ -211,7 +211,7 @@ function ReviewRow({
           </select>
         </div>
         <div className="flex items-end">
-          <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+          <label className="flex min-h-[44px] items-center gap-3 text-sm text-midnight">
             <input
               type="checkbox"
               checked={approved}
@@ -219,7 +219,7 @@ function ReviewRow({
                 setApproved(event.target.checked);
                 setSaved(false);
               }}
-              className="h-5 w-5 accent-ink-900"
+              className="h-5 w-5 accent-midnight"
             />
             Approved (visible on the home page)
           </label>
@@ -259,7 +259,7 @@ function ReviewRow({
           {deleting ? "Deleting..." : "Delete"}
         </button>
         {saved && (
-          <p className="text-sm text-emerald-800" role="status">
+          <p className="text-sm text-midnight" role="status">
             Saved.
           </p>
         )}
@@ -329,7 +329,7 @@ function ReviewsPanel({
 
   return (
     <div>
-      <p className="max-w-3xl text-sm leading-6 text-ink-700">
+      <p className="max-w-3xl text-sm leading-6 text-midnight">
         The reviews section stays hidden on the home page until at least one review is approved.
         Only add reviews collected from real customers — never invent testimonials.
       </p>
@@ -381,12 +381,12 @@ function ReviewsPanel({
             </select>
           </div>
           <div className="flex items-end">
-            <label className="flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+            <label className="flex min-h-[44px] items-center gap-3 text-sm text-midnight">
               <input
                 type="checkbox"
                 checked={approved}
                 onChange={(event) => setApproved(event.target.checked)}
-                className="h-5 w-5 accent-ink-900"
+                className="h-5 w-5 accent-midnight"
               />
               Approved (visible on the home page)
             </label>
@@ -417,7 +417,7 @@ function ReviewsPanel({
 
       <div className="mt-8 space-y-4">
         {reviews.length === 0 ? (
-          <p className="text-sm text-ink-600">
+          <p className="text-sm text-stone">
             No reviews yet. The reviews section is hidden on the home page until an approved review
             exists.
           </p>
@@ -466,7 +466,7 @@ function SubscribersPanel({
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <h2 className={sectionHeadingClass}>Newsletter subscribers</h2>
-          <p className="mt-1 text-sm text-ink-700">
+          <p className="mt-1 text-sm text-midnight">
             {total} subscriber{total === 1 ? "" : "s"}. No emails are sent from here yet.
           </p>
         </div>
@@ -487,12 +487,12 @@ function SubscribersPanel({
       )}
 
       {subscribers.length === 0 ? (
-        <p className="mt-6 text-sm text-ink-600">No subscribers yet.</p>
+        <p className="mt-6 text-sm text-stone">No subscribers yet.</p>
       ) : (
         <div className="relative mt-6 overflow-x-auto border border-line bg-paper">
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">Newsletter subscribers</caption>
-            <thead className="border-b border-line bg-ivory-50 text-xs uppercase tracking-wideish text-ink-600">
+            <thead className="border-b border-line bg-white text-xs uppercase tracking-wideish text-stone">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">
                   Email
@@ -508,11 +508,11 @@ function SubscribersPanel({
             <tbody>
               {subscribers.map((subscriber) => (
                 <tr key={subscriber.id} className="border-b border-line last:border-b-0">
-                  <td className="px-4 py-3 text-ink-900">{subscriber.email}</td>
-                  <td className="whitespace-nowrap px-4 py-3 text-ink-700">
+                  <td className="px-4 py-3 text-midnight">{subscriber.email}</td>
+                  <td className="whitespace-nowrap px-4 py-3 text-midnight">
                     {formatDateTime(subscriber.createdAt)}
                   </td>
-                  <td className="px-4 py-3 text-xs leading-5 text-ink-600">
+                  <td className="px-4 py-3 text-xs leading-5 text-stone">
                     {subscriber.consentText}
                   </td>
                 </tr>
@@ -1042,7 +1042,7 @@ export function AdminHomePage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-ink-700">Loading home page settings...</p>;
+    return <p className="text-sm text-midnight">Loading home page settings...</p>;
   }
 
   if (loadError || !form) {
@@ -1063,13 +1063,13 @@ export function AdminHomePage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-caps">Storefront</p>
-          <h1 className="mt-2 font-serif text-4xl font-medium text-ink-900">Home page</h1>
+          <h1 className="mt-2 font-serif text-4xl font-medium text-midnight">Home page</h1>
         </div>
         <a
           href="/"
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-[44px] items-center text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
+          className="inline-flex min-h-[44px] items-center text-sm text-midnight underline underline-offset-4 hover:text-midnight"
         >
           View home page
         </a>
@@ -1114,12 +1114,12 @@ export function AdminHomePage() {
           <form onSubmit={(event) => void handleSave(event)} className="space-y-10">
             <section>
               <h2 className={sectionHeadingClass}>Announcement bar</h2>
-              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-midnight">
                 <input
                   type="checkbox"
                   checked={form.announcementEnabled}
                   onChange={(event) => setField("announcementEnabled", event.target.checked)}
-                  className="h-5 w-5 accent-sapphire"
+                  className="h-5 w-5 accent-midnight"
                 />
                 Show the announcement bar
               </label>
@@ -1167,7 +1167,7 @@ export function AdminHomePage() {
 
             <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Quote band</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
                 Full-width lifestyle photo with a slow parallax and the large italic quote shown
                 between the collection tabs and Shop by style. Leave the image empty to show a
                 parchment placeholder.
@@ -1197,14 +1197,14 @@ export function AdminHomePage() {
 
             <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Shop by style</h2>
-              <p className="mt-1 text-sm text-ink-700">
+              <p className="mt-1 text-sm text-midnight">
                 Five portrait tiles linking to the matching style filter. Each tile uses a real
                 catalogue style value; upload an image or keep the built-in ring placeholder.
               </p>
               <div className="mt-5 grid gap-6 md:grid-cols-2">
                 {form.styleTiles.map((tile) => (
                   <div key={tile.style} className="border border-line bg-paper p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
                       Style: {tile.style} · links to /rings?style={tile.style}
                     </p>
                     <div className="mt-3">
@@ -1241,24 +1241,24 @@ export function AdminHomePage() {
 
             <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Make It Yours (engraving)</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
                 Dark engraving preview shown on the home page. Visitors can type up to 20
                 letters, numbers, spaces or basic punctuation; the text is only previewed locally
                 and is never saved or sent. The engraving price comes from{" "}
                 <Link
                   to="/admin/settings"
-                  className="text-ink-900 underline underline-offset-4"
+                  className="text-midnight underline underline-offset-4"
                 >
                   Store settings
                 </Link>{" "}
                 and shows Free when it is 0.
               </p>
-              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+              <label className="mt-4 flex min-h-[44px] items-center gap-3 text-sm text-midnight">
                 <input
                   type="checkbox"
                   checked={form.engravingEnabled}
                   onChange={(event) => setField("engravingEnabled", event.target.checked)}
-                  className="h-5 w-5 accent-ink-900"
+                  className="h-5 w-5 accent-midnight"
                 />
                 Show Make It Yours on the home page
               </label>
@@ -1303,7 +1303,7 @@ export function AdminHomePage() {
 
             <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Gift guide</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
                 Split section after Shop by shape. The image area is hidden until an image is
                 uploaded. Each link needs a title, one short line and a site path or https:// URL.
               </p>
@@ -1336,7 +1336,7 @@ export function AdminHomePage() {
               <div className="mt-5 grid gap-4 lg:grid-cols-3">
                 {form.giftGuideLinks.map((link, index) => (
                   <div key={link.id} className="border border-line bg-paper p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+                    <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
                       Link {index + 1}
                     </p>
                     <div className="mt-3 space-y-3">
@@ -1378,7 +1378,7 @@ export function AdminHomePage() {
 
             <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Newsletter signup</h2>
-              <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+              <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
                 Brass newsletter strip at the bottom of the home page. Upload an optional
                 lifestyle image for its arch frame; leave empty for a parchment arch placeholder.
               </p>
@@ -1398,16 +1398,16 @@ export function AdminHomePage() {
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
                   <h2 className={sectionHeadingClass}>Rings gallery tiles</h2>
-                  <p className="mt-1 max-w-2xl text-sm text-ink-700">
+                  <p className="mt-1 max-w-2xl text-sm text-midnight">
                     Up to four editorial &ldquo;Shop the look&rdquo; arch tiles. They appear in the
                     rings page grid after every six rings.
                   </p>
                 </div>
-                <span className="text-xs text-ink-500">{form.galleryTiles.length} of 4</span>
+                <span className="text-xs text-stone">{form.galleryTiles.length} of 4</span>
               </div>
 
               {form.galleryTiles.length === 0 ? (
-                <p className="mt-5 border border-line bg-ivory-50 p-4 text-sm text-ink-700">
+                <p className="mt-5 border border-line bg-white p-4 text-sm text-midnight">
                   No gallery tiles yet. Add a tile to show a tall lifestyle image linking to a ring
                   or filter.
                 </p>
@@ -1416,14 +1416,14 @@ export function AdminHomePage() {
                   {form.galleryTiles.map((tile, index) => (
                     <div key={tile.id} className="border border-line bg-paper p-4">
                       <div className="flex flex-wrap items-center justify-between gap-3">
-                        <label className="inline-flex min-h-[44px] items-center gap-3 text-sm text-ink-900">
+                        <label className="inline-flex min-h-[44px] items-center gap-3 text-sm text-midnight">
                           <input
                             type="checkbox"
                             checked={tile.enabled}
                             onChange={(event) =>
                               updateGalleryTile(tile.id, { enabled: event.target.checked })
                             }
-                            className="h-5 w-5 accent-ink-900"
+                            className="h-5 w-5 accent-midnight"
                           />
                           Show tile {index + 1} ({tile.enabled ? "On" : "Off"})
                         </label>
@@ -1511,7 +1511,7 @@ export function AdminHomePage() {
                 {saving ? "Saving..." : "Save home page"}
               </button>
               {saveSuccess && (
-                <p className="text-sm text-emerald-800" role="status">
+                <p className="text-sm text-midnight" role="status">
                   Saved. Changes are live on the home page.
                 </p>
               )}

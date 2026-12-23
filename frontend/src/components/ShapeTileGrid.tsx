@@ -31,15 +31,15 @@ export function ShapeTileGrid({
         const countLabel = `${shape.count} ${shape.count === 1 ? "ring" : "rings"}`;
         const ariaLabel = `Shop ${label} rings, ${countLabel}`;
         const active = selected === shape.value;
-        const tileClass = `flex h-24 w-full flex-col items-center justify-center gap-1 border px-1 text-center transition-colors focus-visible:outline-offset-2 ${
+        const tileClass = `flex min-h-[96px] w-full flex-col items-center justify-center gap-1.5 px-1 py-3 text-center transition-colors focus-visible:outline-offset-2 ${
           active
-            ? "border-brass bg-linen shadow-[inset_0_0_0_1px_rgb(var(--color-brass))]"
-            : "border-hairline hover:border-brass"
+            ? "bg-serenity/40 text-midnight"
+            : "bg-mist/60 hover:bg-mist"
         }`;
         const inner = (
           <>
-            <ShapeIcon shape={shape.value} className="h-6 w-6 text-olive" />
-            <span className="font-display text-[13px] leading-tight text-olive">{label}</span>
+            <ShapeIcon shape={shape.value} className="h-8 w-8 text-blue" />
+            <span className="font-display text-[13px] leading-tight text-midnight">{label}</span>
             <span className="text-xs text-stone">{countLabel}</span>
           </>
         );

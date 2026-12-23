@@ -124,7 +124,7 @@ const ORDER_CELLS: Record<OrderColumnKey, (order: AdminOrderListItem) => React.R
     <span className="inline-flex items-center gap-1.5">
       <Link
         to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-        className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
+        className="underline decoration-blue/50 underline-offset-4 hover:text-blue"
         onClick={(event) => event.stopPropagation()}
       >
         {order.orderNumber}
@@ -146,7 +146,7 @@ const ORDER_CELLS: Record<OrderColumnKey, (order: AdminOrderListItem) => React.R
   date: (order) => <span className="whitespace-nowrap">{formatOrderDate(order.createdAt)}</span>,
   customer: (order) => (
     <>
-      <p className="text-ink-900">{order.customerName}</p>
+      <p className="text-midnight">{order.customerName}</p>
       <p className="mt-1 break-all text-xs text-stone">{order.email}</p>
     </>
   ),
@@ -380,11 +380,11 @@ export function AdminOrdersPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="label-caps">Sales</p>
-          <h1 className="mt-2 font-serif text-4xl text-ink-900">Orders</h1>
+          <h1 className="mt-2 font-serif text-4xl text-midnight">Orders</h1>
         </div>
         <Link
           to="/admin"
-          className="text-sm text-ink-700 underline decoration-brass underline-offset-4 hover:text-olive"
+          className="text-sm text-midnight underline decoration-blue underline-offset-4 hover:text-midnight"
         >
           Fulfilment dashboard
         </Link>
@@ -401,9 +401,9 @@ export function AdminOrdersPage() {
             Columns
           </button>
           {columnsOpen ? (
-            <div className="absolute right-0 z-20 mt-1 w-56 border border-hairline bg-linen p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
+            <div className="absolute right-0 z-20 mt-1 w-56 border border-line bg-paper p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
               {ORDER_COLUMNS.map((column) => (
-                <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-olive">
+                <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-midnight">
                   <input
                     type="checkbox"
                     checked={column.key === "order" || columns.includes(column.key)}
@@ -433,9 +433,9 @@ export function AdminOrdersPage() {
             ["Orders shipped", String(todaySummary.shipped)],
             ["Orders delivered", String(todaySummary.delivered)],
           ].map(([label, value]) => (
-            <div key={label} className="rounded-[14px] border border-hairline bg-linen px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-brass">{label} · today</dt>
-              <dd className="mt-1 font-display text-xl text-olive tabular-nums">{value}</dd>
+            <div key={label} className="rounded-[14px] border border-line bg-paper px-4 py-3">
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">{label} · today</dt>
+              <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{value}</dd>
             </div>
           ))}
         </dl>
@@ -461,16 +461,16 @@ export function AdminOrdersPage() {
               }}
               className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap border px-3.5 text-xs font-semibold uppercase tracking-[0.12em] transition-colors ${
                 active
-                  ? "border-olive bg-olive text-linen"
+                  ? "border-midnight bg-midnight text-paper"
                   : isAlertChip
-                    ? "border-hairline bg-linen text-brass hover:border-brass hover:text-olive"
-                    : "border-hairline bg-linen text-stone hover:border-brass hover:text-olive"
+                    ? "border-line bg-paper text-blue hover:border-blue hover:text-midnight"
+                    : "border-line bg-paper text-stone hover:border-blue hover:text-midnight"
               }`}
             >
               <span>{chip.label}</span>
               {count !== null && (
                 <span
-                  className={`tabular-nums ${active ? "text-lime" : "text-brass"}`}
+                  className={`tabular-nums ${active ? "text-serenity" : "text-blue"}`}
                   aria-label={`${count} ${count === 1 ? "order" : "orders"}`}
                 >
                   {count}
@@ -495,11 +495,11 @@ export function AdminOrdersPage() {
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder="Order number or customer email..."
-          className="min-h-[44px] w-full border border-hairline bg-linen px-4 py-3 text-sm text-olive placeholder:text-stone focus-visible:border-brass"
+          className="min-h-[44px] w-full border border-line bg-paper px-4 py-3 text-sm text-midnight placeholder:text-stone focus-visible:border-blue"
         />
         <button
           type="submit"
-          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border border-olive px-5 text-sm text-olive transition-colors hover:bg-parchment"
+          className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap border border-midnight px-5 text-sm text-midnight transition-colors hover:bg-mist"
         >
           Search
         </button>
@@ -507,7 +507,7 @@ export function AdminOrdersPage() {
           <button
             type="button"
             onClick={clearSearch}
-            className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-2 text-sm text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
+            className="inline-flex min-h-[44px] items-center justify-center whitespace-nowrap px-2 text-sm text-blue underline decoration-blue/60 underline-offset-4 hover:text-midnight"
           >
             Clear
           </button>
@@ -517,12 +517,12 @@ export function AdminOrdersPage() {
       {loading && !data && <p className="mt-8 text-sm text-stone">Loading orders...</p>}
 
       {error && (
-        <div className="mt-8 max-w-2xl border border-hairline bg-linen p-6">
-          <p className="text-sm text-ink-900">{error}</p>
+        <div className="mt-8 max-w-2xl border border-line bg-paper p-6">
+          <p className="text-sm text-midnight">{error}</p>
           <button
             type="button"
             onClick={() => void load()}
-            className="mt-3 text-sm text-brass underline underline-offset-4 hover:text-olive"
+            className="mt-3 text-sm text-blue underline underline-offset-4 hover:text-midnight"
           >
             Try again
           </button>
@@ -534,7 +534,7 @@ export function AdminOrdersPage() {
           <p className="mt-6 text-sm text-stone" aria-live="polite">
             {loading ? "Updating orders…" : (
               <>
-                Showing <span className="text-olive">{total}</span>{" "}
+                Showing <span className="text-midnight">{total}</span>{" "}
                 {total === 1 ? "order" : "orders"} · {filterLabel(filter)}
                 {search ? ` · matching “${search}”` : ""}
               </>
@@ -542,8 +542,8 @@ export function AdminOrdersPage() {
           </p>
 
           {!loading && items.length === 0 ? (
-            <div className="mt-4 border border-hairline bg-linen px-6 py-10 text-center">
-              <p className="font-serif text-2xl text-ink-900">No orders found</p>
+            <div className="mt-4 border border-line bg-paper px-6 py-10 text-center">
+              <p className="font-serif text-2xl text-midnight">No orders found</p>
               <p className="mt-2 text-sm text-stone">
                 Try a different status filter or search by order number or customer email.
               </p>
@@ -552,12 +552,12 @@ export function AdminOrdersPage() {
             <>
               <ul className="mt-4 space-y-4 lg:hidden" aria-busy={loading}>
                   {items.map((order) => (
-                    <li key={order.orderNumber} className="border border-hairline bg-linen p-4">
+                    <li key={order.orderNumber} className="border border-line bg-paper p-4">
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="min-w-0">
                           <Link
                             to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                            className="font-medium text-olive underline decoration-brass/50 underline-offset-4 break-all hover:text-brass"
+                            className="font-medium text-midnight underline decoration-blue/50 underline-offset-4 break-all hover:text-blue"
                           >
                             {order.orderNumber}
                           </Link>
@@ -597,19 +597,19 @@ export function AdminOrdersPage() {
                       <dl className="mt-3 grid grid-cols-2 gap-3 text-sm">
                         <div className="min-w-0">
                           <dt className="text-xs text-stone">Customer</dt>
-                          <dd className="mt-0.5 break-words text-ink-900">{order.customerName}</dd>
+                          <dd className="mt-0.5 break-words text-midnight">{order.customerName}</dd>
                           <dd className="break-all text-xs text-stone">{order.email}</dd>
                         </div>
                         <div>
                           <dt className="text-xs text-stone">Dispatch by</dt>
-                          <dd className="mt-0.5 text-ink-900">
+                          <dd className="mt-0.5 text-midnight">
                             {formatDispatchDate(order.dispatchBy)}
                           </dd>
                           <dt className="mt-2 text-xs text-stone">Total</dt>
-                          <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.totalCents)}</dd>
+                          <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
                         </div>
                       </dl>
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
+                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
                         <span
                           className={`inline-block px-2 py-0.5 text-xs ${paymentBadgeClass(order.paymentStatus)}`}
                         >
@@ -617,7 +617,7 @@ export function AdminOrdersPage() {
                         </span>
                         <Link
                           to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`}
-                          className="text-sm text-brass underline underline-offset-4 hover:text-olive"
+                          className="text-sm text-blue underline underline-offset-4 hover:text-midnight"
                         >
                           View order
                         </Link>
@@ -626,11 +626,11 @@ export function AdminOrdersPage() {
                   ))}
                 </ul>
 
-                <div className="relative mt-4 hidden max-h-[70vh] overflow-auto border border-hairline bg-linen lg:block">
+                <div className="relative mt-4 hidden max-h-[70vh] overflow-auto border border-line bg-paper lg:block">
                   <table className="w-full min-w-[960px] border-collapse text-sm">
                     <caption className="sr-only">Admin order list</caption>
-                    <thead className="sticky top-0 z-10 bg-parchment">
-                      <tr className="border-b border-hairline text-left text-[11px] uppercase tracking-[0.14em] text-stone">
+                    <thead className="sticky top-0 z-10 bg-mist">
+                      <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.14em] text-stone">
                         {visibleColumns.map((column) => (
                           <th key={column.key} scope="col" className="px-4 py-3 font-semibold">
                             {column.heading}
@@ -638,7 +638,7 @@ export function AdminOrdersPage() {
                         ))}
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-hairline">
+                    <tbody className="divide-y divide-line">
                       {items.map((order) => (
                         <tr
                           key={order.orderNumber}
@@ -651,7 +651,7 @@ export function AdminOrdersPage() {
                               navigate(`/admin/orders/${encodeURIComponent(order.orderNumber)}`);
                             }
                           }}
-                          className="cursor-pointer align-top transition-colors hover:bg-champagne/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brass"
+                          className="cursor-pointer align-top transition-colors hover:bg-champagne/20 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue"
                         >
                           {visibleColumns.map((column) => (
                             <td key={column.key} className="px-4 py-4 align-top">
@@ -672,19 +672,19 @@ export function AdminOrdersPage() {
                 type="button"
                 onClick={() => setPage((p) => Math.max(1, p - 1))}
                 disabled={page <= 1}
-                className="min-h-[44px] border border-hairline bg-linen px-4 text-sm text-ink-900 hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-[44px] border border-line bg-paper px-4 text-sm text-midnight hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Previous
               </button>
               <p className="px-2 text-sm text-stone">
-                Page <span className="text-olive">{page}</span> of{" "}
-                <span className="text-olive">{totalPages}</span>
+                Page <span className="text-midnight">{page}</span> of{" "}
+                <span className="text-midnight">{totalPages}</span>
               </p>
               <button
                 type="button"
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page >= totalPages}
-                className="min-h-[44px] border border-hairline bg-linen px-4 text-sm text-ink-900 hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-40"
+                className="min-h-[44px] border border-line bg-paper px-4 text-sm text-midnight hover:bg-mist disabled:cursor-not-allowed disabled:opacity-40"
               >
                 Next
               </button>

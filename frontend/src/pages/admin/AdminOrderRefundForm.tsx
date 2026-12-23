@@ -22,8 +22,8 @@ type Props = {
 };
 
 const INPUT_CLASS =
-  "mt-1.5 min-h-[44px] w-full border border-hairline bg-linen px-3 py-2 text-sm text-olive placeholder:text-stone focus-visible:border-brass";
-const LABEL_CLASS = "block text-sm font-medium text-olive";
+  "mt-1.5 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight placeholder:text-stone focus-visible:border-blue";
+const LABEL_CLASS = "block text-sm font-medium text-midnight";
 
 /**
  * Records a refund against a cancelled or returned paid order. Partial amounts
@@ -122,13 +122,13 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
       id="refund-record-form"
       onSubmit={(e) => void handleSubmit(e)}
       noValidate
-      className="mt-5 border border-hairline bg-parchment p-4"
+      className="mt-5 border border-line bg-mist p-4"
       aria-labelledby="refund-form-heading"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="label-caps">Refunds</p>
-          <h3 id="refund-form-heading" className="mt-1 font-serif text-xl text-ink-900">
+          <h3 id="refund-form-heading" className="mt-1 font-serif text-xl text-midnight">
             Record a refund
           </h3>
         </div>
@@ -136,24 +136,24 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
           type="button"
           onClick={onClose}
           disabled={submitting}
-          className="text-xs text-brass underline underline-offset-4 hover:text-olive disabled:opacity-50"
+          className="text-xs text-blue underline underline-offset-4 hover:text-midnight disabled:opacity-50"
         >
           Close form
         </button>
       </div>
 
-      <dl className="mt-4 grid grid-cols-1 gap-2 border border-hairline bg-linen px-4 py-3 text-sm sm:grid-cols-3">
+      <dl className="mt-4 grid grid-cols-1 gap-2 border border-line bg-paper px-4 py-3 text-sm sm:grid-cols-3">
         <div>
           <dt className="text-xs text-stone">Order total</dt>
-          <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.totalCents)}</dd>
+          <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
         </div>
         <div>
           <dt className="text-xs text-stone">Refunded so far</dt>
-          <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.refundedCents)}</dd>
+          <dd className="mt-0.5 text-midnight">{formatPriceCents(order.refundedCents)}</dd>
         </div>
         <div>
           <dt className="text-xs text-stone">Remaining</dt>
-          <dd className="mt-0.5 font-medium text-ink-900">{formatUsdCents(remainingCents)}</dd>
+          <dd className="mt-0.5 font-medium text-midnight">{formatUsdCents(remainingCents)}</dd>
         </div>
       </dl>
       <p className="mt-3 text-xs leading-5 text-stone">
@@ -169,7 +169,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
             Refund amount (USD) <span className="text-red-700" aria-hidden="true">*</span>
           </label>
           <div className="mt-1.5 flex">
-            <span className="inline-flex items-center border border-r-0 border-hairline bg-linen px-3 text-sm text-stone">
+            <span className="inline-flex items-center border border-r-0 border-line bg-paper px-3 text-sm text-stone">
               $
             </span>
             <input
@@ -179,7 +179,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
               onChange={(e) => setAmountInput(e.target.value)}
               autoComplete="off"
               disabled={submitting}
-              className="min-h-[44px] w-full border border-hairline bg-linen px-3 py-2 text-sm text-olive placeholder:text-stone focus-visible:border-brass"
+              className="min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight placeholder:text-stone focus-visible:border-blue"
             />
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone">
@@ -188,7 +188,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
               type="button"
               onClick={() => setAmountInput(formatCentsForAmountInput(remainingCents))}
               disabled={submitting || remainingCents <= 0}
-              className="text-brass underline underline-offset-4 hover:text-olive disabled:opacity-50"
+              className="text-blue underline underline-offset-4 hover:text-midnight disabled:opacity-50"
             >
               Use remaining
             </button>
@@ -262,7 +262,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
         </div>
       </div>
 
-      <label className="mt-4 flex items-start gap-2.5 text-sm text-olive">
+      <label className="mt-4 flex items-start gap-2.5 text-sm text-midnight">
         <input
           type="checkbox"
           checked={notifyCustomer}
@@ -292,7 +292,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
           spellCheck={false}
           placeholder={order.orderNumber}
           disabled={submitting}
-          className="mt-1.5 min-h-[44px] w-full border border-red-200 bg-linen px-3 py-2 font-mono text-sm text-olive placeholder:text-stone focus-visible:border-red-700 sm:max-w-sm"
+          className="mt-1.5 min-h-[44px] w-full border border-red-200 bg-paper px-3 py-2 font-mono text-sm text-midnight placeholder:text-stone focus-visible:border-red-700 sm:max-w-sm"
         />
         <p className="mt-1 text-xs text-red-900/80">
           {confirmationMatches
@@ -328,7 +328,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
           type="button"
           onClick={onClose}
           disabled={submitting}
-          className="inline-flex min-h-[48px] items-center justify-center border border-hairline bg-linen px-5 text-sm text-olive transition-colors hover:bg-parchment disabled:opacity-50"
+          className="inline-flex min-h-[48px] items-center justify-center border border-line bg-paper px-5 text-sm text-midnight transition-colors hover:bg-mist disabled:opacity-50"
         >
           Cancel
         </button>

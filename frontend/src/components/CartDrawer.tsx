@@ -84,21 +84,21 @@ export function CartDrawer({
     <div className="fixed inset-0 z-50" role="dialog" aria-modal="true" aria-label="Cart">
       <button
         type="button"
-        className="absolute inset-0 bg-sapphire-deep/60"
+        className="absolute inset-0 bg-midnight/60"
         aria-hidden="true"
         tabIndex={-1}
         onClick={onClose}
       />
       <div
         id="cart-drawer"
-        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-hairline bg-linen"
+        className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-paper"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-5">
-          <h2 className="font-display text-2xl font-medium text-ink-900">Your bag</h2>
+          <h2 className="font-display text-2xl font-medium text-midnight">Your bag</h2>
           <button
             ref={closeRef}
             type="button"
-            className="inline-flex h-11 w-11 items-center justify-center text-ink-900 hover:text-ink-500"
+            className="inline-flex h-11 w-11 items-center justify-center text-midnight hover:text-stone"
             onClick={onClose}
             aria-label="Close cart"
           >
@@ -109,10 +109,10 @@ export function CartDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          {loading && <p className="text-sm text-ink-500">Loading cart...</p>}
+          {loading && <p className="text-sm text-stone">Loading cart...</p>}
           {!loading && error && (
             <div className="border-y border-line py-4">
-              <p className="text-sm text-ink-900">{error}</p>
+              <p className="text-sm text-midnight">{error}</p>
               <button type="button" onClick={onRetry} className="text-link mt-3 text-sm">
                 Try again
               </button>
@@ -120,10 +120,10 @@ export function CartDrawer({
           )}
           {!loading && !error && !hasLines && (
             <div className="py-8">
-              <p className="font-display text-2xl font-medium leading-snug text-ink-900">
-                Your bag is waiting for something beautiful
+              <p className="font-display text-2xl font-medium leading-snug text-midnight">
+                Your bag is empty
               </p>
-              <p className="mt-2 text-sm text-ink-500">Discover a ring made to be kept.</p>
+              <p className="mt-2 text-sm text-stone">Browse the collection to add a ring.</p>
               <Link to="/rings" onClick={onClose} className="btn-primary mt-6">
                 Shop rings
               </Link>
@@ -157,14 +157,14 @@ export function CartDrawer({
                             <Link
                               to={`/rings/${q.product.slug}`}
                               onClick={onClose}
-                              className="inline-flex min-h-[44px] items-center text-sm font-medium text-ink-900 hover:text-ink-500"
+                              className="inline-flex min-h-[44px] items-center text-sm font-medium text-midnight hover:text-stone"
                             >
                               {name}
                             </Link>
                           ) : (
-                            <p className="text-sm font-medium text-ink-900">{name}</p>
+                            <p className="text-sm font-medium text-midnight">{name}</p>
                           )}
-                          <p className="mt-1 text-xs text-ink-500">
+                          <p className="mt-1 text-xs text-stone">
                             {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
                           </p>
                           <LineOptions
@@ -172,7 +172,7 @@ export function CartDrawer({
                             engravingText={q?.engravingText ?? line.item.engravingText}
                           />
                         </div>
-                        <p className="whitespace-nowrap text-sm text-ink-900">
+                        <p className="whitespace-nowrap text-sm text-midnight">
                           {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
                         </p>
                       </div>
@@ -199,7 +199,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => onRemove(line.key)}
-                          className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-ink-500 underline underline-offset-4 hover:text-ink-900"
+                          className="min-h-[44px] text-xs uppercase tracking-[0.16em] text-stone underline underline-offset-4 hover:text-midnight"
                         >
                           Remove
                         </button>
@@ -215,10 +215,10 @@ export function CartDrawer({
         {!loading && !error && hasLines && (
           <div className="space-y-4 border-t border-line px-5 py-5">
             <div className="flex items-center justify-between text-sm">
-              <span className="text-ink-700">Subtotal</span>
-              <span className="text-ink-900">{formatPriceCents(subtotal)}</span>
+              <span className="text-midnight">Subtotal</span>
+              <span className="text-midnight">{formatPriceCents(subtotal)}</span>
             </div>
-            <p className="text-xs text-ink-500">Shipping and tax are confirmed at checkout.</p>
+            <p className="text-xs text-stone">Shipping and tax are confirmed at checkout.</p>
             {hasIssues && (
               <p className="text-xs text-red-800">Some items need attention before checkout.</p>
             )}
@@ -228,7 +228,7 @@ export function CartDrawer({
                 if (hasIssues) { e.preventDefault(); return; }
                 onClose();
               }}
-              className={`w-full ${hasIssues ? "pointer-events-none bg-mist text-ink-500" : "btn-primary"}`}
+              className={`w-full ${hasIssues ? "pointer-events-none bg-mist text-stone" : "btn-primary"}`}
               aria-disabled={hasIssues}
             >
               Checkout

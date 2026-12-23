@@ -36,31 +36,31 @@ export function FakePaymentScreen({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink-900/60 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-midnight/60 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="fake-payment-heading"
     >
       <div className="max-h-[90vh] w-full max-w-md overflow-y-auto border-2 border-amber-400 bg-paper p-6">
-        <p className="inline-block bg-amber-300 px-2 py-1 text-xs font-semibold uppercase tracking-wideish text-ink-900">
+        <p className="inline-block bg-amber-300 px-2 py-1 text-xs font-semibold uppercase tracking-wideish text-midnight">
           TEST PAYMENT - no real money
         </p>
-        <h2 id="fake-payment-heading" className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-ink-900">
+        <h2 id="fake-payment-heading" className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-midnight">
           Test payment
         </h2>
-        <p className="mt-2 text-sm leading-6 text-ink-700">
+        <p className="mt-2 text-sm leading-6 text-midnight">
           This development-only screen simulates a payment. No real money is charged and no payment provider is
           contacted.
         </p>
 
         <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-ink-500">Order number</dt>
-            <dd className="text-ink-900">{orderNumber}</dd>
+            <dt className="text-stone">Order number</dt>
+            <dd className="text-midnight">{orderNumber}</dd>
           </div>
           <div className="flex items-center justify-between gap-4">
-            <dt className="text-ink-500">Amount</dt>
-            <dd className="text-ink-900">
+            <dt className="text-stone">Amount</dt>
+            <dd className="text-midnight">
               {formatPriceCents(amountCents)} {currency}
             </dd>
           </div>
@@ -99,11 +99,11 @@ export function FakePaymentScreen({
         </div>
 
         {busy !== null && (
-          <p className="mt-4 text-sm text-ink-700" role="status">
+          <p className="mt-4 text-sm text-midnight" role="status">
             {busy === "pay" ? "Processing test payment..." : "Recording failed test payment..."}
           </p>
         )}
-        <p className="mt-4 text-xs leading-5 text-ink-500">
+        <p className="mt-4 text-xs leading-5 text-stone">
           A failed or closed payment leaves your items reserved for 30 minutes, just like Razorpay test mode.
         </p>
       </div>

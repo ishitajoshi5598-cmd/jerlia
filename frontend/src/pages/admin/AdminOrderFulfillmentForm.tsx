@@ -39,8 +39,8 @@ type Props = {
 };
 
 const INPUT_CLASS =
-  "mt-1.5 min-h-[44px] w-full border border-hairline bg-linen px-3 py-2 text-sm text-olive placeholder:text-stone focus-visible:border-brass";
-const LABEL_CLASS = "block text-sm font-medium text-olive";
+  "mt-1.5 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight placeholder:text-stone focus-visible:border-blue";
+const LABEL_CLASS = "block text-sm font-medium text-midnight";
 
 function RequiredMark() {
   return (
@@ -220,24 +220,24 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
   const submitClass =
     toStatus === "CANCELLED"
       ? "border-red-800 bg-red-800 text-white hover:bg-red-700"
-      : "border-olive bg-olive text-linen hover:bg-olive-deep";
+      : "border-midnight bg-midnight text-paper hover:bg-midnight";
 
   return (
     <form
       id="fulfilment-transition-form"
       onSubmit={(e) => void handleSubmit(e)}
       noValidate
-      className="mt-5 border border-hairline bg-linen p-5"
+      className="mt-5 border border-line bg-paper p-5"
       aria-labelledby="ff-heading"
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="label-caps">Next step</p>
-          <h3 id="ff-heading" className="mt-1 font-serif text-2xl text-ink-900">
+          <h3 id="ff-heading" className="mt-1 font-serif text-2xl text-midnight">
             {submitLabel}
           </h3>
           <p className="mt-1 text-xs text-stone">
-            New status: <span className="text-ink-900">{fulfillmentStatusLabel(toStatus)}</span>
+            New status: <span className="text-midnight">{fulfillmentStatusLabel(toStatus)}</span>
             {currentStatus ? ` · Current: ${fulfillmentStatusLabel(currentStatus)}` : ""}
           </p>
         </div>
@@ -245,7 +245,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
           type="button"
           onClick={onClose}
           disabled={submitting}
-          className="text-xs text-brass underline underline-offset-4 hover:text-olive disabled:opacity-50"
+          className="text-xs text-blue underline underline-offset-4 hover:text-midnight disabled:opacity-50"
         >
           Close form
         </button>
@@ -393,7 +393,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
               if the customer should see an explanation.
             </p>
           </div>
-          <p className="border-l-2 border-brass bg-parchment px-3 py-2 text-xs leading-5 text-stone">
+          <p className="border-l-2 border-blue bg-mist px-3 py-2 text-xs leading-5 text-stone">
             {order.paymentStatus === "PAID"
               ? "This paid order will show “Refund due” until refunds are recorded in the Refunds card. Cancelling releases reserved stock once."
               : "Cancelling releases any reserved stock once. No customer email is sent for unpaid orders."}
@@ -430,18 +430,18 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
 
       {isRefundableTarget && (
         <div className="mt-5 grid gap-4">
-          <dl className="grid grid-cols-1 gap-2 border border-hairline bg-parchment px-4 py-3 text-sm sm:grid-cols-3">
+          <dl className="grid grid-cols-1 gap-2 border border-line bg-mist px-4 py-3 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-xs text-stone">Order total</dt>
-              <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.totalCents)}</dd>
+              <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
             </div>
             <div>
               <dt className="text-xs text-stone">Refunded so far</dt>
-              <dd className="mt-0.5 text-ink-900">{formatPriceCents(order.refundedCents)}</dd>
+              <dd className="mt-0.5 text-midnight">{formatPriceCents(order.refundedCents)}</dd>
             </div>
             <div>
               <dt className="text-xs text-stone">Remaining</dt>
-              <dd className="mt-0.5 font-medium text-ink-900">{formatUsdCents(remainingCents)}</dd>
+              <dd className="mt-0.5 font-medium text-midnight">{formatUsdCents(remainingCents)}</dd>
             </div>
           </dl>
           <p className="text-xs leading-5 text-stone">
@@ -455,7 +455,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
                 <RequiredMark />
               </label>
               <div className="mt-1.5 flex">
-                <span className="inline-flex items-center border border-r-0 border-hairline bg-parchment px-3 text-sm text-stone">
+                <span className="inline-flex items-center border border-r-0 border-line bg-mist px-3 text-sm text-stone">
                   $
                 </span>
                 <input
@@ -465,7 +465,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
                   onChange={(e) => setAmountInput(e.target.value)}
                   autoComplete="off"
                   disabled={submitting}
-                  className="min-h-[44px] w-full border border-hairline bg-linen px-3 py-2 text-sm text-olive placeholder:text-stone focus-visible:border-brass"
+                  className="min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight placeholder:text-stone focus-visible:border-blue"
                 />
               </div>
               <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-stone">
@@ -474,7 +474,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
                   type="button"
                   onClick={() => setAmountInput(formatCentsForAmountInput(remainingCents))}
                   disabled={submitting || remainingCents <= 0}
-                  className="text-brass underline underline-offset-4 hover:text-olive disabled:opacity-50"
+                  className="text-blue underline underline-offset-4 hover:text-midnight disabled:opacity-50"
                 >
                   Use full {formatUsdCents(remainingCents)}
                 </button>
@@ -519,7 +519,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
               />
             </div>
           </div>
-          <p className="border-l-2 border-brass bg-parchment px-3 py-2 text-xs leading-5 text-stone">
+          <p className="border-l-2 border-blue bg-mist px-3 py-2 text-xs leading-5 text-stone">
             {order.fulfillmentStatus === "RETURNED" ? "Returned" : "Cancelled"} orders stay in
             their current status with a “Partially refunded” badge until the full amount has been
             refunded, then move to “Refunded”.
@@ -527,7 +527,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
         </div>
       )}
 
-      <div className="mt-5 grid gap-4 border-t border-hairline pt-5">
+      <div className="mt-5 grid gap-4 border-t border-line pt-5">
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label htmlFor="ff-internal-note" className={LABEL_CLASS}>
@@ -563,7 +563,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
           </div>
         </div>
 
-        <label className="flex items-start gap-2.5 text-sm text-olive">
+        <label className="flex items-start gap-2.5 text-sm text-midnight">
           <input
             type="checkbox"
             checked={notifyCustomer}
@@ -597,7 +597,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
             spellCheck={false}
             placeholder={order.orderNumber}
             disabled={submitting}
-            className="mt-1.5 min-h-[44px] w-full border border-red-200 bg-linen px-3 py-2 font-mono text-sm text-olive placeholder:text-stone focus-visible:border-red-700 sm:max-w-sm"
+            className="mt-1.5 min-h-[44px] w-full border border-red-200 bg-paper px-3 py-2 font-mono text-sm text-midnight placeholder:text-stone focus-visible:border-red-700 sm:max-w-sm"
           />
           <p className="mt-1 text-xs text-red-900/80">
             {confirmationMatches
@@ -637,7 +637,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
           type="button"
           onClick={onClose}
           disabled={submitting}
-          className="inline-flex min-h-[44px] items-center justify-center border border-hairline bg-linen px-5 text-sm text-olive transition-colors hover:bg-parchment disabled:opacity-50"
+          className="inline-flex min-h-[44px] items-center justify-center border border-line bg-paper px-5 text-sm text-midnight transition-colors hover:bg-mist disabled:opacity-50"
         >
           Cancel
         </button>

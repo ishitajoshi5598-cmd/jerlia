@@ -187,9 +187,9 @@ test("/track page is noindex and renders only safe customer-facing fields", () =
   assert.match(page, /normalizeOrderNumber\(orderNumber\)/);
   assert.match(page, /role="alert"/);
 
-  // Vertical timeline with olive-night line, brass/lime current step, customer notes.
-  assert.match(page, /border-l border-olive\/30/);
-  assert.match(page, /border-brass bg-lime/);
+  // Vertical timeline with midnight line, blue/serenity current step, customer notes.
+  assert.match(page, /border-l border-midnight\/30/);
+  assert.match(page, /border-blue bg-serenity/);
   assert.match(page, /aria-current=\{isCurrent \? "step" : undefined\}/);
   assert.match(page, /formatPlacedDate\(entry\.date\)/);
   assert.match(page, /entry\.note/);
@@ -241,7 +241,7 @@ test("Track your order links exist in the footer, header and order confirmation 
   assert.match(header, /const isTrackActive = pathname === "\/track" \|\| pathname\.startsWith\("\/track\/"\)/);
   assert.match(header, /\{\s*key: "track",\s*label: "Track your order",\s*to: "\/track",/);
   assert.match(header, /\{ label: "Track your order", to: "\/track" \}/);
-  assert.match(header, /to="\/track"[\s\S]*?Track your order\s*<\/Link>/);
+  assert.match(header, /to="\/track"[\s\S]*?Track order\s*<\/Link>/);
 
   const confirmation = read("src/pages/OrderConfirmationPage.tsx");
   assert.match(confirmation, /Fulfilment status/);
@@ -251,7 +251,7 @@ test("Track your order links exist in the footer, header and order confirmation 
 
 test("cart and checkout use actionable empty states and mobile-safe form sizing", () => {
   const cart = read("src/pages/CartPage.tsx");
-  assert.match(cart, /Your bag is waiting for something beautiful/);
+  assert.match(cart, /Your bag is empty/);
   assert.match(cart, /Browse by shape/);
 
   const checkout = read("src/pages/CheckoutPage.tsx");
@@ -260,5 +260,5 @@ test("cart and checkout use actionable empty states and mobile-safe form sizing"
 
   const css = read("src/index.css");
   assert.match(css, /font-size:\s*16px/);
-  assert.match(css, /scroll-margin-top:\s*5rem/);
+  assert.match(css, /scroll-margin-top:\s*6rem/);
 });

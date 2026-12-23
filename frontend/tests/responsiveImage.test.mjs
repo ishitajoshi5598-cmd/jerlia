@@ -59,6 +59,6 @@ test("the hero stays eager and high priority; other home images lazy-load", () =
 
   const html = read("index.html");
   assert.match(html, /rel="preload"[\s\S]*?imagesrcset=/);
-  assert.match(html, /imagesizes="\(min-width: 1024px\) 460px, \(min-width: 640px\) 400px, 90vw"/);
+  assert.match(html, /imagesizes="\(min-width: 1024px\) 58vw, 100vw"/);
   assert.match(html, /fetchpriority="high"/);
 });

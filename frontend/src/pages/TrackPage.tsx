@@ -5,6 +5,7 @@ import { LineOptions } from "../components/LineOptions";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { parseOrderOptions } from "../lib/orderOptions";
 import { formatTrackingDate, isValidHttpsUrl, normalizeOrderNumber } from "../lib/fulfillment";
+import { JerliaMark } from "../components/graphics/JerliaMark";
 import {
   TrackingApiError,
   fetchTrackingOrderByToken,
@@ -27,10 +28,10 @@ function TrackItemThumb({ src, alt }: { src: string | null; alt: string }) {
   if (!src || failed) {
     return (
       <div
-        className="flex h-20 w-20 shrink-0 items-center justify-center border border-hairline bg-parchment text-brass"
+        className="flex h-20 w-20 shrink-0 items-center justify-center border border-line bg-mist text-blue"
         aria-hidden="true"
       >
-        <span className="text-lg">&#9670;</span>
+        <JerliaMark className="h-8 w-8" />
       </div>
     );
   }
@@ -43,7 +44,7 @@ function TrackItemThumb({ src, alt }: { src: string | null; alt: string }) {
       loading="lazy"
       decoding="async"
       onError={() => setFailed(true)}
-      className="h-20 w-20 shrink-0 border border-hairline bg-parchment object-cover"
+      className="h-20 w-20 shrink-0 border border-line bg-mist object-cover"
     />
   );
 }
@@ -68,16 +69,16 @@ function LookupForm({
   onSubmit: (e: React.FormEvent) => void;
 }) {
   return (
-    <div className="mt-8 max-w-xl border border-hairline bg-linen p-6 md:p-8">
+    <div className="mt-8 max-w-xl border border-line bg-paper p-6 md:p-8">
       {notice && (
         <p
           role="status"
-          className="mb-5 border-l-2 border-brass bg-parchment px-4 py-3 text-sm leading-6 text-olive"
+          className="mb-5 border-l-2 border-blue bg-mist px-4 py-3 text-sm leading-6 text-midnight"
         >
           {notice}
         </p>
       )}
-      <h2 className="font-serif text-2xl text-ink-900">Find your order</h2>
+      <h2 className="font-serif text-2xl text-midnight">Find your order</h2>
       <p className="mt-2 text-sm leading-6 text-stone">
         Enter the order number from your confirmation email and the email address used at
         checkout.
@@ -86,7 +87,7 @@ function LookupForm({
         <div>
           <label
             htmlFor="track-order-number"
-            className="block text-xs font-semibold uppercase tracking-[0.18em] text-brass"
+            className="block text-xs font-semibold uppercase tracking-[0.18em] text-blue"
           >
             Order number
           </label>
@@ -107,7 +108,7 @@ function LookupForm({
         <div>
           <label
             htmlFor="track-email"
-            className="block text-xs font-semibold uppercase tracking-[0.18em] text-brass"
+            className="block text-xs font-semibold uppercase tracking-[0.18em] text-blue"
           >
             Email address
           </label>
@@ -162,26 +163,26 @@ function TrackingResult({
   return (
     <div className="mt-8 space-y-6">
       {/* Summary */}
-      <section className="border border-hairline bg-linen p-6 md:p-8" aria-labelledby="track-summary-heading">
+      <section className="border border-line bg-paper p-6 md:p-8" aria-labelledby="track-summary-heading">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
             <p className="label-caps">Order</p>
             <h2
               id="track-summary-heading"
-              className="mt-1 break-all font-display text-3xl text-olive md:text-4xl"
+              className="mt-1 break-all font-display text-3xl text-midnight md:text-4xl"
             >
               {order.orderNumber}
             </h2>
             <p className="mt-2 text-sm text-stone">
-              Placed on <span className="text-olive">{formatPlacedDate(order.placedAt)}</span>
+              Placed on <span className="text-midnight">{formatPlacedDate(order.placedAt)}</span>
             </p>
           </div>
           <div className="text-left sm:text-right">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
               Current status
             </p>
             <p
-              className="mt-2 inline-block border border-brass/50 bg-lime/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-olive"
+              className="mt-2 inline-block border border-blue/50 bg-serenity/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.14em] text-midnight"
             >
               {order.currentStatusLabel}
             </p>
@@ -189,9 +190,9 @@ function TrackingResult({
         </div>
 
         {/* Items */}
-        <div className="mt-8 border-t border-hairline pt-6">
+        <div className="mt-8 border-t border-line pt-6">
           <p className="label-caps">Pieces in this order</p>
-          <ul className="mt-4 divide-y divide-hairline border-y border-hairline">
+          <ul className="mt-4 divide-y divide-line border-y border-line">
             {order.items.map((item, index) => (
               <li
                 key={`${item.productName}-${item.ringSize}-${index}`}
@@ -199,7 +200,7 @@ function TrackingResult({
               >
                 <TrackItemThumb src={item.imageUrl} alt={item.productName} />
                 <div className="min-w-0 pt-0.5">
-                  <p className="font-display text-lg leading-6 text-olive">{item.productName}</p>
+                  <p className="font-display text-lg leading-6 text-midnight">{item.productName}</p>
                   <p className="mt-1 text-xs text-stone">Ring size {item.ringSize}</p>
                   <LineOptions
                     options={parseOrderOptions(item.selectedOptions)}
@@ -213,12 +214,12 @@ function TrackingResult({
       </section>
 
       {/* Timeline */}
-      <section className="border border-hairline bg-linen p-6 md:p-8" aria-labelledby="track-timeline-heading">
+      <section className="border border-line bg-paper p-6 md:p-8" aria-labelledby="track-timeline-heading">
         <h2
           id="track-timeline-heading"
-          className="font-display text-2xl text-olive md:text-3xl"
+          className="font-display text-2xl text-midnight md:text-3xl"
         >
-          Your order&apos;s journey
+          Your order
         </h2>
         {order.timeline.length === 0 ? (
           <p className="mt-4 text-sm leading-6 text-stone">
@@ -232,28 +233,28 @@ function TrackingResult({
               return (
                 <li
                   key={`${entry.status}-${entry.date}-${index}`}
-                  className="relative border-l border-olive/30 pb-7 pl-6 last:pb-0"
+                  className="relative border-l border-midnight/30 pb-7 pl-6 last:pb-0"
                   aria-current={isCurrent ? "step" : undefined}
                 >
                   <span
                     aria-hidden="true"
                     className={`absolute -left-[7px] top-1 flex h-3.5 w-3.5 rotate-45 items-center justify-center border ${
                       isCurrent
-                        ? "border-brass bg-lime ring-2 ring-brass/40"
+                        ? "border-blue bg-serenity ring-2 ring-blue/40"
                         : isPast
-                          ? "border-olive bg-olive"
-                          : "border-hairline bg-parchment"
+                          ? "border-midnight bg-midnight"
+                          : "border-line bg-mist"
                     }`}
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <p
                       className={`font-display text-lg leading-6 ${
-                        isCurrent ? "text-olive" : "text-olive/85"
+                        isCurrent ? "text-midnight" : "text-midnight/85"
                       }`}
                     >
                       {entry.label}
                       {isCurrent && (
-                        <span className="ml-2 inline-block border border-brass/50 bg-lime/70 px-2 py-0.5 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-olive align-middle">
+                        <span className="ml-2 inline-block border border-blue/50 bg-serenity/70 px-2 py-0.5 font-sans text-xs font-semibold uppercase tracking-[0.14em] text-midnight align-middle">
                           Current
                         </span>
                       )}
@@ -263,7 +264,7 @@ function TrackingResult({
                     </p>
                   </div>
                   {entry.note && (
-                    <p className="mt-2 max-w-xl whitespace-pre-wrap break-words border-l-2 border-brass/50 bg-parchment px-3 py-2 text-sm leading-6 text-olive">
+                    <p className="mt-2 max-w-xl whitespace-pre-wrap break-words border-l-2 border-blue/50 bg-mist px-3 py-2 text-sm leading-6 text-midnight">
                       {entry.note}
                     </p>
                   )}
@@ -276,39 +277,39 @@ function TrackingResult({
 
       {/* Tracking / shipment */}
       {order.tracking && (
-        <section className="border border-hairline bg-linen p-6 md:p-8" aria-labelledby="track-shipment-heading">
+        <section className="border border-line bg-paper p-6 md:p-8" aria-labelledby="track-shipment-heading">
           <p className="label-caps">Shipment</p>
           <h2
             id="track-shipment-heading"
-            className="mt-1 font-display text-2xl text-olive md:text-3xl"
+            className="mt-1 font-display text-2xl text-midnight md:text-3xl"
           >
             Tracking details
           </h2>
           <dl className="mt-5 grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             {order.tracking.carrier && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
+                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
                   Carrier
                 </dt>
-                <dd className="mt-1 text-olive">{order.tracking.carrier}</dd>
+                <dd className="mt-1 text-midnight">{order.tracking.carrier}</dd>
               </div>
             )}
             {order.tracking.trackingNumber && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
+                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
                   Tracking number
                 </dt>
-                <dd className="mt-1 break-all font-mono text-olive">
+                <dd className="mt-1 break-all font-mono text-midnight">
                   {order.tracking.trackingNumber}
                 </dd>
               </div>
             )}
             {order.tracking.expectedDeliveryDate && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-brass">
+                <dt className="text-xs font-semibold uppercase tracking-[0.18em] text-blue">
                   Expected delivery
                 </dt>
-                <dd className="mt-1 text-olive">
+                <dd className="mt-1 text-midnight">
                   {formatTrackingDate(order.tracking.expectedDeliveryDate)}
                 </dd>
               </div>
@@ -334,7 +335,7 @@ function TrackingResult({
         <button
           type="button"
           onClick={onTrackAnother}
-          className="inline-flex min-h-[48px] items-center justify-center border border-brass px-6 text-xs font-semibold uppercase tracking-[0.16em] text-brass transition-colors hover:bg-parchment"
+          className="inline-flex min-h-[48px] items-center justify-center border border-blue px-6 text-xs font-semibold uppercase tracking-[0.16em] text-blue transition-colors hover:bg-mist"
         >
           Track another order
         </button>
@@ -455,7 +456,7 @@ export function TrackPage() {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <div className="max-w-3xl">
-          <h1 className="font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">
+          <h1 className="font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">
             Track your order
           </h1>
           <p className="mt-4 max-w-xl text-base leading-7 text-stone">

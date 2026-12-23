@@ -1,165 +1,94 @@
-import { useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router";
-import { API_BASE } from "../lib/apiBase";
-import { ArchFrame, ArchPlaceholder } from "./Atelier";
-import { ResponsiveImage } from "./ResponsiveImage";
+import type { FaqItem } from "../lib/homeApi";
+import { NewsletterForm } from "./NewsletterForm";
+import { formatLeadTime } from "./HomeSections";
 
-type SubmitStatus = "idle" | "submitting" | "success" | "error";
+/**
+ * 6. Newsletter and short FAQ side by side: a five-column letter on the
+ * left, the four editable questions on the right.
+ */
+export function NewsletterSignup({
+  faqs,
+  dispatchDays = 15,
+}: {
+  faqs: FaqItem[];
+  dispatchDays?: number;
+}) {
+  const questions = faqs.slice(0, 4);
+  const [openId, setOpenId] = useState<string | null>(questions[0]?.id ?? null);
 
-type ApiErrorBody = {
-  error?: string;
-  details?: Array<{ message?: string }>;
-};
-
-function errorMessageFrom(data: ApiErrorBody | null): string {
-  const details = Array.isArray(data?.details)
-    ? data.details
-        .map((detail) => detail?.message)
-        .filter((message): message is string => Boolean(message))
-        .join("; ")
-    : "";
-  return details || data?.error || "Unable to subscribe right now. Please try again.";
-}
-
-/** 13. Newsletter signup on brass with linen text and an arch image. */
-export function NewsletterSignup({ imageUrl }: { imageUrl?: string | null }) {
-  const [email, setEmail] = useState("");
-  const [status, setStatus] = useState<SubmitStatus>("idle");
-  const [message, setMessage] = useState("");
-  const submittingRef = useRef(false);
-
-  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (submittingRef.current) return;
-
-    const trimmed = email.trim();
-    if (!trimmed) {
-      setStatus("error");
-      setMessage("Please enter your email address.");
-      return;
+  useEffect(() => {
+    if (openId && !questions.some((faq) => faq.id === openId)) {
+      setOpenId(questions[0]?.id ?? null);
     }
-
-    submittingRef.current = true;
-    setStatus("submitting");
-    setMessage("");
-
-    try {
-      const res = await fetch(`${API_BASE}/api/newsletter`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: trimmed, consent: true }),
-      });
-      const data = (await res.json().catch(() => null)) as ApiErrorBody | null;
-      if (!res.ok) {
-        throw new Error(errorMessageFrom(data));
-      }
-      setStatus("success");
-      setMessage("Thank you \u2014 you're on the list. We'll be in touch.");
-      setEmail("");
-    } catch (err) {
-      setStatus("error");
-      setMessage(
-        err instanceof Error ? err.message : "Unable to subscribe right now. Please try again."
-      );
-    } finally {
-      submittingRef.current = false;
-    }
-  }
-
-  const submitting = status === "submitting";
+  }, [openId, questions]);
 
   return (
-    <section
-      className="grain-olive relative isolate overflow-hidden bg-brass py-12 text-linen sm:py-16 md:py-24"
-      aria-labelledby="newsletter-heading"
-    >
-      <div className="container-page">
-        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-16">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.22em] text-linen">
-              The Jerlia letter
+    <section aria-labelledby="newsletter-heading" className="bg-paper py-12 sm:py-16 md:py-20">
+      <div className="container-page grid gap-10 border-t border-line pt-10 lg:grid-cols-12 lg:gap-16 lg:pt-14">
+        <div className="min-w-0 lg:col-span-5">
+          <p className="eyebrow">The Jerlia letter</p>
+          <h2 id="newsletter-heading" className="section-title mt-2">
+            Stay in touch
+          </h2>
+          <p className="lede mt-4 max-w-sm">
+            New rings, how they are made and care notes. Sent occasionally, never more than
+            once a month.
+          </p>
+          <NewsletterForm className="mt-6 max-w-md" />
+        </div>
+
+        <div className="min-w-0 lg:col-span-7">
+          <h2 id="faq-heading" className="section-title">
+            A few things to know
+          </h2>
+          {questions.length > 0 ? (
+            <ul className="mt-6 border-t border-line" aria-labelledby="faq-heading">
+              {questions.map((faq) => {
+                const open = openId === faq.id;
+                return (
+                  <li key={faq.id} className="border-b border-line">
+                    <h3>
+                      <button
+                        type="button"
+                        aria-expanded={open}
+                        aria-controls={`faq-panel-${faq.id}`}
+                        id={`faq-button-${faq.id}`}
+                        onClick={() => setOpenId(open ? null : faq.id)}
+                        className="flex min-h-[56px] w-full items-center justify-between gap-4 py-3 text-left font-display text-lg leading-snug text-midnight transition-colors hover:text-blue"
+                      >
+                        <span>{faq.question}</span>
+                        <span
+                          aria-hidden="true"
+                          className="inline-flex h-8 w-8 shrink-0 items-center justify-center border border-line text-base text-blue"
+                        >
+                          {open ? "\u2013" : "+"}
+                        </span>
+                      </button>
+                    </h3>
+                    <div
+                      id={`faq-panel-${faq.id}`}
+                      role="region"
+                      aria-labelledby={`faq-button-${faq.id}`}
+                      hidden={!open}
+                      className="pb-5 pr-10 text-sm leading-7 text-stone"
+                    >
+                      {formatLeadTime(faq.answer, dispatchDays)}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="mt-4 text-sm leading-6 text-stone">
+              Questions about sizing, shipping or payment?{" "}
+              <Link to="/contact" className="text-blue underline underline-offset-4">
+                Contact us
+              </Link>{" "}
+              and we will help before you order.
             </p>
-            <h2
-              id="newsletter-heading"
-              className="mt-4 font-display text-3xl leading-[1.05] text-linen sm:text-4xl md:text-5xl"
-            >
-              Stay in touch
-            </h2>
-            <p className="mt-5 max-w-lg text-sm leading-7 text-linen">
-              New rings, how they&rsquo;re made, and care notes. Sent occasionally.
-            </p>
-
-            <form onSubmit={(event) => void handleSubmit(event)} className="mt-8" noValidate>
-              <div className="flex flex-col gap-3 sm:flex-row">
-                <label htmlFor="newsletter-email" className="sr-only">
-                  Email address
-                </label>
-                <input
-                  id="newsletter-email"
-                  name="email"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  required
-                  placeholder="Your email address"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  disabled={submitting}
-                  className="min-h-[48px] w-full flex-1 border border-linen/60 bg-olive/30 px-4 py-3 text-sm text-linen placeholder:text-linen focus-visible:border-linen focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-linen"
-                  aria-describedby="newsletter-consent"
-                />
-                <button type="submit" className="btn-on-brass shrink-0" disabled={submitting}>
-                  {submitting ? "Subscribing..." : "Subscribe"}
-                </button>
-              </div>
-
-              <p
-                id="newsletter-consent"
-                className="mt-4 max-w-lg text-xs leading-5 text-linen"
-              >
-                By subscribing, I agree to receive email updates from Jerlia. I can unsubscribe at
-                any time. See the{" "}
-                <Link
-                  to="/privacy"
-                  className="inline-flex min-h-[44px] items-center text-linen underline decoration-linen/70 underline-offset-4 hover:decoration-linen"
-                >
-                  Privacy Policy
-                </Link>
-                .
-              </p>
-
-              {message ? (
-                <p
-                  role={status === "error" ? "alert" : "status"}
-                  aria-live="polite"
-                  className={
-                    status === "error"
-                      ? "mt-4 inline-block bg-linen px-3 py-2 text-sm text-olive"
-                      : "mt-4 text-sm font-semibold text-linen"
-                  }
-                >
-                  {message}
-                </p>
-              ) : null}
-            </form>
-          </div>
-
-          <div className="min-w-0">
-            <ArchFrame className="mx-auto aspect-[4/5] w-full max-w-[340px] shadow-[0_24px_60px_-32px_rgba(0,0,0,0.5)] lg:max-w-[400px]">
-              {imageUrl ? (
-                <ResponsiveImage
-                  src={imageUrl}
-                  alt="Jerlia rings styled for the newsletter"
-                  width={800}
-                  height={1000}
-                  sizes="(min-width: 1024px) 400px, 340px"
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <ArchPlaceholder label="The Jerlia letter" />
-              )}
-            </ArchFrame>
-          </div>
+          )}
         </div>
       </div>
     </section>

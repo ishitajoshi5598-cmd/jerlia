@@ -71,13 +71,13 @@ const EMAIL_STATUS_LABELS: Record<AdminOrderEmail["status"], string> = {
 function emailStatusClass(status: AdminOrderEmail["status"]): string {
   switch (status) {
     case "SENT":
-      return "border border-emerald-200 bg-emerald-50 text-emerald-900";
+      return "border border-line bg-mist text-midnight";
     case "FAILED":
       return "border border-red-200 bg-red-50 text-red-900";
     case "SENDING":
       return "border border-amber-300 bg-amber-50 text-amber-900";
     case "PENDING":
-      return "border border-line bg-ivory-100 text-ink-700";
+      return "border border-line bg-paper text-midnight";
   }
 }
 
@@ -110,15 +110,15 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
           {steps.map((step, index) => {
           const circleClass =
             step.state === "current"
-              ? "border-brass bg-lime text-olive ring-2 ring-brass/40"
+              ? "border-blue bg-serenity text-midnight ring-2 ring-blue/40"
               : step.state === "done"
-                ? "border-olive bg-olive text-linen"
-                : "border-hairline bg-linen text-stone";
+                ? "border-midnight bg-midnight text-paper"
+                : "border-line bg-paper text-stone";
           const labelClass =
             step.state === "current"
-              ? "font-semibold text-olive"
+              ? "font-semibold text-midnight"
               : step.state === "done"
-                ? "text-olive"
+                ? "text-midnight"
                 : "text-stone";
           return (
             <li key={step.status} className="flex flex-1 items-start">
@@ -146,8 +146,8 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
                   index === steps.length - 1
                     ? "invisible"
                     : step.state === "done"
-                      ? "bg-olive"
-                      : "bg-hairline"
+                      ? "bg-midnight"
+                      : "bg-line"
                 }`}
               />
             </li>
@@ -249,14 +249,14 @@ function LegacyStatusPanel({
         actions below; stock and legacy payment rules still apply.
       </p>
       {!isPaid && order.paymentStatus !== null && (
-        <p className="mt-3 border-l-2 border-brass bg-parchment px-3 py-2 text-sm text-olive">
+        <p className="mt-3 border-l-2 border-blue bg-mist px-3 py-2 text-sm text-midnight">
           Payment is not confirmed yet. This order can only be cancelled until payment is verified.
         </p>
       )}
       {forwardStatuses.includes("SHIPPED") && (
         <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="legacy-tracking-number" className="block text-sm text-olive">
+            <label htmlFor="legacy-tracking-number" className="block text-sm text-midnight">
               Tracking number <span className="text-red-800">*</span>
             </label>
             <input
@@ -270,7 +270,7 @@ function LegacyStatusPanel({
             />
           </div>
           <div>
-            <label htmlFor="legacy-carrier" className="block text-sm text-olive">
+            <label htmlFor="legacy-carrier" className="block text-sm text-midnight">
               Carrier <span className="text-red-800">*</span>
             </label>
             <input
@@ -292,7 +292,7 @@ function LegacyStatusPanel({
             type="button"
             disabled={updating !== null}
             onClick={() => void updateStatus(next)}
-            className="inline-flex min-h-[44px] items-center justify-center border border-olive bg-olive px-5 text-xs font-semibold uppercase tracking-[0.14em] text-linen hover:bg-olive-deep disabled:opacity-50"
+            className="inline-flex min-h-[44px] items-center justify-center border border-midnight bg-midnight px-5 text-xs font-semibold uppercase tracking-[0.14em] text-paper hover:bg-midnight disabled:opacity-50"
           >
             {updating === next ? "Updating..." : `Mark as ${formatEnumLabel(next)}`}
           </button>
@@ -313,9 +313,9 @@ function LegacyStatusPanel({
       </div>
 
       {cancelOpen && canCancel && (
-        <div className="mt-5 border-t border-hairline pt-5">
-          <h3 className="font-serif text-xl text-ink-900">Cancel order</h3>
-          <p className="mt-2 text-sm text-ink-700">
+        <div className="mt-5 border-t border-line pt-5">
+          <h3 className="font-serif text-xl text-midnight">Cancel order</h3>
+          <p className="mt-2 text-sm text-midnight">
             {isPaid
               ? "This order was paid online. Record a refund decision before cancelling — refunds themselves are handled in the Razorpay dashboard."
               : "Cancelling releases the reserved stock. This cannot be undone."}
@@ -323,10 +323,10 @@ function LegacyStatusPanel({
           {isPaid && (
             <>
               <fieldset className="mt-4 space-y-2">
-                <legend className="text-sm text-olive">
+                <legend className="text-sm text-midnight">
                   Refund decision <span className="text-red-800">*</span>
                 </legend>
-                <label className="flex items-center gap-2 text-sm text-olive">
+                <label className="flex items-center gap-2 text-sm text-midnight">
                   <input
                     type="radio"
                     name="legacyRefundDecision"
@@ -336,7 +336,7 @@ function LegacyStatusPanel({
                   />
                   Refund issued to customer
                 </label>
-                <label className="flex items-center gap-2 text-sm text-olive">
+                <label className="flex items-center gap-2 text-sm text-midnight">
                   <input
                     type="radio"
                     name="legacyRefundDecision"
@@ -348,7 +348,7 @@ function LegacyStatusPanel({
                 </label>
               </fieldset>
               <div className="mt-4">
-                <label htmlFor="legacy-refund-note" className="block text-sm text-olive">
+                <label htmlFor="legacy-refund-note" className="block text-sm text-midnight">
                   Refund note <span className="text-stone">(optional)</span>
                 </label>
                 <textarea
@@ -380,7 +380,7 @@ function LegacyStatusPanel({
                 setRefundNote("");
                 setActionError(null);
               }}
-              className="inline-flex min-h-[44px] items-center justify-center border border-hairline px-5 text-sm text-olive hover:bg-parchment disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center border border-line px-5 text-sm text-midnight hover:bg-mist disabled:opacity-50"
             >
               Keep order
             </button>
@@ -490,23 +490,23 @@ export function AdminOrderDetailPage() {
   }
 
   if (loading && !order) {
-    return <p className="text-sm text-ink-700">Loading order...</p>;
+    return <p className="text-sm text-midnight">Loading order...</p>;
   }
 
   if (error || !order) {
     return (
       <div>
-        <div className="max-w-2xl border border-line bg-ivory-100 p-6">
-          <p className="text-sm text-ink-900">{error || "Order not found."}</p>
+        <div className="max-w-2xl border border-line bg-paper p-6">
+          <p className="text-sm text-midnight">{error || "Order not found."}</p>
           <div className="mt-3 flex gap-4">
             <button
               type="button"
               onClick={() => void load()}
-              className="text-sm text-emerald-800 underline underline-offset-4"
+              className="text-sm text-midnight underline underline-offset-4"
             >
               Try again
             </button>
-            <Link to="/admin/orders" className="text-sm text-emerald-800 underline underline-offset-4">
+            <Link to="/admin/orders" className="text-sm text-midnight underline underline-offset-4">
               Back to orders
             </Link>
           </div>
@@ -528,7 +528,7 @@ export function AdminOrderDetailPage() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-6">
         <div className="min-w-0">
-          <h1 className="break-all font-serif text-4xl text-ink-900">{order.orderNumber}</h1>
+          <h1 className="break-all font-serif text-4xl text-midnight">{order.orderNumber}</h1>
           <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-stone">
             <span
               className={`inline-block px-2.5 py-1 text-xs font-semibold ${fulfillmentBadgeClass(currentStatus)}`}
@@ -570,18 +570,18 @@ export function AdminOrderDetailPage() {
           <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 text-sm">
             <div>
               <dt className="text-xs text-stone">Placed</dt>
-              <dd className="mt-0.5 text-olive">{formatDateTime(order.createdAt)}</dd>
+              <dd className="mt-0.5 text-midnight">{formatDateTime(order.createdAt)}</dd>
             </div>
             <div>
               <dt className="text-xs text-stone">Dispatch by</dt>
-              <dd className="mt-0.5 text-olive">
+              <dd className="mt-0.5 text-midnight">
                 {order.dispatchBy ? formatDateTime(order.dispatchBy) : "—"}
                 <span className="ml-1.5 text-xs text-stone">({order.dispatchDays} business days)</span>
               </dd>
             </div>
             <div>
               <dt className="text-xs text-stone">Order total</dt>
-              <dd className="mt-0.5 text-olive">{formatPriceCents(order.totalCents)}</dd>
+              <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
             </div>
           </dl>
         </div>
@@ -589,7 +589,7 @@ export function AdminOrderDetailPage() {
         {isPaid && (
           <div className="text-right">
             <p className="text-xs text-stone">Invoice number</p>
-            <p className="text-sm text-olive">{order.invoiceNumber ?? "Not assigned yet"}</p>
+            <p className="text-sm text-midnight">{order.invoiceNumber ?? "Not assigned yet"}</p>
             {sellerDetailsComplete === false && (
               <p className="mt-2 max-w-xs text-xs text-amber-900">
                 Invoice download is blocked until seller details are complete.{" "}
@@ -606,7 +606,7 @@ export function AdminOrderDetailPage() {
               type="button"
               onClick={() => void downloadInvoice()}
               disabled={downloadingInvoice || sellerDetailsComplete === false}
-              className="mt-3 inline-flex min-h-[44px] items-center justify-center border border-olive px-5 text-xs font-semibold uppercase tracking-[0.14em] text-olive transition-colors hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center border border-midnight px-5 text-xs font-semibold uppercase tracking-[0.14em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
             >
               {downloadingInvoice ? "Preparing invoice..." : "Download invoice"}
             </button>
@@ -622,7 +622,7 @@ export function AdminOrderDetailPage() {
       {notice && (
         <p
           role="status"
-          className="mt-5 border border-lime bg-brass/10 px-4 py-3 text-sm text-olive"
+          className="mt-5 border border-serenity bg-blue/10 px-4 py-3 text-sm text-midnight"
         >
           {notice}
         </p>
@@ -630,7 +630,7 @@ export function AdminOrderDetailPage() {
 
       {/* Stepper */}
       <section
-        className="mt-8 border border-hairline bg-linen p-5 md:p-6"
+        className="mt-8 border border-line bg-paper p-5 md:p-6"
         aria-label="Fulfilment progress"
       >
         {currentStatus !== null ? (
@@ -644,11 +644,11 @@ export function AdminOrderDetailPage() {
 
       {/* Next step */}
       <section
-        className="mt-6 border border-hairline bg-linen p-5 md:p-6"
+        className="mt-6 border border-line bg-paper p-5 md:p-6"
         aria-labelledby="next-step-heading"
       >
         <p className="label-caps">Fulfilment actions</p>
-        <h2 id="next-step-heading" className="mt-1 font-serif text-2xl text-ink-900">
+        <h2 id="next-step-heading" className="mt-1 font-serif text-2xl text-midnight">
           Next step
         </h2>
 
@@ -682,10 +682,10 @@ export function AdminOrderDetailPage() {
                 const isActive = activeToStatus === to;
                 const base = isCancel
                   ? "border-red-800 text-red-800 hover:bg-red-50"
-                  : "border-olive bg-olive text-linen hover:bg-olive-deep";
+                  : "border-midnight bg-midnight text-paper hover:bg-midnight";
                 const activeOverride = isCancel
                   ? "border-red-800 bg-red-800 text-white"
-                  : "border-olive bg-parchment text-olive";
+                  : "border-midnight bg-mist text-midnight";
                 return (
                   <button
                     key={to}
@@ -721,13 +721,13 @@ export function AdminOrderDetailPage() {
 
       {/* History timeline */}
       <section
-        className="mt-6 border border-hairline bg-linen p-5 md:p-6"
+        className="mt-6 border border-line bg-paper p-5 md:p-6"
         aria-labelledby="order-history-heading"
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
             <p className="label-caps">Audit trail</p>
-            <h2 id="order-history-heading" className="mt-1 font-serif text-2xl text-ink-900">
+            <h2 id="order-history-heading" className="mt-1 font-serif text-2xl text-midnight">
               History
             </h2>
           </div>
@@ -751,14 +751,14 @@ export function AdminOrderDetailPage() {
               return (
                 <li
                   key={event.id}
-                  className="relative border-l border-hairline pb-6 pl-5 last:pb-0"
+                  className="relative border-l border-line pb-6 pl-5 last:pb-0"
                 >
                   <span
                     aria-hidden="true"
-                    className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rotate-45 border border-brass bg-linen"
+                    className="absolute -left-[5px] top-1.5 h-2.5 w-2.5 rotate-45 border border-blue bg-paper"
                   />
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <p className="text-sm text-olive">
+                    <p className="text-sm text-midnight">
                       <span className="font-semibold">{adminEventTypeLabel(event.type)}</span>
                       {transition && <span className="text-stone"> · {transition}</span>}
                     </p>
@@ -780,13 +780,13 @@ export function AdminOrderDetailPage() {
                     </ul>
                   )}
                   {event.internalNote && (
-                    <div className="mt-2 border-l-2 border-brass/60 bg-parchment px-3 py-2 text-xs leading-5 text-olive">
+                    <div className="mt-2 border-l-2 border-blue/60 bg-mist px-3 py-2 text-xs leading-5 text-midnight">
                       <span className="label-caps mr-2 text-[10px]">Internal note</span>
                       <span className="whitespace-pre-wrap break-words">{event.internalNote}</span>
                     </div>
                   )}
                   {event.customerNote && (
-                    <div className="mt-2 border-l-2 border-lime bg-parchment px-3 py-2 text-xs leading-5 text-olive">
+                    <div className="mt-2 border-l-2 border-serenity bg-mist px-3 py-2 text-xs leading-5 text-midnight">
                       <span className="label-caps mr-2 text-[10px]">Customer note</span>
                       <span className="whitespace-pre-wrap break-words">{event.customerNote}</span>
                     </div>
@@ -803,34 +803,34 @@ export function AdminOrderDetailPage() {
         <div className="min-w-0 space-y-6 lg:col-span-7">
           {/* Tracking */}
           <section
-            className="border border-hairline bg-linen p-5 md:p-6"
+            className="border border-line bg-paper p-5 md:p-6"
             aria-labelledby="tracking-card-heading"
           >
             <p className="label-caps">Dispatch</p>
-            <h2 id="tracking-card-heading" className="mt-1 font-serif text-2xl text-ink-900">
+            <h2 id="tracking-card-heading" className="mt-1 font-serif text-2xl text-midnight">
               Tracking
             </h2>
             {order.carrier || order.trackingNumber || order.trackingUrl || order.shippedAt ? (
               <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-xs text-stone">Carrier</dt>
-                  <dd className="mt-1 text-olive">{order.carrier ?? "—"}</dd>
+                  <dd className="mt-1 text-midnight">{order.carrier ?? "—"}</dd>
                 </div>
                 <div>
                   <dt className="text-xs text-stone">Tracking number</dt>
-                  <dd className="mt-1 break-all font-mono text-olive">
+                  <dd className="mt-1 break-all font-mono text-midnight">
                     {order.trackingNumber ?? "—"}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-stone">Shipped</dt>
-                  <dd className="mt-1 text-olive">
+                  <dd className="mt-1 text-midnight">
                     {order.shippedAt ? formatDateTime(order.shippedAt) : "—"}
                   </dd>
                 </div>
                 <div>
                   <dt className="text-xs text-stone">Expected delivery</dt>
-                  <dd className="mt-1 text-olive">
+                  <dd className="mt-1 text-midnight">
                     {order.expectedDeliveryDate
                       ? formatTrackingDate(order.expectedDeliveryDate)
                       : "Not set"}
@@ -845,7 +845,7 @@ export function AdminOrderDetailPage() {
                           href={order.trackingUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="break-all text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
+                          className="break-all text-blue underline decoration-blue/60 underline-offset-4 hover:text-midnight"
                         >
                           {order.trackingUrl}
                         </a>
@@ -865,13 +865,13 @@ export function AdminOrderDetailPage() {
 
           {/* Refunds */}
           <section
-            className="border border-hairline bg-linen p-5 md:p-6"
+            className="border border-line bg-paper p-5 md:p-6"
             aria-labelledby="refunds-card-heading"
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="label-caps">Payments</p>
-                <h2 id="refunds-card-heading" className="mt-1 font-serif text-2xl text-ink-900">
+                <h2 id="refunds-card-heading" className="mt-1 font-serif text-2xl text-midnight">
                   Refunds
                 </h2>
               </div>
@@ -883,36 +883,36 @@ export function AdminOrderDetailPage() {
                     setActiveToStatus(null);
                     setRefundFormOpen(true);
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center border border-olive px-4 text-xs font-semibold uppercase tracking-[0.14em] text-olive transition-colors hover:bg-parchment"
+                  className="inline-flex min-h-[44px] items-center justify-center border border-midnight px-4 text-xs font-semibold uppercase tracking-[0.14em] text-midnight transition-colors hover:bg-mist"
                 >
                   Record a refund
                 </button>
               )}
             </div>
 
-            <dl className="mt-4 grid grid-cols-1 gap-3 border border-hairline bg-parchment px-4 py-3 text-sm sm:grid-cols-3">
+            <dl className="mt-4 grid grid-cols-1 gap-3 border border-line bg-mist px-4 py-3 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-stone">Order total</dt>
-                <dd className="mt-0.5 text-olive">{formatPriceCents(order.totalCents)}</dd>
+                <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-stone">Total refunded</dt>
-                <dd className="mt-0.5 text-olive">{formatPriceCents(order.refundedCents)}</dd>
+                <dd className="mt-0.5 text-midnight">{formatPriceCents(order.refundedCents)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-stone">Remaining</dt>
-                <dd className="mt-0.5 text-olive">{formatUsdCents(remainingCents)}</dd>
+                <dd className="mt-0.5 text-midnight">{formatUsdCents(remainingCents)}</dd>
               </div>
             </dl>
 
             {order.refundDue && (
-              <p className="mt-3 border-l-2 border-brass bg-parchment px-3 py-2 text-xs leading-5 text-olive">
+              <p className="mt-3 border-l-2 border-blue bg-mist px-3 py-2 text-xs leading-5 text-midnight">
                 Refund due: this paid order was cancelled and still has {formatUsdCents(remainingCents)}{" "}
                 to refund. It stays marked “Refund due” until the full amount is recorded.
               </p>
             )}
             {order.partiallyRefunded && (
-              <p className="mt-3 border-l-2 border-brass bg-parchment px-3 py-2 text-xs leading-5 text-olive">
+              <p className="mt-3 border-l-2 border-blue bg-mist px-3 py-2 text-xs leading-5 text-midnight">
                 Partially refunded: {formatPriceCents(order.refundedCents)} of{" "}
                 {formatPriceCents(order.totalCents)} has been refunded so far.
               </p>
@@ -931,21 +931,21 @@ export function AdminOrderDetailPage() {
             {order.refunds.length === 0 ? (
               <p className="mt-4 text-sm text-stone">No refunds have been recorded for this order.</p>
             ) : (
-              <ul className="mt-4 divide-y divide-hairline border border-hairline">
+              <ul className="mt-4 divide-y divide-line border border-line">
                 {order.refunds.map((refund) => (
                   <li key={refund.id} className="p-4">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="text-sm font-semibold text-olive">
+                      <p className="text-sm font-semibold text-midnight">
                         {formatUsdCents(refund.amountCents)}
                       </p>
                       <p className="text-xs text-stone">{formatDateTime(refund.createdAt)}</p>
                     </div>
-                    <p className="mt-1 text-sm whitespace-pre-wrap break-words text-olive">
+                    <p className="mt-1 text-sm whitespace-pre-wrap break-words text-midnight">
                       {refund.note}
                     </p>
                     <p className="mt-1 text-xs text-stone">
                       Provider reference:{" "}
-                      <span className="break-all font-mono text-olive">
+                      <span className="break-all font-mono text-midnight">
                         {refund.providerReference}
                       </span>
                       {refund.createdByEmail ? ` · by ${refund.createdByEmail}` : ""}
@@ -959,35 +959,35 @@ export function AdminOrderDetailPage() {
           {/* Items */}
           <section aria-labelledby="order-items-heading">
             <p className="label-caps">Order</p>
-            <h2 id="order-items-heading" className="mt-1 font-serif text-2xl text-ink-900">
+            <h2 id="order-items-heading" className="mt-1 font-serif text-2xl text-midnight">
               Items
             </h2>
-            <div className="relative mt-4 overflow-x-auto border border-hairline">
+            <div className="relative mt-4 overflow-x-auto border border-line">
               <table className="w-full min-w-[520px] border-collapse text-sm">
                 <caption className="sr-only">Order items</caption>
                 <thead>
-                  <tr className="border-b border-hairline bg-parchment text-left">
-                    <th scope="col" className="px-4 py-3 font-medium text-olive">
+                  <tr className="border-b border-line bg-mist text-left">
+                    <th scope="col" className="px-4 py-3 font-medium text-midnight">
                       Product
                     </th>
-                    <th scope="col" className="px-4 py-3 font-medium text-olive">
+                    <th scope="col" className="px-4 py-3 font-medium text-midnight">
                       Size
                     </th>
-                    <th scope="col" className="px-4 py-3 font-medium text-olive">
+                    <th scope="col" className="px-4 py-3 font-medium text-midnight">
                       Qty
                     </th>
-                    <th scope="col" className="px-4 py-3 font-medium text-olive">
+                    <th scope="col" className="px-4 py-3 font-medium text-midnight">
                       Unit price
                     </th>
-                    <th scope="col" className="px-4 py-3 font-medium text-olive">
+                    <th scope="col" className="px-4 py-3 font-medium text-midnight">
                       Line total
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-hairline">
+                <tbody className="divide-y divide-line">
                   {order.items.map((item, index) => (
                     <tr key={`${item.productName}-${item.ringSize}-${index}`}>
-                      <td className="px-4 py-3 text-olive">
+                      <td className="px-4 py-3 text-midnight">
                         {item.productName}
                         <LineOptions
                           options={parseOrderOptions(item.selectedOptions)}
@@ -999,7 +999,7 @@ export function AdminOrderDetailPage() {
                       <td className="whitespace-nowrap px-4 py-3 text-stone">
                         {formatPriceCents(item.unitPriceCents)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-olive">
+                      <td className="whitespace-nowrap px-4 py-3 text-midnight">
                         {formatPriceCents(item.lineTotalCents)}
                       </td>
                     </tr>
@@ -1010,18 +1010,18 @@ export function AdminOrderDetailPage() {
           </section>
 
           {/* Totals */}
-          <section className="border border-hairline bg-linen p-5 md:p-6" aria-labelledby="totals-heading">
-            <h2 id="totals-heading" className="font-serif text-2xl text-ink-900">
+          <section className="border border-line bg-paper p-5 md:p-6" aria-labelledby="totals-heading">
+            <h2 id="totals-heading" className="font-serif text-2xl text-midnight">
               Totals
             </h2>
             <dl className="ml-auto mt-4 max-w-sm space-y-3 text-sm">
               <div className="flex items-center justify-between">
                 <dt className="text-stone">Subtotal</dt>
-                <dd className="text-olive">{formatPriceCents(order.subtotalCents)}</dd>
+                <dd className="text-midnight">{formatPriceCents(order.subtotalCents)}</dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-stone">Shipping</dt>
-                <dd className={order.shippingCents === null ? "text-stone" : "text-olive"}>
+                <dd className={order.shippingCents === null ? "text-stone" : "text-midnight"}>
                   {order.shippingCents === null
                     ? "To be confirmed"
                     : formatPriceCents(order.shippingCents)}
@@ -1037,7 +1037,7 @@ export function AdminOrderDetailPage() {
                       </span>
                     )}
                   </dt>
-                  <dd className="whitespace-nowrap text-olive">
+                  <dd className="whitespace-nowrap text-midnight">
                     {formatPriceCents(order.importDutyCents)}
                   </dd>
                 </div>
@@ -1049,9 +1049,9 @@ export function AdminOrderDetailPage() {
                   </dd>
                 </div>
               )}
-              <div className="flex items-center justify-between border-t border-hairline pt-3">
-                <dt className="text-olive">Total</dt>
-                <dd className="text-olive">{formatPriceCents(order.totalCents)}</dd>
+              <div className="flex items-center justify-between border-t border-line pt-3">
+                <dt className="text-midnight">Total</dt>
+                <dd className="text-midnight">{formatPriceCents(order.totalCents)}</dd>
               </div>
             </dl>
             <p className="mt-4 text-xs text-stone">Amounts stored on the order at checkout.</p>
@@ -1061,11 +1061,11 @@ export function AdminOrderDetailPage() {
         <aside className="min-w-0 space-y-6 lg:col-span-5" aria-label="Customer and email details">
           {/* Emails */}
           <section
-            className="border border-hairline bg-linen p-5 md:p-6"
+            className="border border-line bg-paper p-5 md:p-6"
             aria-labelledby="order-emails-heading"
           >
             <p className="label-caps">Outbox</p>
-            <h2 id="order-emails-heading" className="mt-1 font-serif text-2xl text-ink-900">
+            <h2 id="order-emails-heading" className="mt-1 font-serif text-2xl text-midnight">
               Emails
             </h2>
             <p className="mt-2 text-sm leading-6 text-stone">
@@ -1080,13 +1080,13 @@ export function AdminOrderDetailPage() {
             {order.emails.length === 0 ? (
               <p className="mt-4 text-sm text-stone">No emails are queued for this order yet.</p>
             ) : (
-              <ul className="mt-4 divide-y divide-hairline border border-hairline">
+              <ul className="mt-4 divide-y divide-line border border-line">
                 {order.emails.map((email) => {
                   const retryable = email.status === "PENDING" || email.status === "FAILED";
                   return (
                     <li key={email.id} className="flex flex-wrap items-start justify-between gap-3 p-4">
                       <div className="min-w-0">
-                        <p className="text-sm text-olive">
+                        <p className="text-sm text-midnight">
                           {adminEmailTypeLabel(email.type)}{" "}
                           <span
                             className={`ml-1 inline-block px-2 py-0.5 text-xs ${emailStatusClass(email.status)}`}
@@ -1112,7 +1112,7 @@ export function AdminOrderDetailPage() {
                           type="button"
                           disabled={retryingEmailId !== null || !csrfToken}
                           onClick={() => void retryEmail(email)}
-                          className="inline-flex min-h-[40px] items-center justify-center border border-olive px-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-olive transition-colors hover:bg-parchment disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex min-h-[40px] items-center justify-center border border-midnight px-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
                         >
                           {retryingEmailId === email.id ? "Retrying..." : "Retry email"}
                         </button>
@@ -1125,53 +1125,53 @@ export function AdminOrderDetailPage() {
           </section>
 
           {/* Payment */}
-          <section className="border border-hairline bg-linen p-5 md:p-6" aria-labelledby="payment-heading">
-            <h2 id="payment-heading" className="font-serif text-2xl text-ink-900">
+          <section className="border border-line bg-paper p-5 md:p-6" aria-labelledby="payment-heading">
+            <h2 id="payment-heading" className="font-serif text-2xl text-midnight">
               Payment
             </h2>
             <dl className="mt-4 space-y-3 text-sm">
               <div>
                 <dt className="text-stone">Method</dt>
-                <dd className="mt-1 text-olive">{paymentMethodLabel(order.paymentMethod)}</dd>
+                <dd className="mt-1 text-midnight">{paymentMethodLabel(order.paymentMethod)}</dd>
               </div>
               <div>
                 <dt className="text-stone">Payment status</dt>
-                <dd className="mt-1 text-olive">{paymentStatusLabel(order.paymentStatus)}</dd>
+                <dd className="mt-1 text-midnight">{paymentStatusLabel(order.paymentStatus)}</dd>
               </div>
               {order.paidAt && (
                 <div>
                   <dt className="text-stone">Paid at</dt>
-                  <dd className="mt-1 text-olive">{formatDateTime(order.paidAt)}</dd>
+                  <dd className="mt-1 text-midnight">{formatDateTime(order.paidAt)}</dd>
                 </div>
               )}
               {order.razorpayOrderId && (
                 <div>
                   <dt className="text-stone">Razorpay order ID</dt>
-                  <dd className="mt-1 break-all text-olive">{order.razorpayOrderId}</dd>
+                  <dd className="mt-1 break-all text-midnight">{order.razorpayOrderId}</dd>
                 </div>
               )}
               {order.razorpayPaymentId && (
                 <div>
                   <dt className="text-stone">Razorpay payment ID</dt>
-                  <dd className="mt-1 break-all text-olive">{order.razorpayPaymentId}</dd>
+                  <dd className="mt-1 break-all text-midnight">{order.razorpayPaymentId}</dd>
                 </div>
               )}
               {order.stockReleaseAt && !order.paidAt && order.stockReleasedAt === null && (
                 <div>
                   <dt className="text-stone">Stock reservation expires</dt>
-                  <dd className="mt-1 text-olive">{formatDateTime(order.stockReleaseAt)}</dd>
+                  <dd className="mt-1 text-midnight">{formatDateTime(order.stockReleaseAt)}</dd>
                 </div>
               )}
               {order.stockReleasedAt && (
                 <div>
                   <dt className="text-stone">Stock released</dt>
-                  <dd className="mt-1 text-olive">{formatDateTime(order.stockReleasedAt)}</dd>
+                  <dd className="mt-1 text-midnight">{formatDateTime(order.stockReleasedAt)}</dd>
                 </div>
               )}
               {order.expiryCancelledAt && (
                 <div>
                   <dt className="text-stone">Automatic expiry cancellation</dt>
-                  <dd className="mt-1 text-olive">
+                  <dd className="mt-1 text-midnight">
                     {formatDateTime(order.expiryCancelledAt)} · 30-minute payment hold expired
                   </dd>
                 </div>
@@ -1179,7 +1179,7 @@ export function AdminOrderDetailPage() {
               {order.cancellationReason && (
                 <div>
                   <dt className="text-stone">Cancellation reason</dt>
-                  <dd className="mt-1 whitespace-pre-wrap break-words text-olive">
+                  <dd className="mt-1 whitespace-pre-wrap break-words text-midnight">
                     {order.cancellationReason}
                   </dd>
                 </div>
@@ -1187,7 +1187,7 @@ export function AdminOrderDetailPage() {
               {order.refundDecision && (
                 <div>
                   <dt className="text-stone">Refund decision</dt>
-                  <dd className="mt-1 text-olive">
+                  <dd className="mt-1 text-midnight">
                     {order.refundDecision === "REFUND" ? "Refund issued" : "No refund"}
                     {order.refundDecidedAt ? ` · ${formatDateOnly(order.refundDecidedAt)}` : ""}
                   </dd>
@@ -1202,32 +1202,32 @@ export function AdminOrderDetailPage() {
           </section>
 
           {/* Customer */}
-          <section className="border border-hairline bg-linen p-5 md:p-6" aria-labelledby="customer-heading">
-            <h2 id="customer-heading" className="font-serif text-2xl text-ink-900">
+          <section className="border border-line bg-paper p-5 md:p-6" aria-labelledby="customer-heading">
+            <h2 id="customer-heading" className="font-serif text-2xl text-midnight">
               Customer
             </h2>
             <dl className="mt-4 space-y-3 text-sm">
               <div>
                 <dt className="text-stone">Name</dt>
-                <dd className="mt-1 text-olive">{order.customerName}</dd>
+                <dd className="mt-1 text-midnight">{order.customerName}</dd>
               </div>
               <div>
                 <dt className="text-stone">Email</dt>
-                <dd className="mt-1 break-all text-olive">{order.email}</dd>
+                <dd className="mt-1 break-all text-midnight">{order.email}</dd>
               </div>
               <div>
                 <dt className="text-stone">Phone</dt>
-                <dd className="mt-1 text-olive">{order.phone}</dd>
+                <dd className="mt-1 text-midnight">{order.phone}</dd>
               </div>
             </dl>
           </section>
 
           {/* Shipping address */}
-          <section className="border border-hairline bg-linen p-5 md:p-6" aria-labelledby="address-heading">
-            <h2 id="address-heading" className="font-serif text-2xl text-ink-900">
+          <section className="border border-line bg-paper p-5 md:p-6" aria-labelledby="address-heading">
+            <h2 id="address-heading" className="font-serif text-2xl text-midnight">
               Shipping address
             </h2>
-            <address className="mt-4 text-sm not-italic leading-7 text-olive">
+            <address className="mt-4 text-sm not-italic leading-7 text-midnight">
               {order.customerName}
               <br />
               {order.addressLine1}

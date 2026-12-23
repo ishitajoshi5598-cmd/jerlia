@@ -67,7 +67,7 @@ const AdminAnalyticsPage = lazy(() =>
 function RouteFallback() {
   return (
     <div className="flex min-h-[60vh] items-center justify-center bg-paper" aria-busy="true">
-      <span className="h-6 w-6 animate-spin rounded-full border-2 border-gold border-t-transparent" aria-hidden="true" />
+      <span className="h-6 w-6 animate-spin rounded-full border-2 border-champagne border-t-transparent" aria-hidden="true" />
       <span className="sr-only">Loading page</span>
     </div>
   );

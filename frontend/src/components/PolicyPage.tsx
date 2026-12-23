@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Layout } from "./Layout";
 import { LinkButton } from "./LinkButton";
-import { Ornament } from "./Atelier";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { fetchPolicyPage, type PolicyPageData } from "../lib/policyApi";
 import type { ReactNode } from "react";
@@ -90,9 +89,9 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
     <Layout>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Jerlia</p>
-        <h1 className="mt-4 max-w-4xl font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">{page?.title ?? fallbackTitle}</h1>
+        <h1 className="mt-4 max-w-4xl font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">{page?.title ?? fallbackTitle}</h1>
         <div className="mt-5">
-          <Ornament />
+          <span className="block h-px w-12 bg-champagne" aria-hidden="true" />
         </div>
         {page?.description && (
           <p className="mt-5 max-w-2xl text-base leading-7 text-stone">{page.description}</p>
@@ -101,8 +100,8 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
         {loading && <p className="mt-8 text-sm text-stone">Loading...</p>}
 
         {!loading && error && (
-          <div className="mt-8 max-w-2xl border-y border-hairline py-6">
-            <p className="text-sm text-olive">{error}</p>
+          <div className="mt-8 max-w-2xl border-y border-line py-6">
+            <p className="text-sm text-midnight">{error}</p>
             <button
               type="button"
               onClick={() => void load()}
@@ -114,7 +113,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
         )}
 
         {!loading && !error && page && (
-          <div className="mt-10 max-w-3xl border-t border-hairline pt-8">
+          <div className="mt-10 max-w-3xl border-t border-line pt-8">
             {isDraft && (
               <p className="mb-6 border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
                 This policy is a draft outline awaiting legal review and is not finished legal wording.
@@ -123,7 +122,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
             <div className="space-y-5 text-sm leading-7 text-stone">
               {renderPolicyContent(page.content)}
             </div>
-            <p className="mt-8 border-t border-hairline pt-4 text-xs text-stone">
+            <p className="mt-8 border-t border-line pt-4 text-xs text-stone">
               Last updated{" "}
               {new Date(page.updatedAt).toLocaleDateString("en-US", {
                 year: "numeric",

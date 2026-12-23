@@ -7,8 +7,8 @@ import { adminGetPolicy, adminUpdatePolicy, type AdminPolicyPage } from "../../l
 
 const DRAFT_MARKER = "[DRAFT - REVIEW WITH LAWYER]";
 
-const labelClass = "block text-sm text-ink-900";
-const inputClass = "mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900";
+const labelClass = "block text-sm text-midnight";
+const inputClass = "mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight";
 
 export function AdminPolicyEditPage() {
   const { slug } = useParams<{ slug: string }>();
@@ -93,22 +93,22 @@ export function AdminPolicyEditPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-ink-700">Loading policy page...</p>;
+    return <p className="text-sm text-midnight">Loading policy page...</p>;
   }
 
   if (loadError || !page) {
     return (
-      <div className="max-w-2xl border border-line bg-ivory-100 p-6">
-        <p className="text-sm text-ink-900">{loadError || "Policy page not found."}</p>
+      <div className="max-w-2xl border border-line bg-paper p-6">
+        <p className="text-sm text-midnight">{loadError || "Policy page not found."}</p>
         <div className="mt-3 flex gap-4">
           <button
             type="button"
             onClick={() => void load()}
-            className="text-sm text-emerald-800 underline underline-offset-4"
+            className="text-sm text-midnight underline underline-offset-4"
           >
             Try again
           </button>
-          <Link to="/admin/policies" className="text-sm text-emerald-800 underline underline-offset-4">
+          <Link to="/admin/policies" className="text-sm text-midnight underline underline-offset-4">
             Back to policy pages
           </Link>
         </div>
@@ -122,13 +122,13 @@ export function AdminPolicyEditPage() {
     <div className="max-w-4xl">
       <Link
         to="/admin/policies"
-        className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700"
+        className="text-sm text-midnight underline underline-offset-4 hover:text-midnight"
       >
         Back to policy pages
       </Link>
-      <p className="mt-4 text-xs tracking-wideish uppercase text-ink-500">Policy page · /{page.slug}</p>
-      <h1 className="mt-2 font-serif text-4xl text-ink-900">Edit {page.title}</h1>
-      <p className="mt-4 max-w-2xl text-sm leading-7 text-ink-700">
+      <p className="mt-4 text-xs tracking-wideish uppercase text-stone">Policy page · /{page.slug}</p>
+      <h1 className="mt-2 font-serif text-4xl text-midnight">Edit {page.title}</h1>
+      <p className="mt-4 max-w-2xl text-sm leading-7 text-midnight">
         The text below is an editable draft outline, not finished legal wording. Check with a lawyer
         before relying on it.
       </p>
@@ -140,7 +140,7 @@ export function AdminPolicyEditPage() {
         </p>
       )}
 
-      <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6 border border-line bg-ivory-100 p-6">
+      <form onSubmit={onSubmit} noValidate className="mt-8 space-y-6 border border-line bg-paper p-6">
         <div>
           <label htmlFor="policy-title" className={labelClass}>
             Title
@@ -157,7 +157,7 @@ export function AdminPolicyEditPage() {
 
         <div>
           <label htmlFor="policy-description" className={labelClass}>
-            Short description <span className="text-ink-500">(optional)</span>
+            Short description <span className="text-stone">(optional)</span>
           </label>
           <input
             id="policy-description"
@@ -180,7 +180,7 @@ export function AdminPolicyEditPage() {
             onChange={(e) => setContent(e.target.value)}
             className={`${inputClass} font-sans leading-7`}
           />
-          <p className="mt-2 text-xs text-ink-500">
+          <p className="mt-2 text-xs text-stone">
             Separate paragraphs with a blank line. Lines starting with &ldquo;- &rdquo; become a
             bulleted list. Start the content with [{DRAFT_MARKER}] while it is still a draft.
           </p>
@@ -192,7 +192,7 @@ export function AdminPolicyEditPage() {
           </p>
         )}
         {savedMessage && (
-          <p className="text-sm text-emerald-800" role="status">
+          <p className="text-sm text-midnight" role="status">
             {savedMessage}
           </p>
         )}
@@ -201,12 +201,12 @@ export function AdminPolicyEditPage() {
           <button
             type="submit"
             disabled={saving || !csrfToken}
-            className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? "Saving..." : "Save policy page"}
           </button>
           {page && (
-            <span className="text-xs text-ink-500">
+            <span className="text-xs text-stone">
               Last saved{" "}
               {new Date(page.updatedAt).toLocaleString("en-US", {
                 year: "numeric",

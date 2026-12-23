@@ -13,7 +13,7 @@ export function isRenderableGalleryTile(
   return Boolean(tile.enabled && tile.imageUrl && tile.linkUrl);
 }
 
-/** Arch editorial "Shop the look" tile used in the Rings gallery. */
+/** Editorial "Shop the look" tile used in the Rings gallery. */
 export function EditorialTile({ tile, className = "" }: Props) {
   if (!isRenderableGalleryTile(tile)) return null;
 
@@ -32,21 +32,21 @@ export function EditorialTile({ tile, className = "" }: Props) {
         className="editorial-tile-img absolute inset-0 h-full w-full object-cover"
       />
       <div
-        className="absolute inset-0 bg-gradient-to-t from-olive/85 via-olive/20 to-transparent"
+        className="absolute inset-0 bg-gradient-to-t from-midnight/85 via-midnight/20 to-transparent"
         aria-hidden="true"
       />
-      <div className="absolute inset-x-0 bottom-0 p-5 text-linen sm:p-6">
+      <div className="absolute inset-x-0 bottom-0 p-5 text-paper sm:p-6">
         {tile.label ? (
           <p className="font-display text-2xl leading-tight sm:text-3xl">{label}</p>
         ) : null}
-        <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-linen/95">
+        <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-paper/95">
           Shop the look <span aria-hidden="true">&rarr;</span>
         </span>
       </div>
     </>
   );
 
-  const linkClass = `editorial-tile arch-frame group relative block h-full w-full !border-0 !bg-olive focus-visible:outline-offset-[-2px] ${className}`;
+  const linkClass = `editorial-tile group relative block h-full w-full bg-midnight focus-visible:outline-offset-[-2px] ${className}`;
 
   if (tile.linkUrl.startsWith("/")) {
     return (

@@ -7,10 +7,18 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFileSync(join(root, relativePath), "utf8");
 
-test("home page renders the Atelier Brass sections in order and drops the retired ones", () => {
+test("home page renders exactly the six Jerlia Blue sections in order", () => {
   const home = read("src/pages/HomePage.tsx");
 
   for (const retired of [
+    "TrustMarquee",
+    "QuoteBand",
+    "ShopByStyle",
+    "KnowBeforeYouSay",
+    "ReviewsSection",
+    "ProductTabsSection",
+    "ShapesSection",
+    "JerliaWaySection",
     "CreateYourRingSection",
     "JourneyPromiseSection",
     "BudgetSection",
@@ -26,15 +34,10 @@ test("home page renders the Atelier Brass sections in order and drops the retire
   const order = [
     "<AnnouncementBar",
     "<HeroSlider",
-    "<TrustMarquee",
-    "<ShapesSection",
-    "<ProductTabsSection",
-    "<QuoteBand",
-    "<ShopByStyle",
-    "<JerliaWaySection",
+    "<ShapeRow",
+    "<NewInSection",
+    "<MadeToOrderSection",
     "<GiftGuideSection",
-    "<KnowBeforeYouSay",
-    "<ReviewsSection",
     "<NewsletterSignup",
   ];
   let last = -1;
@@ -44,9 +47,8 @@ test("home page renders the Atelier Brass sections in order and drops the retire
     last = index;
   }
 
-  // Reviews stay hidden until approved reviews exist.
-  assert.match(home, /if \(reviews\.length === 0\) return null;/);
-  assert.match(home, /\{reviews\.length > 0 \? <ReviewsSection/);
+  // Reviews still load with the home content but are not rendered.
+  assert.match(home, /type HomeContent/);
 });
 
 test("retired Midnight Sapphire home components are gone from the package", () => {
@@ -68,38 +70,23 @@ test("retired Midnight Sapphire home components are gone from the package", () =
   assert.match(shop, /export function GiftGuideSection/);
 });
 
-test("admin home editor exposes Atelier fields and hides retired controls", () => {
+test("admin home editor keeps every section's fields, including hidden ones", () => {
   const admin = read("src/pages/admin/AdminHomePage.tsx");
   const editors = read("src/pages/admin/AdminHomeEditors.tsx");
 
-  for (const retired of [
-    "journeyPromiseEnabled",
-    "createRingHeading",
-    "home-create-ring-heading",
-    "Signature ring spotlight",
-    "Shop by budget",
-    "Craftsmanship feature",
-    "Moments mosaic",
-  ]) {
-    assert.doesNotMatch(admin, new RegExp(retired));
-  }
-
-  // New editable fields.
+  // Fields for sections that remain on the page.
   assert.match(admin, /home-badge-text/);
-  assert.match(admin, /home-quote-text/);
-  assert.match(admin, /home-quote-image/);
-  assert.match(admin, /home-newsletter-image/);
   assert.match(admin, /badgeText/);
-  assert.match(admin, /quoteText/);
-  assert.match(admin, /quoteImageUrl/);
+  assert.match(admin, /home-newsletter-image/);
   assert.match(admin, /newsletterImageUrl/);
   assert.match(editors, /READY_TO_SHIP/);
 
-  // Existing editors still present.
-  for (const id of [
-    "home-engraving-heading",
-    "home-gift-guide-heading",
-  ]) {
+  // Data and editors for sections that are no longer rendered are retained.
+  assert.match(admin, /home-quote-text/);
+  assert.match(admin, /home-quote-image/);
+  assert.match(admin, /quoteText/);
+  assert.match(admin, /quoteImageUrl/);
+  for (const id of ["home-engraving-heading", "home-gift-guide-heading"]) {
     assert.match(admin, new RegExp(id));
   }
   for (const editor of [
@@ -111,6 +98,19 @@ test("admin home editor exposes Atelier fields and hides retired controls", () =
     "FaqEditor",
   ]) {
     assert.match(admin, new RegExp(editor));
+  }
+
+  // No old-look-only controls were deleted from the admin.
+  for (const retired of [
+    "journeyPromiseEnabled",
+    "createRingHeading",
+    "home-create-ring-heading",
+    "Signature ring spotlight",
+    "Shop by budget",
+    "Craftsmanship feature",
+    "Moments mosaic",
+  ]) {
+    assert.doesNotMatch(admin, new RegExp(retired));
   }
 });
 

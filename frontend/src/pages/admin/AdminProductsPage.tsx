@@ -270,7 +270,7 @@ export function AdminProductsPage() {
   return (
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-3xl text-olive md:text-4xl">Products</h1>
+        <h1 className="font-display text-3xl text-midnight md:text-4xl">Products</h1>
         <div className="flex flex-wrap items-center gap-2">
           <button type="button" onClick={() => void exportCsv()} className="admin-btn-secondary">
             Export
@@ -290,15 +290,15 @@ export function AdminProductsPage() {
           ["Out of stock variants", summary.outOfStock],
           ["Inventory value", formatPriceCents(summary.inventoryValue)],
         ].map(([label, value]) => (
-          <div key={label} className="rounded-[14px] border border-hairline bg-linen px-4 py-3">
-            <dt className="text-[10px] uppercase tracking-[0.16em] text-brass">{label}</dt>
-            <dd className="mt-1 font-display text-xl text-olive tabular-nums">{value}</dd>
+          <div key={label} className="rounded-[14px] border border-line bg-paper px-4 py-3">
+            <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">{label}</dt>
+            <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{value}</dd>
           </div>
         ))}
       </dl>
 
       {/* Tabs */}
-      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-hairline" role="tablist" aria-label="Product status">
+      <div className="mt-6 flex gap-1 overflow-x-auto border-b border-line" role="tablist" aria-label="Product status">
         {tabs.map((tab) => {
           const active = status === tab.key;
           return (
@@ -309,7 +309,7 @@ export function AdminProductsPage() {
               aria-selected={active}
               onClick={() => setParam("status", tab.key)}
               className={`min-h-[44px] shrink-0 border-b-2 px-4 text-sm transition-colors ${
-                active ? "border-brass font-medium text-olive" : "border-transparent text-stone hover:text-olive"
+                active ? "border-blue font-medium text-midnight" : "border-transparent text-stone hover:text-midnight"
               }`}
             >
               {tab.label}
@@ -365,9 +365,9 @@ export function AdminProductsPage() {
             Columns
           </button>
           {columnsOpen ? (
-            <div className="absolute right-0 z-20 mt-1 w-48 border border-hairline bg-linen p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
+            <div className="absolute right-0 z-20 mt-1 w-48 border border-line bg-paper p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
               {COLUMNS.map((column) => (
-                <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-olive">
+                <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-midnight">
                   <input
                     type="checkbox"
                     checked={columns.includes(column.key)}
@@ -389,8 +389,8 @@ export function AdminProductsPage() {
 
       {actionError ? <p className="mt-4 text-sm text-[rgb(var(--color-admin-danger-fg))]" role="alert">{actionError}</p> : null}
       {error ? (
-        <div className="mt-4 rounded-[14px] border border-hairline bg-linen p-6">
-          <p className="text-sm text-olive">{error}</p>
+        <div className="mt-4 rounded-[14px] border border-line bg-paper p-6">
+          <p className="text-sm text-midnight">{error}</p>
           <button type="button" onClick={() => void load()} className="admin-btn-secondary mt-3">Try again</button>
         </div>
       ) : null}
@@ -401,8 +401,8 @@ export function AdminProductsPage() {
 
       {/* Bulk bar */}
       {selected.length > 0 ? (
-        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-hairline bg-linen px-4 py-2">
-          <span className="text-sm text-olive">{selected.length} selected</span>
+        <div className="mt-3 flex flex-wrap items-center gap-2 rounded-[14px] border border-line bg-paper px-4 py-2">
+          <span className="text-sm text-midnight">{selected.length} selected</span>
           <button type="button" onClick={() => setPendingBulk("activate")} className="admin-btn-secondary">Activate</button>
           <button type="button" onClick={() => setPendingBulk("deactivate")} className="admin-btn-danger">Deactivate</button>
           <button type="button" onClick={() => setSelected([])} className="text-sm text-stone underline underline-offset-4">Clear</button>
@@ -414,15 +414,15 @@ export function AdminProductsPage() {
         {items.map((product) => {
           const { stock, sizes, hasLow } = inventoryOf(product);
           return (
-            <li key={product.id} className="rounded-[14px] border border-hairline bg-linen p-4">
+            <li key={product.id} className="rounded-[14px] border border-line bg-paper p-4">
               <div className="flex items-start gap-3">
-                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
+                <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-mist">
                   {product.images[0] ? (
                     <ResponsiveImage src={product.images[0].url} alt="" width={56} height={56} sizes="56px" className="h-full w-full object-cover" />
                   ) : null}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate font-medium text-olive">{product.name}</p>
+                  <p className="truncate font-medium text-midnight">{product.name}</p>
                   <div className="mt-1 flex flex-wrap items-center gap-2">
                     <span className={`admin-badge ${product.isActive ? "admin-badge-paid" : "admin-badge-neutral"}`}>
                       {product.isActive ? "Active" : "Inactive"}
@@ -431,13 +431,13 @@ export function AdminProductsPage() {
                       {stock} in stock for {sizes} {sizes === 1 ? "size" : "sizes"}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-olive">from {formatPriceCents(fromPriceCents(product))}</p>
+                  <p className="mt-2 text-sm text-midnight">from {formatPriceCents(fromPriceCents(product))}</p>
                 </div>
               </div>
-              <div className="mt-3 flex items-center justify-between border-t border-hairline pt-2">
+              <div className="mt-3 flex items-center justify-between border-t border-line pt-2">
                 <Link
                   to={`/admin/products/${product.id}/edit`}
-                  className="inline-flex min-h-[44px] items-center text-sm text-brass underline underline-offset-4 hover:text-olive"
+                  className="inline-flex min-h-[44px] items-center text-sm text-blue underline underline-offset-4 hover:text-midnight"
                 >
                   Edit
                 </Link>
@@ -445,7 +445,7 @@ export function AdminProductsPage() {
                   href={`/rings/${product.slug}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[44px] items-center text-sm text-stone hover:text-olive"
+                  className="inline-flex min-h-[44px] items-center text-sm text-stone hover:text-midnight"
                 >
                   View
                 </a>
@@ -455,10 +455,10 @@ export function AdminProductsPage() {
         })}
       </ul>
 
-      <div className="relative mt-4 hidden overflow-x-auto rounded-[14px] border border-hairline bg-linen md:block">
+      <div className="relative mt-4 hidden overflow-x-auto rounded-[14px] border border-line bg-paper md:block">
         <table className="w-full min-w-[1020px] text-left text-sm">
           <caption className="sr-only">Admin product list</caption>
-          <thead className="bg-parchment text-[11px] uppercase tracking-[0.14em] text-stone">
+          <thead className="bg-mist text-[11px] uppercase tracking-[0.14em] text-stone">
             <tr>
               <th scope="col" className="w-10 px-3 py-3">
                 <input
@@ -480,25 +480,25 @@ export function AdminProductsPage() {
               <th scope="col" className="px-3 py-3 font-semibold"><span className="sr-only">View</span></th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-hairline">
+          <tbody className="divide-y divide-line">
             {items.map((product) => {
               const stock = product.variants.reduce((sum, variant) => sum + Math.max(0, variant.stock), 0);
               const sizes = product.variants.filter((variant) => variant.stock > 0).length;
               const hasLow = product.variants.some((variant) => variant.stock <= 1);
               return (
-                <tr key={product.id} className={`transition-colors hover:bg-champagne/20 ${selected.includes(product.id) ? "bg-lime/20" : ""}`}>
+                <tr key={product.id} className={`transition-colors hover:bg-champagne/20 ${selected.includes(product.id) ? "bg-serenity/20" : ""}`}>
                   <td className="px-3 py-3">
                     <input type="checkbox" aria-label={`Select ${product.name}`} checked={selected.includes(product.id)} onChange={() => toggleSelected(product.id)} />
                   </td>
                   <td className="px-3 py-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
+                      <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-mist">
                         {product.images[0] ? (
                           <ResponsiveImage src={product.images[0].url} alt="" width={40} height={40} sizes="40px" className="h-full w-full object-cover" />
                         ) : null}
                       </span>
                       <span className="min-w-0">
-                        <Link to={`/admin/products/${product.id}/edit`} className="block truncate font-medium text-olive hover:text-brass">{product.name}</Link>
+                        <Link to={`/admin/products/${product.id}/edit`} className="block truncate font-medium text-midnight hover:text-blue">{product.name}</Link>
                         <span className="block truncate text-xs text-stone">{product.slug}</span>
                       </span>
                     </div>
@@ -518,11 +518,11 @@ export function AdminProductsPage() {
                   {columns.includes("shape") ? <td className="px-3 py-3 text-xs text-stone">{product.shape ? labelForShape(product.shape) : "\u2014"}</td> : null}
                   {columns.includes("style") ? <td className="px-3 py-3 text-xs text-stone">{labelForStyle(product.style)}</td> : null}
                   {columns.includes("metal") ? <td className="px-3 py-3 text-xs text-stone">{labelForMetal(product.metal)}</td> : null}
-                  {columns.includes("price") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-olive">from {formatPriceCents(fromPriceCents(product))}</td> : null}
+                  {columns.includes("price") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-midnight">from {formatPriceCents(fromPriceCents(product))}</td> : null}
                   {columns.includes("created") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-stone">{formatDate(product.createdAt)}</td> : null}
                   {columns.includes("updated") ? <td className="px-3 py-3 text-xs text-stone">&mdash;</td> : null}
                   <td className="px-3 py-3">
-                    <a href={`/rings/${product.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${product.name} on the storefront`} className="inline-flex h-11 w-11 items-center justify-center text-brass hover:text-olive">
+                    <a href={`/rings/${product.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${product.name} on the storefront`} className="inline-flex h-11 w-11 items-center justify-center text-blue hover:text-midnight">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
                     </a>
                   </td>
@@ -548,9 +548,9 @@ export function AdminProductsPage() {
 
       {/* Bulk confirm */}
       {pendingBulk ? (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-olive-deep/50 px-4" role="dialog" aria-modal="true" aria-labelledby="bulk-title">
-          <div className="w-full max-w-sm rounded-[14px] border border-hairline bg-linen p-6">
-            <h2 id="bulk-title" className="font-display text-2xl text-olive">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-midnight/50 px-4" role="dialog" aria-modal="true" aria-labelledby="bulk-title">
+          <div className="w-full max-w-sm rounded-[14px] border border-line bg-paper p-6">
+            <h2 id="bulk-title" className="font-display text-2xl text-midnight">
               {pendingBulk === "activate" ? "Activate" : "Deactivate"} {selected.length} {selected.length === 1 ? "product" : "products"}?
             </h2>
             <p className="mt-2 text-sm leading-6 text-stone">

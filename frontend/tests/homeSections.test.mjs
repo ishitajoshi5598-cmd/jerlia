@@ -7,165 +7,81 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFileSync(join(root, relativePath), "utf8");
 
-test("home defaults match the Atelier Brass brief", () => {
-  const homeApi = read("src/lib/homeApi.ts");
-
-  const trust = homeApi.match(/export const DEFAULT_TRUST_ITEMS: string\[\] = \[([\s\S]*?)\];/);
-  assert.ok(trust, "DEFAULT_TRUST_ITEMS should be exported");
-  const items = [...trust[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(items, [
-    "Insured shipping to the USA",
-    "Duties included at checkout",
-    "Made to order in about 15 days",
-  ]);
-
-  assert.match(
-    homeApi,
-    /export const DEFAULT_BADGE_TEXT = "MADE TO ORDER \u2022 HANDCRAFTED \u2022 INSURED TO THE USA \u2022";/
-  );
-  assert.match(homeApi, /export const DEFAULT_QUOTE_TEXT = "Some things are meant to be kept\.";/);
-
-  const tabs = homeApi.match(/export const DEFAULT_PRODUCT_TABS: ProductTabSetting\[\] = \[([\s\S]*?)\];/);
-  assert.ok(tabs, "DEFAULT_PRODUCT_TABS should be exported");
-  const labels = [...tabs[1].matchAll(/label: "([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(labels, ["New in", "Engagement", "Bands", "Ready to ship"]);
-  assert.match(tabs[1], /source: "READY_TO_SHIP"/);
-
-  const hero = homeApi.match(/export const DEFAULT_HERO_SLIDES: HeroSlide\[\] = \[([\s\S]*?)\n\];/);
-  assert.ok(hero, "DEFAULT_HERO_SLIDES should be exported");
-  assert.match(hero[1], /headline: "Heirlooms, begun today\."/);
-  assert.match(hero[1], /primaryCtaLabel: "Shop rings"/);
-  assert.match(hero[1], /secondaryCtaLabel: "Find your shape"/);
-});
-
-test("home sections cover the required Atelier content and interactions", () => {
+test("home sections follow the Jerlia Blue editorial brief", () => {
   const sections = read("src/components/HomeSections.tsx");
   const shop = read("src/components/HomeShopSections.tsx");
-  const atelier = read("src/components/Atelier.tsx");
-
-  // Reusable arch motif, placeholder and ornament.
-  assert.match(atelier, /export function ArchFrame/);
-  assert.match(atelier, /export function ArchPlaceholder/);
-  assert.match(atelier, /export function Ornament/);
-  assert.match(atelier, /export function HeroHeadline/);
-  assert.match(atelier, /export function ChapterLabel/);
+  const newsletter = read("src/components/NewsletterSignup.tsx");
   const css = read("src/index.css");
-  assert.match(css, /border-radius: 999px 999px 0\.375rem 0\.375rem/);
 
-  // 1. Announcement bar rotates messages on brass.
+  // Announcement bar: midnight ground, paper text, still rotates messages.
   assert.match(sections, /export function AnnouncementBar/);
-  assert.match(sections, /bg-brass text-linen/);
+  assert.match(sections, /bg-midnight text-paper/);
   assert.match(sections, /reducedMotion/);
 
-  // 2. Hero slider: arch, video + poster, static badge, chapter split headline.
+  // Hero: 5/7 asymmetric split, no arch, no rotating badge, underlined word.
   assert.match(sections, /export function HeroSlider/);
-  assert.match(sections, /videoUrl/);
-  assert.match(sections, /posterUrl/);
-  assert.match(sections, /<ArchFrame/);
-  assert.match(sections, /hero-badge-circle/);
-  assert.doesNotMatch(sections, /orbit-spin/);
   assert.match(sections, /<HeroHeadline/);
-  assert.match(sections, /bg-lime text-olive/);
+  assert.match(sections, /lg:grid-cols-12/);
+  assert.match(sections, /lg:col-span-5/);
+  assert.match(sections, /lg:col-span-7/);
   assert.match(sections, /loading=\{index === 0 \? "eager" : "lazy"\}/);
+  assert.doesNotMatch(sections, /ArchFrame|hero-badge-circle|hero-rise|ChapterLabel/);
 
-  // 3. Trust ribbon on olive-night with lime text, held still.
-  assert.match(sections, /export function TrustMarquee/);
-  assert.match(sections, /bg-olive py-4 text-lime/);
-  assert.doesNotMatch(sections, /marquee-track/);
+  // Shape row: the twelve line illustrations with names and counts.
+  assert.match(sections, /export function ShapeRow/);
+  assert.match(sections, /SHAPE_OPTIONS/);
+  assert.match(sections, /<ShapeIcon/);
+  assert.match(sections, /overflow-x-auto/);
+  assert.match(sections, /countFor\(shape\.value\)/);
 
-  // 4. Shape circle: active products, aria-pressed, drawn ring line, mobile chips.
-  assert.match(sections, /export function ShapesSection/);
-  assert.match(sections, /shapeProducts/);
-  assert.match(sections, /aria-pressed=\{isSelected\}/);
-  assert.match(sections, /r="43"/);
-  assert.doesNotMatch(sections, /ring-draw/);
-  assert.match(sections, /\/rings\?shape=/);
-  assert.match(sections, /CHAPTER I/);
-  assert.match(sections, /Choose your/);
+  // New in: four cards + view-all link.
+  assert.match(sections, /export function NewInSection/);
+  assert.match(sections, /<GalleryProductCard/);
+  assert.match(sections, /newIn\.slice\(0, 4\)/);
+  assert.match(sections, /View all rings/);
 
-  // 5. Collection tabs: lime underline and swipeable row.
-  assert.match(sections, /export function ProductTabsSection/);
-  assert.match(sections, /role="tablist"/);
-  assert.match(sections, /aria-selected=\{selected\}/);
-  assert.match(sections, /snap-x/);
-  assert.match(sections, /tabs-lime/);
-  assert.match(sections, /CHAPTER II/);
-
-  // 6. Quote band: parallax image and 55% olive overlay.
-  assert.match(sections, /export function QuoteBand/);
-  assert.match(sections, /quote-parallax-img/);
-  assert.match(sections, /bg-olive\/\[0\.55\]/);
-  assert.match(sections, /font-accent/);
-  assert.match(sections, /h-\[70vh\]/);
-  assert.match(sections, /min-h-\[420px\]/);
-  assert.match(sections, /max-h-\[760px\]/);
-  assert.match(sections, /top-\[-8%\]/);
-  assert.match(sections, /h-\[116%\]/);
-  assert.match(sections, /max-w-\[900px\]/);
-  assert.match(sections, /quote-parallax-img absolute left-0 top-\[-8%\]/);
-
-  // 7. Shop by style: staggered arch tiles + chapter label.
-  assert.match(sections, /export function ShopByStyle/);
-  assert.match(sections, /style-stagger/);
-  assert.match(sections, /CHAPTER III/);
-  assert.match(sections, /staggered|style-stagger/);
-
-  // 8. From our atelier: four numbered steps with {dispatchDays} formatting.
-  assert.match(sections, /export function JerliaWaySection/);
-  assert.match(sections, /CHAPTER IV/);
+  // Made to order: three steps with the real dispatch/shipping/duty numbers.
+  assert.match(sections, /export function MadeToOrderSection/);
   assert.match(sections, /<ol/);
   assert.match(sections, /formatLeadTime\(step\.title, dispatchDays\)/);
-  assert.match(sections, /ROMAN_NUMERALS/);
+  assert.match(sections, /dispatchDays/);
+  assert.match(sections, /shippingCents/);
+  assert.match(sections, /dutyPercent/);
+  assert.match(sections, /formatPriceCents/);
+  assert.match(sections, /Duties/);
 
-  // 9. Gift guide on linen with arch image.
+  // Gift guide: mist ground, three photo cards, anchor kept for header links.
   assert.match(shop, /export function GiftGuideSection/);
   assert.match(shop, /id="gift-guide"/);
-  assert.match(shop, /<ArchFrame/);
+  assert.match(shop, /bg-mist/);
+  assert.match(shop, /links\.map/);
+  assert.doesNotMatch(shop, /ArchFrame|Ornament/);
 
-  // 11. Know before you say yes: 3 education cards + FAQ accordion.
-  assert.match(sections, /export function KnowBeforeYouSay/);
-  assert.match(sections, /Ring size guide/);
-  assert.match(sections, /Diamond shapes/);
-  assert.match(sections, /Ring care/);
-  assert.match(sections, /aria-expanded=\{open\}/);
-  assert.match(sections, /formatLeadTime\(faq\.answer, dispatchDays\)/);
+  // Newsletter + FAQ side by side.
+  assert.match(newsletter, /export function NewsletterSignup/);
+  assert.match(newsletter, /<NewsletterForm/);
+  assert.match(newsletter, /faqs\.slice\(0, 4\)/);
+  assert.match(newsletter, /aria-expanded=\{open\}/);
+  assert.match(newsletter, /lg:grid-cols-12/);
+  assert.match(newsletter, /formatLeadTime\(faq\.answer, dispatchDays\)/);
+
+  // Ornaments that the brief removes are not in the storefront components.
+  for (const banned of ["&#9670;", "Chapter I", "CHAPTER I", "grain-olive", "arch-frame"]) {
+    assert.doesNotMatch(sections + shop + newsletter, new RegExp(banned));
+  }
+  assert.doesNotMatch(css, /\.arch-frame|\.arch-placeholder|\.grain-olive/);
 });
 
-test("know before you say yes links to education pages without invented promises", () => {
-  const sections = read("src/components/HomeSections.tsx");
-  const shop = read("src/components/HomeShopSections.tsx");
-  assert.match(sections, /\/ring-size-guide/);
-  assert.match(sections, /href: "\/shapes"/);
-  assert.match(sections, /export function KnowBeforeYouSay/);
-  const combined = sections + shop;
-  const invented = /warranty|lifetime guarantee|certified|conflict[- ]free|30[- ]day returns/i;
-  assert.doesNotMatch(combined, invented);
-});
-
-test("quote layers stay behind text", () => {
-  const css = read("src/index.css");
-  const sections = read("src/components/HomeSections.tsx");
-
-  // Grain must not rewrite the positioning or negative z-index utilities of
-  // the quote image and overlay.
-  assert.match(css, /\.grain-olive > :not\(\.absolute\)/);
-  assert.doesNotMatch(css, /\.grain-olive > \*/);
-  assert.match(sections, /quote-parallax-img absolute left-0 top-\[-8%\] -z-10 h-\[116%\] w-full max-w-none object-cover/);
-  assert.match(sections, /<div className="absolute inset-0 -z-10 bg-olive\/\[0\.55\]"/);
-});
-
-test("gift guide anchor exists for header links", () => {
-  const shop = read("src/components/HomeShopSections.tsx");
-  assert.doesNotMatch(shop, /<section\s+id="engraving"/);
-  assert.match(shop, /<section\s+id="gift-guide"/);
-});
-
-test("newsletter sits on brass with linen text and an arch image", () => {
-  const newsletter = read("src/components/NewsletterSignup.tsx");
-  assert.match(newsletter, /bg-brass/);
-  assert.match(newsletter, /text-linen/);
-  assert.match(newsletter, /<ArchFrame/);
-  assert.match(newsletter, /<ArchPlaceholder/);
+test("hero heading underlines one word and headlines stay short", () => {
+  const atelier = read("src/components/Atelier.tsx");
+  const homeApi = read("src/lib/homeApi.ts");
+  assert.match(atelier, /export function HeroHeadline/);
+  assert.match(atelier, /<HeroUnderline/);
+  assert.match(atelier, /words\.map/);
+  assert.match(homeApi, /headline: "/);
+  // Six words at most in the shipped hero default.
+  const headline = homeApi.match(/heroHeadline: "([^"]+)"/)?.[1] ?? "";
+  assert.ok(headline.split(/\s+/).filter(Boolean).length <= 6, `hero headline is too long: ${headline}`);
 });
 
 test("ring detail page keeps the 60/40 gallery, lightbox, ships-by and story band", () => {
@@ -181,44 +97,44 @@ test("ring detail page keeps the 60/40 gallery, lightbox, ships-by and story ban
   assert.match(page, /PromiseSection/);
   assert.match(page, /TimelineSection/);
   assert.match(page, /PairItWithSection/);
-  assert.match(page, /arch-frame|ArchFrame/);
+  assert.match(page, /media-frame|MediaFrame/);
   assert.match(page, /hideBackLink/);
 });
 
-test("product card morphs its parchment well to an arch, switches swatch images and shows from-price", () => {
+test("product card: square mist well, second image on hover, swatches and champagne price rule", () => {
   const card = read("src/components/GalleryProductCard.tsx");
   const css = read("src/index.css");
-  assert.match(card, /aspect-\[4\/5\]/);
+  assert.match(card, /aspect-square/);
+  assert.match(card, /bg-mist/);
   assert.match(card, /fromPriceCents/);
   assert.match(card, /const lowestPrice = fromPriceCents\(product\)/);
   assert.match(card, /image\.metal === activeMetal/);
   assert.match(card, /const primaryImage = taggedImage \?\? baseImage/);
   assert.match(card, /gallery-card-img-hover/);
   assert.match(card, /aria-pressed=\{selected\}/);
-  assert.match(card, /bg-lime[^"]*text-olive/);
-  assert.match(card, /primaryUrl \?/);
-  assert.match(css, /\.gallery-card:hover \.gallery-card-well/);
-  assert.match(css, /\.gallery-card:focus-within \.gallery-card-well/);
-  assert.match(css, /border-top-left-radius: 999px/);
+  assert.match(card, /text-\[18px\]/);
+  assert.match(card, /text-\[13px\]/);
+  assert.match(card, /after:bg-champagne/);
+  assert.match(card, /h-3 w-3/);
+  assert.match(card, /border-blue/);
   assert.match(css, /\.gallery-card:hover \.gallery-card-img-hover/);
+  assert.match(css, /scale\(1\.03\)/);
+  assert.doesNotMatch(css, /border-top-left-radius: 999px/);
 });
 
-test("motion is CSS/hooks only, transform/opacity based and disabled for reduced motion", () => {
+test("motion is limited to hover zoom, gallery transitions and menus", () => {
   const css = read("src/index.css");
+  const sections = read("src/components/HomeSections.tsx");
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);
-  assert.match(css, /\.hero-slide/);
-  assert.match(css, /\.quote-parallax-img/);
-  assert.match(css, /\.page-enter/);
-  // Decorative loops are gone; storefront buttons use a plain colour hover.
-  assert.doesNotMatch(css, /\.orbit-spin/);
-  assert.doesNotMatch(css, /\.reveal/);
+  assert.match(css, /\.gallery-card-img-hover/);
+  assert.match(sections, /transition-opacity/);
+  // Decorative loops and reveal animations are gone.
   assert.doesNotMatch(css, /@keyframes marquee/);
-  assert.match(css, /\.storefront :is\(\.btn-primary/);
-  assert.match(css, /\.storefront \.btn-primary:hover/);
-  // Admin keeps the original sliding-fill button.
-  assert.match(css, /\.btn-primary:hover::before/);
-  assert.match(css, /transform: translate3d\(-101%, 0, 0\)/);
-  // No heavy animation library is pulled in for motion.
+  assert.doesNotMatch(css, /@keyframes heroRise/);
+  assert.doesNotMatch(css, /\.reveal/);
+  assert.doesNotMatch(css, /\.hero-slide/);
+  assert.doesNotMatch(css, /orbit-spin/);
+  // No animation library is pulled in for motion.
   const pkg = JSON.parse(read("package.json"));
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   for (const banned of ["framer-motion", "gsap", "motion", "react-spring", "aos"]) {
@@ -236,22 +152,22 @@ test("home page scrolls to deep-linked sections once editable content mounts", (
   assert.match(page, /behavior: "instant"/);
 });
 
-test("fonts are self-hosted via @fontsource only", () => {
+test("fonts are self-hosted Fraunces + Inter via @fontsource only", () => {
   const pkg = JSON.parse(read("package.json"));
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  assert.ok(deps["@fontsource/marcellus"], "@fontsource/marcellus should be installed");
-  assert.ok(deps["@fontsource/manrope"], "@fontsource/manrope should be installed");
-  assert.ok(
-    deps["@fontsource/cormorant-garamond"],
-    "@fontsource/cormorant-garamond should be installed"
-  );
-  assert.equal(deps["@fontsource/bodoni-moda"], undefined);
-  assert.equal(deps["@fontsource/jost"], undefined);
+  assert.ok(deps["@fontsource-variable/fraunces"], "Fraunces should be installed");
+  assert.ok(deps["@fontsource/inter"], "Inter should be installed");
+  assert.equal(deps["@fontsource/marcellus"], undefined);
+  assert.equal(deps["@fontsource/manrope"], undefined);
+  assert.equal(deps["@fontsource/cormorant-garamond"], undefined);
 
   const main = read("src/main.tsx");
-  assert.match(main, /@fontsource\/marcellus/);
-  assert.match(main, /@fontsource\/manrope/);
-  assert.match(main, /@fontsource\/cormorant-garamond/);
+  assert.match(main, /@fontsource-variable\/fraunces/);
+  assert.match(main, /@fontsource\/inter/);
   const html = read("index.html");
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/);
+  const css = read("src/index.css");
+  assert.match(css, /--font-display: "Fraunces Variable"/);
+  assert.match(css, /--font-sans: "Inter"/);
+  assert.doesNotMatch(css, /Marcellus|Cormorant|Manrope/);
 });

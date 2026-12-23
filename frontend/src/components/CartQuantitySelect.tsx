@@ -38,7 +38,7 @@ export function CartQuantitySelect({
       id={id}
       value={value}
       onChange={(e) => onChange(Number(e.target.value))}
-      className="min-h-[44px] border border-line bg-paper px-3 py-2 text-sm text-ink-900 disabled:opacity-50"
+      className="min-h-[44px] border border-line bg-paper px-3 py-2 text-sm text-midnight disabled:opacity-50"
       disabled={disabled || available === 0}
     >
       {showSavedQuantity && (

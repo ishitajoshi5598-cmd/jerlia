@@ -147,10 +147,10 @@ function nextImageKey(): string {
   return `image-${imageKeySeq}`;
 }
 
-const labelClass = "block text-sm text-ink-900";
-const inputClass = "mt-2 w-full min-w-0 border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900";
-const cellInputClass = "w-full min-w-0 border border-line bg-ivory-50 px-2 py-2 text-sm text-ink-900";
-const cellLabelClass = "mb-1.5 block text-xs text-ink-700 md:sr-only";
+const labelClass = "block text-sm text-midnight";
+const inputClass = "mt-2 w-full min-w-0 border border-line bg-white px-3 py-2 text-sm text-midnight";
+const cellInputClass = "w-full min-w-0 border border-line bg-white px-2 py-2 text-sm text-midnight";
+const cellLabelClass = "mb-1.5 block text-xs text-midnight md:sr-only";
 
 const BADGE_OPTIONS = [
   { value: "", label: "None" },
@@ -568,15 +568,15 @@ export function AdminProductFormPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-ink-700">Loading product...</p>;
+    return <p className="text-sm text-midnight">Loading product...</p>;
   }
 
   if (loadError) {
     return (
       <div>
-        <div className="border border-line bg-ivory-100 p-6 max-w-2xl">
-          <p className="text-sm text-ink-900">{loadError}</p>
-          <Link to="/admin/products" className="mt-3 inline-block text-sm text-emerald-800 underline underline-offset-4">
+        <div className="border border-line bg-paper p-6 max-w-2xl">
+          <p className="text-sm text-midnight">{loadError}</p>
+          <Link to="/admin/products" className="mt-3 inline-block text-sm text-midnight underline underline-offset-4">
             Back to products
           </Link>
         </div>
@@ -588,17 +588,17 @@ export function AdminProductFormPage() {
     <div className="w-full min-w-0 max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs tracking-wideish uppercase text-ink-500">Catalog</p>
-          <h1 className="mt-2 font-serif text-4xl text-ink-900">{isEdit ? "Edit product" : "New product"}</h1>
+          <p className="text-xs tracking-wideish uppercase text-stone">Catalog</p>
+          <h1 className="mt-2 font-serif text-4xl text-midnight">{isEdit ? "Edit product" : "New product"}</h1>
         </div>
-        <Link to="/admin/products" className="text-sm text-emerald-800 underline underline-offset-4 hover:text-emerald-700">
+        <Link to="/admin/products" className="text-sm text-midnight underline underline-offset-4 hover:text-midnight">
           Back to products
         </Link>
       </div>
 
       <form onSubmit={onSubmit} className="mt-8 min-w-0 space-y-10">
         <fieldset className="min-w-0 space-y-5">
-          <legend className="font-serif text-2xl text-ink-900">Details</legend>
+          <legend className="font-serif text-2xl text-midnight">Details</legend>
           <div>
             <label htmlFor="product-name" className={labelClass}>Name</label>
             <input id="product-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
@@ -626,7 +626,7 @@ export function AdminProductFormPage() {
                 placeholder="e.g. 1250.00"
                 className={inputClass}
               />
-              <p className="mt-1 text-xs text-ink-500">Enter dollars; stored as integer cents.</p>
+              <p className="mt-1 text-xs text-stone">Enter dollars; stored as integer cents.</p>
             </div>
           </div>
           <div className="sm:max-w-xs">
@@ -640,7 +640,7 @@ export function AdminProductFormPage() {
               placeholder="7113"
               className={inputClass}
             />
-            <p className="mt-1 text-xs text-ink-500">
+            <p className="mt-1 text-xs text-stone">
               4 to 10 digits, default 7113 for jewellery. Printed on export invoices; country of origin is India.
             </p>
           </div>
@@ -692,7 +692,7 @@ export function AdminProductFormPage() {
                 <option key={o.value} value={o.value}>{o.label}</option>
               ))}
             </select>
-            <p className="mt-1 text-xs text-ink-500">
+            <p className="mt-1 text-xs text-stone">
               Diamond cut shown on ring cards, filters and the product page. Leave blank if unknown.
             </p>
           </div>
@@ -710,11 +710,11 @@ export function AdminProductFormPage() {
               />
             </div>
             <div className="flex flex-wrap gap-6 sm:pb-2">
-              <label className="inline-flex items-center gap-2 text-sm text-ink-900">
+              <label className="inline-flex items-center gap-2 text-sm text-midnight">
                 <input type="checkbox" checked={isFeatured} onChange={(e) => setIsFeatured(e.target.checked)} />
                 Featured
               </label>
-              <label className="inline-flex items-center gap-2 text-sm text-ink-900">
+              <label className="inline-flex items-center gap-2 text-sm text-midnight">
                 <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} />
                 Active in shop
               </label>
@@ -732,12 +732,12 @@ export function AdminProductFormPage() {
                 placeholder="3"
                 className={inputClass}
               />
-              <p className="mt-1 text-xs text-ink-500">
+              <p className="mt-1 text-xs text-stone">
                 1 to 90 business days. Shown on the product page as the shipping estimate.
               </p>
             </div>
             <div className="flex flex-wrap gap-6 sm:pb-2">
-              <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+              <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight">
                 <input type="checkbox" checked={madeToOrder} onChange={(e) => setMadeToOrder(e.target.checked)} />
                 Made to order
               </label>
@@ -746,10 +746,10 @@ export function AdminProductFormPage() {
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">
-          <legend className="font-serif text-2xl text-ink-900 px-2">Sizes, stock, SKU &amp; price</legend>
+          <legend className="font-serif text-2xl text-midnight px-2">Sizes, stock, SKU &amp; price</legend>
           <div className="mt-4 min-w-0">
             <div
-              className="hidden border-b border-line bg-ivory-100 px-3 py-3 text-sm font-medium text-ink-900 md:grid md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:gap-3"
+              className="hidden border-b border-line bg-paper px-3 py-3 text-sm font-medium text-midnight md:grid md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:gap-3"
               aria-hidden="true"
             >
               <span>Ring size</span>
@@ -836,26 +836,26 @@ export function AdminProductFormPage() {
             <button
               type="button"
               onClick={addVariant}
-              className="px-4 py-2 text-sm border border-ink-900 text-ink-900 hover:bg-ivory-100"
+              className="px-4 py-2 text-sm border border-midnight text-midnight hover:bg-paper"
             >
               Add size
             </button>
-            <p className="text-xs text-ink-500">Price adjustments may be negative. Final price = base price + adjustment.</p>
+            <p className="text-xs text-stone">Price adjustments may be negative. Final price = base price + adjustment.</p>
           </div>
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">
-          <legend className="font-serif text-2xl text-ink-900 px-2">Product options (optional)</legend>
-          <p className="mt-3 text-xs text-ink-500">
+          <legend className="font-serif text-2xl text-midnight px-2">Product options (optional)</legend>
+          <p className="mt-3 text-xs text-stone">
             Let customers choose metal colour, purity or carat on the product page. Leave a group off
             for products without options. Price adjustments are in USD, may be negative, and are added
             to the base price and size adjustment.
           </p>
           <div className="mt-4 space-y-4">
             {optionGroups.map((group) => (
-              <div key={group.kind} className="border border-line bg-ivory-50 p-4">
+              <div key={group.kind} className="border border-line bg-white p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
-                  <label className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-ink-900">
+                  <label className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-midnight">
                     <input
                       type="checkbox"
                       checked={group.enabled}
@@ -865,7 +865,7 @@ export function AdminProductFormPage() {
                   </label>
                   {group.enabled && (
                     <div className="flex items-center gap-2">
-                      <label htmlFor={`option-group-label-${group.kind}`} className="text-xs text-ink-700">
+                      <label htmlFor={`option-group-label-${group.kind}`} className="text-xs text-midnight">
                         Heading
                       </label>
                       <input
@@ -874,7 +874,7 @@ export function AdminProductFormPage() {
                         value={group.label}
                         onChange={(e) => updateOptionGroup(group.kind, { label: e.target.value })}
                         maxLength={80}
-                        className="w-44 min-w-0 border border-line bg-paper px-2 py-2 text-sm text-ink-900"
+                        className="w-44 min-w-0 border border-line bg-paper px-2 py-2 text-sm text-midnight"
                       />
                     </div>
                   )}
@@ -886,7 +886,7 @@ export function AdminProductFormPage() {
                         key={option.value}
                         className="grid grid-cols-1 gap-2 border-t border-line pt-3 sm:grid-cols-[1fr_11rem] sm:items-center"
                       >
-                        <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+                        <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight">
                           <input
                             type="checkbox"
                             checked={option.enabled}
@@ -897,7 +897,7 @@ export function AdminProductFormPage() {
                         <div>
                           <label
                             htmlFor={`option-${group.kind}-${index}-adjustment`}
-                            className="mb-1 block text-xs text-ink-700 sm:sr-only"
+                            className="mb-1 block text-xs text-midnight sm:sr-only"
                           >
                             Price adjustment (USD) for {option.label}
                           </label>
@@ -913,7 +913,7 @@ export function AdminProductFormPage() {
                         </div>
                       </div>
                     ))}
-                    <p className="pt-1 text-xs text-ink-500">
+                    <p className="pt-1 text-xs text-stone">
                       Price adjustment (USD) for each option. Enter 0.00 for no change.
                     </p>
                   </div>
@@ -924,27 +924,27 @@ export function AdminProductFormPage() {
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">
-          <legend className="font-serif text-2xl text-ink-900 px-2">Pairs well with (optional)</legend>
-          <p className="mt-3 text-xs leading-6 text-ink-500">
+          <legend className="font-serif text-2xl text-midnight px-2">Pairs well with (optional)</legend>
+          <p className="mt-3 text-xs leading-6 text-stone">
             Choose up to 4 other active rings for the &ldquo;Pair it with&rdquo; row on this ring&apos;s page.
             Leave none selected to fall back automatically to active BAND or STACKABLE rings in the same metal.
           </p>
           {pairingsLoading ? (
-            <p className="mt-4 text-sm text-ink-500">Loading active rings...</p>
+            <p className="mt-4 text-sm text-stone">Loading active rings...</p>
           ) : pairingsError ? (
             <p className="mt-4 text-sm text-red-800" role="alert">{pairingsError}</p>
           ) : pairingOptions.length === 0 ? (
-            <p className="mt-4 text-sm text-ink-500">No other active rings are available to pair.</p>
+            <p className="mt-4 text-sm text-stone">No other active rings are available to pair.</p>
           ) : (
             <>
-              <div className="mt-4 max-h-80 overflow-y-auto border border-line bg-ivory-50">
+              <div className="mt-4 max-h-80 overflow-y-auto border border-line bg-white">
                 {pairingOptions.map((option, index) => {
                   const checked = pairIds.includes(option.id);
                   const disabled = !checked && pairIds.length >= 4;
                   return (
                     <label
                       key={option.id}
-                      className={`flex min-h-[44px] cursor-pointer items-center gap-3 px-4 py-2.5 text-sm text-ink-900 ${
+                      className={`flex min-h-[44px] cursor-pointer items-center gap-3 px-4 py-2.5 text-sm text-midnight ${
                         index > 0 ? "border-t border-line" : ""
                       } ${disabled ? "cursor-not-allowed opacity-50" : "hover:bg-paper"}`}
                     >
@@ -956,7 +956,7 @@ export function AdminProductFormPage() {
                       />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{option.name}</span>
-                        <span className="block text-xs text-ink-500">
+                        <span className="block text-xs text-stone">
                           {formatMetal(option.metal)} · {formatEnumLabel(option.style)}
                         </span>
                       </span>
@@ -964,7 +964,7 @@ export function AdminProductFormPage() {
                   );
                 })}
               </div>
-              <p className="mt-2 text-xs text-ink-500" role="status">
+              <p className="mt-2 text-xs text-stone" role="status">
                 {pairIds.length} of 4 selected. Rings appear in the order you select them.
               </p>
             </>
@@ -972,14 +972,14 @@ export function AdminProductFormPage() {
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">
-          <legend className="font-serif text-2xl text-ink-900 px-2">Images</legend>
-          <p className="mt-3 text-xs text-ink-500">
+          <legend className="font-serif text-2xl text-midnight px-2">Images</legend>
+          <p className="mt-3 text-xs text-stone">
             The first image is the main image used on cards and at the top of the product page.
             Use Up, Down or Make main image to reorder them.
           </p>
           <div className="mt-4 space-y-4">
             {images.length === 0 && (
-              <p className="text-sm text-ink-500">No images yet. Upload a JPG, PNG or WebP image (max 5 MB).</p>
+              <p className="text-sm text-stone">No images yet. Upload a JPG, PNG or WebP image (max 5 MB).</p>
             )}
             {images.map((img, index) => {
               const isMain = index === 0;
@@ -987,7 +987,7 @@ export function AdminProductFormPage() {
                 <div
                   key={img.key}
                   className={`flex flex-col gap-4 border p-4 sm:flex-row ${
-                    isMain ? "border-ink-900 bg-ivory-50" : "border-line bg-ivory-50"
+                    isMain ? "border-midnight bg-white" : "border-line bg-white"
                   }`}
                 >
                   <ResponsiveImage
@@ -996,16 +996,16 @@ export function AdminProductFormPage() {
                     width={96}
                     height={96}
                     sizes="96px"
-                    className="h-24 w-24 flex-shrink-0 border border-line bg-ivory-100 object-cover"
+                    className="h-24 w-24 flex-shrink-0 border border-line bg-paper object-cover"
                   />
                   <div className="min-w-0 flex-1 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
                       {isMain ? (
-                        <span className="inline-flex items-center bg-ink-900 px-2 py-1 text-[10px] font-medium uppercase tracking-wideish text-white">
+                        <span className="inline-flex items-center bg-midnight px-2 py-1 text-[10px] font-medium uppercase tracking-wideish text-white">
                           Main image
                         </span>
                       ) : (
-                        <span className="text-[11px] font-medium uppercase tracking-wideish text-ink-500">
+                        <span className="text-[11px] font-medium uppercase tracking-wideish text-stone">
                           Image {index + 1}
                         </span>
                       )}
@@ -1033,19 +1033,19 @@ export function AdminProductFormPage() {
                           <option key={option.value} value={option.value}>{option.label}</option>
                         ))}
                       </select>
-                      <p className="mt-1 text-xs text-ink-500">
+                      <p className="mt-1 text-xs text-stone">
                         Tag images with a metal so the product page can switch the gallery when that metal colour is selected.
                       </p>
                     </div>
                     <div className="flex flex-wrap items-center justify-between gap-3">
-                      <p className="min-w-0 text-xs text-ink-500 break-all">{img.url}</p>
+                      <p className="min-w-0 text-xs text-stone break-all">{img.url}</p>
                       <div className="flex flex-wrap items-center gap-2">
                         <button
                           type="button"
                           onClick={() => moveImage(index, -1)}
                           disabled={index === 0}
                           aria-label={`Move image ${index + 1} up`}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-line bg-paper px-3 text-xs font-medium text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-line bg-paper px-3 text-xs font-medium text-midnight transition-colors hover:border-midnight disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Up
                         </button>
@@ -1054,7 +1054,7 @@ export function AdminProductFormPage() {
                           onClick={() => moveImage(index, 1)}
                           disabled={index === images.length - 1}
                           aria-label={`Move image ${index + 1} down`}
-                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-line bg-paper px-3 text-xs font-medium text-ink-900 transition-colors hover:border-ink-900 disabled:cursor-not-allowed disabled:opacity-40"
+                          className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center border border-line bg-paper px-3 text-xs font-medium text-midnight transition-colors hover:border-midnight disabled:cursor-not-allowed disabled:opacity-40"
                         >
                           Down
                         </button>
@@ -1063,7 +1063,7 @@ export function AdminProductFormPage() {
                             type="button"
                             onClick={() => makeMainImage(index)}
                             aria-label={`Make image ${index + 1} the main image`}
-                            className="inline-flex min-h-[44px] items-center justify-center border border-ink-900 bg-paper px-3 text-xs font-medium text-ink-900 transition-colors hover:bg-ivory-100"
+                            className="inline-flex min-h-[44px] items-center justify-center border border-midnight bg-paper px-3 text-xs font-medium text-midnight transition-colors hover:bg-paper"
                           >
                             Make main image
                           </button>
@@ -1090,10 +1090,10 @@ export function AdminProductFormPage() {
               accept="image/jpeg,image/png,image/webp"
               onChange={(e) => { void onFileChange(e); }}
               disabled={uploading || !csrfToken}
-              className="mt-2 block w-full text-sm text-ink-700 file:mr-4 file:px-4 file:py-2 file:border file:border-line file:bg-ivory-50 file:text-ink-900"
+              className="mt-2 block w-full text-sm text-midnight file:mr-4 file:px-4 file:py-2 file:border file:border-line file:bg-white file:text-midnight"
             />
-            <p className="mt-2 text-xs text-ink-500">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
-            {uploading && <p className="mt-2 text-sm text-ink-700">Uploading...</p>}
+            <p className="mt-2 text-xs text-stone">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
+            {uploading && <p className="mt-2 text-sm text-midnight">Uploading...</p>}
             {uploadError && (
               <p className="mt-2 text-sm text-red-800" role="alert">{uploadError}</p>
             )}
@@ -1101,8 +1101,8 @@ export function AdminProductFormPage() {
         </fieldset>
 
         <fieldset className="min-w-0 border-t border-line pt-8">
-          <legend className="font-serif text-2xl text-ink-900 px-2">Shop display</legend>
-          <p className="mt-3 text-xs text-ink-500">
+          <legend className="font-serif text-2xl text-midnight px-2">Shop display</legend>
+          <p className="mt-3 text-xs text-stone">
             Optional card details. Nothing is shown unless entered here.
           </p>
           <div className="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-2">
@@ -1118,18 +1118,18 @@ export function AdminProductFormPage() {
                     width={96}
                     height={96}
                     sizes="96px"
-                    className="h-24 w-24 border border-line bg-ivory-100 object-cover"
+                    className="h-24 w-24 border border-line bg-paper object-cover"
                   />
                   <button
                     type="button"
                     onClick={() => setOnHandImageUrl(null)}
-                    className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-ink-900 hover:border-ink-900"
+                    className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-midnight hover:border-midnight"
                   >
                     Remove image
                   </button>
                 </div>
               ) : (
-                <p className="mt-2 text-xs text-ink-500">No on-hand image uploaded yet.</p>
+                <p className="mt-2 text-xs text-stone">No on-hand image uploaded yet.</p>
               )}
               <input
                 id="product-onhand-upload"
@@ -1139,14 +1139,14 @@ export function AdminProductFormPage() {
                   void onOnHandFileChange(e);
                 }}
                 disabled={onHandUploading || !csrfToken}
-                className="mt-3 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
+                className="mt-3 block w-full text-sm text-midnight file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-white file:px-4 file:text-midnight"
               />
-              <p className="mt-2 text-xs text-ink-500">
+              <p className="mt-2 text-xs text-stone">
                 JPG, PNG or WebP up to 5 MB. Shown on ring cards when &ldquo;On-hand view&rdquo; is
                 on; cards fall back to the main image when this is empty.
               </p>
               {onHandUploading && (
-                <p className="mt-2 text-sm text-ink-700" role="status">
+                <p className="mt-2 text-sm text-midnight" role="status">
                   Uploading...
                 </p>
               )}
@@ -1173,7 +1173,7 @@ export function AdminProductFormPage() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-xs text-ink-500">
+                <p className="mt-1 text-xs text-stone">
                   Optional small outlined label on ring cards.
                 </p>
               </div>
@@ -1190,7 +1190,7 @@ export function AdminProductFormPage() {
                   placeholder="Leave blank for none"
                   className={inputClass}
                 />
-                <p className="mt-1 text-xs text-ink-500">
+                <p className="mt-1 text-xs text-stone">
                   Optional. Shown only when higher than the base price. Leave blank to show no
                   comparison price.
                 </p>
@@ -1207,11 +1207,11 @@ export function AdminProductFormPage() {
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {saving ? "Saving..." : isEdit ? "Save changes" : "Create product"}
           </button>
-          <Link to="/admin/products" className="text-sm text-ink-700 underline underline-offset-4 hover:text-ink-900">
+          <Link to="/admin/products" className="text-sm text-midnight underline underline-offset-4 hover:text-midnight">
             Cancel
           </Link>
         </div>

@@ -41,7 +41,7 @@ export function AdminCustomersPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-olive md:text-4xl">Customers</h1>
+      <h1 className="font-display text-3xl text-midnight md:text-4xl">Customers</h1>
       <p className="mt-1 text-sm text-stone">Read-only, grouped from orders by email.</p>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -59,18 +59,18 @@ export function AdminCustomersPage() {
       </div>
 
       {error ? (
-        <div className="mt-6 rounded-[14px] border border-hairline bg-linen p-6">
-          <p className="text-sm text-olive">{error}</p>
+        <div className="mt-6 rounded-[14px] border border-line bg-paper p-6">
+          <p className="text-sm text-midnight">{error}</p>
           <button type="button" onClick={() => void load()} className="admin-btn-secondary mt-3">
             Try again
           </button>
         </div>
       ) : null}
 
-      <div className="relative mt-6 overflow-x-auto rounded-[14px] border border-hairline bg-linen">
+      <div className="relative mt-6 overflow-x-auto rounded-[14px] border border-line bg-paper">
         <table className="w-full min-w-[560px] text-left text-sm">
           <caption className="sr-only">Customers grouped by email</caption>
-          <thead className="bg-parchment text-[11px] uppercase tracking-[0.14em] text-stone">
+          <thead className="bg-mist text-[11px] uppercase tracking-[0.14em] text-stone">
             <tr>
               <th scope="col" className="px-4 py-3 font-semibold">Customer</th>
               <th scope="col" className="px-4 py-3 font-semibold">Email</th>
@@ -79,20 +79,20 @@ export function AdminCustomersPage() {
               <th scope="col" className="px-4 py-3 font-semibold">Last order</th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-hairline">
+          <tbody className="divide-y divide-line">
             {filtered.map((customer) => (
               <tr key={customer.id} className="transition-colors hover:bg-champagne/20">
-                <td className="px-4 py-3 text-olive">
+                <td className="px-4 py-3 text-midnight">
                   <Link
                     to={`/admin/customers/${encodeURIComponent(customer.id)}`}
-                    className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
+                    className="underline decoration-blue/50 underline-offset-4 hover:text-blue"
                   >
                     {customer.name}
                   </Link>
                 </td>
                 <td className="px-4 py-3 text-stone">{customer.email}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{customer.orders}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-olive">{formatPriceCents(customer.spentCents)}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-midnight">{formatPriceCents(customer.spentCents)}</td>
                 <td className="px-4 py-3 text-stone">
                   {new Date(customer.lastOrderAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </td>

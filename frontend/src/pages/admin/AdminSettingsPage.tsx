@@ -343,21 +343,21 @@ export function AdminSettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <p className="text-xs tracking-wideish uppercase text-ink-500">Store</p>
-      <h1 className="mt-2 font-serif text-4xl text-ink-900">Store settings</h1>
-      <p className="mt-4 text-sm leading-7 text-ink-700">
+      <p className="text-xs tracking-wideish uppercase text-stone">Store</p>
+      <h1 className="mt-2 font-serif text-4xl text-midnight">Store settings</h1>
+      <p className="mt-4 text-sm leading-7 text-midnight">
         Set the flat shipping fee for US addresses, the import duty percentage included in every
         order, and the seller details printed on Indian export invoices. Checkout amounts are stored
         on each order when the customer checks out, and the server calculates the Razorpay amount
         from them.
       </p>
 
-      {loading && <p className="mt-8 text-sm text-ink-700">Loading checkout settings...</p>}
+      {loading && <p className="mt-8 text-sm text-midnight">Loading checkout settings...</p>}
 
       {!loading && loadError && (
-        <div className="mt-8 border border-line bg-ivory-100 p-6">
-          <p className="text-sm text-ink-900">{loadError}</p>
-          <button type="button" onClick={() => void load()} className="mt-3 text-sm text-emerald-800 underline underline-offset-4">
+        <div className="mt-8 border border-line bg-paper p-6">
+          <p className="text-sm text-midnight">{loadError}</p>
+          <button type="button" onClick={() => void load()} className="mt-3 text-sm text-midnight underline underline-offset-4">
             Try again
           </button>
         </div>
@@ -368,7 +368,7 @@ export function AdminSettingsPage() {
           <div
             className={`mt-8 border p-4 text-sm ${
               settings?.configured
-                ? "border-emerald-200 bg-emerald-50 text-emerald-900"
+                ? "border-line bg-mist text-midnight"
                 : "border-amber-300 bg-amber-50 text-amber-900"
             }`}
             role="status"
@@ -380,9 +380,9 @@ export function AdminSettingsPage() {
             )}
           </div>
 
-          <form onSubmit={onSubmit} noValidate className="mt-6 border border-line bg-ivory-100 p-6 space-y-6">
+          <form onSubmit={onSubmit} noValidate className="mt-6 border border-line bg-paper p-6 space-y-6">
             <div>
-              <label htmlFor="settings-shipping-fee" className="block text-sm text-ink-900">
+              <label htmlFor="settings-shipping-fee" className="block text-sm text-midnight">
                 Flat US shipping fee (USD)
               </label>
               <input
@@ -394,13 +394,13 @@ export function AdminSettingsPage() {
                 value={shippingFeeDollars}
                 onChange={(e) => setShippingFeeDollars(e.target.value)}
                 placeholder="0.00"
-                className="mt-2 w-full sm:max-w-xs border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                className="mt-2 w-full sm:max-w-xs border border-line bg-white px-4 py-3 text-sm text-midnight"
               />
-              <p className="mt-2 text-xs text-ink-500">Flat fee added once per order. Enter 0.00 for free shipping.</p>
+              <p className="mt-2 text-xs text-stone">Flat fee added once per order. Enter 0.00 for free shipping.</p>
             </div>
 
             <div>
-              <label htmlFor="settings-import-duty" className="block text-sm text-ink-900">
+              <label htmlFor="settings-import-duty" className="block text-sm text-midnight">
                 US import duty (% of merchandise subtotal)
               </label>
               <input
@@ -412,23 +412,23 @@ export function AdminSettingsPage() {
                 value={importDutyPercent}
                 onChange={(e) => setImportDutyPercent(e.target.value)}
                 placeholder="0.00"
-                className="mt-2 w-full sm:max-w-xs border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                className="mt-2 w-full sm:max-w-xs border border-line bg-white px-4 py-3 text-sm text-midnight"
               />
-              <p className="mt-2 text-xs text-ink-500">
+              <p className="mt-2 text-xs text-stone">
                 Up to 2 decimals, 0 to 100. Shown to customers as &ldquo;US import duties included&rdquo;.
               </p>
             </div>
 
             <div className="border-t border-line pt-6">
-              <h2 className="font-serif text-2xl text-ink-900">Product page configurator</h2>
-              <p className="mt-2 text-sm leading-7 text-ink-700">
+              <h2 className="font-serif text-2xl text-midnight">Product page configurator</h2>
+              <p className="mt-2 text-sm leading-7 text-midnight">
                 These settings appear on every ring page: optional engraving price, the four-item trust
                 row and the returns line under the add-to-bag buttons.
               </p>
 
               <div className="mt-5 space-y-6">
                 <div>
-                  <label htmlFor="settings-engraving-price" className="block text-sm text-ink-900">
+                  <label htmlFor="settings-engraving-price" className="block text-sm text-midnight">
                     Engraving price per ring (USD)
                   </label>
                   <input
@@ -440,15 +440,15 @@ export function AdminSettingsPage() {
                     value={engravingPriceDollars}
                     onChange={(e) => setEngravingPriceDollars(e.target.value)}
                     placeholder="0.00"
-                    className="mt-2 w-full sm:max-w-xs border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    className="mt-2 w-full sm:max-w-xs border border-line bg-white px-4 py-3 text-sm text-midnight"
                   />
-                  <p className="mt-2 text-xs text-ink-500">
+                  <p className="mt-2 text-xs text-stone">
                     Added once per ring when the customer enters engraving text. Enter 0.00 for complimentary engraving.
                   </p>
                 </div>
 
                 <div>
-                  <label htmlFor="settings-returns-line" className="block text-sm text-ink-900">
+                  <label htmlFor="settings-returns-line" className="block text-sm text-midnight">
                     Returns line
                   </label>
                   <input
@@ -458,26 +458,26 @@ export function AdminSettingsPage() {
                     value={returnsLineText}
                     onChange={(e) => setReturnsLineText(e.target.value)}
                     maxLength={200}
-                    className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                    className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                   />
-                  <p className="mt-2 text-xs text-ink-500">
+                  <p className="mt-2 text-xs text-stone">
                     Shown on ring pages and links to your Returns page. Up to 200 characters.
                   </p>
                 </div>
 
                 <div>
-                  <p className="text-sm text-ink-900">Trust row (4 items)</p>
-                  <p className="mt-1 text-xs text-ink-500">
+                  <p className="text-sm text-midnight">Trust row (4 items)</p>
+                  <p className="mt-1 text-xs text-stone">
                     Choose an icon, write a short factual label and switch each item on or off. Avoid unverified claims.
                   </p>
                   <div className="mt-3 space-y-4">
                     {trustItems.map((item, index) => (
-                      <div key={index} className="border border-line bg-ivory-50 p-4">
+                      <div key={index} className="border border-line bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-xs font-medium uppercase tracking-wideish text-ink-500">
+                          <p className="text-xs font-medium uppercase tracking-wideish text-stone">
                             Item {index + 1}
                           </p>
-                          <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+                          <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight">
                             <input
                               id={`trust-item-${index}-enabled`}
                               type="checkbox"
@@ -489,14 +489,14 @@ export function AdminSettingsPage() {
                         </div>
                         <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-[10rem_1fr]">
                           <div>
-                            <label htmlFor={`trust-item-${index}-icon`} className="block text-xs text-ink-700">
+                            <label htmlFor={`trust-item-${index}-icon`} className="block text-xs text-midnight">
                               Icon
                             </label>
                             <select
                               id={`trust-item-${index}-icon`}
                               value={item.icon}
                               onChange={(e) => updateTrustItem(index, { icon: e.target.value as TrustIcon })}
-                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight"
                             >
                               {TRUST_ICON_OPTIONS.map((option) => (
                                 <option key={option.value} value={option.value}>
@@ -506,7 +506,7 @@ export function AdminSettingsPage() {
                             </select>
                           </div>
                           <div>
-                            <label htmlFor={`trust-item-${index}-label`} className="block text-xs text-ink-700">
+                            <label htmlFor={`trust-item-${index}-label`} className="block text-xs text-midnight">
                               Label
                             </label>
                             <input
@@ -515,7 +515,7 @@ export function AdminSettingsPage() {
                               value={item.label}
                               onChange={(e) => updateTrustItem(index, { label: e.target.value })}
                               maxLength={80}
-                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight"
                             />
                           </div>
                         </div>
@@ -527,8 +527,8 @@ export function AdminSettingsPage() {
             </div>
 
             <div className="border-t border-line pt-6">
-              <h2 className="font-serif text-2xl text-ink-900">Ring page sections</h2>
-              <p className="mt-2 text-sm leading-7 text-ink-700">
+              <h2 className="font-serif text-2xl text-midnight">Ring page sections</h2>
+              <p className="mt-2 text-sm leading-7 text-midnight">
                 Content for the two editable sections below the ring configurator: what arrives with your
                 ring and how your ring reaches you. The timeline label, heading and contact line are fixed
                 copy; edit the step timings, titles, lines, delivery estimate and default dispatch days
@@ -536,14 +536,14 @@ export function AdminSettingsPage() {
               </p>
 
               <div className="mt-7">
-                <h3 className="font-serif text-xl text-ink-900">What arrives with your ring</h3>
-                <p className="mt-1 text-xs leading-6 text-ink-500">
+                <h3 className="font-serif text-xl text-midnight">What arrives with your ring</h3>
+                <p className="mt-1 text-xs leading-6 text-stone">
                   Hidden when there is no image and no switched-on box item. A certificate is never shown
                   unless you switch it on.
                 </p>
 
                 <div className="mt-5">
-                  <p className="text-sm text-ink-900">Portrait image</p>
+                  <p className="text-sm text-midnight">Portrait image</p>
                   <div className="mt-3 flex flex-wrap items-start gap-4">
                     {ringSections.promise.imageUrl ? (
                       <ResponsiveImage
@@ -552,15 +552,15 @@ export function AdminSettingsPage() {
                         width={96}
                         height={120}
                         sizes="96px"
-                        className="aspect-[4/5] w-24 border border-line bg-ivory-50 object-cover"
+                        className="aspect-[4/5] w-24 border border-line bg-white object-cover"
                       />
                     ) : (
-                      <div className="flex aspect-[4/5] w-24 items-center justify-center border border-dashed border-line bg-ivory-50 px-2 text-center text-[11px] leading-4 text-ink-500">
+                      <div className="flex aspect-[4/5] w-24 items-center justify-center border border-dashed border-line bg-white px-2 text-center text-[11px] leading-4 text-stone">
                         No image yet
                       </div>
                     )}
                     <div className="min-w-0 flex-1">
-                      <label htmlFor="ring-promise-image-upload" className="block text-sm text-ink-900">
+                      <label htmlFor="ring-promise-image-upload" className="block text-sm text-midnight">
                         Upload image
                       </label>
                       <input
@@ -569,10 +569,10 @@ export function AdminSettingsPage() {
                         accept="image/jpeg,image/png,image/webp"
                         onChange={(e) => { void onRingImageChange(e); }}
                         disabled={ringImageUploading || !csrfToken}
-                        className="mt-2 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
+                        className="mt-2 block w-full text-sm text-midnight file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-white file:px-4 file:text-midnight"
                       />
-                      <p className="mt-2 text-xs text-ink-500">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
-                      {ringImageUploading && <p className="mt-2 text-sm text-ink-700" role="status">Uploading...</p>}
+                      <p className="mt-2 text-xs text-stone">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
+                      {ringImageUploading && <p className="mt-2 text-sm text-midnight" role="status">Uploading...</p>}
                       {ringImageError && <p className="mt-2 text-sm text-red-800" role="alert">{ringImageError}</p>}
                       {ringSections.promise.imageUrl && (
                         <button
@@ -589,7 +589,7 @@ export function AdminSettingsPage() {
 
                 <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="ring-promise-caption" className="block text-sm text-ink-900">Image caption</label>
+                    <label htmlFor="ring-promise-caption" className="block text-sm text-midnight">Image caption</label>
                     <input
                       id="ring-promise-caption"
                       type="text"
@@ -597,43 +597,43 @@ export function AdminSettingsPage() {
                       onChange={(e) => updatePromise({ caption: e.target.value })}
                       maxLength={200}
                       placeholder="Optional tiny caption under the image"
-                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                      className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                     />
                   </div>
                   <div>
-                    <label htmlFor="ring-promise-label" className="block text-sm text-ink-900">Small gold label</label>
+                    <label htmlFor="ring-promise-label" className="block text-sm text-midnight">Small gold label</label>
                     <input
                       id="ring-promise-label"
                       type="text"
                       value={ringSections.promise.label}
                       onChange={(e) => updatePromise({ label: e.target.value })}
                       maxLength={60}
-                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                      className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                     />
                   </div>
                 </div>
 
                 <div className="mt-5 space-y-5">
                   <div>
-                    <label htmlFor="ring-promise-heading" className="block text-sm text-ink-900">Heading</label>
+                    <label htmlFor="ring-promise-heading" className="block text-sm text-midnight">Heading</label>
                     <input
                       id="ring-promise-heading"
                       type="text"
                       value={ringSections.promise.heading}
                       onChange={(e) => updatePromise({ heading: e.target.value })}
                       maxLength={120}
-                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                      className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                     />
                   </div>
                   <div>
-                    <label htmlFor="ring-promise-text" className="block text-sm text-ink-900">One line of text</label>
+                    <label htmlFor="ring-promise-text" className="block text-sm text-midnight">One line of text</label>
                     <input
                       id="ring-promise-text"
                       type="text"
                       value={ringSections.promise.text}
                       onChange={(e) => updatePromise({ text: e.target.value })}
                       maxLength={200}
-                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                      className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                     />
                   </div>
                 </div>
@@ -641,25 +641,25 @@ export function AdminSettingsPage() {
                 <div className="mt-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <p className="text-sm text-ink-900">In the box items ({ringSections.promise.boxItems.length} of 6)</p>
-                      <p className="mt-1 text-xs text-ink-500">Switch items on to show them. Each icon can be used once.</p>
+                      <p className="text-sm text-midnight">In the box items ({ringSections.promise.boxItems.length} of 6)</p>
+                      <p className="mt-1 text-xs text-stone">Switch items on to show them. Each icon can be used once.</p>
                     </div>
                     <button
                       type="button"
                       onClick={addBoxItem}
                       disabled={ringSections.promise.boxItems.length >= 6}
-                      className="inline-flex min-h-[44px] items-center border border-ink-900 bg-paper px-4 text-xs font-medium uppercase tracking-wideish text-ink-900 hover:bg-ivory-50 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex min-h-[44px] items-center border border-midnight bg-paper px-4 text-xs font-medium uppercase tracking-wideish text-midnight hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Add box item
                     </button>
                   </div>
                   <div className="mt-3 space-y-4">
                     {ringSections.promise.boxItems.map((item, index) => (
-                      <div key={index} className="border border-line bg-ivory-50 p-4">
+                      <div key={index} className="border border-line bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-xs font-medium uppercase tracking-wideish text-ink-500">Item {index + 1}</p>
+                          <p className="text-xs font-medium uppercase tracking-wideish text-stone">Item {index + 1}</p>
                           <div className="flex flex-wrap items-center gap-3">
-                            <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-ink-900">
+                            <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight">
                               <input
                                 id={`ring-box-item-${index}-enabled`}
                                 type="checkbox"
@@ -679,12 +679,12 @@ export function AdminSettingsPage() {
                         </div>
                         <div className="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-[12rem_1fr]">
                           <div>
-                            <label htmlFor={`ring-box-item-${index}-icon`} className="block text-xs text-ink-700">Icon</label>
+                            <label htmlFor={`ring-box-item-${index}-icon`} className="block text-xs text-midnight">Icon</label>
                             <select
                               id={`ring-box-item-${index}-icon`}
                               value={item.icon}
                               onChange={(e) => updateBoxItem(index, { icon: e.target.value as RingBoxIcon })}
-                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight"
                             >
                               {RING_BOX_ICON_OPTIONS.map((option) => (
                                 <option
@@ -700,14 +700,14 @@ export function AdminSettingsPage() {
                             </select>
                           </div>
                           <div>
-                            <label htmlFor={`ring-box-item-${index}-label`} className="block text-xs text-ink-700">Label</label>
+                            <label htmlFor={`ring-box-item-${index}-label`} className="block text-xs text-midnight">Label</label>
                             <input
                               id={`ring-box-item-${index}-label`}
                               type="text"
                               value={item.label}
                               onChange={(e) => updateBoxItem(index, { label: e.target.value })}
                               maxLength={60}
-                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                              className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight"
                             />
                           </div>
                         </div>
@@ -718,8 +718,8 @@ export function AdminSettingsPage() {
               </div>
 
               <div className="mt-8 border-t border-line pt-6">
-                <h3 className="font-serif text-xl text-ink-900">How your ring reaches you</h3>
-                <p className="mt-1 text-xs leading-6 text-ink-500">
+                <h3 className="font-serif text-xl text-midnight">How your ring reaches you</h3>
+                <p className="mt-1 text-xs leading-6 text-stone">
                   Use <code>{"{dispatchDays}"}</code> in a step to insert the product&apos;s dispatch days
                   (or the store default below) and <code>{"{deliveryDaysText}"}</code> to insert the delivery estimate.
                   Ready-to-ship products hide the &ldquo;We make it&rdquo; step automatically.
@@ -727,18 +727,18 @@ export function AdminSettingsPage() {
 
                 <div className="mt-5 grid grid-cols-1 gap-5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="ring-timeline-delivery" className="block text-sm text-ink-900">Delivery estimate text</label>
+                    <label htmlFor="ring-timeline-delivery" className="block text-sm text-midnight">Delivery estimate text</label>
                     <input
                       id="ring-timeline-delivery"
                       type="text"
                       value={ringSections.timeline.deliveryDaysText}
                       onChange={(e) => updateTimeline({ deliveryDaysText: e.target.value })}
                       maxLength={60}
-                      className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                      className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                     />
                   </div>
                   <div>
-                    <label htmlFor="ring-timeline-default-days" className="block text-sm text-ink-900">Default dispatch days</label>
+                    <label htmlFor="ring-timeline-default-days" className="block text-sm text-midnight">Default dispatch days</label>
                     <input
                       id="ring-timeline-default-days"
                       type="number"
@@ -747,51 +747,51 @@ export function AdminSettingsPage() {
                       step={1}
                       value={ringSections.timeline.defaultDispatchDays}
                       onChange={(e) => updateTimeline({ defaultDispatchDays: Number(e.target.value) })}
-                      className="mt-2 min-h-[44px] w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                      className="mt-2 min-h-[44px] w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                     />
-                    <p className="mt-1 text-xs text-ink-500">Used when a product has no valid dispatch days.</p>
+                    <p className="mt-1 text-xs text-stone">Used when a product has no valid dispatch days.</p>
                   </div>
                 </div>
 
                 <div className="mt-5 space-y-4">
                   {ringSections.timeline.steps.map((step, index) => (
-                    <div key={index} className="border border-line bg-ivory-50 p-4">
-                      <p className="text-xs font-medium uppercase tracking-wideish text-ink-500">
+                    <div key={index} className="border border-line bg-white p-4">
+                      <p className="text-xs font-medium uppercase tracking-wideish text-stone">
                         Step {String(index + 1).padStart(2, "0")}
                       </p>
                       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[14rem_1fr]">
                         <div>
-                          <label htmlFor={`ring-timeline-step-${index}-timing`} className="block text-xs text-ink-700">Gold timing label</label>
+                          <label htmlFor={`ring-timeline-step-${index}-timing`} className="block text-xs text-midnight">Gold timing label</label>
                           <input
                             id={`ring-timeline-step-${index}-timing`}
                             type="text"
                             value={step.timing}
                             onChange={(e) => updateTimelineStep(index, { timing: e.target.value })}
                             maxLength={40}
-                            className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                            className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight"
                           />
                         </div>
                         <div>
-                          <label htmlFor={`ring-timeline-step-${index}-title`} className="block text-xs text-ink-700">Bold title</label>
+                          <label htmlFor={`ring-timeline-step-${index}-title`} className="block text-xs text-midnight">Bold title</label>
                           <input
                             id={`ring-timeline-step-${index}-title`}
                             type="text"
                             value={step.title}
                             onChange={(e) => updateTimelineStep(index, { title: e.target.value })}
                             maxLength={80}
-                            className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                            className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight"
                           />
                         </div>
                       </div>
                       <div className="mt-3">
-                        <label htmlFor={`ring-timeline-step-${index}-text`} className="block text-xs text-ink-700">Short line</label>
+                        <label htmlFor={`ring-timeline-step-${index}-text`} className="block text-xs text-midnight">Short line</label>
                         <input
                           id={`ring-timeline-step-${index}-text`}
                           type="text"
                           value={step.text}
                           onChange={(e) => updateTimelineStep(index, { text: e.target.value })}
                           maxLength={200}
-                          className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-ink-900"
+                          className="mt-1 min-h-[44px] w-full border border-line bg-paper px-3 py-2 text-sm text-midnight"
                         />
                       </div>
                     </div>
@@ -801,8 +801,8 @@ export function AdminSettingsPage() {
             </div>
 
             <div className="border-t border-line pt-6">
-              <h2 className="font-serif text-2xl text-ink-900">Seller details for export invoices</h2>
-              <p className="mt-2 text-sm leading-7 text-ink-700">
+              <h2 className="font-serif text-2xl text-midnight">Seller details for export invoices</h2>
+              <p className="mt-2 text-sm leading-7 text-midnight">
                 Printed as the exporter on each paid order&apos;s Indian export invoice. Invoice
                 download stays blocked until every field below is saved. This is not tax advice —
                 check with your CA before using these invoices.
@@ -810,7 +810,7 @@ export function AdminSettingsPage() {
               {settings && (
                 <p
                   className={`mt-3 text-sm ${
-                    settings.sellerDetailsComplete ? "text-emerald-800" : "text-amber-900"
+                    settings.sellerDetailsComplete ? "text-midnight" : "text-amber-900"
                   }`}
                   role="status"
                 >
@@ -822,7 +822,7 @@ export function AdminSettingsPage() {
             </div>
 
             <div>
-              <label htmlFor="settings-seller-legal-name" className="block text-sm text-ink-900">
+              <label htmlFor="settings-seller-legal-name" className="block text-sm text-midnight">
                 Legal name
               </label>
               <input
@@ -833,12 +833,12 @@ export function AdminSettingsPage() {
                 value={sellerLegalName}
                 onChange={(e) => setSellerLegalName(e.target.value)}
                 maxLength={200}
-                className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
               />
             </div>
 
             <div>
-              <label htmlFor="settings-seller-address" className="block text-sm text-ink-900">
+              <label htmlFor="settings-seller-address" className="block text-sm text-midnight">
                 Business address
               </label>
               <textarea
@@ -848,13 +848,13 @@ export function AdminSettingsPage() {
                 value={sellerAddress}
                 onChange={(e) => setSellerAddress(e.target.value)}
                 maxLength={500}
-                className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="settings-seller-gstin" className="block text-sm text-ink-900">
+                <label htmlFor="settings-seller-gstin" className="block text-sm text-midnight">
                   GSTIN
                 </label>
                 <input
@@ -864,11 +864,11 @@ export function AdminSettingsPage() {
                   value={sellerGstin}
                   onChange={(e) => setSellerGstin(e.target.value)}
                   maxLength={50}
-                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                  className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                 />
               </div>
               <div>
-                <label htmlFor="settings-seller-iec" className="block text-sm text-ink-900">
+                <label htmlFor="settings-seller-iec" className="block text-sm text-midnight">
                   IEC
                 </label>
                 <input
@@ -878,14 +878,14 @@ export function AdminSettingsPage() {
                   value={sellerIec}
                   onChange={(e) => setSellerIec(e.target.value)}
                   maxLength={50}
-                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                  className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                 />
               </div>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
               <div>
-                <label htmlFor="settings-seller-lut" className="block text-sm text-ink-900">
+                <label htmlFor="settings-seller-lut" className="block text-sm text-midnight">
                   LUT reference
                 </label>
                 <input
@@ -895,11 +895,11 @@ export function AdminSettingsPage() {
                   value={sellerLutReference}
                   onChange={(e) => setSellerLutReference(e.target.value)}
                   maxLength={100}
-                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                  className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                 />
               </div>
               <div>
-                <label htmlFor="settings-seller-origin" className="block text-sm text-ink-900">
+                <label htmlFor="settings-seller-origin" className="block text-sm text-midnight">
                   Country of origin
                 </label>
                 <input
@@ -909,7 +909,7 @@ export function AdminSettingsPage() {
                   value={sellerCountryOfOrigin}
                   onChange={(e) => setSellerCountryOfOrigin(e.target.value)}
                   maxLength={100}
-                  className="mt-2 w-full border border-line bg-ivory-50 px-4 py-3 text-sm text-ink-900"
+                  className="mt-2 w-full border border-line bg-white px-4 py-3 text-sm text-midnight"
                 />
               </div>
             </div>
@@ -918,19 +918,19 @@ export function AdminSettingsPage() {
               <p className="text-sm text-red-800" role="alert">{saveError}</p>
             )}
             {savedMessage && (
-              <p className="text-sm text-emerald-800" role="status">{savedMessage}</p>
+              <p className="text-sm text-midnight" role="status">{savedMessage}</p>
             )}
 
             <div className="flex flex-wrap items-center gap-4">
               <button
                 type="submit"
                 disabled={saving || !csrfToken}
-                className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-emerald-800 text-ivory-50 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {saving ? "Saving..." : "Save settings"}
               </button>
               {settings && (
-                <span className="text-xs text-ink-500">
+                <span className="text-xs text-stone">
                   {settings.configured ? (
                     <>
                       Last saved {new Date(settings.updatedAt).toLocaleString("en-US", {

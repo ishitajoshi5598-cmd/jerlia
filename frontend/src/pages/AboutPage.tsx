@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { Layout } from "../components/Layout";
 import { LinkButton } from "../components/LinkButton";
-import { Ornament } from "../components/Atelier";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { DEFAULT_ABOUT_PAGE, fetchAboutPage, type AboutPageContent } from "../lib/homeApi";
 
@@ -35,11 +34,11 @@ export function AboutPage() {
   return (
     <Layout>
       <main className="container-page py-12 md:py-20">
-        <h1 className="max-w-3xl font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">
+        <h1 className="max-w-3xl font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">
           {page.title}
         </h1>
         <div className="mt-6">
-          <Ornament />
+          <span className="block h-px w-12 bg-champagne" aria-hidden="true" />
         </div>
         <div className="mt-8 max-w-2xl space-y-5 text-base leading-8 text-stone">
           {paragraphs.map((paragraph, index) => (

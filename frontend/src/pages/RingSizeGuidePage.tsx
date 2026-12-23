@@ -19,7 +19,7 @@ export function RingSizeGuidePage() {
       </p>
       <p>
         Still unsure?{" "}
-        <Link to="/contact" className="text-link inline-flex min-h-[44px] items-center text-olive">
+        <Link to="/contact" className="text-link inline-flex min-h-[44px] items-center text-midnight">
           Contact us
         </Link>{" "}
         and we&rsquo;ll be glad to help you find the right fit.

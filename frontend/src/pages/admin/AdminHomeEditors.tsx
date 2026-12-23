@@ -57,7 +57,7 @@ function SmallButton({
       className={`inline-flex min-h-[44px] items-center border px-3 text-xs font-medium uppercase tracking-wideish transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
         tone === "danger"
           ? "border-line bg-paper text-red-800 hover:border-red-800"
-          : "border-line bg-paper text-ink-900 hover:border-gold"
+          : "border-line bg-paper text-midnight hover:border-champagne"
       }`}
     >
       {children}
@@ -93,7 +93,7 @@ export function AnnouncementMessagesEditor({
 
   return (
     <div>
-      <p className="mt-1 text-sm leading-6 text-ink-700">
+      <p className="mt-1 text-sm leading-6 text-midnight">
         One to three messages rotate in the brass announcement bar above the hero, in linen text.
         Each message can link to a site page or an https:// URL.
       </p>
@@ -101,7 +101,7 @@ export function AnnouncementMessagesEditor({
         {messages.map((message, index) => (
           <div key={message.id} className="border border-line bg-paper p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
                 Message {index + 1}
               </p>
               <SmallButton
@@ -199,8 +199,8 @@ export function HeroSlidesEditor({
 
   return (
     <div>
-      <p className="mt-1 text-sm leading-6 text-ink-700">
-        One to three arch-framed slides crossfade slowly with a gentle zoom. Each slide can use a
+      <p className="mt-1 text-sm leading-6 text-midnight">
+        One to three hero slides crossfade with a gentle zoom. Each slide can use a
         photo or an MP4 video with a required poster image. The headline and short line are shown
         on the left beside the image. Visitors who prefer reduced motion see the first slide as a
         still image.
@@ -209,7 +209,7 @@ export function HeroSlidesEditor({
         {slides.map((slide, index) => (
           <div key={slide.id} className="border border-line bg-paper p-4 md:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
                 Slide {index + 1}
               </p>
               <SmallButton
@@ -309,7 +309,7 @@ export function HeroSlidesEditor({
               <legend className={labelClass}>Image focus</legend>
               <div className="mt-2 grid gap-4 md:grid-cols-2">
                 <div>
-                  <label htmlFor={`home-hero-slide-${slide.id}-focus-x`} className="block text-sm text-ink-700">
+                  <label htmlFor={`home-hero-slide-${slide.id}-focus-x`} className="block text-sm text-midnight">
                     Horizontal
                   </label>
                   <select
@@ -328,7 +328,7 @@ export function HeroSlidesEditor({
                   </select>
                 </div>
                 <div>
-                  <label htmlFor={`home-hero-slide-${slide.id}-focus-y`} className="block text-sm text-ink-700">
+                  <label htmlFor={`home-hero-slide-${slide.id}-focus-y`} className="block text-sm text-midnight">
                     Vertical
                   </label>
                   <select
@@ -373,7 +373,7 @@ export function TrustItemsEditor({
 }) {
   return (
     <div>
-      <p className="mt-1 text-sm leading-6 text-ink-700">
+      <p className="mt-1 text-sm leading-6 text-midnight">
         Short statements shown in the olive-night trust ribbon marquee below the hero, in
         lime-gold text. Use one to six items; keep them factual and specific to Jerlia.
       </p>
@@ -426,7 +426,7 @@ export function SignatureSpotlightEditor({
 }) {
   return (
     <div>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+      <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
         The sapphire spotlight shown after Shop by style. Choose an active ring (or leave
         automatic to use the featured or newest active ring), then upload an optional portrait
         photo. The price is always calculated from the ring&apos;s own price.
@@ -454,7 +454,7 @@ export function SignatureSpotlightEditor({
               </option>
             ))}
           </select>
-          <p className="mt-1.5 text-xs text-ink-500">
+          <p className="mt-1.5 text-xs text-stone">
             Only active rings can be chosen. Inactive rings are rejected on save.
           </p>
         </div>
@@ -541,7 +541,7 @@ export function ProductTabsEditor({
 
   return (
     <div>
-      <p className="mt-1 text-sm leading-6 text-ink-700">
+      <p className="mt-1 text-sm leading-6 text-midnight">
         One to four labelled tabs in the &ldquo;The collection&rdquo; product row. Each tab shows up
         to eight active rings: newest, best sellers, a style filter, hand-picked rings, or ready
         to ship rings.
@@ -620,27 +620,27 @@ export function ProductTabsEditor({
                 <legend className={labelClass}>
                   Hand-picked rings ({tab.productIds.length} chosen, up to 24)
                 </legend>
-                <div className="mt-2 max-h-64 overflow-y-auto border border-line bg-ivory-50 p-2">
+                <div className="mt-2 max-h-64 overflow-y-auto border border-line bg-white p-2">
                   {rings.map((ring) => {
                     const checked = tab.productIds.includes(ring.id);
                     return (
                       <label
                         key={ring.id}
-                        className="flex min-h-[44px] cursor-pointer items-center gap-3 px-2 text-sm text-ink-900"
+                        className="flex min-h-[44px] cursor-pointer items-center gap-3 px-2 text-sm text-midnight"
                       >
                         <input
                           type="checkbox"
                           checked={checked}
                           disabled={!checked && tab.productIds.length >= 24}
                           onChange={(event) => togglePick(tab, ring.id, event.target.checked)}
-                          className="h-4 w-4 accent-sapphire"
+                          className="h-4 w-4 accent-midnight"
                         />
                         <span>{ring.name}</span>
                       </label>
                     );
                   })}
                 </div>
-                <p className="mt-1.5 text-xs text-ink-500">
+                <p className="mt-1.5 text-xs text-stone">
                   Hand-picked tabs need at least one ring. Inactive rings are rejected on save.
                 </p>
               </fieldset>
@@ -689,7 +689,7 @@ export function MomentsMosaicEditor({
 
   return (
     <div>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+      <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
         Up to five lifestyle photos in the asymmetric &ldquo;Moments worth keeping&rdquo; mosaic. The
         section stays hidden until at least three photos have images. Link any photo to a ring
         page (optional).
@@ -701,7 +701,7 @@ export function MomentsMosaicEditor({
           return (
             <div key={photo.id} className="border border-line bg-paper p-4">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+                <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
                   Photo {index + 1}
                 </p>
                 <SmallButton
@@ -758,7 +758,7 @@ export function MomentsMosaicEditor({
         })}
       </div>
       {photos.length === 0 ? (
-        <p className="mt-4 border border-line bg-ivory-50 p-4 text-sm text-ink-700">
+        <p className="mt-4 border border-line bg-white p-4 text-sm text-midnight">
           No photos added yet. Upload at least three to show the mosaic on the home page.
         </p>
       ) : null}
@@ -789,7 +789,7 @@ export function JerliaWayEditor({
   }
   return (
     <div>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+      <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
         Exactly four numbered steps shown in the atelier story row after Shop by style. Use{" "}
         {"{dispatchDays}"} in the step text if you want the ring&apos;s dispatch days substituted
         automatically. Step photos are optional and fall back to a parchment arch placeholder.
@@ -797,7 +797,7 @@ export function JerliaWayEditor({
       <div className="mt-4 grid gap-5 md:grid-cols-2">
         {steps.map((step, index) => (
           <div key={step.id} className="border border-line bg-paper p-4">
-            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+            <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
               Step {index + 1}
             </p>
             <div className="mt-3 space-y-4">
@@ -858,7 +858,7 @@ export function FaqEditor({
 
   return (
     <div>
-      <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-700">
+      <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
         One to eight questions in the accordion beside the ring education cards under &ldquo;Know
         before you say yes&rdquo;. Use {"{dispatchDays}"} in an answer to insert the lead time. Keep
         answers factual and specific to Jerlia; do not invent warranties or return promises.
@@ -867,7 +867,7 @@ export function FaqEditor({
         {faqs.map((faq, index) => (
           <div key={faq.id} className="border border-line bg-paper p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-ink-500">
+              <p className="text-[11px] font-medium uppercase tracking-[0.16em] text-stone">
                 Question {index + 1}
               </p>
               <SmallButton

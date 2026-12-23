@@ -11,7 +11,7 @@ export function LineOptions({ options, engravingText, className = "" }: Props) {
   const engraving = formatEngravingLine(engravingText);
   if (options.length === 0 && !engraving) return null;
   return (
-    <div className={`mt-1 space-y-0.5 text-xs leading-5 text-ink-500 ${className}`}>
+    <div className={`mt-1 space-y-0.5 text-xs leading-5 text-stone ${className}`}>
       {options.map((option) => (
         <p key={`${option.kind}-${option.value}`}>{formatOptionSnapshotLabel(option)}</p>
       ))}

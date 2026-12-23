@@ -11,7 +11,7 @@ export function StyleIcon({ style, className = "" }: Props) {
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.2,
+    strokeWidth: 1.25,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true,

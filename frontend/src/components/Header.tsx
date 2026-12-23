@@ -19,6 +19,7 @@ import { ShapeIcon } from "./ShapeIcon";
 import { StyleIcon } from "./StyleIcon";
 import { CartDrawer } from "./CartDrawer";
 import { ResponsiveImage } from "./ResponsiveImage";
+import { JerliaMark } from "./graphics/JerliaMark";
 
 const STYLE_MENU = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
 const METAL_MENU = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
@@ -70,7 +71,7 @@ function CountBadge({ count, tone = "light" }: { count?: number; tone?: "light" 
   return (
     <span
       className={`shrink-0 text-xs tabular-nums ${
-        tone === "dark" ? "text-lime/85" : "text-stone"
+        tone === "dark" ? "text-serenity" : "text-stone"
       }`}
     >
       {count}
@@ -86,11 +87,11 @@ function MobileMenuIcon({ name }: { name: string }) {
     viewBox: "0 0 24 24",
     fill: "none",
     stroke: "currentColor",
-    strokeWidth: 1.3,
+    strokeWidth: 1.25,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
-    className: "shrink-0 text-brass",
+    className: "shrink-0 text-blue",
   };
   if (name === "Gift guide") {
     return (
@@ -133,21 +134,21 @@ function MobileMenuIcon({ name }: { name: string }) {
 }
 
 function navLinkClass(active: boolean): string {
-  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2 text-xs font-semibold uppercase tracking-[0.16em] transition-colors xl:px-2.5 ${
+  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-medium tracking-[0.01em] transition-colors xl:px-3 ${
     active
-      ? "text-olive underline decoration-lime decoration-[3px] underline-offset-[9px]"
-      : "text-olive hover:text-brass"
+      ? "text-blue underline decoration-blue decoration-1 underline-offset-[7px]"
+      : "text-midnight hover:text-blue"
   }`;
 }
 
 const megaSubLinkClass =
-  "flex min-h-[44px] items-center justify-between gap-3 text-sm text-stone transition-colors hover:text-olive hover:underline hover:decoration-brass hover:underline-offset-4";
+  "flex min-h-[44px] items-center justify-between gap-3 text-sm text-midnight transition-colors hover:text-blue";
 
 const quickLinkClass = (active: boolean) =>
-  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-xs font-semibold uppercase tracking-[0.14em] transition-colors ${
+  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[13px] tracking-[0.01em] transition-colors ${
     active
-      ? "rounded-sm bg-lime/25 text-olive underline decoration-lime decoration-2 underline-offset-2"
-      : "text-stone hover:text-olive"
+      ? "bg-serenity/40 font-medium text-midnight"
+      : "text-stone hover:text-midnight"
   }`;
 
 export function Header() {
@@ -165,7 +166,6 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [count, setCount] = useState(() => cartCount(readCart()));
-  const [bagBounce, setBagBounce] = useState(false);
   const previousCountRef = useRef(count);
   const [cartOpen, setCartOpen] = useState(false);
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -308,14 +308,8 @@ export function Header() {
     };
   }, [syncCount]);
 
-  // Small bounce on the bag icon when the item count increases.
+  // Remember the last bag count; the icon itself stays still.
   useEffect(() => {
-    if (count > previousCountRef.current) {
-      setBagBounce(true);
-      const timer = window.setTimeout(() => setBagBounce(false), 560);
-      previousCountRef.current = count;
-      return () => window.clearTimeout(timer);
-    }
     previousCountRef.current = count;
   }, [count]);
 
@@ -385,8 +379,6 @@ export function Header() {
   const isShapesActive = pathname === "/shapes";
   const isGiftGuideActive = pathname === "/" && hash === "#gift-guide";
   const isSizeGuideActive = pathname === "/ring-size-guide";
-  const isAboutActive = pathname === "/about";
-  const isContactActive = pathname === "/contact";
   const isTrackActive = pathname === "/track" || pathname.startsWith("/track/");
 
   function closeMenus() {
@@ -572,21 +564,25 @@ export function Header() {
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-linen">
+    <header className="sticky top-0 z-40 border-b border-line bg-white">
       <div className="container-page">
-        <div className="flex h-16 items-center justify-between gap-3 md:h-20">
-          <div className="flex min-w-0 items-center gap-3 lg:gap-5 xl:gap-8">
+        <div className="grid h-[72px] grid-cols-[1fr_auto_1fr] items-center gap-3" data-header-bar>
+          <div className="flex min-w-0 items-center">
             <Link
               to="/"
-              className="inline-flex min-h-[44px] shrink-0 items-center font-display text-[1.15rem] uppercase leading-none tracking-[0.26em] text-olive md:text-[1.3rem]"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-midnight"
               aria-label="Jerlia home"
               onClick={closeMenus}
             >
-              Jerlia
+              <JerliaMark className="h-7 w-7 text-blue" />
+              <span className="font-display text-[22px] leading-none tracking-[-0.01em]">
+                Jerlia
+              </span>
             </Link>
+          </div>
 
-            <nav className="hidden items-center lg:flex" aria-label="Primary">
-              <div className="flex h-20 items-center" {...megaItemHandlers("rings")}>
+          <nav className="hidden items-center lg:flex" aria-label="Primary">
+              <div className="flex h-[72px] items-center" {...megaItemHandlers("rings")}>
                 <Link
                   ref={ringsTriggerRef}
                   to="/rings"
@@ -603,16 +599,16 @@ export function Header() {
                 {megaOpen === "rings" && (
                   <div
                     id="mega-rings"
-                    className="absolute left-0 right-0 top-20 z-50 border-y border-hairline bg-linen shadow-[0_24px_44px_-32px_rgba(61,50,10,0.35)]"
+                    className="absolute left-0 right-0 top-[72px] z-50 border-b border-line bg-white shadow-[0_18px_40px_-30px_rgba(19,41,75,0.45)]"
                   >
                     <div
-                      className="container-page grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_200px] gap-6 py-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_240px] xl:gap-10 xl:py-10"
+                      className="container-page grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_220px] gap-6 py-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_260px] xl:gap-10 xl:py-10"
                       onClick={(event) => {
                         if ((event.target as HTMLElement).closest("a")) setMegaOpen(null);
                       }}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
                           Shop all
                         </p>
                         <ul className="mt-3">
@@ -628,7 +624,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
                           Style
                         </p>
                         <ul className="mt-3">
@@ -638,7 +634,7 @@ export function Header() {
                                 <span className="flex items-center gap-2.5">
                                   <StyleIcon
                                     style={style}
-                                    className="h-5 w-5 shrink-0 text-ink-700"
+                                    className="h-5 w-5 shrink-0 text-blue"
                                   />
                                   {labelForStyle(style)}
                                 </span>
@@ -650,7 +646,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
                           Metal
                         </p>
                         <ul className="mt-3">
@@ -673,7 +669,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
+                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
                           Budget
                         </p>
                         <ul className="mt-3">
@@ -690,7 +686,7 @@ export function Header() {
 
                       <Link
                         to="/rings"
-                        className="arch-frame group relative block min-h-[230px] focus-visible:outline-offset-4"
+                        className="media-frame group relative block min-h-[230px] focus-visible:outline-offset-4"
                         aria-label="Shop all rings"
                       >
                         <ResponsiveImage
@@ -698,14 +694,14 @@ export function Header() {
                           alt=""
                           width={400}
                           height={480}
-                          sizes="(min-width: 768px) 220px, 45vw"
-                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                          sizes="(min-width: 768px) 260px, 45vw"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                         />
                         <span
                           aria-hidden="true"
-                          className="absolute inset-0 bg-gradient-to-t from-olive/85 via-olive/10 to-transparent"
+                          className="absolute inset-0 bg-gradient-to-t from-midnight/85 via-midnight/10 to-transparent"
                         />
-                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-xs font-semibold uppercase tracking-[0.18em] text-linen">
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-xs font-semibold uppercase tracking-[0.06em] text-paper">
                           <span>Shop all rings</span>
                           <span aria-hidden="true">&rarr;</span>
                         </span>
@@ -715,7 +711,7 @@ export function Header() {
                 )}
               </div>
 
-              <div className="flex h-20 items-center" {...megaItemHandlers("shapes")}>
+              <div className="flex h-[72px] items-center" {...megaItemHandlers("shapes")}>
                 <Link
                   ref={shapesTriggerRef}
                   to="/shapes"
@@ -726,58 +722,82 @@ export function Header() {
                   onFocus={() => openMegaOnFocus("shapes")}
                   onClick={closeMenus}
                 >
-                  Shop by shape <Caret />
+                  Shapes <Caret />
                 </Link>
 
                 {megaOpen === "shapes" && (
                   <div
                     id="mega-shapes"
-                    className="absolute left-0 right-0 top-20 z-50 border-y border-hairline bg-linen shadow-[0_24px_44px_-32px_rgba(61,50,10,0.35)]"
+                    className="absolute left-0 right-0 top-[72px] z-50 border-b border-line bg-white shadow-[0_18px_40px_-30px_rgba(19,41,75,0.45)]"
                   >
-                    <div className="container-page py-8 xl:py-10">
-                      <div className="flex items-center justify-between gap-4">
-                        <p className="text-xs font-semibold uppercase tracking-[0.22em] text-brass">
-                          Shop by shape
-                        </p>
-                        <Link
-                          to="/shapes"
-                          className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-brass underline decoration-brass/60 underline-offset-4 hover:text-olive"
-                        >
-                          View all shapes <span aria-hidden="true">&rarr;</span>
-                        </Link>
-                      </div>
-                      {navContent.shapes.length > 0 ? (
-                        <ul className="mt-3 grid grid-cols-4 gap-x-4 xl:grid-cols-6">
-                          {navContent.shapes.map((shape) => (
-                            <li key={shape.value} className="min-w-0">
-                              <Link
-                                to={shape.href}
-                                className="flex min-h-[44px] items-center gap-2.5 text-sm text-stone transition-colors hover:text-olive hover:underline hover:decoration-brass hover:underline-offset-4"
-                              >
-                                <ShapeIcon
-                                  shape={shape.value}
-                                  className="h-5 w-5 shrink-0 text-ink-700"
-                                />
-                                <span className="min-w-0 truncate">
-                                  {labelForShape(shape.value)}
-                                </span>
-                                <CountBadge count={shape.count} />
-                              </Link>
-                            </li>
-                          ))}
-                        </ul>
-                      ) : (
-                        <p className="mt-3 text-sm text-ink-600">
-                          Explore the full collection on the{" "}
+                    <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12 xl:py-10">
+                      <div className="min-w-0">
+                        <div className="flex items-center justify-between gap-4">
+                          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
+                            Shop by shape
+                          </p>
                           <Link
                             to="/shapes"
-                            className="text-ink-900 underline decoration-gold underline-offset-4"
+                            className="inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-blue hover:text-midnight"
                           >
-                            shapes page
+                            View all shapes <span aria-hidden="true">&rarr;</span>
                           </Link>
-                          .
-                        </p>
-                      )}
+                        </div>
+                        {navContent.shapes.length > 0 ? (
+                          <ul className="mt-3 grid grid-cols-4 gap-x-3 gap-y-1 xl:grid-cols-6">
+                            {navContent.shapes.map((shape) => (
+                              <li key={shape.value} className="min-w-0">
+                                <Link
+                                  to={shape.href}
+                                  className="group flex min-h-[44px] flex-col items-center gap-1.5 border border-transparent px-1 py-2 text-center text-xs text-midnight transition-colors hover:border-line hover:bg-mist/60"
+                                >
+                                  <ShapeIcon
+                                    shape={shape.value}
+                                    className="h-9 w-9 shrink-0 text-blue"
+                                  />
+                                  <span className="min-w-0 truncate leading-tight">
+                                    {labelForShape(shape.value)}
+                                  </span>
+                                  <CountBadge count={shape.count} />
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <p className="mt-3 text-sm text-stone">
+                            Explore the full collection on the{" "}
+                            <Link
+                              to="/shapes"
+                              className="text-blue underline decoration-champagne underline-offset-4"
+                            >
+                              shapes page
+                            </Link>
+                            .
+                          </p>
+                        )}
+                      </div>
+                      <Link
+                        to="/shapes"
+                        className="media-frame group relative hidden min-h-[260px] focus-visible:outline-offset-4 lg:block"
+                        aria-label="See every ring shape"
+                      >
+                        <ResponsiveImage
+                          src={giftGuideImage}
+                          alt=""
+                          width={520}
+                          height={640}
+                          sizes="260px"
+                          className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-0 bg-gradient-to-t from-midnight/80 via-midnight/5 to-transparent"
+                        />
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-xs font-semibold uppercase tracking-[0.06em] text-paper">
+                          <span>Find your shape</span>
+                          <span aria-hidden="true">&rarr;</span>
+                        </span>
+                      </Link>
                     </div>
                   </div>
                 )}
@@ -800,49 +820,32 @@ export function Header() {
                 Size guide
               </Link>
               <Link
-                to="/about"
-                className={navLinkClass(isAboutActive)}
-                aria-current={isAboutActive ? "page" : undefined}
-                onClick={closeMenus}
-              >
-                About
-              </Link>
-              <Link
-                to="/contact"
-                className={navLinkClass(isContactActive)}
-                aria-current={isContactActive ? "page" : undefined}
-                onClick={closeMenus}
-              >
-                Contact
-              </Link>
-              <Link
                 to="/track"
                 className={navLinkClass(isTrackActive)}
                 aria-current={isTrackActive ? "page" : undefined}
                 onClick={closeMenus}
               >
-                Track your order
+                Track order
               </Link>
             </nav>
-          </div>
 
-          <div className="flex shrink-0 items-center gap-0.5">
+          <div className="flex items-center justify-end gap-0.5">
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center text-ink-900 hover:text-ink-500"
+              className="inline-flex h-11 w-11 items-center justify-center text-midnight transition-colors hover:text-blue"
               aria-label={searchOpen ? "Close search" : "Open search"}
               aria-expanded={searchOpen}
               aria-controls="site-search"
               onClick={() => setSearchOpen((v) => !v)}
             >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
                 <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
               </svg>
             </button>
             <button
               ref={cartButtonRef}
               type="button"
-              className="inline-flex h-11 items-center gap-2 px-2 text-ink-900 hover:text-ink-500"
+              className="inline-flex h-11 items-center gap-2 px-2 text-midnight transition-colors hover:text-blue"
               aria-label={`Bag, ${count} item${count === 1 ? "" : "s"}`}
               aria-haspopup="dialog"
               aria-expanded={cartOpen}
@@ -850,13 +853,12 @@ export function Header() {
               onClick={() => setCartOpen(true)}
             >
               <svg
-                className={bagBounce ? "bag-bounce" : undefined}
                 width="20"
                 height="20"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="1.5"
+                strokeWidth="1.25"
                 aria-hidden="true"
               >
                 <path d="M6 8V6a6 6 0 1 1 12 0v2" /><path d="M3 8h18l-1 13H4L3 8Z" />
@@ -866,13 +868,13 @@ export function Header() {
             <button
               ref={menuButtonRef}
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center text-ink-900 hover:text-ink-500 lg:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center text-midnight transition-colors hover:text-blue lg:hidden"
               aria-label="Open menu"
               aria-expanded={menuOpen}
               aria-controls="mobile-nav"
               onClick={() => setMenuOpen(true)}
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h16" />
               </svg>
             </button>
@@ -881,7 +883,7 @@ export function Header() {
       </div>
 
       {/* Under 1024px: slim horizontal quick-link strip on every customer page. */}
-      <div className="border-t border-hairline bg-linen lg:hidden">
+      <div className="border-t border-line bg-white lg:hidden">
         <nav
           aria-label="Quick links"
           className="snap-row no-scrollbar flex items-center overflow-x-auto px-2 sm:px-5"
@@ -889,7 +891,7 @@ export function Header() {
           {quickLinks.map((link, index) => (
             <span key={link.key} className="flex shrink-0 items-center">
               {index > 0 ? (
-                <span aria-hidden="true" className="shrink-0 px-1 text-[6px] leading-none text-brass/60">&#9670;</span>
+                <span aria-hidden="true" className="h-4 w-px shrink-0 bg-line" />
               ) : null}
               <Link
                 to={link.to}
@@ -910,7 +912,7 @@ export function Header() {
       </div>
 
       {searchOpen && (
-        <div className="border-t border-hairline bg-linen">
+        <div className="border-t border-line bg-white">
           <div className="container-page py-4">
             <form onSubmit={onSearchSubmit} className="flex max-w-2xl gap-2" role="search">
               <label htmlFor="header-search" className="sr-only">Search rings</label>
@@ -934,27 +936,28 @@ export function Header() {
       {menuOpen && (
         <div
           id="mobile-nav"
-          className="fixed inset-0 z-50 flex flex-col bg-linen text-olive lg:hidden"
+          className="fixed inset-0 z-50 flex flex-col bg-white text-midnight lg:hidden"
           role="dialog"
           aria-modal="true"
           aria-label="Menu"
         >
-          <div className="container-page flex h-16 shrink-0 items-center justify-between border-b border-hairline">
+          <div className="container-page flex h-[72px] shrink-0 items-center justify-between border-b border-line">
             <Link
               to="/"
-              className="inline-flex min-h-[44px] items-center font-display text-[1.15rem] uppercase leading-none tracking-[0.26em] text-olive"
+              className="inline-flex min-h-[44px] items-center gap-2.5 text-midnight"
               onClick={closeMenus}
             >
-              Jerlia
+              <JerliaMark className="h-7 w-7 text-blue" />
+              <span className="font-display text-[22px] leading-none">Jerlia</span>
             </Link>
             <button
               type="button"
-              className="inline-flex h-11 w-11 items-center justify-center text-olive"
+              className="inline-flex h-11 w-11 items-center justify-center text-midnight transition-colors hover:text-blue"
               aria-label="Close menu"
               onClick={() => setMenuOpen(false)}
               autoFocus
             >
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" aria-hidden="true">
                 <path d="M6 6l12 12M18 6 6 18" />
               </svg>
             </button>
@@ -979,14 +982,14 @@ export function Header() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search rings"
-                className="min-h-[48px] w-full flex-1 border border-hairline bg-linen px-4 text-sm text-olive placeholder:text-stone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brass"
+                className="min-h-[48px] w-full flex-1 border border-line bg-white px-4 text-sm text-midnight placeholder:text-stone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
               />
               <button
                 type="submit"
                 aria-label="Search"
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-hairline text-brass transition-colors hover:border-brass hover:bg-brass hover:text-linen"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-line text-blue transition-colors hover:border-blue hover:bg-blue hover:text-paper"
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5" />
                   <path d="m16 16 4 4" />
                 </svg>
@@ -998,13 +1001,13 @@ export function Header() {
               const open = openGroups[group.id];
               const bodyId = `mobile-group-${group.id}`;
               return (
-                <div key={group.id} className="border-b border-hairline">
+                <div key={group.id} className="border-b border-line">
                   <button
                     type="button"
                     aria-expanded={open}
                     aria-controls={bodyId}
                     onClick={() => toggleGroup(group.id)}
-                    className="flex min-h-[56px] w-full items-center justify-between gap-4 text-left font-display text-[22px] leading-none text-olive"
+                    className="flex min-h-[60px] w-full items-center justify-between gap-4 text-left font-display text-[22px] leading-none text-midnight"
                   >
                     {group.label}
                     <Chevron open={open} />
@@ -1029,11 +1032,11 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[76px] flex-col items-center justify-center gap-1.5 border border-hairline px-1 text-center text-xs text-olive transition-colors hover:border-brass hover:text-brass"
+                                className="flex min-h-[84px] flex-col items-center justify-center gap-1.5 border border-line px-1 text-center text-xs text-midnight transition-colors hover:border-blue hover:text-blue"
                               >
                                 <ShapeIcon
                                   shape={link.iconValue ?? ""}
-                                  className="h-6 w-6 shrink-0 text-brass"
+                                  className="h-8 w-8 shrink-0 text-blue"
                                 />
                                 <span className="leading-tight">{link.label}</span>
                               </Link>
@@ -1047,9 +1050,9 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[56px] items-center gap-2.5 text-sm text-olive transition-colors hover:text-brass"
+                                className="flex min-h-[56px] items-center gap-2.5 text-sm text-midnight transition-colors hover:text-blue"
                               >
-                                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-hairline bg-parchment">
+                                <span className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full border border-line bg-mist">
                                   {link.iconValue && menuImages.styles[link.iconValue] ? (
                                     <ResponsiveImage
                                       src={menuImages.styles[link.iconValue]}
@@ -1062,7 +1065,7 @@ export function Header() {
                                   ) : (
                                     <StyleIcon
                                       style={link.iconValue ?? ""}
-                                      className="h-5 w-5 text-brass"
+                                      className="h-5 w-5 text-blue"
                                     />
                                   )}
                                 </span>
@@ -1078,11 +1081,11 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[48px] items-center gap-3 text-sm text-olive transition-colors hover:text-brass"
+                                className="flex min-h-[48px] items-center gap-3 text-sm text-midnight transition-colors hover:text-blue"
                               >
                                 <span
                                   aria-hidden="true"
-                                  className="h-5 w-5 shrink-0 rounded-full border border-olive/20"
+                                  className="h-5 w-5 shrink-0 rounded-full border border-midnight/20"
                                   style={{ background: metalSwatchBackground(link.iconValue ?? "") }}
                                 />
                                 <span className="min-w-0 flex-1">{link.label}</span>
@@ -1098,7 +1101,7 @@ export function Header() {
                               key={link.key}
                               to={link.to}
                               onClick={() => setMenuOpen(false)}
-                              className="flex min-h-[48px] items-center justify-center gap-2 border border-hairline px-2 text-center text-sm text-olive transition-colors hover:border-brass hover:text-brass"
+                              className="flex min-h-[48px] items-center justify-center gap-2 border border-line px-2 text-center text-sm text-midnight transition-colors hover:border-blue hover:text-blue"
                             >
                               <span>{link.label}</span>
                               <CountBadge count={link.count} />
@@ -1112,7 +1115,7 @@ export function Header() {
                               <Link
                                 to={link.to}
                                 onClick={() => setMenuOpen(false)}
-                                className="flex min-h-[48px] items-center justify-between gap-3 text-sm text-olive transition-colors hover:text-brass"
+                                className="flex min-h-[48px] items-center justify-between gap-3 text-sm text-midnight transition-colors hover:text-blue"
                               >
                                 <span className="min-w-0">
                                   {index === 0 ? "View all rings" : link.label}
@@ -1133,7 +1136,7 @@ export function Header() {
             <Link
               to="/rings"
               onClick={() => setMenuOpen(false)}
-              className="group relative mt-4 block aspect-[16/9] overflow-hidden border border-hairline"
+              className="group relative mt-4 block aspect-[16/9] overflow-hidden border border-line"
             >
               {menuImages.featured ? (
                 <ResponsiveImage
@@ -1145,19 +1148,19 @@ export function Header() {
                   className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
                 />
               ) : (
-                <span className="flex h-full w-full items-center justify-center bg-parchment text-brass">
+                <span className="flex h-full w-full items-center justify-center bg-mist text-blue">
                   <StyleIcon style="SOLITAIRE" className="h-10 w-10" />
                 </span>
               )}
               <span
                 aria-hidden="true"
-                className="absolute inset-0 bg-gradient-to-t from-olive-deep/90 via-olive-deep/25 to-transparent"
+                className="absolute inset-0 bg-gradient-to-t from-midnight/90 via-midnight/25 to-transparent"
               />
               <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-3 p-4">
-                <span className="font-display text-xl leading-tight text-linen">All rings</span>
+                <span className="font-display text-xl leading-tight text-paper">All rings</span>
                 <span
                   aria-hidden="true"
-                  className="text-sm text-lime"
+                  className="text-sm text-serenity"
                 >
                   Shop now &rarr;
                 </span>
@@ -1165,7 +1168,7 @@ export function Header() {
             </Link>
 
             {/* 5. Secondary links with line icons */}
-            <ul className="mt-4 grid grid-cols-2 gap-x-2 border-t border-hairline pt-3">
+            <ul className="mt-4 grid grid-cols-2 gap-x-2 border-t border-line pt-3">
               {plainMobileLinks.map((link) => (
                 <li key={link.to}>
                   <Link
@@ -1174,7 +1177,7 @@ export function Header() {
                       if (link.hash) handleHomeHashClick(e, link.hash);
                       else setMenuOpen(false);
                     }}
-                    className="flex min-h-[48px] items-center gap-2.5 text-sm text-olive transition-colors hover:text-brass"
+                    className="flex min-h-[48px] items-center gap-2.5 text-sm text-midnight transition-colors hover:text-blue"
                   >
                     <MobileMenuIcon name={link.label} />
                     <span className="min-w-0 leading-tight">{link.label}</span>

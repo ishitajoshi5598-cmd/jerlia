@@ -68,9 +68,9 @@ export function AdminLeaveProvider({ children }: { children: ReactNode }) {
     <LeaveContext.Provider value={{ dirty, setDirty, confirmLeave }}>
       {children}
       {pending ? (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-olive-deep/50 px-4" role="dialog" aria-modal="true" aria-labelledby="leave-title">
-          <div className="w-full max-w-sm rounded-[14px] border border-hairline bg-linen p-6">
-            <h2 id="leave-title" className="font-display text-2xl text-olive">
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-midnight/50 px-4" role="dialog" aria-modal="true" aria-labelledby="leave-title">
+          <div className="w-full max-w-sm rounded-[14px] border border-line bg-paper p-6">
+            <h2 id="leave-title" className="font-display text-2xl text-midnight">
               Leave without saving?
             </h2>
             <p className="mt-2 text-sm leading-6 text-stone">Your changes on this page will be lost.</p>

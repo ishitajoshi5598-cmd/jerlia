@@ -5,7 +5,6 @@ import { ShapeIcon } from "../components/ShapeIcon";
 import { ShapeTileGrid } from "../components/ShapeTileGrid";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
-import { Ornament } from "../components/Atelier";
 import { labelForShape } from "../lib/catalog";
 import { fetchShapes, type PublicShapeCount } from "../lib/homeApi";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -35,17 +34,17 @@ export function ShapesPage() {
   return (
     <Layout>
       <main className="pb-16 md:pb-24">
-        <section className="border-b border-hairline bg-parchment py-10 md:py-16">
+        <section className="border-b border-line bg-mist py-10 md:py-16">
           <div className="container-page">
             <div className="max-w-3xl">
-              <h1 className="font-display text-[22px] leading-[1.2] text-olive sm:text-5xl md:text-6xl">
+              <h1 className="font-display text-4xl leading-[1.06] text-midnight sm:text-5xl md:text-6xl">
                 Shop by shape
               </h1>
               <div className="mt-5">
-                <Ornament />
+                <span className="block h-px w-12 bg-champagne" aria-hidden="true" />
               </div>
               <p className="mt-4 max-w-xl text-base leading-7 text-stone">
-                Find the shape that suits you, then browse the rings made in it.
+                Twelve cuts, drawn to scale. Pick a shape, then browse the rings made in it.
               </p>
             </div>
           </div>
@@ -59,9 +58,9 @@ export function ShapesPage() {
             >
               {Array.from({ length: 6 }).map((_, index) => (
                 <div key={index} className="flex flex-col items-center gap-3">
-                  <div className="aspect-square w-full max-w-[180px] animate-pulse rounded-full border border-hairline bg-parchment" />
-                  <div className="h-4 w-20 animate-pulse bg-parchment" />
-                  <div className="h-3 w-14 animate-pulse bg-parchment" />
+                  <div className="aspect-square w-full max-w-[180px] animate-pulse bg-mist" />
+                  <div className="h-4 w-20 animate-pulse bg-mist" />
+                  <div className="h-3 w-14 animate-pulse bg-mist" />
                 </div>
               ))}
             </div>
@@ -95,17 +94,17 @@ export function ShapesPage() {
                         shape.count === 1 ? "ring" : "rings"
                       }`}
                     >
-                      <span className="flex aspect-square w-full max-w-[170px] items-center justify-center rounded-full border border-hairline bg-parchment p-6 text-olive transition-colors duration-300 group-hover:border-brass group-hover:bg-linen">
+                      <span className="flex aspect-square w-full max-w-[170px] items-center justify-center bg-mist p-6 text-blue transition-colors duration-300 group-hover:bg-serenity/40">
                         <ShapeIcon
                           shape={shape.value}
-                          className="h-16 w-16 text-olive transition-colors group-hover:text-brass sm:h-20 sm:w-20"
+                          className="h-16 w-16 text-blue transition-colors group-hover:text-midnight sm:h-20 sm:w-20"
                         />
                       </span>
                       <span className="min-w-0">
-                        <span className="block font-display text-lg leading-tight text-olive transition-colors group-hover:text-brass">
+                        <span className="block font-display text-lg leading-tight text-midnight transition-colors group-hover:text-blue">
                           {label}
                         </span>
-                        <span className="mt-1.5 block text-xs font-semibold uppercase tracking-[0.16em] text-stone">
+                        <span className="mt-1.5 block text-xs font-medium uppercase tracking-[0.06em] text-stone">
                           {shape.count} {shape.count === 1 ? "ring" : "rings"}
                         </span>
                       </span>

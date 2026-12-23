@@ -2,9 +2,9 @@ import { useState, type ChangeEvent } from "react";
 import { adminUploadImage, adminUploadVideo } from "../../lib/adminApi";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
 
-export const labelClass = "block text-sm text-ink-900";
+export const labelClass = "block text-sm text-midnight";
 export const inputClass =
-  "mt-2 w-full min-w-0 border border-line bg-ivory-50 px-3 py-2 text-sm text-ink-900";
+  "mt-2 w-full min-w-0 border border-line bg-white px-3 py-2 text-sm text-midnight";
 
 const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
@@ -59,7 +59,7 @@ export function Field({
           className={inputClass}
         />
       )}
-      {helperText && <p className="mt-1.5 text-xs text-ink-500">{helperText}</p>}
+      {helperText && <p className="mt-1.5 text-xs text-stone">{helperText}</p>}
     </div>
   );
 }
@@ -123,18 +123,18 @@ export function ImageUploadField({
             width={128}
             height={96}
             sizes="128px"
-            className="h-24 w-32 border border-line bg-ivory-50 object-cover"
+            className="h-24 w-32 border border-line bg-white object-cover"
           />
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-ink-900 hover:border-ink-900"
+            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-midnight hover:border-midnight"
           >
             Remove
           </button>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-ink-500">
+        <p className="mt-2 text-xs text-stone">
           {emptyText ?? "No image uploaded - the built-in placeholder will be used."}
         </p>
       )}
@@ -144,13 +144,13 @@ export function ImageUploadField({
         accept="image/jpeg,image/png,image/webp"
         onChange={(event) => void handleFile(event)}
         disabled={uploading || !csrfToken}
-        className="mt-3 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
+        className="mt-3 block w-full text-sm text-midnight file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-white file:px-4 file:text-midnight"
       />
-      <p className="mt-1.5 text-xs text-ink-500">
+      <p className="mt-1.5 text-xs text-stone">
         {helperText ?? "JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server."}
       </p>
       {uploading && (
-        <p className="mt-2 text-sm text-ink-700" role="status">
+        <p className="mt-2 text-sm text-midnight" role="status">
           Uploading...
         </p>
       )}
@@ -212,18 +212,18 @@ export function VideoUploadField({ id, label, value, onChange, csrfToken }: Vide
             muted
             playsInline
             preload="metadata"
-            className="w-full max-w-md border border-line bg-sapphire-deep"
+            className="w-full max-w-md border border-line bg-midnight"
           />
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-ink-900 hover:border-ink-900"
+            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-midnight hover:border-midnight"
           >
             Remove video
           </button>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-ink-500">
+        <p className="mt-2 text-xs text-stone">
           No video uploaded - the slide image is shown instead.
         </p>
       )}
@@ -233,14 +233,14 @@ export function VideoUploadField({ id, label, value, onChange, csrfToken }: Vide
         accept="video/mp4,.mp4"
         onChange={(event) => void handleFile(event)}
         disabled={uploading || !csrfToken}
-        className="mt-3 block w-full text-sm text-ink-700 file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-ivory-50 file:px-4 file:text-ink-900"
+        className="mt-3 block w-full text-sm text-midnight file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-white file:px-4 file:text-midnight"
       />
-      <p className="mt-1.5 text-xs text-ink-500">
+      <p className="mt-1.5 text-xs text-stone">
         MP4 only, up to 15 MB. Plays muted on a loop without sound controls; a poster image is
         required and is used for visitors who prefer reduced motion.
       </p>
       {uploading && (
-        <p className="mt-2 text-sm text-ink-700" role="status">
+        <p className="mt-2 text-sm text-midnight" role="status">
           Uploading...
         </p>
       )}

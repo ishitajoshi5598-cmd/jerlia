@@ -33,7 +33,7 @@ export function AdminCustomerDetailPage() {
 
   return (
     <div>
-      <h1 className="font-display text-3xl text-olive md:text-4xl">{customer?.name ?? "Customer"}</h1>
+      <h1 className="font-display text-3xl text-midnight md:text-4xl">{customer?.name ?? "Customer"}</h1>
       {customer ? (
         <>
           <p className="mt-1 text-sm text-stone">{customer.email}</p>
@@ -44,17 +44,17 @@ export function AdminCustomerDetailPage() {
           ) : null}
 
           <dl className="mt-5 grid grid-cols-2 gap-3 md:grid-cols-3">
-            <div className="rounded-[14px] border border-hairline bg-linen px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-brass">Orders</dt>
-              <dd className="mt-1 font-display text-xl text-olive tabular-nums">{customer.orders}</dd>
+            <div className="rounded-[14px] border border-line bg-paper px-4 py-3">
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">Orders</dt>
+              <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{customer.orders}</dd>
             </div>
-            <div className="rounded-[14px] border border-hairline bg-linen px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-brass">Total spent (net)</dt>
-              <dd className="mt-1 font-display text-xl text-olive tabular-nums">{formatPriceCents(customer.spentCents)}</dd>
+            <div className="rounded-[14px] border border-line bg-paper px-4 py-3">
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">Total spent (net)</dt>
+              <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{formatPriceCents(customer.spentCents)}</dd>
             </div>
-            <div className="rounded-[14px] border border-hairline bg-linen px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.16em] text-brass">Last order</dt>
-              <dd className="mt-1 text-sm text-olive">
+            <div className="rounded-[14px] border border-line bg-paper px-4 py-3">
+              <dt className="text-[10px] uppercase tracking-[0.16em] text-blue">Last order</dt>
+              <dd className="mt-1 text-sm text-midnight">
                 {customer.orderItems[0]
                   ? new Date(customer.orderItems[0].createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })
                   : "\u2014"}
@@ -62,10 +62,10 @@ export function AdminCustomerDetailPage() {
             </div>
           </dl>
 
-          <div className="relative mt-6 overflow-x-auto rounded-[14px] border border-hairline bg-linen">
+          <div className="relative mt-6 overflow-x-auto rounded-[14px] border border-line bg-paper">
             <table className="w-full min-w-[640px] text-left text-sm">
               <caption className="sr-only">Orders for this customer</caption>
-              <thead className="bg-parchment text-[11px] uppercase tracking-[0.14em] text-stone">
+              <thead className="bg-mist text-[11px] uppercase tracking-[0.14em] text-stone">
                 <tr>
                   <th scope="col" className="px-4 py-3 font-semibold">Order</th>
                   <th scope="col" className="px-4 py-3 font-semibold">Date</th>
@@ -74,18 +74,18 @@ export function AdminCustomerDetailPage() {
                   <th scope="col" className="px-4 py-3 font-semibold">Fulfilment</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-hairline">
+              <tbody className="divide-y divide-line">
                 {customer.orderItems.map((order) => (
                   <tr key={order.orderNumber} className="transition-colors hover:bg-champagne/20">
                     <td className="px-4 py-3">
-                      <Link to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`} className="text-olive underline decoration-brass/50 underline-offset-4 hover:text-brass">
+                      <Link to={`/admin/orders/${encodeURIComponent(order.orderNumber)}`} className="text-midnight underline decoration-blue/50 underline-offset-4 hover:text-blue">
                         {order.orderNumber}
                       </Link>
                     </td>
                     <td className="px-4 py-3 text-stone">
                       {new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-olive">{formatPriceCents(order.totalCents)}</td>
+                    <td className="px-4 py-3 tabular-nums text-midnight">{formatPriceCents(order.totalCents)}</td>
                     <td className="px-4 py-3">
                       <span className={paymentBadgeClass(order.paymentStatus)}>{order.paymentStatus ?? "Legacy"}</span>
                     </td>
@@ -101,8 +101,8 @@ export function AdminCustomerDetailPage() {
       ) : null}
 
       {error ? (
-        <div className="mt-5 rounded-[14px] border border-hairline bg-linen p-6">
-          <p className="text-sm text-olive">{error}</p>
+        <div className="mt-5 rounded-[14px] border border-line bg-paper p-6">
+          <p className="text-sm text-midnight">{error}</p>
           <button type="button" onClick={() => void load()} className="admin-btn-secondary mt-3">
             Try again
           </button>

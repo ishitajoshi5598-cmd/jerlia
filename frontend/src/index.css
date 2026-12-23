@@ -2,71 +2,50 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Storefront design tokens: "Atelier Brass". Colours, type and motion timings
-   live here so the customer site can be re-themed from one place. */
+/* Jerlia Blue design tokens. The palette is built from Pantone references so
+   the storefront and the admin share one source of truth. */
 :root {
-  /* Atelier Brass palette */
-  --color-brass: 122 105 55; /* #7A6937 */
-  --color-olive: 61 50 10; /* #3D320A */
-  --color-olive-deep: 47 38 7; /* #2F2607 */
-  --color-lime: 212 208 138; /* #D4D08A */
-  --color-linen: 250 247 240; /* #FAF7F0 */
-  --color-parchment: 243 238 227; /* #F3EEE3 */
-  --color-champagne: 217 201 160; /* #D9C9A0 */
-  --color-hairline: 228 220 203; /* #E4DCCB */
-  --color-stone: 111 104 83; /* #6F6853 */
+  /* Jerlia Blue palette */
+  --color-blue: 15 76 129; /* Pantone Classic Blue 19-4052 #0F4C81 */
+  --color-midnight: 19 41 75; /* Pantone 2767 C #13294B */
+  --color-serenity: 146 168 209; /* Pantone 15-3919 #92A8D1 */
+  --color-mist: 220 230 242; /* Pantone 657 C #DCE6F2 */
+  --color-champagne: 212 188 141; /* Pantone 7502 C #D4BC8D */
+  --color-paper: 244 245 240; /* Pantone 11-0601 #F4F5F0 */
+  --color-white: 255 255 255;
+  --color-line: 217 222 230; /* #D9DEE6 */
+  --color-stone: 91 100 114; /* #5B6472 */
 
   /* Admin status tints (WCAG AA with their matching text colours) */
-  --color-admin-paid-bg: 227 235 214; /* #E3EBD6 */
-  --color-admin-paid-fg: 61 90 30; /* #3D5A1E */
+  --color-admin-paid-bg: 220 230 242; /* mist */
+  --color-admin-paid-fg: 15 76 129; /* blue */
   --color-admin-danger-bg: 243 222 216; /* #F3DED8 */
   --color-admin-danger-fg: 138 46 31; /* #8A2E1F */
-  --color-admin-neutral-bg: 237 230 211; /* #EDE6D3 */
-  --color-admin-neutral-fg: 111 104 83; /* #6F6853 */
-  --color-admin-up: 63 125 78; /* #3F7D4E */
+  --color-admin-neutral-bg: 236 240 246; /* #ECF0F6 */
+  --color-admin-neutral-fg: 91 100 114; /* stone */
+  --color-admin-up: 42 107 66; /* #2A6B42 */
   --color-admin-down: 163 65 47; /* #A3412F */
 
-  /* Legacy semantic aliases mapped onto the Atelier palette so existing
-     customer screens and the admin inherit the shared colours. */
-  --color-sapphire: var(--color-olive);
-  --color-sapphire-deep: var(--color-olive-deep);
-  --color-pearl: var(--color-parchment);
-  --color-ivory: var(--color-linen);
-  --color-ivory-deep: var(--color-hairline);
-  --color-gold: var(--color-brass);
-  --color-gold-soft: var(--color-lime);
-  --color-gold-ink: var(--color-brass);
-  --color-ink: var(--color-olive);
-  --color-ink-soft: var(--color-olive);
-  --color-ink-muted: var(--color-stone);
-  --color-grey: var(--color-stone);
-  --color-line: var(--color-hairline);
-  --color-mist: var(--color-parchment);
-  --color-paper: var(--color-linen);
-
-  --font-display: "Marcellus", "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-accent: "Cormorant Garamond", Georgia, "Times New Roman", serif;
-  --font-sans: "Manrope", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-accent: var(--font-display);
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-display);
 
   --ease-out-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
-  --dur-fast: 200ms;
-  --dur-base: 320ms;
-  --dur-slow: 700ms;
-  --dur-hero: 1200ms;
-  --dur-page: 320ms;
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
 }
 
 @layer base {
   html {
-    scroll-behavior: smooth;
     color-scheme: light;
-    background: rgb(var(--color-linen));
+    background: rgb(var(--color-paper));
   }
   body {
-    @apply bg-linen font-sans text-olive antialiased;
+    @apply bg-paper font-sans text-midnight antialiased;
     font-family: var(--font-sans);
-    letter-spacing: 0.005em;
+    letter-spacing: 0;
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
@@ -76,8 +55,9 @@
   h3,
   h4 {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: 0;
+    font-weight: 500;
+    font-optical-sizing: auto;
+    letter-spacing: -0.015em;
   }
   h1 em,
   h2 em,
@@ -87,21 +67,22 @@
   h2 i,
   h3 i,
   h4 i {
-    font-family: var(--font-accent);
-    font-style: italic;
-    font-weight: 400;
+    font-style: normal;
   }
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid rgb(var(--color-brass));
+    outline: 2px solid rgb(var(--color-serenity));
     outline-offset: 2px;
+    box-shadow: 0 0 0 1px rgb(var(--color-midnight) / 0.55);
+    border-radius: 1px;
   }
   .on-dark :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
-  :where(.bg-olive, .bg-brass, .bg-olive-deep) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline-color: rgb(var(--color-lime));
+  :where(.bg-midnight, .bg-blue) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline-color: rgb(var(--color-serenity));
+    box-shadow: 0 0 0 1px rgb(var(--color-paper) / 0.45);
   }
   ::selection {
-    background: rgb(var(--color-lime));
-    color: rgb(var(--color-olive));
+    background: rgb(var(--color-serenity));
+    color: rgb(var(--color-midnight));
   }
 }
 
@@ -110,138 +91,116 @@
     @apply mx-auto w-full max-w-content px-5 sm:px-8 lg:px-12;
   }
 
-  .label-caps {
-    @apply text-xs font-semibold uppercase tracking-[0.22em];
-    color: rgb(var(--color-brass));
-  }
-
+  /* Uppercase is reserved for small labels (12px max, 0.06em tracking). */
+  .label-caps,
   .label-gold {
-    @apply text-xs font-semibold uppercase tracking-[0.22em];
-    color: rgb(var(--color-brass));
+    @apply text-xs font-semibold uppercase tracking-[0.06em];
+    color: rgb(var(--color-stone));
   }
 
   .on-dark .label-caps,
   .on-dark .label-gold,
-  .bg-olive .label-gold,
-  .bg-olive-deep .label-gold {
-    color: rgb(var(--color-lime));
+  .bg-midnight .label-gold,
+  .bg-blue .label-gold {
+    color: rgb(var(--color-serenity));
   }
 
   .font-display {
     font-family: var(--font-display);
+    font-optical-sizing: auto;
   }
 
   .font-accent {
     font-family: var(--font-accent);
-    font-style: italic;
+    font-style: normal;
   }
 
-  /* Primary on light: brass fill, linen text. The hover fill slides in from
-     the left (transform only). */
+  .eyebrow {
+    @apply text-xs font-semibold uppercase tracking-[0.06em];
+    color: rgb(var(--color-blue));
+  }
+
+  .section-title {
+    font-family: var(--font-display);
+    font-weight: 500;
+    font-size: clamp(1.75rem, 3vw, 2.6rem);
+    line-height: 1.08;
+    letter-spacing: -0.02em;
+    color: rgb(var(--color-midnight));
+  }
+
+  .lede {
+    font-size: 1rem;
+    line-height: 1.75;
+    color: rgb(var(--color-stone));
+  }
+
+  /* Buttons: sentence case, flat colour changes, 48px tap target. */
   .btn-primary,
   .btn-secondary,
   .btn-on-dark,
   .btn-outline-dark,
   .btn-on-brass {
-    position: relative;
-    isolation: isolate;
-    overflow: hidden;
     display: inline-flex;
     min-height: 48px;
     align-items: center;
     justify-content: center;
+    gap: 0.5rem;
     border-width: 1px;
-    padding: 0.75rem 1.75rem;
-    font-size: 0.75rem;
-    font-weight: 700;
-    letter-spacing: 0.18em;
-    text-transform: uppercase;
+    border-radius: 2px;
+    padding: 0.75rem 1.5rem;
+    font-family: var(--font-sans);
+    font-size: 0.875rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
     transition:
+      background-color var(--dur-base) var(--ease-out-soft),
       color var(--dur-base) var(--ease-out-soft),
       border-color var(--dur-base) var(--ease-out-soft);
     cursor: pointer;
   }
 
   .btn-primary {
-    @apply border-brass bg-brass text-linen;
-  }
-  .btn-primary::before,
-  .btn-secondary::before,
-  .btn-on-dark::before,
-  .btn-outline-dark::before,
-  .btn-on-brass::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    transform: translate3d(-101%, 0, 0);
-    transition: transform var(--dur-base) var(--ease-out-soft);
-  }
-  .btn-primary::before {
-    background: rgb(var(--color-olive));
+    @apply border-blue bg-blue text-paper;
   }
   .btn-primary:hover,
   .btn-primary:focus-visible {
-    @apply border-olive text-linen;
+    @apply border-midnight bg-midnight text-paper;
   }
 
   .btn-secondary {
-    @apply border-brass bg-transparent text-brass;
-  }
-  .btn-secondary::before {
-    background: rgb(var(--color-brass));
+    @apply border-blue bg-transparent text-blue;
   }
   .btn-secondary:hover,
   .btn-secondary:focus-visible {
-    @apply text-linen;
+    @apply bg-blue text-paper;
   }
 
   .btn-on-dark {
-    @apply border-lime bg-lime text-olive;
-  }
-  .btn-on-dark::before {
-    background: rgb(var(--color-olive));
+    @apply border-paper bg-paper text-midnight;
   }
   .btn-on-dark:hover,
   .btn-on-dark:focus-visible {
-    @apply border-lime text-lime;
+    @apply border-serenity bg-serenity text-midnight;
   }
 
   .btn-outline-dark {
-    @apply border-lime bg-transparent text-lime;
-  }
-  .btn-outline-dark::before {
-    background: rgb(var(--color-lime));
+    @apply border-paper/60 bg-transparent text-paper;
   }
   .btn-outline-dark:hover,
   .btn-outline-dark:focus-visible {
-    @apply border-lime text-olive;
+    @apply border-paper bg-paper text-midnight;
   }
 
-  /* Used on the brass newsletter band: linen fill + olive text. */
   .btn-on-brass {
-    @apply border-linen bg-linen text-olive;
-  }
-  .btn-on-brass::before {
-    background: rgb(var(--color-olive));
+    @apply border-paper bg-paper text-midnight;
   }
   .btn-on-brass:hover,
   .btn-on-brass:focus-visible {
-    @apply border-olive text-linen;
+    @apply border-serenity bg-serenity text-midnight;
   }
 
-  .btn-primary:hover::before,
-  .btn-primary:focus-visible::before,
-  .btn-secondary:hover::before,
-  .btn-secondary:focus-visible::before,
-  .btn-on-dark:hover::before,
-  .btn-on-dark:focus-visible::before,
-  .btn-outline-dark:hover::before,
-  .btn-outline-dark:focus-visible::before,
-  .btn-on-brass:hover::before,
-  .btn-on-brass:focus-visible::before {
-    transform: translate3d(0, 0, 0);
-  }
   .btn-primary:disabled,
   .btn-secondary:disabled,
   .btn-on-dark:disabled,
@@ -251,47 +210,12 @@
     opacity: 0.4;
   }
 
-  /* Storefront polish: sentence-case labels with a plain colour-change hover.
-     Admin keeps the original button styling. */
-  .storefront :is(.btn-primary, .btn-secondary, .btn-on-dark, .btn-outline-dark, .btn-on-brass) {
-    text-transform: none;
-    letter-spacing: normal;
-    transition:
-      background-color var(--dur-base) var(--ease-out-soft),
-      color var(--dur-base) var(--ease-out-soft),
-      border-color var(--dur-base) var(--ease-out-soft);
-  }
-  .storefront
-    :is(.btn-primary, .btn-secondary, .btn-on-dark, .btn-outline-dark, .btn-on-brass)::before {
-    content: none;
-  }
-  .storefront .btn-primary:hover,
-  .storefront .btn-primary:focus-visible {
-    @apply border-olive bg-olive text-linen;
-  }
-  .storefront .btn-secondary:hover,
-  .storefront .btn-secondary:focus-visible {
-    @apply border-brass bg-brass text-linen;
-  }
-  .storefront .btn-on-dark:hover,
-  .storefront .btn-on-dark:focus-visible {
-    @apply border-lime bg-olive text-lime;
-  }
-  .storefront .btn-outline-dark:hover,
-  .storefront .btn-outline-dark:focus-visible {
-    @apply border-lime bg-lime text-olive;
-  }
-  .storefront .btn-on-brass:hover,
-  .storefront .btn-on-brass:focus-visible {
-    @apply border-olive bg-olive text-linen;
-  }
-
   .input-base {
-    @apply min-h-[44px] w-full border border-hairline bg-linen px-3 py-3 text-sm text-olive placeholder:text-stone focus-visible:border-brass;
+    @apply min-h-[44px] w-full rounded-none border border-line bg-white px-3 py-3 text-sm text-midnight placeholder:text-stone focus-visible:border-blue;
   }
 
   .text-link {
-    @apply underline decoration-brass underline-offset-4 hover:text-stone;
+    @apply underline decoration-blue/50 underline-offset-4 hover:text-blue;
   }
 
   .tab-btn {
@@ -301,10 +225,10 @@
     min-width: 44px;
     align-items: center;
     justify-content: center;
-    padding: 0 0.5rem;
+    padding: 0 0.75rem;
     font-size: 12px;
     font-weight: 600;
-    letter-spacing: 0.18em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: rgb(var(--color-stone));
     transition: color var(--dur-fast) ease;
@@ -315,41 +239,25 @@
     left: 0;
     right: 0;
     bottom: -1px;
-    height: 2px;
-    background: rgb(var(--color-brass));
+    height: 1.5px;
+    background: rgb(var(--color-blue));
     transform: scaleX(0);
     transform-origin: left center;
     transition: transform var(--dur-base) var(--ease-out-soft);
   }
   .tab-btn:hover,
   .tab-btn[aria-selected="true"] {
-    color: rgb(var(--color-olive));
+    color: rgb(var(--color-midnight));
   }
   .tab-btn[aria-selected="true"]::after {
     transform: scaleX(1);
   }
-  /* On light sections the active-tab underline is lime-gold. */
-  .tabs-lime .tab-btn[aria-selected="true"]::after {
-    background: rgb(var(--color-lime));
-    box-shadow: 0 1px 0 rgb(var(--color-olive) / 0.18);
-  }
 
-  /* Jharokha-inspired arch frame: fully rounded top, hairline border. */
-  .arch-frame {
+  /* Plain rectangular media frame replacing the old arch motif. */
+  .media-frame {
     position: relative;
     overflow: hidden;
-    border: 1px solid rgb(var(--color-hairline));
-    border-radius: 999px 999px 0.375rem 0.375rem;
-    background: rgb(var(--color-parchment));
-  }
-  .arch-frame-dark {
-    border-color: rgb(var(--color-lime) / 0.28);
-    background: rgb(var(--color-olive-deep));
-  }
-  .arch-placeholder {
-    background:
-      radial-gradient(circle at 50% 36%, rgb(var(--color-champagne) / 0.35), transparent 46%),
-      rgb(var(--color-parchment));
+    background: rgb(var(--color-mist));
   }
 
   /* Admin status badges: rounded pills, AA contrast on their own tint. */
@@ -381,19 +289,19 @@
     color: rgb(var(--color-admin-neutral-fg));
   }
   .admin-badge-placed {
-    background: rgb(var(--color-lime) / 0.45);
-    color: rgb(var(--color-olive));
+    background: rgb(var(--color-serenity) / 0.45);
+    color: rgb(var(--color-midnight));
   }
   .admin-badge-progress {
-    background: rgb(var(--color-champagne) / 0.5);
-    color: rgb(var(--color-olive));
+    background: rgb(var(--color-champagne) / 0.4);
+    color: rgb(var(--color-midnight));
   }
   .admin-badge-shipped {
-    background: rgb(var(--color-brass));
-    color: rgb(var(--color-linen));
+    background: rgb(var(--color-blue));
+    color: rgb(var(--color-paper));
   }
 
-  /* Admin actions: brass primary, brass outline, muted red destructive. */
+  /* Admin actions: blue primary, blue outline, muted red destructive. */
   .admin-btn-primary,
   .admin-btn-secondary,
   .admin-btn-danger {
@@ -402,6 +310,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
+    border-radius: 2px;
     padding: 0 1.25rem;
     font-size: 14px;
     font-weight: 500;
@@ -411,24 +320,24 @@
       border-color var(--dur-base) var(--ease-out-soft);
   }
   .admin-btn-primary {
-    background: rgb(var(--color-brass));
-    color: rgb(var(--color-linen));
+    background: rgb(var(--color-blue));
+    color: rgb(var(--color-paper));
   }
   .admin-btn-primary:hover {
-    background: rgb(var(--color-olive));
+    background: rgb(var(--color-midnight));
   }
   .admin-btn-secondary {
-    border: 1px solid rgb(var(--color-brass));
-    background: rgb(var(--color-linen));
-    color: rgb(var(--color-brass));
+    border: 1px solid rgb(var(--color-blue));
+    background: rgb(var(--color-white));
+    color: rgb(var(--color-blue));
   }
   .admin-btn-secondary:hover {
-    background: rgb(var(--color-brass));
-    color: rgb(var(--color-linen));
+    background: rgb(var(--color-blue));
+    color: rgb(var(--color-paper));
   }
   .admin-btn-danger {
     border: 1px solid rgb(var(--color-admin-danger-fg) / 0.5);
-    background: rgb(var(--color-linen));
+    background: rgb(var(--color-white));
     color: rgb(var(--color-admin-danger-fg));
   }
   .admin-btn-danger:hover {
@@ -443,123 +352,14 @@
   }
 }
 
-/* Short page-change fade (opacity only). */
-@keyframes pageFade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-.page-enter {
-  animation: pageFade var(--dur-page) ease-out both;
-}
-
-/* Subtle olive grain texture for dark sections. */
-.grain-olive,
-.grain-sapphire {
-  position: relative;
-  isolation: isolate;
-}
-.grain-olive::before,
-.grain-sapphire::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  pointer-events: none;
-  opacity: 0.08;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-  background-size: 160px 160px;
-}
-/* Keep the grain layer beneath content without overriding explicit absolute /
-   negative-z positioning utilities (for example the quote band's full-bleed
-   image and overlay). */
-.grain-olive > :not(.absolute),
-.grain-sapphire > :not(.absolute) {
-  position: relative;
-  z-index: 1;
-}
-
-/* Hero slider: slow crossfade + gentle zoom. */
-.hero-slide {
-  opacity: 0;
-  transition: opacity 1.4s var(--ease-out-soft);
-  pointer-events: none;
-}
-.hero-slide.is-active {
-  opacity: 1;
-  pointer-events: auto;
-}
-.hero-slide-img {
-  transform: scale(1.001);
-  transition: transform 8s linear;
-  will-change: transform;
-}
-.hero-slide.is-active .hero-slide-img {
-  transform: scale(1.075);
-}
-
-@keyframes previewFade {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
-}
-.home-preview-fade {
-  animation: previewFade var(--dur-slow) var(--ease-out-soft) both;
-}
-
-@keyframes heroRise {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 0.5em, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-.hero-rise {
-  animation: heroRise 900ms var(--ease-out-soft) both;
-}
-.hero-rise-delay-1 {
-  animation-delay: 120ms;
-}
-.hero-rise-delay-2 {
-  animation-delay: 220ms;
-}
-.hero-rise-delay-3 {
-  animation-delay: 320ms;
-}
-
-/* Quote band: slow transform-only parallax. */
-.quote-parallax-img {
-  transform: translate3d(0, var(--parallax-y, 0px), 0) scale(1.12);
-  will-change: transform;
-}
-
-/* Product / gallery cards: parchment 4:5 well which morphs into an arch on
-   hover, crossfades to the on-hand/second photo and lifts subtly. */
+/* Product and gallery cards: square mist well, no border, second photo on
+   hover with a small zoom. */
 .gallery-card {
-  transition: transform var(--dur-base) var(--ease-out-soft);
+  transition: none;
 }
 .gallery-card-well {
-  border-radius: 2px;
-  transition: border-radius var(--dur-slow) var(--ease-out-soft);
-}
-@media (hover: hover) and (pointer: fine) {
-  .gallery-card:hover {
-    transform: translate3d(0, -4px, 0);
-  }
-  .gallery-card:hover .gallery-card-well,
-  .gallery-card:focus-within .gallery-card-well {
-    border-top-left-radius: 999px;
-    border-top-right-radius: 999px;
-  }
+  background: rgb(var(--color-mist));
+  border-radius: 0;
 }
 .gallery-card-img,
 .gallery-card-img-hover {
@@ -571,31 +371,29 @@
   opacity: 0;
 }
 @media (hover: hover) and (pointer: fine) {
-  .gallery-card:hover .gallery-card-img-hover,
-  .gallery-card:focus-within .gallery-card-img-hover {
-    opacity: 1;
-  }
   .gallery-card:hover .gallery-card-img,
-  .gallery-card:hover .gallery-card-img-hover,
   .gallery-card:focus-within .gallery-card-img,
+  .gallery-card:hover .gallery-card-img-hover,
   .gallery-card:focus-within .gallery-card-img-hover {
-    transform: scale(1.045);
+    transform: scale(1.03);
   }
-  .gallery-card:hover .gallery-card-view,
-  .gallery-card:focus-within .gallery-card-view {
+  .gallery-card:hover .gallery-card-img-hover,
+  .gallery-card:focus-within .gallery-card-img-hover {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
   }
   .editorial-tile:hover .editorial-tile-img {
-    transform: scale(1.045);
+    transform: scale(1.03);
   }
 }
 .gallery-card-view {
   opacity: 0;
-  transform: translate3d(0, 6px, 0);
-  transition:
-    opacity var(--dur-base) var(--ease-out-soft),
-    transform var(--dur-base) var(--ease-out-soft);
+  transition: opacity var(--dur-base) var(--ease-out-soft);
+}
+@media (hover: hover) and (pointer: fine) {
+  .gallery-card:hover .gallery-card-view,
+  .gallery-card:focus-within .gallery-card-view {
+    opacity: 1;
+  }
 }
 @media (hover: none), (pointer: coarse) {
   .gallery-card-view {
@@ -604,7 +402,39 @@
 }
 .editorial-tile-img {
   transition: transform var(--dur-slow) var(--ease-out-soft);
-  will-change: transform;
+}
+
+/* Legacy shared product card hover crossfade. */
+.product-card-inner {
+  transition: none;
+}
+.product-card-img,
+.product-card-img-hover {
+  transition:
+    transform var(--dur-slow) var(--ease-out-soft),
+    opacity var(--dur-slow) var(--ease-out-soft);
+}
+.product-card-img-hover {
+  opacity: 0;
+}
+@media (hover: hover) {
+  .product-card:hover .product-card-img,
+  .product-card:hover .product-card-img-hover {
+    transform: scale(1.03);
+  }
+  .product-card:hover .product-card-img-hover {
+    opacity: 1;
+  }
+}
+
+/* Detail gallery hover zoom. */
+.detail-zoom img {
+  transition: transform var(--dur-slow) var(--ease-out-soft);
+}
+@media (hover: hover) {
+  .detail-zoom:hover img {
+    transform: scale(1.03);
+  }
 }
 
 /* Dual-thumb price slider. */
@@ -626,8 +456,8 @@
   height: 20px;
   margin-top: 12px;
   border-radius: 9999px;
-  border: 2px solid rgb(var(--color-linen));
-  background: rgb(var(--color-brass));
+  border: 2px solid rgb(var(--color-white));
+  background: rgb(var(--color-blue));
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.25);
   cursor: pointer;
 }
@@ -641,8 +471,8 @@
   height: 20px;
   box-sizing: border-box;
   border-radius: 9999px;
-  border: 2px solid rgb(var(--color-linen));
-  background: rgb(var(--color-brass));
+  border: 2px solid rgb(var(--color-white));
+  background: rgb(var(--color-blue));
   box-shadow: 0 1px 5px rgb(0 0 0 / 0.25);
   cursor: pointer;
 }
@@ -650,11 +480,11 @@
   outline: none;
 }
 .range-dual:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid rgb(var(--color-brass));
+  outline: 2px solid rgb(var(--color-serenity));
   outline-offset: 2px;
 }
 .range-dual:focus-visible::-moz-range-thumb {
-  outline: 2px solid rgb(var(--color-brass));
+  outline: 2px solid rgb(var(--color-serenity));
   outline-offset: 2px;
 }
 
@@ -674,79 +504,6 @@
   }
 }
 
-/* Hover crossfade for legacy shared product cards. */
-.product-card-inner {
-  transition: transform var(--dur-base) var(--ease-out-soft);
-}
-.product-card-img,
-.product-card-img-hover {
-  transition:
-    transform var(--dur-slow) var(--ease-out-soft),
-    opacity var(--dur-slow) var(--ease-out-soft);
-}
-.product-card-img-hover {
-  opacity: 0;
-}
-@media (hover: hover) {
-  .product-card:hover .product-card-img,
-  .product-card:hover .product-card-img-hover {
-    transform: scale(1.045);
-  }
-  .product-card:hover .product-card-img-hover {
-    opacity: 1;
-  }
-}
-
-/* Detail gallery soft hover zoom. */
-.detail-zoom img {
-  transition: transform var(--dur-slow) var(--ease-out-soft);
-}
-@media (hover: hover) {
-  .detail-zoom:hover img {
-    transform: scale(1.04);
-  }
-}
-
-/* Small bag icon bounce when an item is added. */
-@keyframes bagBounce {
-  0% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-  35% {
-    transform: translate3d(0, -4px, 0) scale(1.08);
-  }
-  70% {
-    transform: translate3d(0, 1px, 0) scale(0.98);
-  }
-  100% {
-    transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-.bag-bounce {
-  animation: bagBounce 520ms var(--ease-out-soft);
-}
-
-/* Style tiles: slow image zoom (transform only). */
-.style-tile-img {
-  transition: transform var(--dur-slow) var(--ease-out-soft);
-  will-change: transform;
-}
-@media (hover: hover) and (pointer: fine) {
-  .style-tile:hover .style-tile-img {
-    transform: scale(1.055);
-  }
-}
-
-/* Staggered atelier style tiles. */
-@media (min-width: 1024px) {
-  .style-stagger > *:nth-child(even) {
-    margin-top: 2.75rem;
-  }
-  .style-stagger > *:nth-child(3) {
-    margin-top: 4.5rem;
-  }
-}
-
 /* Horizontal snap rows. */
 .snap-row {
   scrollbar-width: none;
@@ -756,9 +513,8 @@
   display: none;
 }
 
-/* Shared mobile/keyboard ergonomics for storefront and admin forms. */
 #main-content {
-  scroll-margin-top: 5rem;
+  scroll-margin-top: 6rem;
 }
 
 h1,
@@ -781,7 +537,7 @@ h2,
   }
 }
 
-/* Reduced motion: static first slide, no movement, everything visible. */
+/* Reduced motion: no transforms, no transitions, everything visible. */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -794,25 +550,6 @@ h2,
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
-  .page-enter,
-  .home-preview-fade,
-  .hero-rise,
-  .bag-bounce {
-    animation: none !important;
-  }
-  .hero-slide {
-    transition: none !important;
-  }
-  .hero-slide-img {
-    transform: none !important;
-  }
-  .quote-parallax-img {
-    transform: scale(1.04) !important;
-  }
-  .hero-rise {
-    opacity: 1 !important;
-    transform: none !important;
-  }
   .gallery-card,
   .gallery-card-well,
   .product-card-inner,
@@ -820,30 +557,12 @@ h2,
   .product-card-img-hover,
   .gallery-card-img,
   .gallery-card-img-hover,
-  .gallery-card-view,
   .editorial-tile-img,
-  .style-tile-img,
   .detail-zoom img {
     transform: none !important;
   }
-  .gallery-card-well,
-  .style-tile-img,
-  .gallery-card-img,
   .gallery-card-img-hover,
-  .gallery-card,
-  .gallery-card-view,
-  .editorial-tile-img,
-  .detail-zoom img,
-  .btn-primary::before,
-  .btn-secondary::before,
-  .btn-on-dark::before,
-  .btn-outline-dark::before,
-  .btn-on-brass::before {
-    transition: none !important;
-  }
-  .gallery-card:hover .gallery-card-well,
-  .gallery-card:focus-within .gallery-card-well {
-    border-top-left-radius: 2px;
-    border-top-right-radius: 2px;
+  .product-card-img-hover {
+    opacity: 1 !important;
   }
 }

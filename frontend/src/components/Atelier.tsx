@@ -1,28 +1,27 @@
 import type { ReactNode } from "react";
+import { HeroUnderline } from "./graphics/HeroUnderline";
+import { JerliaMark } from "./graphics/JerliaMark";
 
-type ArchFrameProps = {
+/**
+ * Plain rectangular media frame. No arch, no ornament: a quiet mist well
+ * with the photograph or illustration sitting edge to edge.
+ */
+export function MediaFrame({
+  children,
+  className = "",
+}: {
   children: ReactNode;
   className?: string;
   tone?: "light" | "dark";
-};
-
-/** Jharokha-inspired arch frame: fully rounded top, hairline border. */
-export function ArchFrame({ children, className = "", tone = "light" }: ArchFrameProps) {
-  return (
-    <div
-      className={`arch-frame ${tone === "dark" ? "arch-frame-dark" : ""} ${className}`.trim()}
-    >
-      {children}
-    </div>
-  );
+}) {
+  return <div className={`media-frame ${className}`.trim()}>{children}</div>;
 }
 
-/** Parchment arch placeholder used whenever an editable photo slot is empty. */
-export function ArchPlaceholder({
+/** Mist placeholder used whenever an editable photo slot is empty. */
+export function MediaPlaceholder({
   children,
   label,
   className = "",
-  tone = "light",
 }: {
   children?: ReactNode;
   label?: string;
@@ -31,68 +30,45 @@ export function ArchPlaceholder({
 }) {
   return (
     <div
-      className={`arch-placeholder flex h-full w-full flex-col items-center justify-center gap-3 px-4 text-center ${
-        tone === "dark" ? "bg-olive-deep text-lime" : "text-brass"
-      } ${className}`.trim()}
+      className={`flex h-full w-full flex-col items-center justify-center gap-3 bg-mist px-4 text-center text-blue ${className}`.trim()}
     >
-      {children ?? (
-        <span
-          aria-hidden="true"
-          className={`font-display text-4xl leading-none ${tone === "dark" ? "text-lime" : "text-brass"}`}
-        >
-          &#9670;
-        </span>
-      )}
+      {children ?? <JerliaMark className="h-10 w-10 opacity-70" />}
       {label ? (
-        <span className="text-xs font-semibold uppercase tracking-[0.2em]">{label}</span>
+        <span className="text-xs font-semibold uppercase tracking-[0.06em]">{label}</span>
       ) : null}
     </div>
   );
 }
 
-/** Small diamond ornament divider. */
-export function Ornament({
-  tone = "light",
-  className = "",
+/**
+ * Editable hero headline with one word hand-underlined in champagne.
+ * The last word is underlined by default.
+ */
+export function HeroHeadline({
+  text,
+  underlineIndex,
 }: {
-  tone?: "light" | "dark" | "lime";
-  className?: string;
+  text: string;
+  underlineIndex?: number;
 }) {
-  const line = tone === "dark" || tone === "lime" ? "bg-lime/45" : "bg-brass/35";
-  const diamond = tone === "dark" || tone === "lime" ? "text-lime" : "text-brass";
+  const words = text.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return null;
+  const index = underlineIndex ?? words.length - 1;
   return (
-    <span
-      aria-hidden="true"
-      className={`inline-flex items-center gap-3 ${className}`.trim()}
-    >
-      <span className={`block h-px w-10 ${line}`} />
-      <span className={`text-xs leading-none ${diamond}`}>&#9670;</span>
-      <span className={`block h-px w-10 ${line}`} />
-    </span>
-  );
-}
-
-/** Editable hero headline, rendered in the heading's own style. */
-export function HeroHeadline({ text }: { text: string }) {
-  return <>{text}</>;
-}
-
-/** Small uppercase chapter label, e.g. CHAPTER I. */
-export function ChapterLabel({
-  children,
-  tone = "light",
-}: {
-  children: ReactNode;
-  tone?: "light" | "dark";
-}) {
-  return (
-    <p
-      className={`flex items-center gap-3 text-xs font-semibold uppercase tracking-[0.24em] ${
-        tone === "dark" ? "text-lime" : "text-brass"
-      }`}
-    >
-      <span className={`block h-px w-8 ${tone === "dark" ? "bg-lime/50" : "bg-brass/40"}`} aria-hidden="true" />
-      {children}
-    </p>
+    <>
+      {words.map((word, i) => (
+        <span key={`${word}-${i}`}>
+          {i > 0 ? " " : ""}
+          {i === index ? (
+            <span className="relative inline-block">
+              {word}
+              <HeroUnderline className="absolute -bottom-1 left-0 h-2.5 w-full text-champagne" />
+            </span>
+          ) : (
+            word
+          )}
+        </span>
+      ))}
+    </>
   );
 }

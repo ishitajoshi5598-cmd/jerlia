@@ -542,7 +542,7 @@ export function CheckoutPage() {
     const required = opts?.required !== false;
     return (
       <div>
-        <label htmlFor={id} className="block text-sm text-olive">
+        <label htmlFor={id} className="block text-sm text-midnight">
           {label} {required ? <span className="text-red-800">*</span> : <span className="text-stone">(optional)</span>}
         </label>
         <input
@@ -568,18 +568,18 @@ export function CheckoutPage() {
     <Layout hideBackLink={Boolean(fakePayment)}>
       <main className="container-page py-12 md:py-20">
         <p className="label-caps">Secure checkout</p>
-        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-olive sm:text-5xl md:text-6xl">Checkout</h1>
+        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">Checkout</h1>
         <p className="mt-4 text-base leading-7 text-stone">
           Payment method:{" "}
-          <span className="text-olive">
+          <span className="text-midnight">
             {settings?.paymentProvider === "fake" ? "Test payment (no real money)" : "Pay online with Razorpay"}
           </span>
           . Your order is confirmed only after payment is verified.
         </p>
 
         {!settingsLoading && settingsError && (
-          <div className="mt-8 max-w-2xl border-y border-hairline py-6">
-            <p className="text-sm text-olive">{settingsError}</p>
+          <div className="mt-8 max-w-2xl border-y border-line py-6">
+            <p className="text-sm text-midnight">{settingsError}</p>
             <button type="button" onClick={() => void loadSettings()} className="text-link mt-3 text-sm">
               Try again
             </button>
@@ -595,16 +595,16 @@ export function CheckoutPage() {
         {loadingCart && <p className="mt-10 text-sm text-stone">Loading your cart...</p>}
 
         {!loadingCart && cartError && (
-          <div className="mt-10 max-w-2xl border-y border-hairline py-6">
-            <p className="text-sm text-olive">{cartError}</p>
+          <div className="mt-10 max-w-2xl border-y border-line py-6">
+            <p className="text-sm text-midnight">{cartError}</p>
             <button type="button" onClick={() => void loadCart()} className="text-link mt-3 text-sm">Try again</button>
           </div>
         )}
 
         {!loadingCart && !cartError && !hasLines && (
-          <section className="mt-10 max-w-3xl border border-hairline bg-parchment p-6 md:p-10" aria-labelledby="checkout-empty-heading">
+          <section className="mt-10 max-w-3xl border border-line bg-mist p-6 md:p-10" aria-labelledby="checkout-empty-heading">
             <p className="label-caps">Checkout</p>
-            <h2 id="checkout-empty-heading" className="mt-3 max-w-xl font-display text-3xl leading-tight text-olive md:text-4xl">
+            <h2 id="checkout-empty-heading" className="mt-3 max-w-xl font-display text-3xl leading-tight text-midnight md:text-4xl">
               Add a ring before checkout
             </h2>
             <p className="mt-3 max-w-xl text-base leading-7 text-stone">
@@ -626,21 +626,21 @@ export function CheckoutPage() {
             <section className="lg:col-span-7">
               <form onSubmit={onSubmit} noValidate className="space-y-8">
                 <fieldset className="space-y-5">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Contact</legend>
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Contact</legend>
                   {field("name", "Full name", { autoComplete: "name" })}
                   {field("email", "Email", { type: "email", autoComplete: "email" })}
                   {field("phone", "Phone", { type: "tel", autoComplete: "tel", placeholder: "+1 555 000 0000" })}
                 </fieldset>
 
-                <fieldset className="space-y-5 border-t border-hairline pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Shipping address</legend>
+                <fieldset className="space-y-5 border-t border-line pt-8">
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Shipping address</legend>
                   <p className="text-sm text-stone">We currently ship to addresses in the United States only.</p>
                   {field("line1", "Address line 1", { autoComplete: "address-line1" })}
                   {field("line2", "Address line 2", { autoComplete: "address-line2", required: false })}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {field("city", "City", { autoComplete: "address-level2" })}
                     <div>
-                      <label htmlFor="checkout-state" className="block text-sm text-olive">
+                      <label htmlFor="checkout-state" className="block text-sm text-midnight">
                         State <span className="text-red-800">*</span>
                       </label>
                       <select
@@ -670,7 +670,7 @@ export function CheckoutPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
                     {field("postalCode", "ZIP code", { autoComplete: "postal-code", placeholder: "12345 or 12345-6789" })}
                     <div>
-                      <label htmlFor="checkout-country" className="block text-sm text-olive">Country</label>
+                      <label htmlFor="checkout-country" className="block text-sm text-midnight">Country</label>
                       <input
                         id="checkout-country"
                         name="country"
@@ -679,14 +679,14 @@ export function CheckoutPage() {
                         value={US_COUNTRY_NAME}
                         readOnly
                         aria-readonly="true"
-                        className="input-base mt-2 bg-parchment text-stone"
+                        className="input-base mt-2 bg-mist text-stone"
                       />
                     </div>
                   </div>
                 </fieldset>
 
-                <fieldset className="space-y-3 border-t border-hairline pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Payment</legend>
+                <fieldset className="space-y-3 border-t border-line pt-8">
+                  <legend className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Payment</legend>
                   {settings?.paymentProvider === "fake" ? (
                     <p className="text-sm text-stone">
                       After you continue, a test payment screen opens where you can simulate success, failure, or closing without paying. No real money is charged, and payment is still verified on our server before your order is confirmed.
@@ -741,27 +741,27 @@ export function CheckoutPage() {
                 </p>
                 <nav aria-label="Store policies" className="text-xs leading-6 text-stone">
                   Before placing your order, review our{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/shipping">Shipping</Link>,{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/returns">Returns</Link>,{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/contact">Contact</Link>,{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/terms">Terms and Conditions</Link>{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-midnight" to="/shipping">Shipping</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-midnight" to="/returns">Returns</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-midnight" to="/contact">Contact</Link>,{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-midnight" to="/terms">Terms and Conditions</Link>{" "}
                   and{" "}
-                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-olive" to="/privacy">Privacy Policy</Link>{" "}
+                  <Link className="text-link inline-flex min-h-[44px] min-w-[44px] items-center justify-center text-midnight" to="/privacy">Privacy Policy</Link>{" "}
                   pages.
                 </nav>
               </form>
             </section>
 
             <aside className="lg:col-span-5" aria-label="Order summary">
-              <div className="border-t border-hairline pt-6 lg:sticky lg:top-24">
-                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-olive">Order summary</h2>
-                <ul className="mt-6 divide-y divide-hairline">
+              <div className="border-t border-line pt-6 lg:sticky lg:top-24">
+                <h2 className="text-sm font-medium uppercase tracking-[0.16em] text-midnight">Order summary</h2>
+                <ul className="mt-6 divide-y divide-line">
                   {lines.map((line) => {
                     const q = line.quote;
                     return (
                       <li key={line.key} className="py-4 flex items-start justify-between gap-4 text-sm">
                         <div>
-                          <p className="text-olive">{q?.product?.name ?? "Unavailable item"}</p>
+                          <p className="text-midnight">{q?.product?.name ?? "Unavailable item"}</p>
                           <p className="text-stone">{q?.product ? `Size ${q.ringSize}` : `Variant #${line.variantId}`} · Qty {line.quantity}</p>
                           <LineOptions
                             options={q?.selectedOptions ?? []}
@@ -769,17 +769,17 @@ export function CheckoutPage() {
                           />
                           {lineIssue(line) && <p className="mt-1 text-red-800">{lineIssue(line)}</p>}
                         </div>
-                        <p className="text-olive whitespace-nowrap">
+                        <p className="text-midnight whitespace-nowrap">
                           {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
                         </p>
                       </li>
                     );
                   })}
                 </ul>
-                <dl className="mt-6 space-y-3 text-sm border-t border-hairline pt-4">
+                <dl className="mt-6 space-y-3 text-sm border-t border-line pt-4">
                   <div className="flex items-center justify-between">
                     <dt className="text-stone">Subtotal</dt>
-                    <dd className="text-olive">{formatPriceCents(subtotal)}</dd>
+                    <dd className="text-midnight">{formatPriceCents(subtotal)}</dd>
                   </div>
                   {settingsLoading ? (
                     <div className="text-stone">Loading shipping and duties...</div>
@@ -789,18 +789,18 @@ export function CheckoutPage() {
                     <>
                       <div className="flex items-center justify-between gap-4">
                         <dt className="text-stone">Shipping (flat US fee)</dt>
-                        <dd className="text-olive">{formatPriceCents(shippingCents)}</dd>
+                        <dd className="text-midnight">{formatPriceCents(shippingCents)}</dd>
                       </div>
                       <div className="flex items-start justify-between gap-4">
                         <dt className="text-stone">
                           US import duties included
                           <span className="block text-xs text-stone">{settings.importDutyPercent}% of subtotal</span>
                         </dt>
-                        <dd className="text-olive whitespace-nowrap">{formatPriceCents(importDutyCents)}</dd>
+                        <dd className="text-midnight whitespace-nowrap">{formatPriceCents(importDutyCents)}</dd>
                       </div>
-                      <div className="flex items-center justify-between border-t border-hairline pt-3">
-                        <dt className="text-olive">Total</dt>
-                        <dd className="text-olive">{formatPriceCents(totalCents)}</dd>
+                      <div className="flex items-center justify-between border-t border-line pt-3">
+                        <dt className="text-midnight">Total</dt>
+                        <dd className="text-midnight">{formatPriceCents(totalCents)}</dd>
                       </div>
                     </>
                   )}

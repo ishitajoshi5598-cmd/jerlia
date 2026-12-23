@@ -125,8 +125,8 @@ function AlertBanner({
     tone === "danger"
       ? "border-[rgb(var(--color-admin-danger-fg))]/30 bg-[rgb(var(--color-admin-danger-bg))] text-[rgb(var(--color-admin-danger-fg))]"
       : tone === "warn"
-        ? "border-champagne bg-champagne/40 text-olive"
-        : "border-hairline bg-parchment text-olive";
+        ? "border-champagne bg-champagne/40 text-midnight"
+        : "border-line bg-mist text-midnight";
   return (
     <div className={`flex items-center gap-3 border px-4 py-2 text-sm ${toneClass}`} role="status">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
@@ -134,7 +134,7 @@ function AlertBanner({
         <path d="M12 10v5M12 18h.01" />
       </svg>
       <p className="min-w-0 flex-1">{message}</p>
-      <Link to={fixTo} className="shrink-0 text-sm font-medium text-brass underline underline-offset-4 hover:text-olive">
+      <Link to={fixTo} className="shrink-0 text-sm font-medium text-blue underline underline-offset-4 hover:text-midnight">
         {fixLabel}
       </Link>
       <button
@@ -200,23 +200,23 @@ function SalesChart({ series, periodLabel }: { series: number[]; periodLabel: st
         <polyline points={points.join(" ")} fill="none" stroke="rgb(var(--color-brass))" strokeWidth="2" strokeLinejoin="round" strokeLinecap="round" />
       </svg>
       <details className="mt-2">
-        <summary className="cursor-pointer text-xs text-brass">View data table</summary>
+        <summary className="cursor-pointer text-xs text-blue">View data table</summary>
         <table className="mt-2 w-full text-left text-xs text-stone">
           <caption className="sr-only">Daily sales for {periodLabel}</caption>
           <thead>
             <tr>
-              <th scope="col" className="py-1 font-semibold text-olive">Day</th>
-              <th scope="col" className="py-1 text-right font-semibold text-olive">Sales</th>
+              <th scope="col" className="py-1 font-semibold text-midnight">Day</th>
+              <th scope="col" className="py-1 text-right font-semibold text-midnight">Sales</th>
             </tr>
           </thead>
           <tbody>
             {series.map((value, index) => (
-              <tr key={index} className="border-t border-hairline">
+              <tr key={index} className="border-t border-line">
                 <td className="py-1">Day {index + 1}</td>
                 <td className="py-1 text-right tabular-nums">{formatPriceCents(value)}</td>
               </tr>
             ))}
-            <tr className="border-t border-hairline font-semibold text-olive">
+            <tr className="border-t border-line font-semibold text-midnight">
               <td className="py-1">Total</td>
               <td className="py-1 text-right tabular-nums">{formatPriceCents(total)}</td>
             </tr>
@@ -415,7 +415,7 @@ export function AdminDashboardPage() {
         </div>
       ) : null}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1 rounded-[14px] border border-hairline bg-linen p-1">
+        <div className="flex flex-wrap items-center gap-1 rounded-[14px] border border-line bg-paper p-1">
           {PERIODS.map((item) => (
             <button
               key={item.key}
@@ -423,7 +423,7 @@ export function AdminDashboardPage() {
               onClick={() => setPeriod(item.key)}
               aria-pressed={period === item.key}
               className={`min-h-[44px] px-3 text-sm transition-colors ${
-                period === item.key ? "bg-brass text-linen" : "text-stone hover:text-olive"
+                period === item.key ? "bg-blue text-paper" : "text-stone hover:text-midnight"
               }`}
             >
               {item.label}
@@ -433,7 +433,7 @@ export function AdminDashboardPage() {
         <p className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.16em] text-stone">
           <span className="inline-flex items-center gap-1.5">
             <span aria-hidden="true" className={`h-2 w-2 rounded-full ${visits ? "bg-emerald-600" : "bg-stone"}`} />
-            Visitors now <span className="text-olive">{visits?.visitorsNow ?? 0}</span>
+            Visitors now <span className="text-midnight">{visits?.visitorsNow ?? 0}</span>
           </span>
           <span>
             {periodConfig.label} &middot; Online store
@@ -442,10 +442,10 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="mt-8 text-center">
-        <h1 className="font-display text-4xl leading-tight text-olive md:text-5xl">
+        <h1 className="font-display text-4xl leading-tight text-midnight md:text-5xl">
           {greetingLine()}
         </h1>
-        <p className="mt-1 font-accent text-2xl italic text-brass md:text-3xl">
+        <p className="mt-1 font-accent text-2xl text-blue md:text-3xl">
           Here&apos;s what needs your attention.
         </p>
       </div>
@@ -456,10 +456,10 @@ export function AdminDashboardPage() {
             <Link
               key={chip.label}
               to={chip.to}
-              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-hairline bg-linen px-4 text-sm text-olive transition-colors hover:bg-brass hover:text-linen"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-line bg-paper px-4 text-sm text-midnight transition-colors hover:bg-blue hover:text-paper"
             >
               {chip.label}
-              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-brass px-1 text-[10px] font-semibold text-linen">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue px-1 text-[10px] font-semibold text-paper">
                 {chip.count}
               </span>
             </Link>
@@ -468,8 +468,8 @@ export function AdminDashboardPage() {
       ) : null}
 
       {error ? (
-        <div className="mx-auto mt-8 max-w-xl rounded-[14px] border border-hairline bg-linen p-6 text-center">
-          <p className="text-sm text-olive">{error}</p>
+        <div className="mx-auto mt-8 max-w-xl rounded-[14px] border border-line bg-paper p-6 text-center">
+          <p className="text-sm text-midnight">{error}</p>
           <button type="button" onClick={() => void load()} className="admin-btn-secondary mt-3">
             Try again
           </button>
@@ -478,9 +478,9 @@ export function AdminDashboardPage() {
 
       <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7">
         {kpiTiles.map((tile) => (
-          <article key={tile.label} className="min-w-0 rounded-[14px] border border-hairline bg-linen p-4">
-            <p className="text-[10px] uppercase tracking-[0.16em] text-brass">{tile.label}</p>
-            <p className="mt-2 font-display text-2xl leading-none text-olive tabular-nums">
+          <article key={tile.label} className="min-w-0 rounded-[14px] border border-line bg-paper p-4">
+            <p className="text-[10px] uppercase tracking-[0.16em] text-blue">{tile.label}</p>
+            <p className="mt-2 font-display text-2xl leading-none text-midnight tabular-nums">
               {loading && orders.length === 0 ? "\u2026" : tile.value}
             </p>
             <div className="mt-3 flex flex-wrap items-center justify-between gap-1">
@@ -492,27 +492,27 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="recent-orders-heading">
+        <section className="rounded-[14px] border border-line bg-paper p-5" aria-labelledby="recent-orders-heading">
           <div className="flex items-center justify-between gap-3">
-            <h2 id="recent-orders-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+            <h2 id="recent-orders-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
               Recent orders
             </h2>
-            <Link to="/admin/orders" className="text-xs text-brass underline underline-offset-4 hover:text-olive">
+            <Link to="/admin/orders" className="text-xs text-blue underline underline-offset-4 hover:text-midnight">
               View all
             </Link>
           </div>
           {recentOrders.length === 0 ? (
             <p className="mt-4 text-sm text-stone">{loading ? "Loading orders..." : "No orders yet."}</p>
           ) : (
-            <ul className="mt-3 divide-y divide-hairline">
+            <ul className="mt-3 divide-y divide-line">
               {recentOrders.map((order) => (
                 <li key={order.orderNumber}>
-                  <Link to={`/admin/orders/${order.orderNumber}`} className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 py-3 transition-colors hover:text-brass">
-                    <span className="font-display text-base text-olive">{order.orderNumber}</span>
+                  <Link to={`/admin/orders/${order.orderNumber}`} className="flex min-h-[44px] flex-wrap items-center gap-x-3 gap-y-1 py-3 transition-colors hover:text-blue">
+                    <span className="font-display text-base text-midnight">{order.orderNumber}</span>
                     <span className="text-sm text-stone">
                       {order.customerName.split(" ")[0]} {order.customerName.split(" ").slice(-1)[0]?.[0] ?? ""}.
                     </span>
-                    <span className="ml-auto text-sm tabular-nums text-olive">{formatPriceCents(order.totalCents)}</span>
+                    <span className="ml-auto text-sm tabular-nums text-midnight">{formatPriceCents(order.totalCents)}</span>
                     <span className={`admin-badge ${paymentBadgeClass(order.paymentStatus)}`}>{order.paymentStatus ?? "Legacy"}</span>
                     <span className={`admin-badge ${fulfillmentBadgeClass(order.fulfillmentStatus)}`}>
                       {order.fulfillmentStatus ?? "Placed"}
@@ -525,8 +525,8 @@ export function AdminDashboardPage() {
           )}
         </section>
 
-        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="sales-heading">
-          <h2 id="sales-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+        <section className="rounded-[14px] border border-line bg-paper p-5" aria-labelledby="sales-heading">
+          <h2 id="sales-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
             Sales over time
           </h2>
           <p className="mt-1 text-sm text-stone">{periodConfig.label} &middot; paid orders only</p>
@@ -537,22 +537,22 @@ export function AdminDashboardPage() {
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        <section className="min-w-0 overflow-hidden rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="top-rings-heading">
-          <h2 id="top-rings-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+        <section className="min-w-0 overflow-hidden rounded-[14px] border border-line bg-paper p-5" aria-labelledby="top-rings-heading">
+          <h2 id="top-rings-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
             Top rings
           </h2>
           {topRings && topRings.length > 0 ? (
-            <ol className="mt-3 divide-y divide-hairline">
+            <ol className="mt-3 divide-y divide-line">
               {topRings.map((ring) => (
                 <li key={ring.productId} className="flex min-w-0 items-center gap-3 py-3">
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-line bg-mist">
                     {ring.imageUrl ? (
                       <ResponsiveImage src={ring.imageUrl} alt="" width={40} height={40} sizes="40px" className="h-full w-full object-cover" />
                     ) : null}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-sm text-olive">{ring.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-midnight">{ring.name}</span>
                   <span className="shrink-0 whitespace-nowrap text-xs text-stone">{ring.units} sold</span>
-                  <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-olive">{formatPriceCents(ring.salesCents)}</span>
+                  <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-midnight">{formatPriceCents(ring.salesCents)}</span>
                 </li>
               ))}
             </ol>
@@ -561,21 +561,21 @@ export function AdminDashboardPage() {
           )}
         </section>
 
-        <section className="min-w-0 overflow-hidden rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="low-stock-heading">
-          <h2 id="low-stock-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+        <section className="min-w-0 overflow-hidden rounded-[14px] border border-line bg-paper p-5" aria-labelledby="low-stock-heading">
+          <h2 id="low-stock-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-blue">
             Low stock
           </h2>
           {lowStock && lowStock.length > 0 ? (
-            <ul className="mt-3 divide-y divide-hairline">
+            <ul className="mt-3 divide-y divide-line">
               {lowStock.map((product) => (
                 <li key={product.id} className="flex min-w-0 items-center gap-3 py-3">
-                  <span className="min-w-0 flex-1 truncate text-sm text-olive">{product.name}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-midnight">{product.name}</span>
                   <span className="shrink-0 whitespace-nowrap text-xs text-[rgb(var(--color-admin-danger-fg))]">
                     {product.lowVariants} {product.lowVariants === 1 ? "size" : "sizes"} low
                   </span>
                   <Link
                     to={`/admin/products/${product.id}/edit`}
-                    className="text-xs text-brass underline underline-offset-4 hover:text-olive"
+                    className="text-xs text-blue underline underline-offset-4 hover:text-midnight"
                   >
                     Edit
                   </Link>
