@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
+import { useUnsavedChanges } from "../../lib/adminLeave";
 import { adminGetPolicy, adminUpdatePolicy, type AdminPolicyPage } from "../../lib/adminApi";
 
 const DRAFT_MARKER = "[DRAFT - REVIEW WITH LAWYER]";
@@ -21,6 +22,7 @@ export function AdminPolicyEditPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const clearLeaveGuard = useUnsavedChanges({ title, description, content }, !loading);
 
   useDocumentTitle(
     page ? `Edit ${page.title} | Jerlia Admin` : "Edit policy page | Jerlia Admin",
@@ -82,6 +84,7 @@ export function AdminPolicyEditPage() {
       setDescription(updated.description ?? "");
       setContent(updated.content);
       setSavedMessage("Policy page saved. The storefront now shows this content.");
+      clearLeaveGuard();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save this policy page.");
     } finally {

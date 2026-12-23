@@ -367,6 +367,19 @@ model OrderEmail {
   @@index([orderId])
 }
 
+// Anonymous visits: day, path and a daily-rotating hash of IP + user agent.
+// No IP address, user agent or cookie is ever stored.
+model StoreVisit {
+  id          Int      @id @default(autoincrement())
+  day         DateTime @db.Date
+  path        String
+  visitorHash String
+  createdAt   DateTime @default(now())
+
+  @@index([day, visitorHash])
+  @@index([createdAt])
+}
+
 model InvoiceSequence {
   financialYear String @id
   lastNumber    Int

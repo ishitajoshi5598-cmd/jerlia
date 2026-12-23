@@ -57,6 +57,9 @@ const AdminHomePage = lazy(() =>
 const AdminCustomersPage = lazy(() =>
   import("./pages/admin/AdminCustomersPage").then((m) => ({ default: m.AdminCustomersPage }))
 );
+const AdminCustomerDetailPage = lazy(() =>
+  import("./pages/admin/AdminCustomerDetailPage").then((m) => ({ default: m.AdminCustomerDetailPage }))
+);
 const AdminAnalyticsPage = lazy(() =>
   import("./pages/admin/AdminAnalyticsPage").then((m) => ({ default: m.AdminAnalyticsPage }))
 );
@@ -111,6 +114,7 @@ export default function App() {
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
             <Route path="customers" element={<AdminCustomersPage />} />
+            <Route path="customers/:id" element={<AdminCustomerDetailPage />} />
             <Route path="analytics" element={<AdminAnalyticsPage />} />
             <Route path="home" element={<AdminHomePage />} />
             <Route path="settings" element={<AdminSettingsPage />} />

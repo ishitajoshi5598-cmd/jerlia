@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import {
   adminRequest,
@@ -119,7 +120,14 @@ export function AdminCustomersPage() {
             {filtered.map((customer) => (
               <tr key={customer.email} className="transition-colors hover:bg-champagne/20">
                 <td className="px-4 py-3 text-olive">{customer.name}</td>
-                <td className="px-4 py-3 text-stone">{customer.email}</td>
+                <td className="px-4 py-3 text-stone">
+                  <Link
+                    to={`/admin/customers/${encodeURIComponent(customer.email)}`}
+                    className="underline decoration-brass/50 underline-offset-4 hover:text-brass"
+                  >
+                    {customer.email}
+                  </Link>
+                </td>
                 <td className="px-4 py-3 text-right tabular-nums">{customer.orders}</td>
                 <td className="px-4 py-3 text-right tabular-nums text-olive">{formatPriceCents(customer.spent)}</td>
                 <td className="px-4 py-3 text-stone">

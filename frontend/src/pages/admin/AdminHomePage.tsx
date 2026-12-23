@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
+import { useUnsavedChanges } from "../../lib/adminLeave";
 import {
   adminCreateReview,
   adminDeleteReview,
@@ -532,6 +533,7 @@ export function AdminHomePage() {
 
   const [tab, setTab] = useState<Tab>("content");
   const [form, setForm] = useState<AdminHomeSettings | null>(null);
+  const clearLeaveGuard = useUnsavedChanges(form, form !== null);
   const [budgetDrafts, setBudgetDrafts] = useState<BudgetDraft[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [subscribers, setSubscribers] = useState<AdminNewsletterSubscriber[]>([]);
@@ -1031,6 +1033,7 @@ export function AdminHomePage() {
       setForm(updated);
       setBudgetDrafts(budgetDraftsFromTiles(updated.budgetTiles));
       setSaveSuccess(true);
+      clearLeaveGuard();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save home page settings.");
     } finally {

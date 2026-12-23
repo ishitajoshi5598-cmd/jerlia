@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
+import { useUnsavedChanges } from "../../lib/adminLeave";
 import {
   adminRequest,
   adminUploadImage,
@@ -70,6 +71,23 @@ export function AdminSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedMessage, setSavedMessage] = useState<string | null>(null);
+  const clearLeaveGuard = useUnsavedChanges(
+    {
+      shippingFeeDollars,
+      importDutyPercent,
+      sellerLegalName,
+      sellerAddress,
+      sellerGstin,
+      sellerIec,
+      sellerLutReference,
+      sellerCountryOfOrigin,
+      engravingPriceDollars,
+      trustItems,
+      returnsLineText,
+      ringSections,
+    },
+    settings !== null
+  );
 
   const applyLoadedSettings = useCallback((loaded: AdminStoreSettings) => {
     setSettings(loaded);
@@ -314,6 +332,7 @@ export function AdminSettingsPage() {
       });
       applyLoadedSettings(res.settings);
       setSavedMessage("Store settings saved. New orders and product pages will use these values.");
+      clearLeaveGuard();
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : "Unable to save checkout settings.");
     } finally {

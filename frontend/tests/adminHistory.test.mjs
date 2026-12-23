@@ -39,3 +39,15 @@ test("admin shell wires the back control, leave guard and URL history", () => {
   const orders = read("src/pages/admin/AdminOrdersPage.tsx");
   assert.match(orders, /setSearchParams\(next, \{ replace: true \}\)/);
 });
+
+test("editors register with the unsaved-changes guard", () => {
+  for (const page of [
+    "src/pages/admin/AdminProductFormPage.tsx",
+    "src/pages/admin/AdminHomePage.tsx",
+    "src/pages/admin/AdminSettingsPage.tsx",
+    "src/pages/admin/AdminPolicyEditPage.tsx",
+  ]) {
+    const source = read(page);
+    assert.match(source, /useUnsavedChanges\(/, `${page} should use the leave guard`);
+  }
+});

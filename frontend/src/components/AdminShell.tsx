@@ -4,6 +4,7 @@ import { useAdminAuth } from "../lib/adminAuth";
 import { fetchStoreSettings } from "../lib/checkoutApi";
 import { adminBackTarget, readAdminStack, recordAdminPath } from "../lib/adminHistory";
 import { AdminLeaveProvider, useAdminLeave } from "../lib/adminLeave";
+import { adminRequest } from "../lib/adminApi";
 
 type IconName =
   | "home"
@@ -153,6 +154,12 @@ const QUICK_LINKS = [
   { label: "Settings", to: "/admin/settings" },
 ];
 
+type AdminSearchResults = {
+  orders: { orderNumber: string; firstName: string; lastInitial: string; status: string }[];
+  products: { name: string; slug: string }[];
+  customers: { name: string; orderCount: number }[];
+};
+
 /** Small "Back" control: previous admin page, or the parent when direct. */
 function BackControl({ where }: { where: "bar" | "workspace" }) {
   const { confirmLeave } = useAdminLeave();
@@ -187,6 +194,7 @@ export function AdminShell() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteIndex, setPaletteIndex] = useState(0);
+  const [remoteResults, setRemoteResults] = useState<AdminSearchResults | null>(null);
   const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
   const drawerCloseRef = useRef<HTMLButtonElement | null>(null);
   const paletteInputRef = useRef<HTMLInputElement | null>(null);
@@ -286,16 +294,53 @@ export function AdminShell() {
     requestAnimationFrame(() => paletteInputRef.current?.focus());
   }, [paletteOpen]);
 
+  // Orders, products and customers for the palette (debounced, min 2 chars).
+  useEffect(() => {
+    if (!paletteOpen) return;
+    if (paletteQuery.trim().length < 2) {
+      setRemoteResults(null);
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      adminRequest<AdminSearchResults>(`/api/admin/search?q=${encodeURIComponent(paletteQuery.trim())}`)
+        .then(setRemoteResults)
+        .catch(() => setRemoteResults(null));
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [paletteOpen, paletteQuery]);
+
   const paletteResults = useMemo(() => {
     const query = paletteQuery.trim().toLowerCase();
     const pages = NAV.flatMap((item) => [
-      { label: item.label, to: item.to },
-      ...(item.sub ?? []),
+      { label: item.label, to: item.to, group: "Pages" },
+      ...(item.sub ?? []).map((sub) => ({ label: sub.label, to: sub.to, group: "Pages" })),
     ]);
-    const all = [...QUICK_LINKS.map((link) => ({ ...link, group: "Actions" })), ...pages.map((page) => ({ ...page, group: "Pages" }))];
+    const actions = QUICK_LINKS.map((link) => ({ ...link, group: "Actions" }));
+    const remote = remoteResults
+      ? [
+          ...remoteResults.orders.map((order) => ({
+            label: `${order.orderNumber} · ${order.firstName} ${order.lastInitial}. · ${order.status}`,
+            to: `/admin/orders/${encodeURIComponent(order.orderNumber)}`,
+            group: "Orders",
+          })),
+          ...remoteResults.products.map((product) => ({
+            label: product.name,
+            to: `/admin/products?q=${encodeURIComponent(product.slug)}`,
+            group: "Products",
+          })),
+          ...remoteResults.customers.map((customer) => ({
+            label: `${customer.name} · ${customer.orderCount} ${customer.orderCount === 1 ? "order" : "orders"}`,
+            to: "/admin/customers",
+            group: "Customers",
+          })),
+        ]
+      : [];
+    const all = [...actions, ...pages, ...remote];
     if (!query) return all.slice(0, 8);
-    return all.filter((entry) => entry.label.toLowerCase().includes(query) || entry.to.includes(query)).slice(0, 8);
-  }, [paletteQuery]);
+    return all
+      .filter((entry) => entry.label.toLowerCase().includes(query) || entry.to.toLowerCase().includes(query))
+      .slice(0, 20);
+  }, [paletteQuery, remoteResults]);
 
   function runPaletteEntry(to: string) {
     setPaletteOpen(false);
@@ -625,7 +670,7 @@ export function AdminShell() {
               )}
             </ul>
             <p className="border-t border-hairline px-4 py-2 text-[11px] text-stone">
-              Tip: use the arrow keys and Enter. Product, customer and order search needs the admin search API (not built yet).
+              Tip: use the arrow keys and Enter.
             </p>
           </div>
         </div>

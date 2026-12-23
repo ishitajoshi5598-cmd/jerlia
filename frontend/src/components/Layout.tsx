@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
 import { BackLink } from "./BackLink";
 import { useLocation } from "react-router";
 import { shouldFadeOnMount } from "../lib/pageTransition";
+import { API_BASE } from "../lib/apiBase";
 
 export function Layout({
   children,
@@ -13,6 +14,17 @@ export function Layout({
   hideBackLink?: boolean;
 }) {
   const { pathname } = useLocation();
+  // Anonymous visit ping: path only, no query string, no cookies.
+  useEffect(() => {
+    fetch(`${API_BASE}/api/visit`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ path: pathname }),
+      keepalive: true,
+    }).catch(() => {
+      // Counting is best-effort and never blocks the page.
+    });
+  }, [pathname]);
   // Fade content in on client-side route changes only. The first page after a
   // full load stays instantly visible so its LCP element is not delayed.
   // Captured once per mount so later data renders do not start the fade.

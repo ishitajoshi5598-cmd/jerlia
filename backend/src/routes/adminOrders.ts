@@ -34,6 +34,12 @@ import {
 } from "../lib/fulfillmentState";
 import { performFulfillmentTransition, recordOrderRefund } from "../lib/fulfillmentService";
 import { adminActionRateLimiter } from "../lib/adminActionRateLimit";
+import { z } from "zod";
+
+const topRingsQuerySchema = z.object({
+  from: z.string().datetime().optional(),
+  to: z.string().datetime().optional(),
+});
 
 export const adminOrdersRouter = Router();
 
@@ -312,6 +318,45 @@ adminOrdersRouter.get("/dashboard", async (_req, res, next) => {
     await releaseExpiredReservations();
     const counts = await getAdminOrderCounts();
     res.json(counts);
+  } catch (err) {
+    next(err);
+  }
+});
+
+adminOrdersRouter.get("/top-rings", async (req, res, next) => {
+  try {
+    const q = topRingsQuerySchema.parse(req.query);
+    const to = q.to ? new Date(q.to) : new Date();
+    const from = q.from ? new Date(q.from) : new Date(to.getTime() - 30 * 86400000);
+
+    const grouped = await prisma.orderItem.groupBy({
+      by: ["productId", "productName"],
+      where: { order: { paymentStatus: "PAID", paidAt: { gte: from, lte: to } } },
+      _sum: { quantity: true, lineTotalCents: true },
+    });
+    const top = grouped
+      .map((row) => ({
+        productId: row.productId,
+        name: row.productName,
+        units: row._sum.quantity ?? 0,
+        salesCents: row._sum.lineTotalCents ?? 0,
+      }))
+      .sort((a, b) => b.units - a.units || b.salesCents - a.salesCents)
+      .slice(0, 5);
+
+    const images = await prisma.productImage.findMany({
+      where: { productId: { in: top.map((item) => item.productId) } },
+      orderBy: { sortOrder: "asc" },
+      select: { productId: true, url: true },
+    });
+    const imageByProduct = new Map<number, string>();
+    for (const image of images) {
+      if (!imageByProduct.has(image.productId)) imageByProduct.set(image.productId, image.url);
+    }
+
+    res.json({
+      items: top.map((item) => ({ ...item, imageUrl: imageByProduct.get(item.productId) ?? null })),
+    });
   } catch (err) {
     next(err);
   }

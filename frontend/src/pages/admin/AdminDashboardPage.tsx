@@ -10,6 +10,7 @@ import {
   type AdminOrderDashboard,
   type AdminOrderListItem,
   type AdminOrderListResponse,
+  type AdminProductListResponse,
 } from "../../lib/adminApi";
 import { fulfillmentBadgeClass, paymentBadgeClass } from "../../lib/adminUi";
 import { formatPriceCents } from "../../lib/format";
@@ -229,6 +230,11 @@ export function AdminDashboardPage() {
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [fulfilment, setFulfilment] = useState<AdminOrderDashboard | null>(null);
   const [alerts, setAlerts] = useState<AdminAlerts | null>(null);
+  const [visits, setVisits] = useState<{ uniqueVisits: number; visitorsNow: number } | null>(null);
+  const [topRings, setTopRings] = useState<
+    { productId: number; name: string; units: number; salesCents: number; imageUrl: string | null }[] | null
+  >(null);
+  const [lowStock, setLowStock] = useState<{ id: number; name: string; lowVariants: number }[] | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -274,6 +280,48 @@ export function AdminDashboardPage() {
       });
   }, []);
 
+  // Store visits for the selected period (anonymous counter).
+  useEffect(() => {
+    const days = PERIODS.find((item) => item.key === period)?.days ?? 30;
+    const end = new Date();
+    const start = new Date(istDayStart(end.getTime()) - (days - 1) * DAY_MS);
+    adminRequest<{ uniqueVisits: number; visitorsNow: number }>(
+      `/api/admin/visits?from=${encodeURIComponent(start.toISOString())}&to=${encodeURIComponent(end.toISOString())}`
+    )
+      .then(setVisits)
+      .catch(() => setVisits(null));
+  }, [period]);
+
+  // Top rings for the selected period.
+  useEffect(() => {
+    const days = PERIODS.find((item) => item.key === period)?.days ?? 30;
+    const end = new Date();
+    const start = new Date(istDayStart(end.getTime()) - (days - 1) * DAY_MS);
+    adminRequest<{ items: { productId: number; name: string; units: number; salesCents: number; imageUrl: string | null }[] }>(
+      `/api/admin/orders/top-rings?from=${encodeURIComponent(start.toISOString())}&to=${encodeURIComponent(end.toISOString())}`
+    )
+      .then((res) => setTopRings(res.items))
+      .catch(() => setTopRings(null));
+  }, [period]);
+
+  // Variants with one item or fewer left.
+  useEffect(() => {
+    adminRequest<AdminProductListResponse>("/api/admin/products?limit=100")
+      .then((res) =>
+        setLowStock(
+          res.items
+            .filter((product) => product.isActive && product.variants.some((variant) => variant.stock <= 1))
+            .map((product) => ({
+              id: product.id,
+              name: product.name,
+              lowVariants: product.variants.filter((variant) => variant.stock <= 1).length,
+            }))
+            .slice(0, 8)
+        )
+      )
+      .catch(() => setLowStock(null));
+  }, []);
+
   const periodConfig = PERIODS.find((item) => item.key === period) ?? PERIODS[2];
   const { current, previous } = useMemo(() => {
     const end = Date.now();
@@ -300,8 +348,8 @@ export function AdminDashboardPage() {
     { label: "Average order value", value: formatPriceCents(current.aov), series: current.series, change: delta(current.aov, previous.aov) },
     { label: "Items sold", value: String(current.items), series: current.series, change: delta(current.items, previous.items) },
     { label: "Refunds", value: formatPriceCents(current.refunds), series: current.series, change: delta(current.refunds, previous.refunds) },
-    { label: "Store visits", value: "\u2014", series: current.series, change: { label: "Not tracked yet", className: "text-stone" } },
-    { label: "Conversion rate", value: "\u2014", series: current.series, change: { label: "Needs visit data", className: "text-stone" } },
+    { label: "Store visits", value: visits ? String(visits.uniqueVisits) : "\u2014", series: current.series, change: { label: "Unique per day", className: "text-stone" } },
+    { label: "Conversion rate", value: visits && visits.uniqueVisits > 0 ? `${((current.orders / visits.uniqueVisits) * 100).toFixed(1)}%` : "\u2014", series: current.series, change: { label: "Paid orders \u00f7 visits", className: "text-stone" } },
   ];
 
   const chips = fulfilment
@@ -312,6 +360,15 @@ export function AdminDashboardPage() {
         { label: "Refunds due", count: fulfilment.refundDue, to: "/admin/orders?filter=REFUND_DUE" },
       ].filter((chip) => chip.count > 0)
     : [];
+
+  const lowStockCount = lowStock?.reduce((sum, item) => sum + item.lowVariants, 0) ?? 0;
+  const allChips = [
+    ...chips,
+    ...(lowStockCount > 0 ? [{ label: "Low stock", count: lowStockCount, to: "/admin/products" }] : []),
+    ...(alerts && alerts.failedEmails.count > 0
+      ? [{ label: "Failed emails", count: alerts.failedEmails.count, to: "/admin/orders" }]
+      : []),
+  ];
 
   return (
     <div>
@@ -353,8 +410,14 @@ export function AdminDashboardPage() {
             </button>
           ))}
         </div>
-        <p className="text-xs uppercase tracking-[0.16em] text-stone">
-          {periodConfig.label} &middot; Online store
+        <p className="flex flex-wrap items-center gap-3 text-xs uppercase tracking-[0.16em] text-stone">
+          <span className="inline-flex items-center gap-1.5">
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${visits ? "bg-emerald-600" : "bg-stone"}`} />
+            Visitors now <span className="text-olive">{visits?.visitorsNow ?? 0}</span>
+          </span>
+          <span>
+            {periodConfig.label} &middot; Online store
+          </span>
         </p>
       </div>
 
@@ -367,9 +430,9 @@ export function AdminDashboardPage() {
         </p>
       </div>
 
-      {chips.length > 0 ? (
+      {allChips.length > 0 ? (
         <div className="mt-6 flex flex-wrap justify-center gap-2">
-          {chips.map((chip) => (
+          {allChips.map((chip) => (
             <Link
               key={chip.label}
               to={chip.to}
@@ -453,8 +516,60 @@ export function AdminDashboardPage() {
         </section>
       </div>
 
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
+        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="top-rings-heading">
+          <h2 id="top-rings-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+            Top rings
+          </h2>
+          {topRings && topRings.length > 0 ? (
+            <ol className="mt-3 divide-y divide-hairline">
+              {topRings.map((ring) => (
+                <li key={ring.productId} className="flex items-center gap-3 py-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-sm border border-hairline bg-parchment">
+                    {ring.imageUrl ? (
+                      <img src={ring.imageUrl} alt="" width={40} height={40} loading="lazy" className="h-full w-full object-cover" />
+                    ) : null}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm text-olive">{ring.name}</span>
+                  <span className="whitespace-nowrap text-xs text-stone">{ring.units} sold</span>
+                  <span className="whitespace-nowrap text-sm tabular-nums text-olive">{formatPriceCents(ring.salesCents)}</span>
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="mt-3 text-sm text-stone">{topRings ? "No sales in this period." : "Loading..."}</p>
+          )}
+        </section>
+
+        <section className="rounded-[14px] border border-hairline bg-linen p-5" aria-labelledby="low-stock-heading">
+          <h2 id="low-stock-heading" className="text-[11px] font-semibold uppercase tracking-[0.18em] text-brass">
+            Low stock
+          </h2>
+          {lowStock && lowStock.length > 0 ? (
+            <ul className="mt-3 divide-y divide-hairline">
+              {lowStock.map((product) => (
+                <li key={product.id} className="flex items-center gap-3 py-3">
+                  <span className="min-w-0 flex-1 truncate text-sm text-olive">{product.name}</span>
+                  <span className="whitespace-nowrap text-xs text-[rgb(var(--color-admin-danger-fg))]">
+                    {product.lowVariants} {product.lowVariants === 1 ? "size" : "sizes"} low
+                  </span>
+                  <Link
+                    to={`/admin/products/${product.id}/edit`}
+                    className="text-xs text-brass underline underline-offset-4 hover:text-olive"
+                  >
+                    Edit
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-3 text-sm text-stone">{lowStock ? "Nothing running low." : "Loading..."}</p>
+          )}
+        </section>
+      </div>
+
       <p className="mt-6 text-xs text-stone">
-        Store visits, conversion rate, top rings and low stock need the visit counter and extra endpoints - not built yet.
+        Sales, refunds and orders use paid orders only; visits are anonymous and counted without cookies.
       </p>
     </div>
   );

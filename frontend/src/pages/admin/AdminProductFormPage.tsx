@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
+import { useUnsavedChanges } from "../../lib/adminLeave";
 import {
   adminRequest,
   adminUploadImage,
@@ -215,6 +216,14 @@ export function AdminProductFormPage() {
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [onHandUploading, setOnHandUploading] = useState(false);
   const [onHandUploadError, setOnHandUploadError] = useState<string | null>(null);
+  const clearLeaveGuard = useUnsavedChanges(
+    {
+      name, slug, description, basePrice, metal, purity, stone, shape, style,
+      weightGrams, hsCode, onHandImageUrl, badge, compareAtPrice, isFeatured,
+      isActive, madeToOrder, dispatchDays, images, variants, optionGroups, pairIds,
+    },
+    !loading
+  );
 
   useEffect(() => {
     if (!id) return;
@@ -548,6 +557,7 @@ export function AdminProductFormPage() {
       } else {
         await adminRequest("/api/admin/products", { method: "POST", csrfToken, body: payload });
       }
+      clearLeaveGuard();
       navigate("/admin/products");
     } catch (err) {
       setFormError(err instanceof Error ? err.message : "Unable to save product.");

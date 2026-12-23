@@ -94,3 +94,30 @@ export function useAdminLeave(): LeaveGuard {
   if (!context) throw new Error("useAdminLeave must be used inside AdminLeaveProvider");
   return context;
 }
+
+/**
+ * Marks the current page dirty when the given form snapshot changes from the
+ * first value seen. Returns a function to call after a successful save (and
+ * before navigating away) to clear the guard.
+ */
+export function useUnsavedChanges(value: unknown, ready = true): () => void {
+  const { setDirty } = useAdminLeave();
+  const baseline = useRef<string | null>(null);
+  const serialized = JSON.stringify(value);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (baseline.current === null) {
+      baseline.current = serialized;
+      return;
+    }
+    setDirty(serialized !== baseline.current);
+  }, [serialized, ready, setDirty]);
+
+  useEffect(() => () => setDirty(false), [setDirty]);
+
+  return useCallback(() => {
+    baseline.current = null;
+    setDirty(false);
+  }, [setDirty]);
+}
