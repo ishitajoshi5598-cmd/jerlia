@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { defaultSelections, fitPurity, puritiesForMetal, sortCarats } from "../src/lib/ringOptions.ts";
+import { defaultSelections, fitPurity, metalChoices, puritiesForMetal, sortCarats } from "../src/lib/ringOptions.ts";
 
 const option = (value, priceAdjustment = 0) => ({ value, label: value, priceAdjustment });
 const values = (options) => options.map((o) => o.value);
@@ -41,4 +41,12 @@ test("a ring opens in its own metal at its listed price, unless the link asks ot
     CARAT: "2ct",
   });
   assert.equal(defaultSelections(ring, { metal: "SILVER" }).METAL_COLOUR, "ROSE_GOLD");
+});
+
+test("metal and purity become one list with only real combinations", () => {
+  const metals = [option("YELLOW_GOLD"), option("PLATINUM")];
+  assert.deepEqual(
+    metalChoices(metals, purities).map((c) => c.metal.value + " " + c.purity.value),
+    ["YELLOW_GOLD 10K", "YELLOW_GOLD 14K", "YELLOW_GOLD 18K", "PLATINUM PT950"],
+  );
 });

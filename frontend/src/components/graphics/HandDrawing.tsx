@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { QUARTER_MM } from "../../lib/ringSize";
 import { stonePaths, type StoneSize } from "../../lib/stoneGeometry";
 
@@ -7,14 +8,16 @@ type Props = {
   /** Inside diameter of the ring, which is also the width of the finger. */
   inside: number;
   metalColor: string;
+  /** Any CSS colour. */
+  skin: string;
   /** Real size on a screen that has been measured; otherwise it fills its box. */
   pxPerMm?: number | null;
   label: string;
 };
 
 /** Everything here is in millimetres, with the ring at 0,0. */
-const TOP = -51;
-const HEIGHT = 66;
+const TOP = -60;
+const HEIGHT = 86;
 const BAND = 2;
 
 type P = [number, number];
@@ -32,26 +35,53 @@ function smooth(points: P[]): string {
   return d;
 }
 
-/** A finger wearing the ring, beside a US quarter, all at one scale. */
-export function HandDrawing({ shape, stone, inside, metalColor, pxPerMm, label }: Props) {
-  const r = inside / 2;
-  const side: P[] = [
-    [1.1 * r, 16],
-    [1.02 * r, 0],
-    [0.96 * r, -11],
-    [1 * r, -21],
-    [0.9 * r, -31],
-    [0.84 * r, -39],
-    [0.6 * r, -46],
-    [0, -49],
+/** One finger, r half as wide as it is thick, with its tip at the given height. */
+function finger(cx: number, r: number, tip: number) {
+  const k = tip / -49;
+  const at = (x: number, y: number): P => [cx + x * r, y < 0 ? y * k : y];
+  const half: P[] = [
+    [1.05, 12],
+    [1.02, 0],
+    [0.96, -11],
+    [1, -21],
+    [0.9, -31],
+    [0.84, -39],
+    [0.6, -46],
   ];
-  const finger = smooth([...side.map(([x, y]): P => [-x, y]), ...side.slice(0, -1).reverse()]);
+  const outline = smooth([
+    ...half.map(([x, y]) => at(-x, y)),
+    at(0, -49),
+    ...[...half].reverse().map(([x, y]) => at(x, y)),
+  ]);
+  const p = (x: number, y: number) =>
+    at(x, y)
+      .map((v) => v.toFixed(2))
+      .join(" ");
+  const nail = `M${p(-0.5, -38)}C${p(-0.5, -35.4)} ${p(0.5, -35.4)} ${p(0.5, -38)}L${p(0.46, -43.5)}C${p(0.4, -47.4)} ${p(-0.4, -47.4)} ${p(-0.46, -43.5)}Z`;
+  const crease = `M${p(-0.42, -21.6)}Q${p(0, -20.8)} ${p(0.42, -21.6)}M${p(-0.3, -19.8)}Q${p(0, -19.1)} ${p(0.3, -19.8)}`;
+  return { outline, nail, crease };
+}
+
+/** A hand wearing the ring, beside a US quarter, all at one scale. */
+export function HandDrawing({ shape, stone, inside, metalColor, skin, pxPerMm, label }: Props) {
+  const fade = useId();
+  const r = inside / 2;
+  const little = { cx: -1.96 * r, r: 0.84 * r, tip: -29 };
+  const middle = { cx: 2.14 * r, r: 1.03 * r, tip: -56 };
+  const index = { cx: 4.26 * r, r: r, tip: -46 };
+  const fingers = [little, index, middle, { cx: 0, r, tip: -49 }].map((f) =>
+    finger(f.cx, f.r, f.tip),
+  );
+  const outer = little.cx - 1.05 * little.r;
+  const inner = index.cx + 1.05 * index.r;
+  const edges = (join: string) =>
+    `M${outer} 12C${outer - 0.2} 17 ${outer + 0.2} 22 ${outer + 0.8} 27${join}${inner + 1.6} 27C${inner + 0.9} 22 ${inner + 0.2} 17 ${inner} 12`;
   const reach = 1.06 * r;
   const band = `M${-reach} 0Q0 ${-BAND} ${reach} 0V${BAND}Q0 0 ${-reach} ${BAND}Z`;
   const paths = stonePaths(shape, stone);
   const coin = QUARTER_MM / 2;
-  const coinX = 1.1 * r + 7 + coin;
-  const left = -1.1 * r - 2;
+  const coinX = inner + 7 + coin;
+  const left = outer - 2;
   const width = coinX + coin + 1 - left;
 
   return (
@@ -59,8 +89,8 @@ export function HandDrawing({ shape, stone, inside, metalColor, pxPerMm, label }
       viewBox={`${left} ${TOP} ${width} ${HEIGHT}`}
       width={pxPerMm ? width * pxPerMm : undefined}
       height={pxPerMm ? HEIGHT * pxPerMm : undefined}
-      className={`shrink-0 [&_path]:[vector-effect:non-scaling-stroke] [&_circle]:[vector-effect:non-scaling-stroke] ${
-        pxPerMm ? "" : "h-auto w-full max-w-[440px]"
+      className={`shrink-0 [&_circle]:[vector-effect:non-scaling-stroke] [&_path]:[vector-effect:non-scaling-stroke] ${
+        pxPerMm ? "" : "h-auto w-[150%] max-w-[640px] sm:w-full"
       }`}
       fill="none"
       strokeLinejoin="round"
@@ -68,21 +98,45 @@ export function HandDrawing({ shape, stone, inside, metalColor, pxPerMm, label }
       role="img"
       aria-label={label}
     >
+      <defs>
+        <linearGradient id={`${fade}-g`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.84" stopColor="white" />
+          <stop offset="1" stopColor="black" />
+        </linearGradient>
+        <mask
+          id={`${fade}-m`}
+          maskUnits="userSpaceOnUse"
+          x={left}
+          y={TOP}
+          width={width}
+          height={HEIGHT}
+        >
+          <rect x={left} y={TOP} width={width} height={HEIGHT} fill={`url(#${fade}-g)`} />
+        </mask>
+      </defs>
+      <g mask={`url(#${fade}-m)`} className="stroke-midnight/50" strokeWidth={1.1}>
+        {fingers.map((f) => (
+          <g key={f.outline}>
+            <path d={f.outline} style={{ fill: skin, transition: "fill 200ms" }} />
+            <path d={f.nail} className="fill-white/40 stroke-midnight/30" />
+            <path d={f.crease} className="stroke-midnight/30" />
+          </g>
+        ))}
+        <path
+          d={`${edges("L")}V11H${outer}Z`}
+          stroke="none"
+          style={{ fill: skin, transition: "fill 200ms" }}
+        />
+        <path d={edges("M")} />
+      </g>
       <g className="stroke-field" strokeWidth={1.1}>
-        <path d={finger} className="fill-white" />
-        <path
-          d={`M${-0.5 * r} -38C${-0.5 * r} -35.4 ${0.5 * r} -35.4 ${0.5 * r} -38L${0.46 * r} -43.5C${0.4 * r} -47.4 ${-0.4 * r} -47.4 ${-0.46 * r} -43.5Z`}
-        />
-        <path
-          d={`M${-0.42 * r} -21.6Q0 -20.8 ${0.42 * r} -21.6M${-0.3 * r} -19.8Q0 -19.1 ${0.3 * r} -19.8`}
-        />
         <circle cx={coinX} cy={0} r={coin} className="fill-white" />
         <circle cx={coinX} cy={0} r={coin - 1.3} opacity={0.5} />
       </g>
-      <text x={coinX} y={-0.3} textAnchor="middle" fontSize={2.7} className="fill-stone">
+      <text x={coinX} y={-0.3} textAnchor="middle" fontSize={3} className="fill-stone">
         US quarter
       </text>
-      <text x={coinX} y={3.4} textAnchor="middle" fontSize={2.3} className="fill-stone">
+      <text x={coinX} y={3.8} textAnchor="middle" fontSize={2.6} className="fill-stone">
         {QUARTER_MM.toFixed(1)} mm
       </text>
       <path

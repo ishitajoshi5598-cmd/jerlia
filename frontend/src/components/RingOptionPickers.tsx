@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import type { MetalChoice } from "../lib/ringOptions";
 import type { ProductOption, ProductVariant } from "../lib/types";
 
 const chosen = "border-blue bg-blue text-paper";
@@ -11,6 +12,15 @@ const grid =
 function columns(count: number, max = 4, maxLg = max) {
   const fit = (limit: number) => Math.min(Math.max(count, 1), limit);
   return { "--cols": fit(max), "--cols-lg": fit(maxLg) } as CSSProperties;
+}
+
+function PickerLabel({ name, value }: { name: string; value?: string | null }) {
+  return (
+    <p className="label">
+      {name}
+      {value ? <span className="ml-3 text-midnight">{value}</span> : null}
+    </p>
+  );
 }
 
 export function MetalPicker({
@@ -64,14 +74,75 @@ export function MetalPicker({
   );
 }
 
+/** Metal and purity in one tap, one row for each metal. */
+export function MetalPurityPicker({
+  choices,
+  metal,
+  purity,
+  onSelect,
+  swatch,
+  describe,
+}: {
+  choices: MetalChoice<ProductOption>[];
+  metal: ProductOption;
+  purity: ProductOption;
+  onSelect: (metal: string, purity: string) => void;
+  swatch: (option: ProductOption) => string;
+  describe: (choice: MetalChoice<ProductOption>) => string;
+}) {
+  const perMetal = Math.max(
+    ...choices.map((c) => choices.filter((o) => o.metal.value === c.metal.value).length),
+  );
+  return (
+    <div>
+      <PickerLabel name="Metal" value={`${purity.label} ${metal.label.toLowerCase()}`} />
+      <div
+        className={`mt-2 ${grid}`}
+        style={columns(perMetal, 3)}
+        role="group"
+        aria-label="Metal and purity"
+      >
+        {choices.map((choice) => {
+          const isSelected =
+            choice.metal.value === metal.value && choice.purity.value === purity.value;
+          return (
+            <button
+              key={`${choice.metal.value}-${choice.purity.value}`}
+              type="button"
+              onClick={() => onSelect(choice.metal.value, choice.purity.value)}
+              aria-pressed={isSelected}
+              aria-label={describe(choice)}
+              className={`flex min-h-[44px] items-center justify-center gap-1.5 border lg:min-h-[38px] bg-white px-1 text-[13px] leading-tight text-midnight transition-colors ${
+                isSelected
+                  ? "border-blue shadow-[inset_0_0_0_1px_rgb(var(--color-blue))]"
+                  : "border-field hover:border-blue"
+              }`}
+            >
+              <span
+                className="block h-[18px] w-[18px] shrink-0 rounded-full border border-midnight/15"
+                style={{ background: swatch(choice.metal) }}
+                aria-hidden="true"
+              />
+              {choice.purity.label} {choice.metal.label.replace(/ gold$/i, "").toLowerCase()}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function ChipPicker({
   label,
+  note,
   options,
   selected,
   onSelect,
   describe,
 }: {
   label: string;
+  /** A short fact about the choice, shown beside the label. */
+  note?: string | null;
   options: ProductOption[];
   selected: string;
   onSelect: (value: string) => void;
@@ -79,7 +150,7 @@ export function ChipPicker({
 }) {
   return (
     <div>
-      <p className="label">{label}</p>
+      <PickerLabel name={label} value={note} />
       <div
         className={`mt-2 ${grid}`}
         style={columns(options.length, 4, 7)}
@@ -93,7 +164,7 @@ export function ChipPicker({
             onClick={() => onSelect(option.value)}
             aria-pressed={option.value === selected}
             aria-label={describe(option)}
-            className={`min-h-[48px] border px-1 text-[15px] font-medium transition-colors ${
+            className={`min-h-[48px] border px-1 lg:min-h-[44px] text-[15px] font-medium transition-colors ${
               option.value === selected ? chosen : open
             }`}
           >
@@ -147,7 +218,7 @@ export function SizePicker({
               onClick={() => onSelect(variant.id)}
               aria-pressed={isSelected}
               aria-label={`Size ${variant.ringSize}${out ? ", out of stock" : ""}`}
-              className={`min-h-[48px] border px-1 text-[15px] font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-stone disabled:line-through ${
+              className={`min-h-[48px] border px-1 lg:min-h-[44px] text-[15px] font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-stone disabled:line-through ${
                 isSelected ? chosen : missing ? "border-danger bg-white text-midnight" : open
               }`}
             >

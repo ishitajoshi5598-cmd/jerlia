@@ -236,53 +236,21 @@ export function TimelineSection({
   );
 }
 
-export function PairItWithSection({
-  products,
-  beside = false,
-}: {
-  products: Product[];
-  /** On computers, share a row with the suggestions that follow. */
-  beside?: boolean;
-}) {
-  const items = products.slice(0, 4);
-  const one = items.length === 1;
-
+/** Three or four matching rings. One or two sit beside the buy buttons instead. */
+export function PairItWithSection({ products }: { products: Product[] }) {
   return (
     <section
-      className={`mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 ${
-        !beside
-          ? "lg:mt-16"
-          : one
-            ? "lg:mt-0 lg:border-t-0 lg:pt-0"
-            : "lg:col-span-2 lg:mt-0 lg:border-t-0 lg:pt-0"
-      }`}
+      className="mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 lg:mt-16"
       aria-labelledby="pair-it-with-heading"
     >
-      <div
-        className={
-          beside ? "lg:flex lg:min-h-[61px] lg:items-end lg:border-b lg:border-line lg:pb-4" : ""
-        }
-      >
-        <h2
-          id="pair-it-with-heading"
-          className={`section-title ${beside ? "lg:text-4xl lg:leading-[1.11] lg:tracking-normal" : ""}`}
-        >
-          Pair it with
-        </h2>
-        <p
-          className={`mt-4 max-w-[44ch] text-base leading-7 text-stone ${beside ? "lg:hidden" : ""}`}
-        >
-          {one ? "A ring" : "Rings"} we chose to sit well beside this one.
-        </p>
-      </div>
-      <div
-        className={`mt-6 grid grid-cols-2 gap-3 md:gap-x-6 ${
-          items.length > 2 ? "md:grid-cols-4" : ""
-        } ${beside ? (one ? "lg:mt-8 lg:grid-cols-1" : "lg:mt-8") : ""} ${
-          !beside && items.length < 3 ? "lg:grid-cols-4" : ""
-        }`}
-      >
-        {items.map((product) => (
+      <h2 id="pair-it-with-heading" className="section-title">
+        Pair it with
+      </h2>
+      <p className="mt-4 max-w-[44ch] text-base leading-7 text-stone">
+        Rings we chose to sit well beside this one.
+      </p>
+      <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-x-6">
+        {products.slice(0, 4).map((product) => (
           <GalleryProductCard key={product.id} product={product} className="h-full" compact />
         ))}
       </div>

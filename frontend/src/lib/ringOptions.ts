@@ -42,6 +42,18 @@ export function defaultOptionValue(options: ProductOption[], preferred?: string)
   return (free.find((option) => option.value === preferred) ?? free[0] ?? options[0]).value;
 }
 
+export type MetalChoice<T> = { metal: T; purity: T };
+
+/** Metal and purity as one decision: 14K yellow, 18K white and so on. */
+export function metalChoices<T extends { value: string }>(
+  metals: T[],
+  purities: T[],
+): MetalChoice<T>[] {
+  return metals.flatMap((metal) =>
+    puritiesForMetal(metal.value, purities).map((purity) => ({ metal, purity })),
+  );
+}
+
 /** Moves the purity to one that exists when the metal has changed. */
 export function fitPurity(groups: ProductOptionGroup[], selections: OptionSelections) {
   const group = groups.find((g) => g.kind === "PURITY" && g.options.length > 0);

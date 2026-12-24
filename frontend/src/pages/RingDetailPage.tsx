@@ -11,13 +11,27 @@ import { ErrorState } from "../components/ErrorState";
 import { PairItWithSection, PromiseSection, TimelineSection } from "../components/RingPageSections";
 import { RingGallery } from "../components/RingGallery";
 import { RingFacts, RingDisclosure, type RingFact } from "../components/RingFacts";
-import { ChipPicker, MetalPicker, SizePicker } from "../components/RingOptionPickers";
+import {
+  ChipPicker,
+  MetalPicker,
+  MetalPurityPicker,
+  SizePicker,
+} from "../components/RingOptionPickers";
+import { PairCards } from "../components/PairCard";
+import { BuyerQuestions } from "../components/BuyerQuestions";
+import { formatStoneSize, parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
 import { DeliveryCheck } from "../components/DeliveryCheck";
 import { TrueSizeSection } from "../components/TrueSizeSection";
 import { circumferenceForSize, readSavedSize } from "../lib/ringSize";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useStickyPanel } from "../lib/useStickyPanel";
-import { defaultSelections, fitPurity, puritiesForMetal, sortCarats } from "../lib/ringOptions";
+import {
+  defaultSelections,
+  fitPurity,
+  metalChoices,
+  puritiesForMetal,
+  sortCarats,
+} from "../lib/ringOptions";
 import { absoluteUrl, productJsonLd } from "../lib/seo";
 import { fromPriceCents } from "../lib/productPrice";
 import { JsonLd } from "../components/JsonLd";
@@ -835,7 +849,11 @@ export function RingDetailPage() {
     { label: "Weight", value: `About ${product.weightGrams} g` },
   ];
   const pairs = product.pairsWith ?? [];
-  const pairBeside = pairs.length > 0 && pairs.length < 3 && related.length > 0;
+  const stoneSize = stoneSizeMm(
+    product.shape,
+    parseCarat(selectedCaratOption?.value),
+    product.stone,
+  );
   const describeOption = (option: { label: string; priceAdjustment: number }) =>
     `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
   const ringUrl =
@@ -927,7 +945,23 @@ export function RingDetailPage() {
               </div>
 
               <div className="mt-5 space-y-5 lg:mt-4 lg:space-y-4">
-                {metalGroup && selectedMetalOption ? (
+                {metalGroup && selectedMetalOption && purityGroup && selectedPurityOption ? (
+                  <MetalPurityPicker
+                    choices={metalChoices(metalGroup.options, purityGroup.options)}
+                    metal={selectedMetalOption}
+                    purity={selectedPurityOption}
+                    onSelect={(metal, purity) => {
+                      selectOption("METAL_COLOUR", metal);
+                      selectOption("PURITY", purity);
+                    }}
+                    swatch={swatchForOption}
+                    describe={({ metal, purity }) =>
+                      `${purity.label} ${metal.label.toLowerCase()}${adjustmentSuffix(
+                        metal.priceAdjustment + purity.priceAdjustment,
+                      )}`
+                    }
+                  />
+                ) : metalGroup && selectedMetalOption ? (
                   <MetalPicker
                     options={metalGroup.options}
                     selected={selectedMetalOption.value}
@@ -936,7 +970,7 @@ export function RingDetailPage() {
                     describe={describeOption}
                   />
                 ) : null}
-                {purityGroup && selectedPurityOption ? (
+                {!metalGroup && purityGroup && selectedPurityOption ? (
                   <ChipPicker
                     label={purityGroup.label || "Purity"}
                     options={purityOptions}
@@ -948,6 +982,7 @@ export function RingDetailPage() {
                 {caratGroup && selectedCaratOption ? (
                   <ChipPicker
                     label={caratGroup.label || "Carat"}
+                    note={stoneSize ? `about ${formatStoneSize(stoneSize)}` : null}
                     options={caratOptions}
                     selected={selectedCaratOption.value}
                     onSelect={(value) => selectOption("CARAT", value)}
@@ -1166,6 +1201,7 @@ export function RingDetailPage() {
                   {returnsLine}
                 </Link>
               </p>
+              {pairs.length > 0 && pairs.length < 3 ? <PairCards products={pairs} /> : null}
             </aside>
           </div>
         </div>
@@ -1251,6 +1287,11 @@ export function RingDetailPage() {
                 </div>
               )}
             </RingDisclosure>
+            <BuyerQuestions
+              madeToOrder={product.madeToOrder}
+              engraved={Boolean(normalizedEngraving)}
+              onSizeGuide={() => setSizeGuideOpen(true)}
+            />
           </RingFacts>
 
           {/* Editable ring-page sections */}
@@ -1264,58 +1305,35 @@ export function RingDetailPage() {
               dispatchDays={product.dispatchDays}
             />
           ) : null}
-          <div
-            className={
-              pairBeside
-                ? "lg:mt-16 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:border-t lg:border-line lg:pt-12"
-                : undefined
-            }
-          >
-            {pairs.length > 0 ? <PairItWithSection products={pairs} beside={pairBeside} /> : null}
+          {pairs.length > 2 ? <PairItWithSection products={pairs} /> : null}
 
-            {/* You may also love */}
-            {related.length > 0 && (
-              <section
-                className={`mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 ${
-                  !pairBeside
-                    ? "lg:mt-16"
-                    : pairs.length === 1
-                      ? "lg:col-span-3 lg:mt-0 lg:border-t-0 lg:pt-0"
-                      : "lg:col-span-2 lg:mt-0 lg:border-t-0 lg:pt-0"
-                }`}
-                aria-labelledby="related-heading"
-              >
-                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-                  <h2
-                    id="related-heading"
-                    className="font-display text-3xl text-midnight md:text-4xl"
-                  >
-                    You may also love
-                  </h2>
-                  <Link
-                    to="/rings"
-                    className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-blue transition-colors hover:text-midnight"
-                  >
-                    View all
-                  </Link>
-                </div>
-                <div
-                  className={`mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6 ${
-                    !pairBeside ? "" : pairs.length === 1 ? "lg:grid-cols-3" : "lg:grid-cols-2"
-                  }`}
+          {/* You may also love */}
+          {related.length > 0 && (
+            <section
+              className="mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 lg:mt-16"
+              aria-labelledby="related-heading"
+            >
+              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+                <h2
+                  id="related-heading"
+                  className="font-display text-3xl text-midnight md:text-4xl"
                 >
-                  {related.map((p, index) => (
-                    <GalleryProductCard
-                      key={p.id}
-                      product={p}
-                      className={`h-full ${pairBeside && index >= 4 - pairs.length ? "lg:hidden" : ""}`}
-                      compact
-                    />
-                  ))}
-                </div>
-              </section>
-            )}
-          </div>
+                  You may also love
+                </h2>
+                <Link
+                  to="/rings"
+                  className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-blue transition-colors hover:text-midnight"
+                >
+                  View all
+                </Link>
+              </div>
+              <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6">
+                {related.map((p) => (
+                  <GalleryProductCard key={p.id} product={p} className="h-full" compact />
+                ))}
+              </div>
+            </section>
+          )}
         </div>
       </main>
 

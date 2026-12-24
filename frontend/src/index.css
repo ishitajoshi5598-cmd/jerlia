@@ -21,6 +21,12 @@
 
   /* Metal swatches: light side, shaded side */
   /* The same metals as flat inks, for drawings. */
+  --skin-1: #f6dccb;
+  --skin-2: #ebc3a6;
+  --skin-3: #d6a27e;
+  --skin-4: #b57f5b;
+  --skin-5: #8a5a3e;
+  --skin-6: #5d3b2a;
   --ink-yellow: #dcc07f;
   --ink-white: #dfe0e3;
   --ink-rose: #e2b1a3;
