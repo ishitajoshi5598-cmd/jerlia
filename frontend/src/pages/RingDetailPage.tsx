@@ -960,7 +960,7 @@ export function RingDetailPage() {
 
             {/* Sticky info panel */}
             <aside
-              className="min-w-0 lg:sticky lg:top-24 lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-2"
+              className="min-w-0 lg:sticky lg:top-24 lg:self-start"
               aria-label="Ring details and options"
             >
               <div className="-mt-1 hidden lg:block">

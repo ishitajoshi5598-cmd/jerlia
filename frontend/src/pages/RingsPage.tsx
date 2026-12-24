@@ -1214,7 +1214,7 @@ export function RingsPage() {
             <aside
               id="rings-sidebar"
               aria-label="Filters"
-              className="hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
+              className="no-scrollbar hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
             >
               <FilterPanel
                 idPrefix="desktop"
