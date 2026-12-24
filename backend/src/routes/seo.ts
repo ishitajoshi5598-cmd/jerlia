@@ -105,13 +105,13 @@ seoRouter.get("/sitemap.xml", async (_req, res, next) => {
   }
 });
 
-// Server-rendered link previews. Production Nginx sends crawler requests for
+// Server-rendered link previews. Production Nginx sends social preview bots for
 // the home page and ring pages here (see frontend/nginx); the SPA keeps serving
 // everyone else. The tags are the only thing bots without JS can read.
 seoRouter.get("/", (_req, res) => {
   res.type("text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300");
-  res.send(renderPreviewHtml(homePreviewMeta(siteUrl())));
+  res.send(renderPreviewHtml(homePreviewMeta(siteUrl()), { noindex: !isSiteIndexable() }));
 });
 
 seoRouter.get("/rings/:slug", async (req, res, next) => {
@@ -134,7 +134,10 @@ seoRouter.get("/rings/:slug", async (req, res, next) => {
     const meta = product ? ringPreviewMeta(product, base) : missingRingPreviewMeta(slug || "unknown", base);
     res.type("text/html; charset=utf-8");
     res.setHeader("Cache-Control", "public, max-age=300");
-    res.send(renderPreviewHtml(meta));
+    // Missing and inactive rings are a real 404 and are never indexable.
+    res
+      .status(product ? 200 : 404)
+      .send(renderPreviewHtml(meta, { noindex: !product || !isSiteIndexable() }));
   } catch (err) {
     next(err);
   }

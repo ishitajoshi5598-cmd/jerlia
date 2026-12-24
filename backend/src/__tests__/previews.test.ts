@@ -13,6 +13,7 @@ let app: import("express").Express;
 const TEST_SITE_URL = "https://jerlia.test";
 const previousSiteUrl = process.env.SITE_URL;
 const previousFrontendUrl = process.env.FRONTEND_URL;
+const previousIndexable = process.env.SITE_INDEXABLE;
 
 function setSiteUrl(value: string | undefined) {
   if (value === undefined) delete process.env.SITE_URL;
@@ -55,6 +56,8 @@ describe("server-rendered link previews", () => {
 
   afterEach(() => {
     setSiteUrl(previousSiteUrl);
+    if (previousIndexable === undefined) delete process.env.SITE_INDEXABLE;
+    else process.env.SITE_INDEXABLE = previousIndexable;
     if (previousFrontendUrl === undefined) delete process.env.FRONTEND_URL;
     else process.env.FRONTEND_URL = previousFrontendUrl;
   });
@@ -98,9 +101,40 @@ describe("server-rendered link previews", () => {
     expect(metaContent(res.text, "og:image")).toBe(`${TEST_SITE_URL}/uploads/alpha-photo-1200w.jpg`);
   });
 
-  it("falls back to the site preview for unknown ring slugs", async () => {
+  it("adds a canonical link and is noindex unless SITE_INDEXABLE=true", async () => {
     setSiteUrl(TEST_SITE_URL);
-    const res = await request(app).get("/rings/does-not-exist").expect(200);
+    const noindex = '<meta name="robots" content="noindex, nofollow" />';
+    for (const path of ["/", "/rings/alpha-diamond-solitaire"]) {
+      delete process.env.SITE_INDEXABLE;
+      const hidden = await request(app).get(path).expect(200);
+      expect(hidden.text).toContain(noindex);
+      expect(hidden.text).toContain(`<link rel="canonical" href="${TEST_SITE_URL}${path}" />`);
+
+      process.env.SITE_INDEXABLE = "true";
+      const indexable = await request(app).get(path).expect(200);
+      expect(indexable.text).not.toContain("noindex");
+    }
+  });
+
+  it("answers 404 and noindex for an inactive ring without leaking its name", async () => {
+    setSiteUrl(TEST_SITE_URL);
+    process.env.SITE_INDEXABLE = "true";
+    const ring = await prisma.product.update({
+      where: { slug: "alpha-diamond-solitaire" },
+      data: { isActive: false },
+    });
+    try {
+      const res = await request(app).get(`/rings/${ring.slug}`).expect(404);
+      expect(res.text).toContain("noindex");
+      expect(res.text).not.toContain(ring.name);
+    } finally {
+      await prisma.product.update({ where: { id: ring.id }, data: { isActive: true } });
+    }
+  });
+
+  it("answers 404 with the site preview for unknown ring slugs", async () => {
+    setSiteUrl(TEST_SITE_URL);
+    const res = await request(app).get("/rings/does-not-exist").expect(404);
     expect(res.text).toContain("<title>Jerlia | Rings Made to Order</title>");
     expect(metaContent(res.text, "og:url")).toBe(`${TEST_SITE_URL}/rings/does-not-exist`);
     expect(metaContent(res.text, "og:image")).toBe(`${TEST_SITE_URL}/og-image.jpg`);

@@ -30,6 +30,7 @@ CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0", "--port", "5173"]
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
 COPY nginx/default.conf /etc/nginx/conf.d/default.conf
+COPY nginx/preview-bots.conf /etc/nginx/conf.d/preview-bots.conf
 COPY nginx/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY nginx/app-server.conf /etc/nginx/snippets/app-server.conf
 COPY --from=build /app/dist /usr/share/nginx/html

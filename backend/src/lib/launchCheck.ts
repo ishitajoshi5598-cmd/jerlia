@@ -65,11 +65,19 @@ export const KNOWN_TEST_SELLER_VALUES = [
 
 const TEST_VALUE_MARKERS = /(TEST|SAMPLE|DUMMY|PLACEHOLDER|EXAMPLE|XXXX|0000000)/;
 
+/**
+ * Made-up PAN shapes. An IEC is a PAN and a GSTIN contains one, so both are
+ * covered: one letter repeated five times plus 0000 (AAAAA0000A), or the
+ * widely used ABCDE1234F sample.
+ */
+const FAKE_PAN = /([A-Z])\1{4}0000[A-Z]|ABCDE1234F/;
+
 export function isTestSellerValue(value: string | null | undefined): boolean {
   const normalized = (value ?? "").trim().toUpperCase();
   if (!normalized) return false;
   if (TEST_VALUE_MARKERS.test(normalized)) return true;
   const compact = normalized.replace(/[^A-Z0-9]/g, "");
+  if (FAKE_PAN.test(compact)) return true;
   return KNOWN_TEST_SELLER_VALUES.some((known) => compact === known);
 }
 
@@ -173,6 +181,18 @@ export function checkLaunchDbState(db: LaunchCheckDbState): LaunchCheckItem[] {
         ["sellerLutReference", seller.sellerLutReference],
       ]
     : [];
+  const blankFields = sellerFields.filter(([, value]) => !value?.trim()).map(([field]) => field);
+  items.push({
+    label: "Seller details are all filled in",
+    ok: seller !== null && blankFields.length === 0,
+    detail:
+      seller === null
+        ? "StoreSettings row is missing"
+        : blankFields.length > 0
+          ? `blank: ${blankFields.join(", ")}`
+          : undefined,
+  });
+
   const testFields = sellerFields
     .filter(([, value]) => /TEST/i.test(value ?? ""))
     .map(([field]) => field);

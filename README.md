@@ -236,6 +236,7 @@ Edit `.env.production`:
   `postgresql://jerlia:<POSTGRES_PASSWORD>@db:5432/jerlia?schema=public`
 - `FRONTEND_URL`: the public site URL (`https://shop.example.com`). For a local HTTP test use `http://localhost:8080`.
 - `SITE_URL`: optional; used for canonical URLs in `sitemap.xml` and `robots.txt` (defaults to `FRONTEND_URL`).
+- `SITE_INDEXABLE` and `DEMO_MODE`: read from `.env.production` only (never from the development `.env`). Both are off when unset.
 - Leave `ADMIN_EMAIL` and `ADMIN_PASSWORD` empty unless you are creating an admin (next steps).
 - Keep `PAYMENT_PROVIDER=razorpay` (or unset). Production refuses `PAYMENT_PROVIDER=fake` at startup and never enables the fake provider.
 - Optional Razorpay test-mode keys: `RAZORPAY_KEY_ID` (must start with `rzp_test_`), `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Leave them empty to disable online checkout, or set all three to accept test payments. Live keys are rejected at startup. Never commit these values.
@@ -384,13 +385,17 @@ bash scripts/restore.sh uploads backups/<timestamp>/uploads.tar.gz backups/uploa
 Replace every demo placeholder before announcing the store. The backend ships a launch check that connects to the database in `DATABASE_URL` and prints a PASS/FAIL list, exiting non-zero when anything fails:
 
 ```bash
+# Development
 docker compose exec backend npm run launch-check
+
+# Production (the image contains only compiled code)
+docker compose -f docker-compose.prod.yml exec backend npm run launch-check:prod
 ```
 
 It checks that:
 
 - no active product name starts with `DEMO`, no `ProductImage` or uploaded file is named `demo-shop-*`, and no active product still uses a bundled `/images/rings/*.svg` placeholder;
-- the StoreSettings seller fields contain no `TEST` text and the GSTIN / IEC / LUT reference are not test values;
+- the StoreSettings seller fields are all filled in, contain no `TEST` text, and the GSTIN / IEC / LUT reference are not test values;
 - no policy page contains `DRAFT` or `REVIEW WITH LAWYER`, and the contact page has an email address;
 - `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` present (presence only; values are never printed);
 - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `STORE_ALERT_EMAIL` and `TRACKING_LINK_SECRET` are present and `SITE_URL` is https;

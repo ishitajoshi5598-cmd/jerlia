@@ -159,6 +159,35 @@ describe("launch check", () => {
     expect(missingSettings.find((item) => item.label.includes('"TEST"'))?.ok).toBe(false);
   });
 
+  it("fails when any seller detail is blank or missing", () => {
+    const label = "Seller details are all filled in";
+    const find = (sellerDetails: LaunchCheckDbState["sellerDetails"]) =>
+      checkLaunchDbState({ ...goodDb(), sellerDetails }).find((item) => item.label === label);
+
+    expect(find(goodDb().sellerDetails)?.ok).toBe(true);
+    for (const field of [
+      "sellerLegalName",
+      "sellerAddress",
+      "sellerGstin",
+      "sellerIec",
+      "sellerLutReference",
+    ] as const) {
+      for (const blank of [null, "", "   "]) {
+        const item = find({ ...goodDb().sellerDetails!, [field]: blank });
+        expect(item?.ok).toBe(false);
+        expect(item?.detail).toContain(field);
+      }
+    }
+    expect(find(null)?.ok).toBe(false);
+  });
+
+  it("recognises made-up PAN-based IEC and GSTIN values", () => {
+    for (const fake of ["AAAAA0000A", "zzzzz0000z", "ABCDE1234F", "24AAAAA0000A1Z5"]) {
+      expect(isTestSellerValue(fake)).toBe(true);
+    }
+    expect(isTestSellerValue("AAACJ1234K")).toBe(false);
+  });
+
   it("fails on draft policy pages and a contact page without an email", () => {
     const drafts = checkLaunchDbState({
       ...goodDb(),

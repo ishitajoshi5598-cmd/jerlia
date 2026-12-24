@@ -1,9 +1,9 @@
 /**
- * Server-rendered link previews for the home page and ring pages. Social and
- * search crawlers do not run the SPA, so production Nginx sends bot requests
+ * Server-rendered link previews for the home page and ring pages. Social
+ * preview bots do not run the SPA, so production Nginx sends their requests
  * for those two page types to the backend, which answers with this minimal
- * HTML document containing the meta tags. Everyone else keeps getting the
- * normal SPA shell.
+ * HTML document containing the meta tags. Everyone else, including search
+ * engines, keeps getting the normal SPA shell.
  */
 import { isOriginalImage, variantFilename } from "./imageVariants";
 
@@ -91,7 +91,7 @@ export function missingRingPreviewMeta(slug: string, base: string): LinkPreviewM
   };
 }
 
-export function renderPreviewHtml(meta: LinkPreviewMeta): string {
+export function renderPreviewHtml(meta: LinkPreviewMeta, options: { noindex: boolean }): string {
   const title = escapeHtml(meta.title);
   const description = escapeHtml(meta.description);
   const ogUrl = escapeHtml(meta.ogUrl);
@@ -102,7 +102,10 @@ export function renderPreviewHtml(meta: LinkPreviewMeta): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>${title}</title>
-    <meta name="description" content="${description}" />
+    <meta name="description" content="${description}" />${
+      options.noindex ? '\n    <meta name="robots" content="noindex, nofollow" />' : ""
+    }
+    <link rel="canonical" href="${ogUrl}" />
     <meta property="og:title" content="${title}" />
     <meta property="og:description" content="${description}" />
     <meta property="og:url" content="${ogUrl}" />
