@@ -4,8 +4,6 @@ import { RingSpin } from "./RingSpin";
 import { ShapeIcon } from "./ShapeIcon";
 import type { ProductImage } from "../lib/types";
 
-const FIRST_PHOTOS = 4;
-
 type Props = {
   images: ProductImage[];
   shape: string | null;
@@ -15,16 +13,14 @@ type Props = {
   onOpen: (index: number) => void;
 };
 
-/** Phones swipe through the photos; computers see several large ones at once. */
+/** Phones swipe through the photos; computers scroll down through all of them. */
 export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
   const strip = useRef<HTMLDivElement | null>(null);
   const [current, setCurrent] = useState(0);
-  const [showAll, setShowAll] = useState(false);
 
   // A new metal can bring a new set of photos.
   useEffect(() => {
     setCurrent(0);
-    setShowAll(false);
     strip.current?.scrollTo({ left: 0, behavior: "instant" });
   }, [images]);
 
@@ -46,7 +42,6 @@ export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
   }
 
   const slides = images.length + (videoUrl ? 1 : 0);
-  const shown = showAll ? images : images.slice(0, FIRST_PHOTOS);
   return (
     <>
       <div className="relative -mx-5 sm:-mx-8 lg:hidden">
@@ -113,8 +108,8 @@ export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
           </div>
         ) : null}
         <div className="grid grid-cols-2 gap-2">
-          {shown.map((image, index) => {
-            const wide = index === 0 && shown.length % 2 === 1;
+          {images.map((image, index) => {
+            const wide = index === 0 && images.length % 2 === 1;
             return (
               <button
                 key={`${image.url}-${index}`}
@@ -139,16 +134,6 @@ export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
             );
           })}
         </div>
-        {images.length > FIRST_PHOTOS ? (
-          <button
-            type="button"
-            onClick={() => setShowAll((value) => !value)}
-            aria-expanded={showAll}
-            className="btn-secondary mt-4"
-          >
-            {showAll ? "Show fewer photos" : `Show all ${images.length} photos`}
-          </button>
-        ) : null}
       </div>
     </>
   );

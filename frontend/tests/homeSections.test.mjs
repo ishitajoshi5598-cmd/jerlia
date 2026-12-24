@@ -90,7 +90,7 @@ test("ring detail page keeps the 60/40 gallery, lightbox, ships-by and one facts
   assert.match(page, /lg:grid-cols-\[minmax\(0,3fr\)_minmax\(0,2fr\)\]/);
   assert.match(page, /lg:sticky/);
   assert.match(page, /aria-modal="true"/);
-  assert.match(page, /Dispatch in \{product\.dispatchDays\} days/);
+  assert.doesNotMatch(page, /Dispatch in/);
   assert.match(page, /Insured shipping to the USA/);
   assert.match(page, /Duties shown at checkout/);
   assert.match(page, /<RingGallery/);

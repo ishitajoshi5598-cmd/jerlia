@@ -666,6 +666,17 @@ h2,
 }
 
 /* Reduced motion: no transforms, no transitions, everything visible. */
+/* The tick that draws itself once a ring is in the bag. */
+.tick-draw {
+  stroke-dasharray: 1;
+  animation: tick-draw 320ms ease-out both;
+}
+@keyframes tick-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

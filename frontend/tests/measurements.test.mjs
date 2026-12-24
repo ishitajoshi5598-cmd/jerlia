@@ -9,12 +9,6 @@ import {
   diameterForSize,
 } from "../src/lib/ringSize.ts";
 import { formatStoneSize, parseCarat, stonePaths, stoneSizeMm } from "../src/lib/stoneGeometry.ts";
-import {
-  arrivesBy,
-  deliveryWindow,
-  parseDateInput,
-  parseTransit,
-} from "../src/lib/deliveryEstimate.ts";
 import { plainCase } from "../src/lib/plainCase.ts";
 import { daysUntil, dueLabel } from "../src/lib/workshopDates.ts";
 
@@ -65,21 +59,6 @@ test("stone sizes are close to trade charts and unknown stones give no figure", 
     const paths = stonePaths(shape, stoneSizeMm(shape, 1));
     assert.doesNotMatch(paths.outline + paths.facets, /NaN|undefined/);
   }
-});
-
-test("delivery estimates come only from numbers the owner wrote", () => {
-  assert.deepEqual(parseTransit("7–10 business days"), { min: 7, max: 10, business: true });
-  assert.deepEqual(parseTransit("2-3 weeks"), { min: 14, max: 21, business: false });
-  assert.equal(parseTransit("soon"), null);
-  assert.equal(deliveryWindow(5, "soon"), null);
-
-  // Thursday 24 December 2026, 3 days to make, 7 to 10 business days to arrive.
-  const window = deliveryWindow(3, "7–10 business days", new Date(2026, 11, 24, 15));
-  assert.deepEqual(window, { earliest: new Date(2027, 0, 7), latest: new Date(2027, 0, 12) });
-  assert.equal(arrivesBy(new Date(2027, 0, 12), window), "yes");
-  assert.equal(arrivesBy(new Date(2027, 0, 11), window), "close");
-  assert.equal(arrivesBy(new Date(2027, 0, 6), window), "no");
-  assert.equal(parseDateInput("2027-02-31"), null);
 });
 
 test("text typed in capitals is set in sentence case and names keep theirs", () => {

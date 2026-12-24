@@ -257,9 +257,9 @@ export function HeroSlider({
 
 /** The pair in a toi et moi ring: two half carat stones, one carat together. */
 const PAIR = ["PEAR", "EMERALD"] as const;
-const ROW_SCALE = 8;
+const ROW_HEIGHT = 64;
 
-/* 3. Shop by shape: the twelve cuts at one carat, drawn to one scale. */
+/* 3. Shop by shape: the twelve cuts at one carat, all drawn equally tall. */
 export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
   const countFor = (value: string) => shapes.find((shape) => shape.value === value)?.count ?? 0;
 
@@ -268,11 +268,11 @@ export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
       <div className="container-page">
         <div className="grid gap-x-12 gap-y-4 lg:grid-cols-12 lg:items-end">
           <h2 id="shape-row-heading" className="section-title lg:col-span-6">
-            Every shape at one carat
+            Shop by shape
           </h2>
           <p className="max-w-lg text-base leading-7 text-stone lg:col-span-6">
-            All drawn to the same scale, from typical proportions. The weight is equal, but a
-            marquise looks far longer on the hand than a round.
+            Choose the outline you like. The figure under each one is its typical length at one
+            carat.
           </p>
         </div>
 
@@ -291,12 +291,21 @@ export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
                 >
                   <span className="flex h-24 items-end justify-center gap-0.5 text-blue transition-transform duration-300 ease-soft group-hover:-translate-y-1">
                     {size ? (
-                      <StoneDrawing shape={shape.value} size={size} pxPerMm={ROW_SCALE} />
+                      <StoneDrawing
+                        shape={shape.value}
+                        size={size}
+                        pxPerMm={ROW_HEIGHT / size.length}
+                      />
                     ) : (
                       PAIR.map((stone) => {
                         const half = stoneSizeMm(stone, 0.5);
                         return half ? (
-                          <StoneDrawing key={stone} shape={stone} size={half} pxPerMm={ROW_SCALE} />
+                          <StoneDrawing
+                            key={stone}
+                            shape={stone}
+                            size={half}
+                            pxPerMm={ROW_HEIGHT / half.length}
+                          />
                         ) : null;
                       })
                     )}
@@ -342,7 +351,7 @@ export function NewInSection({ tabs }: { tabs: PublicProductTab[] }) {
           <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:gap-6 lg:grid-cols-4">
             {newIn.slice(0, 4).map((product) => (
               <li key={product.id} className="min-w-0">
-                <GalleryProductCard product={product} className="h-full" />
+                <GalleryProductCard product={product} className="h-full" showMetals={false} />
               </li>
             ))}
           </ul>

@@ -14,24 +14,18 @@ import { RingFacts, RingDisclosure, type RingFact } from "../components/RingFact
 import {
   CaratPicker,
   MetalPicker,
-  MetalPurityPicker,
+  PurityPicker,
   SizePicker,
 } from "../components/RingOptionPickers";
 import { PairCards } from "../components/PairCard";
 import { BuyerQuestions } from "../components/BuyerQuestions";
 import { formatStoneSize, parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
-import { DeliveryCheck } from "../components/DeliveryCheck";
+import { EngravingPreview } from "../components/EngravingPreview";
 import { TrueSizeSection } from "../components/TrueSizeSection";
 import { circumferenceForSize, readSavedSize } from "../lib/ringSize";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useStickyPanel } from "../lib/useStickyPanel";
-import {
-  defaultSelections,
-  fitPurity,
-  metalChoices,
-  puritiesForMetal,
-  sortCarats,
-} from "../lib/ringOptions";
+import { defaultSelections, fitPurity, puritiesForMetal, sortCarats } from "../lib/ringOptions";
 import { absoluteUrl, productJsonLd } from "../lib/seo";
 import { fromPriceCents } from "../lib/productPrice";
 import { JsonLd } from "../components/JsonLd";
@@ -47,6 +41,7 @@ import {
   formatStone,
   metalSwatchBackground,
 } from "../lib/catalog";
+import { flyToBag } from "../lib/flyToBag";
 import { addToCart, lineKey, readCart, type SelectedOption } from "../lib/cart";
 import { validateEngravingInput, ENGRAVING_MAX_LENGTH } from "../lib/engraving";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
@@ -421,6 +416,7 @@ export function RingDetailPage() {
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<{ ok: boolean; text: string } | null>(null);
+  const [justAdded, setJustAdded] = useState(false);
   const [buyButtonsVisible, setBuyButtonsVisible] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
@@ -685,9 +681,20 @@ export function RingDetailPage() {
     };
   }
 
-  function handleAddToCart() {
+  // The button says "Added" for a moment, then is ready again.
+  useEffect(() => {
+    if (!justAdded) return;
+    const timer = window.setTimeout(() => setJustAdded(false), 2500);
+    return () => window.clearTimeout(timer);
+  }, [justAdded]);
+
+  function handleAddToCart(event: React.MouseEvent<HTMLElement>) {
     if (askForSize()) return;
     const result = addConfiguredRing();
+    if (result.ok) {
+      setJustAdded(true);
+      flyToBag(event.currentTarget, images[0]?.url);
+    }
     if (result.message) setConfirmation({ ok: result.ok, text: result.message });
   }
 
@@ -849,7 +856,7 @@ export function RingDetailPage() {
       : []),
     { label: "Weight", value: `About ${product.weightGrams} g` },
   ];
-  // A ring sold in one metal still shows its purities as discs of that metal.
+  // A ring sold in one metal still shows that colour.
   const ringMetal = { value: product.metal, label: formatMetal(product.metal), priceAdjustment: 0 };
   const pairs = product.pairsWith ?? [];
   const stoneSize = stoneSizeMm(
@@ -954,41 +961,25 @@ export function RingDetailPage() {
               </div>
 
               <div className="mt-5 space-y-5 lg:mt-4 lg:space-y-4">
-                {metalGroup && selectedMetalOption && purityGroup && selectedPurityOption ? (
-                  <MetalPurityPicker
-                    choices={metalChoices(metalGroup.options, purityGroup.options)}
-                    metal={selectedMetalOption}
-                    purity={selectedPurityOption}
-                    onSelect={(metal, purity) => {
-                      selectOption("METAL_COLOUR", metal);
-                      selectOption("PURITY", purity);
-                    }}
-                    swatch={swatchForOption}
-                    describe={({ metal, purity }) =>
-                      `${purity.label} ${metal.label.toLowerCase()}${adjustmentSuffix(
-                        metal.priceAdjustment + purity.priceAdjustment,
-                      )}`
+                <MetalPicker
+                  options={metalGroup?.options ?? [ringMetal]}
+                  selected={selectedMetalOption?.value ?? ringMetal.value}
+                  onSelect={(value) => {
+                    if (metalGroup) selectOption("METAL_COLOUR", value);
+                  }}
+                  swatch={swatchForOption}
+                  describe={describeOption}
+                />
+                {selectedPurityOption ? (
+                  <PurityPicker
+                    options={
+                      metalGroup
+                        ? purityOptions
+                        : puritiesForMetal(product.metal, purityGroup?.options ?? [])
                     }
-                  />
-                ) : metalGroup && selectedMetalOption ? (
-                  <MetalPicker
-                    options={metalGroup.options}
-                    selected={selectedMetalOption.value}
-                    onSelect={(value) => selectOption("METAL_COLOUR", value)}
-                    swatch={swatchForOption}
+                    selected={selectedPurityOption.value}
+                    onSelect={(value) => selectOption("PURITY", value)}
                     describe={describeOption}
-                  />
-                ) : null}
-                {!metalGroup && purityGroup && selectedPurityOption ? (
-                  <MetalPurityPicker
-                    choices={metalChoices([ringMetal], purityOptions)}
-                    metal={ringMetal}
-                    purity={selectedPurityOption}
-                    onSelect={(_, purity) => selectOption("PURITY", purity)}
-                    swatch={swatchForOption}
-                    describe={({ purity }) =>
-                      `${purity.label} ${ringMetal.label.toLowerCase()}${adjustmentSuffix(purity.priceAdjustment)}`
-                    }
                   />
                 ) : null}
                 {caratGroup && selectedCaratOption ? (
@@ -1099,15 +1090,10 @@ export function RingDetailPage() {
                           Use letters, numbers, spaces and basic punctuation only.
                         </p>
                       )}
-                      <div className="mt-3 rounded-sm border border-champagne bg-paper px-4 py-3">
-                        <p className="label">Engraving preview</p>
-                        <p
-                          className="mt-1 break-words font-accent text-2xl text-midnight"
-                          aria-live="polite"
-                        >
-                          {engravingTrimmed || "Your engraving"}
-                        </p>
-                      </div>
+                      <EngravingPreview
+                        text={engravingTrimmed}
+                        metal={selectedMetalOption?.value ?? product.metal}
+                      />
                     </div>
                   )}
                 </div>
@@ -1145,9 +1131,26 @@ export function RingDetailPage() {
                   type="button"
                   onClick={handleAddToCart}
                   disabled={soldOut || engravingInvalid}
-                  className="w-full"
+                  className="w-full gap-2"
                 >
-                  Add to bag
+                  {justAdded ? (
+                    <>
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2.2"
+                        aria-hidden="true"
+                      >
+                        <path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} className="tick-draw" />
+                      </svg>
+                      Added
+                    </>
+                  ) : (
+                    "Add to bag"
+                  )}
                 </Button>
                 <button
                   type="button"
@@ -1158,32 +1161,6 @@ export function RingDetailPage() {
                   Buy now
                 </button>
               </div>
-
-              <ul
-                className="mt-5 space-y-2 border-y border-line py-4 xl:grid xl:grid-cols-3 xl:gap-4 xl:space-y-0"
-                aria-label="Order facts"
-              >
-                <li className="flex items-center gap-2.5">
-                  <TrustLineIcon name="box" className="h-5 w-5 shrink-0 text-blue" />
-                  <span className="text-[13px] leading-5 text-stone">
-                    Dispatch in {product.dispatchDays} days
-                  </span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <TrustLineIcon name="shield" className="h-5 w-5 shrink-0 text-blue" />
-                  <span className="text-[13px] leading-5 text-stone">
-                    Insured shipping to the USA
-                  </span>
-                </li>
-                <li className="flex items-center gap-2.5">
-                  <TrustLineIcon name="receipt" className="h-5 w-5 shrink-0 text-blue" />
-                  <span className="text-[13px] leading-5 text-stone">Duties shown at checkout</span>
-                </li>
-              </ul>
-              <DeliveryCheck
-                dispatchDays={product.dispatchDays}
-                deliveryText={settings?.ringPageSections?.timeline?.deliveryDaysText}
-              />
 
               {confirmation && (
                 <div
@@ -1198,6 +1175,21 @@ export function RingDetailPage() {
                 </div>
               )}
 
+              <ul
+                className="mt-5 space-y-2 border-y border-line py-4 xl:grid xl:grid-cols-2 xl:gap-4 xl:space-y-0"
+                aria-label="Order facts"
+              >
+                <li className="flex items-center gap-2.5">
+                  <TrustLineIcon name="shield" className="h-5 w-5 shrink-0 text-blue" />
+                  <span className="text-[13px] leading-5 text-stone">
+                    Insured shipping to the USA
+                  </span>
+                </li>
+                <li className="flex items-center gap-2.5">
+                  <TrustLineIcon name="receipt" className="h-5 w-5 shrink-0 text-blue" />
+                  <span className="text-[13px] leading-5 text-stone">Duties shown at checkout</span>
+                </li>
+              </ul>
               {soldOut && (
                 <p className="mt-3 text-sm text-stone">Every size of this ring is out of stock.</p>
               )}

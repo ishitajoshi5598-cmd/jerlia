@@ -380,7 +380,6 @@ export function Header() {
   const isShapesActive = pathname === "/shapes";
   const isGiftGuideActive = pathname === "/" && hash === "#gift-guide";
   const isSizeGuideActive = pathname === "/ring-size-guide";
-  const isTrackActive = pathname === "/track" || pathname.startsWith("/track/");
 
   function closeMenus() {
     setMegaOpen(null);
@@ -477,12 +476,6 @@ export function Header() {
       to: "/ring-size-guide",
       active: isSizeGuideActive,
     },
-    {
-      key: "track",
-      label: "Track your order",
-      to: "/track",
-      active: isTrackActive,
-    },
   ];
 
   const mobileGroups: Array<{
@@ -561,7 +554,6 @@ export function Header() {
     { label: "Size guide", to: "/ring-size-guide" },
     { label: "About", to: "/about" },
     { label: "Contact", to: "/contact" },
-    { label: "Track your order", to: "/track" },
   ];
 
   return (
@@ -830,14 +822,6 @@ export function Header() {
               >
                 Size guide
               </Link>
-              <Link
-                to="/track"
-                className={navLinkClass(isTrackActive)}
-                aria-current={isTrackActive ? "page" : undefined}
-                onClick={closeMenus}
-              >
-                Track order
-              </Link>
             </nav>
 
           <div className="flex items-center justify-end gap-0.5">
@@ -856,6 +840,7 @@ export function Header() {
             <button
               ref={cartButtonRef}
               type="button"
+              data-bag-button
               className="inline-flex h-11 items-center gap-2 px-2 text-midnight transition-colors hover:text-blue"
               aria-label={`Bag, ${count} item${count === 1 ? "" : "s"}`}
               aria-haspopup="dialog"

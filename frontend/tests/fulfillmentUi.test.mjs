@@ -239,15 +239,13 @@ test("/track page is noindex and renders only safe customer-facing fields", () =
   );
 });
 
-test("Track your order links exist in the footer, header and order confirmation page", () => {
+test("Track your order links exist in the footer and order confirmation page", () => {
   const footer = read("src/components/Footer.tsx");
   assert.match(footer, /\{ to: "\/track", label: "Track your order" \}/);
 
   const header = read("src/components/Header.tsx");
-  assert.match(header, /const isTrackActive = pathname === "\/track" \|\| pathname\.startsWith\("\/track\/"\)/);
-  assert.match(header, /\{\s*key: "track",\s*label: "Track your order",\s*to: "\/track",/);
-  assert.match(header, /\{ label: "Track your order", to: "\/track" \}/);
-  assert.match(header, /to="\/track"[\s\S]*?Track order\s*<\/Link>/);
+  // The owner asked for a shorter menu, so the header no longer repeats it.
+  assert.doesNotMatch(header, /"\/track"/);
 
   const confirmation = read("src/pages/OrderConfirmationPage.tsx");
   assert.match(confirmation, /Fulfilment status/);

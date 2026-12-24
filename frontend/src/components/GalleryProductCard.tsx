@@ -24,6 +24,8 @@ type Props = {
   compact?: boolean;
   /** Rings-page grid keeps the same card, with a two-line name. */
   variant?: "default" | "catalog";
+  /** The row of metal colours under the price. */
+  showMetals?: boolean;
 };
 
 /**
@@ -38,6 +40,7 @@ export function GalleryProductCard({
   metal = null,
   compact = false,
   variant = "default",
+  showMetals = true,
 }: Props) {
   const [activeMetal, setActiveMetal] = useState<string>(metal ?? product.metal);
 
@@ -162,7 +165,7 @@ export function GalleryProductCard({
             ) : null}
           </p>
 
-          {swatches.length > 0 ? (
+          {showMetals && swatches.length > 0 ? (
             <div
               className="-ml-2.5 mt-1 flex items-center"
               role="group"

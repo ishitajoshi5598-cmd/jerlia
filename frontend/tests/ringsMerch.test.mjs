@@ -50,7 +50,7 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   // Options are full-width button grids with thumb-sized targets.
   const pickers = read("src/components/RingOptionPickers.tsx");
   assert.match(page, /<MetalPicker/);
-  assert.match(page, /<MetalPurityPicker/);
+  assert.match(page, /<PurityPicker/);
   assert.match(page, /<CaratPicker/);
   assert.match(page, /<SizePicker/);
   assert.match(pickers, /aria-label="Metal colour"/);
@@ -63,11 +63,12 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   assert.match(page, /Buy now/);
   assert.match(page, /className="btn-secondary w-full"/);
 
-  // Three facts with line icons.
-  assert.match(page, /Dispatch in \{product\.dispatchDays\} days/);
+  // Two facts with line icons.
+  // No arrival or dispatch estimate beside the buy buttons.
+  assert.doesNotMatch(page, /Dispatch in|DeliveryCheck/);
   assert.match(page, /Insured shipping to the USA/);
   assert.match(page, /Duties shown at checkout/);
-  assert.match(page, /<TrustLineIcon name="box"/);
+  assert.match(page, /<TrustLineIcon name="shield"/);
 
   // Care and shipping open in place, under the facts.
   assert.match(page, /<RingDisclosure title="Care">/);
