@@ -471,6 +471,33 @@ describe("Cart, settings & Orders API", () => {
       .expect(400);
     expect(badEmail.body.error).toBe("Invalid request");
 
+    for (const phone of ["", "555123", "+91 98765 43210", "call me 5551234567"]) {
+      await request(app)
+        .post("/api/orders")
+        .send(
+          validPayload({
+            idempotencyKey: "idem_bad_phone_123456",
+            customer: { name: "J", email: "j@example.com", phone },
+            items: [{ variantId: variant.id, quantity: 1 }],
+          })
+        )
+        .expect(400);
+    }
+
+    const goodAddress = validPayload({ items: [] }).shippingAddress;
+    for (const city of ["12345", "Austin2", "New@York"]) {
+      await request(app)
+        .post("/api/orders")
+        .send(
+          validPayload({
+            idempotencyKey: "idem_bad_city_1234567",
+            shippingAddress: { ...goodAddress, city },
+            items: [{ variantId: variant.id, quantity: 1 }],
+          })
+        )
+        .expect(400);
+    }
+
     const missingAddress = await request(app)
       .post("/api/orders")
       .send(validPayload({ idempotencyKey: "idem_bad_addr_1234567", shippingAddress: { line1: "", city: "", state: "", postalCode: "", country: "" }, items: [{ variantId: variant.id, quantity: 1 }] }))

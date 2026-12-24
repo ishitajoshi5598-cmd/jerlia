@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router";
 import { Layout } from "../components/Layout";
 import { FakePaymentScreen } from "../components/FakePaymentScreen";
 import { LineOptions } from "../components/LineOptions";
+import { ProblemDialog, type Problem } from "../components/ProblemDialog";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { readCart, clearCart } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
+import { cityProblem, phoneDigits, phoneProblem } from "../lib/contactRules";
 import { formatPriceCents } from "../lib/format";
 import { PAYMENT_METHOD } from "../lib/payment";
 import { US_COUNTRY_NAME, US_STATES, US_ZIP_PATTERN } from "../lib/usStates";
@@ -51,10 +54,11 @@ function validate(values: FormData): FormErrors {
   else if (values.name.trim().length > 120) errors.name = "Name is too long.";
   if (!values.email.trim()) errors.email = "Email is required.";
   else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email.trim())) errors.email = "Enter a valid email address.";
-  if (!values.phone.trim()) errors.phone = "Phone number is required.";
-  else if (values.phone.trim().length < 7) errors.phone = "Enter a valid phone number.";
+  const phone = phoneProblem(values.phone);
+  if (phone) errors.phone = phone;
   if (!values.line1.trim()) errors.line1 = "Address line 1 is required.";
-  if (!values.city.trim()) errors.city = "City is required.";
+  const city = cityProblem(values.city);
+  if (city) errors.city = city;
   if (!values.state.trim()) errors.state = "Select a US state.";
   else if (!US_STATES.some((s) => s.code === values.state)) errors.state = "Select a valid US state.";
   if (!values.postalCode.trim()) errors.postalCode = "ZIP code is required.";
@@ -135,6 +139,7 @@ export function CheckoutPage() {
   const navigate = useNavigate();
   const [form, setForm] = useState<FormData>(emptyForm);
   const [errors, setErrors] = useState<FormErrors>({});
+  const [popup, setPopup] = useState<{ title: string; problems: Problem[] } | null>(null);
   const [touched, setTouched] = useState<Partial<Record<keyof FormData, boolean>>>({});
   const [submitting, setSubmitting] = useState(false);
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -188,16 +193,22 @@ export function CheckoutPage() {
     void loadSettings();
   }, [loadCart, loadSettings]);
 
-  // Checkout errors (for example after a failed or closed payment) are shown
-  // above the submit button. Bring the alert into view and move focus to it so
-  // it is not missed, especially on phones.
+  // Checkout errors (for example after a failed or closed payment) pop up, and
+  // stay above the submit button afterwards. While Razorpay is open it shows
+  // its own message, so the pop-up waits until that window is gone.
+  const formError = submitting ? undefined : errors.form;
   useEffect(() => {
-    if (!errors.form) return;
-    const alert = formErrorRef.current;
-    if (!alert) return;
-    alert.focus({ preventScroll: true });
-    alert.scrollIntoView({ behavior: "instant", block: "center" });
-  }, [errors]);
+    if (formError) setPopup({ title: "Order not placed", problems: [{ message: formError }] });
+  }, [formError]);
+
+  /** Leaves the pop-up at the field to fix, or at the message by the button. */
+  function closePopup(fieldId?: string) {
+    // The page behind cannot take focus until the pop-up is really gone.
+    flushSync(() => setPopup(null));
+    const target = fieldId ? document.getElementById(fieldId) : formErrorRef.current;
+    target?.focus({ preventScroll: true });
+    target?.scrollIntoView({ behavior: "instant", block: "center" });
+  }
 
   const hasLines = lines.length > 0;
   const issues = useMemo(() => lines.map((l) => lineIssue(l)).filter((x): x is string => Boolean(x)), [lines]);
@@ -246,7 +257,7 @@ export function CheckoutPage() {
         customer: {
           name: form.name.trim(),
           email: form.email.trim(),
-          phone: form.phone.trim(),
+          phone: `+1${phoneDigits(form.phone)}`,
         },
         shippingAddress: {
           line1: form.line1.trim(),
@@ -398,7 +409,14 @@ export function CheckoutPage() {
       state: true,
       postalCode: true,
     });
-    if (Object.keys(nextErrors).length > 0) return;
+    const problems = (Object.keys(emptyForm) as (keyof FormData)[]).flatMap((key) => {
+      const message = nextErrors[key];
+      return message ? [{ message, fieldId: `checkout-${key}` }] : [];
+    });
+    if (problems.length > 0) {
+      setPopup({ title: "Please check your details", problems });
+      return;
+    }
     if (!hasLines || hasIssues) return;
     if (!settings || !settings.configured || !settings.onlinePaymentAvailable) {
       setErrors({ form: checkoutBlockedReason || "Checkout is currently unavailable." });
@@ -475,7 +493,7 @@ export function CheckoutPage() {
         prefill: {
           name: form.name.trim(),
           email: form.email.trim(),
-          contact: form.phone.trim(),
+          contact: `+1${phoneDigits(form.phone)}`,
         },
         notes: { orderNumber },
         theme: { color: "#0F4C81" },
@@ -535,7 +553,13 @@ export function CheckoutPage() {
   const field = (
     key: keyof FormData,
     label: string,
-    opts?: { type?: string; autoComplete?: string; required?: boolean; placeholder?: string }
+    opts?: {
+      type?: string;
+      autoComplete?: string;
+      required?: boolean;
+      placeholder?: string;
+      hint?: string;
+    }
   ) => {
     const id = `checkout-${key}`;
     const error = touched[key] ? errors[key] : undefined;
@@ -556,9 +580,14 @@ export function CheckoutPage() {
           onChange={(e) => setField(key, e.target.value)}
           onBlur={() => onBlur(key)}
           aria-invalid={Boolean(error)}
-          aria-describedby={error ? `${id}-error` : undefined}
+          aria-describedby={error ? `${id}-error` : opts?.hint ? `${id}-hint` : undefined}
           className="input-base mt-2"
         />
+        {opts?.hint && !error && (
+          <p id={`${id}-hint`} className="mt-2 text-sm text-stone">
+            {opts.hint}
+          </p>
+        )}
         {error && <p id={`${id}-error`} className="mt-2 text-sm text-danger" role="status">{error}</p>}
       </div>
     );
@@ -566,6 +595,7 @@ export function CheckoutPage() {
 
   return (
     <Layout hideBackLink={Boolean(fakePayment)}>
+      {popup && !fakePayment ? <ProblemDialog {...popup} onClose={closePopup} /> : null}
       <main className="container-page py-12 md:py-20">
         <h1 className="font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">Checkout</h1>
         <p className="mt-4 text-base leading-7 text-stone">
@@ -627,7 +657,12 @@ export function CheckoutPage() {
                   <legend className="text-sm font-medium text-midnight">Contact</legend>
                   {field("name", "Full name", { autoComplete: "name" })}
                   {field("email", "Email", { type: "email", autoComplete: "email" })}
-                  {field("phone", "Phone", { type: "tel", autoComplete: "tel", placeholder: "+1 555 000 0000" })}
+                  {field("phone", "Phone", {
+                    type: "tel",
+                    autoComplete: "tel",
+                    placeholder: "555 000 0000",
+                    hint: "10-digit US number",
+                  })}
                 </fieldset>
 
                 <fieldset className="space-y-5 border-t border-line pt-8">

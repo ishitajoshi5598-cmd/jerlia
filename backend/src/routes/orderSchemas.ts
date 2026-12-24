@@ -67,7 +67,13 @@ export type CartQuoteQuery = z.infer<typeof cartQuoteQuerySchema>;
 const shippingAddressSchema = z.object({
   line1: z.string().trim().min(1, "Address line 1 is required").max(120),
   line2: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(120).optional()),
-  city: z.string().trim().min(1, "City is required").max(80),
+  // Letters, plus the marks real names use: St. Louis, Coeur d'Alene, Winston-Salem.
+  city: z
+    .string()
+    .trim()
+    .min(1, "City is required")
+    .max(80)
+    .regex(/^\p{L}[\p{L} .'\u2019-]*$/u, "City name can only have letters"),
   state: z
     .string()
     .trim()
@@ -106,7 +112,16 @@ export const createOrderSchema = z.object({
   customer: z.object({
     name: z.string().trim().min(1, "Name is required").max(120),
     email: z.string().trim().pipe(z.email("Enter a valid email address").max(254)),
-    phone: z.string().trim().min(7, "Phone number is required").max(30),
+    // US numbers: 10 digits, with or without +1, always stored as +15551234567.
+    phone: z
+      .string()
+      .trim()
+      .min(1, "Phone number is required")
+      .max(30)
+      .regex(/^[\d\s().+-]+$/, "Phone number must be 10 digits")
+      .transform((value) => value.replace(/\D/g, "").replace(/^1/, ""))
+      .refine((digits) => digits.length === 10, { message: "Phone number must be 10 digits" })
+      .transform((digits) => `+1${digits}`),
   }),
   shippingAddress: shippingAddressSchema,
   items: z
