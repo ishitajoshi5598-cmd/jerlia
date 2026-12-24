@@ -251,7 +251,7 @@ export function PairItWithSection({ products }: { products: Product[] }) {
       </p>
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-x-6">
         {products.slice(0, 4).map((product) => (
-          <GalleryProductCard key={product.id} product={product} className="h-full" compact />
+          <GalleryProductCard key={product.id} product={product} className="h-full" compact showMetals={false} />
         ))}
       </div>
     </section>

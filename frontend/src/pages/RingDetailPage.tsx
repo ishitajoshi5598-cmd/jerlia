@@ -1350,7 +1350,7 @@ export function RingDetailPage() {
               </div>
               <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6">
                 {related.map((p) => (
-                  <GalleryProductCard key={p.id} product={p} className="h-full" compact />
+                  <GalleryProductCard key={p.id} product={p} className="h-full" compact showMetals={false} />
                 ))}
               </div>
             </section>
