@@ -47,13 +47,15 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   assert.match(page, /text-\[28px\][^"]*sm:text-\[32px\]/);
   assert.match(page, /aria-live="polite"/);
 
-  // Metal names are complete and wrap instead of truncating.
-  assert.match(page, /flex flex-wrap gap-2" role="group" aria-label="Metal colour"/);
-  assert.match(page, /whitespace-normal break-words text-midnight/);
-
-  // Purity and carat are outlined blue, filled when selected.
-  assert.match(page, /border-blue bg-transparent text-blue/);
-  assert.match(page, /border-blue bg-blue text-paper/);
+  // Options are full-width button grids with thumb-sized targets.
+  const pickers = read("src/components/RingOptionPickers.tsx");
+  assert.match(page, /<MetalPicker/);
+  assert.match(page, /<ChipPicker/);
+  assert.match(page, /<SizePicker/);
+  assert.match(pickers, /aria-label="Metal colour"/);
+  assert.match(pickers, /min-h-\[48px\]/);
+  assert.match(pickers, /min-h-\[72px\]/);
+  assert.doesNotMatch(pickers, /truncate/);
 
   // Buy actions.
   assert.match(page, /Add to bag/);
@@ -66,15 +68,10 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   assert.match(page, /Duties shown at checkout/);
   assert.match(page, /<TrustLineIcon name="box"/);
 
-  // Tabs.
-  for (const label of ["Details", "Care", "Shipping & returns"]) {
-    assert.match(page, new RegExp(`label: "${label.replace("&", "&")}"`));
-  }
-  assert.match(page, /role="tablist"/);
-  assert.match(page, /aria-selected=\{selected\}/);
-  assert.match(page, /role="tabpanel"/);
-  // Tabs are sentence case: the uppercase transform is overridden.
-  assert.match(page, /className="tab-btn normal-case tracking-normal"/);
+  // Care and shipping open in place, under the facts.
+  assert.match(page, /<RingDisclosure title="Care">/);
+  assert.match(page, /<RingDisclosure title="Shipping and returns">/);
+  assert.doesNotMatch(page, /role="tablist"/);
 
   // Pairs well with and the sticky phone bar.
   assert.match(page, /<PairItWithSection/);

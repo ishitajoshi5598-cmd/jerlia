@@ -1,0 +1,131 @@
+import { useEffect, useRef, useState } from "react";
+import { ResponsiveImage } from "./ResponsiveImage";
+import { ShapeIcon } from "./ShapeIcon";
+import type { ProductImage } from "../lib/types";
+
+const FIRST_PHOTOS = 4;
+
+type Props = {
+  images: ProductImage[];
+  shape: string | null;
+  onOpen: (index: number) => void;
+};
+
+/** Phones swipe through the photos; computers see several large ones at once. */
+export function RingGallery({ images, shape, onOpen }: Props) {
+  const strip = useRef<HTMLDivElement | null>(null);
+  const [current, setCurrent] = useState(0);
+  const [showAll, setShowAll] = useState(false);
+
+  // A new metal can bring a new set of photos.
+  useEffect(() => {
+    setCurrent(0);
+    setShowAll(false);
+    strip.current?.scrollTo({ left: 0, behavior: "instant" });
+  }, [images]);
+
+  if (images.length === 0) {
+    return (
+      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-4 bg-mist text-blue lg:aspect-square">
+        <ShapeIcon shape={shape ?? ""} className="h-20 w-20 lg:h-28 lg:w-28" />
+        <p className="text-sm text-stone">Photo coming soon</p>
+      </div>
+    );
+  }
+
+  const shown = showAll ? images : images.slice(0, FIRST_PHOTOS);
+  return (
+    <>
+      <div className="relative -mx-5 sm:-mx-8 lg:hidden">
+        <div
+          ref={strip}
+          role="group"
+          tabIndex={0}
+          aria-label={`Ring photos, ${images.length} in total. Swipe to see more.`}
+          onScroll={(event) => {
+            const { scrollLeft, clientWidth } = event.currentTarget;
+            if (clientWidth > 0) setCurrent(Math.round(scrollLeft / clientWidth));
+          }}
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-mist"
+        >
+          {images.map((image, index) => (
+            <button
+              key={`${image.url}-${index}`}
+              type="button"
+              onClick={() => onOpen(index)}
+              aria-label={`Enlarge photo ${index + 1}: ${image.altText}`}
+              className="aspect-square w-full shrink-0 snap-center snap-always sm:aspect-[4/3]"
+            >
+              <ResponsiveImage
+                src={image.url}
+                alt={image.altText}
+                width={1000}
+                height={1000}
+                sizes="100vw"
+                loading={index === 0 ? "eager" : "lazy"}
+                className="h-full w-full object-cover"
+              />
+            </button>
+          ))}
+        </div>
+        {images.length > 1 ? (
+          <>
+            <span className="pointer-events-none absolute bottom-4 right-4 bg-midnight/85 px-2.5 py-1 text-[13px] font-medium tabular-nums text-paper">
+              {current + 1} / {images.length}
+            </span>
+            <div className="flex gap-1 px-5 pt-2 sm:px-8" aria-hidden="true">
+              {images.map((image, index) => (
+                <span
+                  key={`${image.url}-${index}`}
+                  className={`h-[3px] flex-1 transition-colors ${
+                    index === current ? "bg-blue" : "bg-line"
+                  }`}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
+      </div>
+
+      <div className="hidden lg:block">
+        <div className="grid grid-cols-2 gap-2">
+          {shown.map((image, index) => {
+            const wide = index === 0 && shown.length % 2 === 1;
+            return (
+              <button
+                key={`${image.url}-${index}`}
+                type="button"
+                onClick={() => onOpen(index)}
+                aria-label={`Enlarge photo ${index + 1}: ${image.altText}`}
+                className={`detail-zoom block cursor-zoom-in overflow-hidden bg-mist ${
+                  wide ? "col-span-2 aspect-square" : "aspect-[4/5]"
+                }`}
+              >
+                <ResponsiveImage
+                  src={image.url}
+                  alt={image.altText}
+                  width={wide ? 1200 : 800}
+                  height={wide ? 1200 : 1000}
+                  sizes={wide ? "56vw" : "28vw"}
+                  loading={index < 2 ? "eager" : "lazy"}
+                  fetchPriority={index === 0 ? "high" : undefined}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+            );
+          })}
+        </div>
+        {images.length > FIRST_PHOTOS ? (
+          <button
+            type="button"
+            onClick={() => setShowAll((value) => !value)}
+            aria-expanded={showAll}
+            className="btn-secondary mt-4"
+          >
+            {showAll ? "Show fewer photos" : `Show all ${images.length} photos`}
+          </button>
+        ) : null}
+      </div>
+    </>
+  );
+}

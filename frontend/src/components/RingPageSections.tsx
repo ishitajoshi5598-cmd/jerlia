@@ -97,7 +97,7 @@ export function PromiseSection({
       >
         {hasImage ? (
           <figure className="min-w-0">
-            <MediaFrame className="aspect-[4/5]">
+            <MediaFrame className="aspect-[4/3] lg:aspect-[4/5]">
               <ResponsiveImage
                 src={promise.imageUrl ?? ""}
                 alt={promise.caption || promise.heading}
@@ -228,35 +228,30 @@ export function TimelineSection({
 
 export function PairItWithSection({ products }: { products: Product[] }) {
   const items = products.slice(0, 4);
-  const desktopCols =
-    items.length === 4
-      ? "md:grid-cols-4"
-      : items.length === 3
-        ? "md:grid-cols-3"
-        : items.length === 2
-          ? "md:grid-cols-2"
-          : "md:max-w-md md:grid-cols-1";
+  const few = items.length < 3;
 
   return (
     <section
-      className="mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12"
+      className={`mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 ${
+        few ? "lg:grid lg:grid-cols-12 lg:gap-12" : ""
+      }`}
       aria-labelledby="pair-it-with-heading"
     >
-      <h2 id="pair-it-with-heading" className="section-title">
-        Pair it with
-      </h2>
+      <div className="lg:col-span-6">
+        <h2 id="pair-it-with-heading" className="section-title">
+          Pair it with
+        </h2>
+        <p className="mt-4 max-w-[44ch] text-base leading-7 text-stone">
+          {items.length === 1 ? "A ring" : "Rings"} we chose to sit well beside this one.
+        </p>
+      </div>
       <div
-        className={`no-scrollbar mt-6 grid grid-cols-2 gap-3 border-y border-line bg-mist sm:-mx-8 sm:mt-7 sm:flex sm:snap-x sm:snap-mandatory sm:gap-0 sm:overflow-x-auto md:mx-0 md:grid md:overflow-visible ${desktopCols}`}
+        className={`mt-6 grid grid-cols-2 gap-3 md:gap-x-6 ${
+          few ? "lg:col-span-6 lg:mt-0" : "md:grid-cols-4"
+        }`}
       >
-        {items.map((product, index) => (
-          <div
-            key={product.id}
-            className={`min-w-0 bg-mist sm:w-[72%] sm:shrink-0 sm:snap-start ${
-              index < items.length - 1 ? "sm:border-r sm:border-line" : ""
-            }`}
-          >
-            <GalleryProductCard product={product} className="h-full" compact />
-          </div>
+        {items.map((product) => (
+          <GalleryProductCard key={product.id} product={product} className="h-full" compact />
         ))}
       </div>
     </section>

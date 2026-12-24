@@ -85,7 +85,7 @@ test("hero heading underlines one word and headlines stay short", () => {
   assert.ok(headline.split(/\s+/).filter(Boolean).length <= 6, `hero headline is too long: ${headline}`);
 });
 
-test("ring detail page keeps the 60/40 gallery, lightbox, ships-by and story band", () => {
+test("ring detail page keeps the 60/40 gallery, lightbox, ships-by and one facts section", () => {
   const page = read("src/pages/RingDetailPage.tsx");
   assert.match(page, /lg:grid-cols-\[minmax\(0,3fr\)_minmax\(0,2fr\)\]/);
   assert.match(page, /lg:sticky/);
@@ -93,13 +93,16 @@ test("ring detail page keeps the 60/40 gallery, lightbox, ships-by and story ban
   assert.match(page, /Dispatch in \{product\.dispatchDays\} days/);
   assert.match(page, /Insured shipping to the USA/);
   assert.match(page, /Duties shown at checkout/);
-  assert.match(page, /id="ring-story-heading"/);
+  assert.match(page, /<RingGallery/);
+  assert.match(read("src/components/RingGallery.tsx"), /snap-mandatory/);
+  assert.match(page, /<RingFacts/);
+  // The dark band that repeated the ring name is gone.
+  assert.doesNotMatch(page, /ring-story-heading/);
   assert.match(page, /onTouchStart/);
   assert.match(page, /Escape/);
   assert.match(page, /PromiseSection/);
   assert.match(page, /TimelineSection/);
   assert.match(page, /PairItWithSection/);
-  assert.match(page, /media-frame|MediaFrame/);
   assert.match(page, /hideBackLink/);
 });
 
