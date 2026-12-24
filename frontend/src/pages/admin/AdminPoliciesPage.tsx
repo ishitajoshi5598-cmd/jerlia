@@ -50,9 +50,8 @@ export function AdminPoliciesPage() {
       <p className="text-[13px] text-stone">Store</p>
       <h1 className="mt-2 font-serif text-4xl text-midnight">Policy pages</h1>
       <p className="mt-4 max-w-2xl text-sm leading-7 text-midnight">
-        Edit the pages linked in the storefront footer and at checkout. The seeded content is a
-        draft outline only, not finished legal wording. Review every page with a lawyer before
-        relying on it.
+        Edit the pages linked in the storefront footer and at checkout. Fill in every [ADD: ...] with your own
+        details, and have a lawyer review each page before launch.
       </p>
 
       {loading && <p className="mt-8 text-sm text-midnight">Loading policy pages…</p>}

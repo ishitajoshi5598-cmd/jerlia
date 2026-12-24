@@ -35,6 +35,24 @@ function renderPolicyContent(content: string): ReactNode[] {
       );
     }
 
+    if (lines.length === 1 && lines[0].startsWith("## ")) {
+      return (
+        <h2 key={index} className="pt-5 font-display text-2xl leading-tight text-midnight">
+          {lines[0].slice(3)}
+        </h2>
+      );
+    }
+
+    if (lines.every((line) => /^\d+\. /.test(line))) {
+      return (
+        <ol key={index} className="list-decimal space-y-2 pl-5">
+          {lines.map((line, lineIndex) => (
+            <li key={lineIndex}>{line.replace(/^\d+\. /, "")}</li>
+          ))}
+        </ol>
+      );
+    }
+
     if (lines.length > 0 && lines.every((line) => line.startsWith("- "))) {
       return (
         <ul key={index} className="list-disc space-y-2 pl-5">
@@ -115,10 +133,10 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
           <div className="mt-10 max-w-3xl border-t border-line pt-8">
             {isDraft && (
               <p className="mb-6 border border-champagne bg-champagne/25 px-4 py-3 text-sm text-midnight" role="note">
-                This policy is a draft outline awaiting legal review and is not finished legal wording.
+                This page is a draft. A lawyer still has to review it, so it may change.
               </p>
             )}
-            <div className="space-y-5 text-sm leading-7 text-stone">
+            <div className="space-y-5 text-base leading-7 text-stone">
               {renderPolicyContent(page.content)}
             </div>
             <p className="mt-8 border-t border-line pt-4 text-xs text-stone">

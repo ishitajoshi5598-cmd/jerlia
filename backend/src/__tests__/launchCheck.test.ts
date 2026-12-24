@@ -198,6 +198,16 @@ describe("launch check", () => {
     expect(isTestSellerValue("AAACJ1234K")).toBe(false);
   });
 
+  it("fails while a policy page still has a gap to fill in", () => {
+    const items = checkLaunchDbState({
+      ...goodDb(),
+      policyPages: [{ slug: "contact", content: "care@jerlia.com\n[ADD: full business address]" }],
+    });
+    expect(items.filter((item) => !item.ok).map((item) => item.label)).toEqual([
+      "No policy page still has an [ADD: ...] gap",
+    ]);
+  });
+
   it("fails on draft policy pages and a contact page without an email", () => {
     const drafts = checkLaunchDbState({
       ...goodDb(),

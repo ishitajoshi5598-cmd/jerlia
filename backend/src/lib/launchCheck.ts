@@ -244,6 +244,13 @@ export function checkLaunchDbState(db: LaunchCheckDbState): LaunchCheckItem[] {
     detail: draftPages.length > 0 ? `pages: ${draftPages.map((page) => page.slug).join(", ")}` : undefined,
   });
 
+  const unfilledPages = db.policyPages.filter((page) => /\[ADD\b/i.test(page.content));
+  items.push({
+    label: "No policy page still has an [ADD: ...] gap",
+    ok: unfilledPages.length === 0,
+    detail: unfilledPages.length > 0 ? `pages: ${unfilledPages.map((page) => page.slug).join(", ")}` : undefined,
+  });
+
   const contactPage = db.policyPages.find((page) => page.slug === "contact");
   const contactHasEmail = Boolean(contactPage && EMAIL_PATTERN.test(contactPage.content));
   items.push({

@@ -129,8 +129,8 @@ export function AdminPolicyEditPage() {
       <p className="mt-4 text-[13px] text-stone">Policy page at /{page.slug}</p>
       <h1 className="mt-2 font-serif text-4xl text-midnight">Edit {page.title}</h1>
       <p className="mt-4 max-w-2xl text-sm leading-7 text-midnight">
-        The text below is an editable draft outline, not finished legal wording. Check with a lawyer
-        before relying on it.
+        Replace every [ADD: ...] with your own details. When a lawyer has approved the text, delete the
+        draft marker line at the top.
       </p>
 
       {isDraft && (
@@ -181,8 +181,9 @@ export function AdminPolicyEditPage() {
             className={`${inputClass} font-sans leading-7`}
           />
           <p className="mt-2 text-xs text-stone">
-            Separate paragraphs with a blank line. Lines starting with &ldquo;- &rdquo; become a
-            bulleted list. Start the content with [{DRAFT_MARKER}] while it is still a draft.
+            Separate paragraphs with a blank line. Start a line with &ldquo;## &rdquo; for a heading,
+            &ldquo;- &rdquo; for a bulleted list or &ldquo;1. &rdquo; for numbered steps. Keep{" "}
+            {DRAFT_MARKER} as the first line while the page is still a draft.
           </p>
         </div>
 

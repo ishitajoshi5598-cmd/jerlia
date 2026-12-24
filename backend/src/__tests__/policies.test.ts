@@ -1,8 +1,11 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { readFileSync } from "fs";
+import { join } from "path";
 import request from "supertest";
 import bcrypt from "bcryptjs";
 import { disconnectTestDb, prisma, resetAndSeedTestDb } from "./helpers";
 import { resetLoginRateLimit } from "../lib/loginRateLimit";
+import { POLICY_PAGE_SEEDS } from "../lib/policyDrafts";
 
 let app: import("express").Express;
 
@@ -66,7 +69,8 @@ describe("Editable policy pages", () => {
       expect(page.title.length).toBeGreaterThan(0);
       expect(page.description).toBeTruthy();
       expect(page.content).toContain(DRAFT_MARKER);
-      expect(page.content).toMatch(/not finished legal wording/i);
+      expect(page.content).toMatch(/^## /m);
+      expect(page.content).not.toMatch(/draft outline/i);
       expect(page.updatedAt).toBeTruthy();
     }
 
@@ -82,6 +86,18 @@ describe("Editable policy pages", () => {
     await request(app).get("/api/policies/cookies").expect(400);
     await prisma.policyPage.delete({ where: { slug: "privacy" } });
     await request(app).get("/api/policies/privacy").expect(404);
+  });
+
+  it("ships the same text in the migration as in the seeds", () => {
+    const sql = readFileSync(
+      join(__dirname, "../../prisma/migrations/20261224180000_write_policy_pages/migration.sql"),
+      "utf8"
+    ).replace(/\r\n/g, "\n");
+    for (const seed of POLICY_PAGE_SEEDS) {
+      expect(sql).toContain(`$policy$${seed.content}$policy$`);
+    }
+    // Only untouched outlines are replaced, never text the owner wrote.
+    expect(sql.match(/LIKE '%This is a draft outline only, not finished legal wording\.%'/g)).toHaveLength(5);
   });
 
   it("lets an authenticated admin edit policies with CSRF and validation, reflected publicly", async () => {

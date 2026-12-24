@@ -423,7 +423,7 @@ It checks that:
 
 - no active product name starts with `DEMO`, no `ProductImage` or uploaded file is named `demo-shop-*`, and no active product still uses a bundled `/images/rings/*.svg` placeholder;
 - the StoreSettings seller fields are all filled in, contain no `TEST` text, and the GSTIN / IEC / LUT reference are not test values;
-- no policy page contains `DRAFT` or `REVIEW WITH LAWYER`, and the contact page has an email address;
+- no policy page contains `DRAFT`, `REVIEW WITH LAWYER` or an unfilled `[ADD: ...]` gap, and the contact page has an email address;
 - `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` present, and the key id is a live one (values are never printed);
 - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `STORE_ALERT_EMAIL` and `TRACKING_LINK_SECRET` are present and `SITE_URL` is https;
 - `ADMIN_PASSWORD` is no longer set (remove it after the admin account exists);
