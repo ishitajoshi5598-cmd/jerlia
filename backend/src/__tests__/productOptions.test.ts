@@ -255,6 +255,35 @@ describe("Product options, engraving, configurator settings & snapshots", () => 
       expect(normalizeEngravingText("  A & J  ")).toBe("A & J");
     });
 
+    it("keeps gold purities on gold and platinum purities on platinum", () => {
+      const option = (value: string, priceAdjustment = 0) => ({
+        value,
+        label: value,
+        priceAdjustment,
+        enabled: true,
+      });
+      const groups = (purities: string[]) => [
+        {
+          kind: "METAL_COLOUR" as const,
+          label: "Metal colour",
+          options: [option("YELLOW_GOLD"), option("PLATINUM")],
+        },
+        { kind: "PURITY" as const, label: "Purity", options: purities.map((p) => option(p)) },
+      ];
+      const choose = (metal: string, purity: string, purities = ["10K", "PT950"]) =>
+        resolveSelectedOptions(groups(purities), [
+          { kind: "METAL_COLOUR", value: metal },
+          { kind: "PURITY", value: purity },
+        ]).ok;
+
+      expect(choose("PLATINUM", "PT950")).toBe(true);
+      expect(choose("YELLOW_GOLD", "10K")).toBe(true);
+      expect(choose("PLATINUM", "10K")).toBe(false);
+      expect(choose("YELLOW_GOLD", "PT950")).toBe(false);
+      // No platinum purity saved: the ring stays buyable.
+      expect(choose("PLATINUM", "10K", ["10K"])).toBe(true);
+    });
+
     it("requires one enabled selection per active option group and rejects unknown or disabled values", () => {
       const groups = [
         {

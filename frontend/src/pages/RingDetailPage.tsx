@@ -613,6 +613,12 @@ export function RingDetailPage() {
     return tagged.length > 0 ? tagged : baseImages;
   }, [baseImages, metalImageValue]);
 
+  // Says so when the chosen colour has no photos of its own.
+  const photoMetal = images.find((img) => img.metal)?.metal ?? null;
+  const photosDiffer = Boolean(
+    selectedMetalValue && photoMetal && photoMetal !== selectedMetalValue,
+  );
+
   const chosenOptions: SelectedOption[] = useMemo(() => {
     if (!product) return [];
     const chosen: SelectedOption[] = [];
@@ -970,6 +976,11 @@ export function RingDetailPage() {
                   swatch={swatchForOption}
                   describe={describeOption}
                 />
+                {photosDiffer && photoMetal ? (
+                  <p className="!mt-2 text-sm leading-6 text-stone">
+                    Photos show this ring in {formatMetal(photoMetal).toLowerCase()}.
+                  </p>
+                ) : null}
                 {selectedPurityOption ? (
                   <PurityPicker
                     options={

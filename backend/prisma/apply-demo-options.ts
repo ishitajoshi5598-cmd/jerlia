@@ -3,8 +3,8 @@
  *
  * Applies the configurator demo options to every product whose name starts
  * with "DEMO – " in the development database:
- * - Metal colour: Yellow gold / White gold / Rose gold (all +$0)
- * - Purity: 10K (-$150), 14K (+$0), 18K (+$350)
+ * - Metal colour: Yellow gold / White gold / Rose gold / Platinum (all +$0)
+ * - Purity: 10K (-$150), 14K (+$0), 18K (+$350), PT950 (+$350)
  * - Carat: 1ct (+$0), 1.5ct (+$600), 2ct (+$1,200), 3ct (+$2,600)
  * - madeToOrder = true, dispatchDays = 15
  *
@@ -29,6 +29,7 @@ const DEMO_OPTION_GROUPS: Prisma.ProductOptionGroupCreateWithoutProductInput[] =
         { value: "YELLOW_GOLD", label: "Yellow gold", priceAdjustment: 0, enabled: true, sortOrder: 1 },
         { value: "WHITE_GOLD", label: "White gold", priceAdjustment: 0, enabled: true, sortOrder: 2 },
         { value: "ROSE_GOLD", label: "Rose gold", priceAdjustment: 0, enabled: true, sortOrder: 3 },
+        { value: "PLATINUM", label: "Platinum", priceAdjustment: 0, enabled: true, sortOrder: 4 },
       ],
     },
   },
@@ -41,6 +42,7 @@ const DEMO_OPTION_GROUPS: Prisma.ProductOptionGroupCreateWithoutProductInput[] =
         { value: "10K", label: "10K", priceAdjustment: -15000, enabled: true, sortOrder: 1 },
         { value: "14K", label: "14K", priceAdjustment: 0, enabled: true, sortOrder: 2 },
         { value: "18K", label: "18K", priceAdjustment: 35000, enabled: true, sortOrder: 3 },
+        { value: "PT950", label: "PT950", priceAdjustment: 35000, enabled: true, sortOrder: 4 },
       ],
     },
   },

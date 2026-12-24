@@ -43,9 +43,27 @@ export type ResolvedLineOptions = {
   optionAdjustmentCents: number;
 };
 
+function metalFamily(value: string): "gold" | "platinum" | null {
+  if (/GOLD/i.test(value) || /^\d{1,2}\s*K/i.test(value)) return "gold";
+  if (/^PT|PLAT/i.test(value)) return "platinum";
+  return null;
+}
+
+/**
+ * 18K is a gold purity and PT950 a platinum one, so they cannot be swapped.
+ * A ring with no fitting purity saved at all still accepts what it offers.
+ */
+function purityFitsMetal(snapshots: OrderOptionSnapshot[], offeredPurities: string[]): boolean {
+  const chosen = (kind: ProductOptionGroupKind) =>
+    metalFamily(snapshots.find((snapshot) => snapshot.kind === kind)?.value ?? "");
+  const metal = chosen("METAL_COLOUR");
+  const purity = chosen("PURITY");
+  if (!metal || !purity || metal === purity) return true;
+  return !offeredPurities.some((value) => metalFamily(value) === metal);
+}
+
 export type ResolveOptionsResult =
-  | { ok: true; result: ResolvedLineOptions }
-  | { ok: false; message: string };
+  { ok: true; result: ResolvedLineOptions } | { ok: false; message: string };
 
 /**
  * Validates a customer's selected options against the product's configured
@@ -54,7 +72,7 @@ export type ResolveOptionsResult =
  */
 export function resolveSelectedOptions(
   groups: ProductOptionForPricing[],
-  selected: SelectedOptionInput[]
+  selected: SelectedOptionInput[],
 ): ResolveOptionsResult {
   const seenKinds = new Set<string>();
   for (const option of selected) {
@@ -98,6 +116,11 @@ export function resolveSelectedOptions(
       priceAdjustmentCents: match.priceAdjustment,
     });
     optionAdjustmentCents += match.priceAdjustment;
+  }
+
+  const offeredPurities = activeByKind.get("PURITY")?.enabledOptions.map((o) => o.value) ?? [];
+  if (!purityFitsMetal(snapshots, offeredPurities)) {
+    return { ok: false, message: "This purity is not available in the chosen metal" };
   }
 
   return { ok: true, result: { snapshots, optionAdjustmentCents } };
