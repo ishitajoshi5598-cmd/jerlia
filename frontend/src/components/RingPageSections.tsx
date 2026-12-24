@@ -86,7 +86,7 @@ export function PromiseSection({
   const hasBoxItems = promise.boxItems.length > 0;
   const frameClass = embedded
     ? ""
-    : "-mx-5 mt-8 border-y border-line bg-mist px-5 py-12 sm:-mx-8 sm:mt-20 sm:px-8 md:py-16 lg:-mx-12 lg:px-12";
+    : "-mx-5 mt-8 border-y border-line bg-mist px-5 py-12 sm:-mx-8 sm:mt-20 sm:px-8 md:py-16 lg:mx-0 lg:mt-0 lg:border-y-0 lg:p-0";
 
   return (
     <section className={frameClass} aria-labelledby="ring-promise-heading">
@@ -97,7 +97,9 @@ export function PromiseSection({
       >
         {hasImage ? (
           <figure className="min-w-0">
-            <MediaFrame className="aspect-[4/3] lg:aspect-[4/5]">
+            <MediaFrame
+              className={`aspect-[4/3] ${embedded ? "lg:aspect-[4/5]" : "lg:aspect-square"}`}
+            >
               <ResponsiveImage
                 src={promise.imageUrl ?? ""}
                 alt={promise.caption || promise.heading}
@@ -108,12 +110,18 @@ export function PromiseSection({
               />
             </MediaFrame>
             {promise.caption ? (
-              <figcaption className="mt-3 text-[13px] text-stone">{promise.caption}</figcaption>
+              <figcaption
+                className={`mt-3 text-[13px] text-stone ${embedded ? "" : "lg:px-5 lg:pb-3"}`}
+              >
+                {promise.caption}
+              </figcaption>
             ) : null}
           </figure>
         ) : null}
 
-        <div className={`min-w-0 ${hasImage ? "" : "max-w-3xl"}`}>
+        <div
+          className={`min-w-0 ${hasImage ? "" : "max-w-3xl"} ${embedded ? "" : "lg:px-10 lg:py-10"}`}
+        >
           <h2 id="ring-promise-heading" className="section-title max-w-xl">
             {promise.heading}
           </h2>
@@ -184,7 +192,9 @@ export function TimelineSection({
   const steps = resolveSteps(timeline, madeToOrder, dispatchDays);
   const contactLine = madeToOrder ? timeline.contactLine : timeline.readyContactLine;
   const contactIndex = contactLine.indexOf("Contact us");
-  const frameClass = embedded ? "" : "mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 md:pt-16";
+  const frameClass = embedded
+    ? ""
+    : "mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 md:pt-16 lg:mt-16 lg:border-t-0 lg:pt-0";
 
   return (
     <section className={frameClass} aria-labelledby="ring-timeline-heading">
@@ -226,28 +236,50 @@ export function TimelineSection({
   );
 }
 
-export function PairItWithSection({ products }: { products: Product[] }) {
+export function PairItWithSection({
+  products,
+  beside = false,
+}: {
+  products: Product[];
+  /** On computers, share a row with the suggestions that follow. */
+  beside?: boolean;
+}) {
   const items = products.slice(0, 4);
-  const few = items.length < 3;
+  const one = items.length === 1;
 
   return (
     <section
       className={`mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 ${
-        few ? "lg:grid lg:grid-cols-12 lg:gap-12" : ""
+        !beside
+          ? "lg:mt-16"
+          : one
+            ? "lg:mt-0 lg:border-t-0 lg:pt-0"
+            : "lg:col-span-2 lg:mt-0 lg:border-t-0 lg:pt-0"
       }`}
       aria-labelledby="pair-it-with-heading"
     >
-      <div className="lg:col-span-6">
-        <h2 id="pair-it-with-heading" className="section-title">
+      <div
+        className={
+          beside ? "lg:flex lg:min-h-[61px] lg:items-end lg:border-b lg:border-line lg:pb-4" : ""
+        }
+      >
+        <h2
+          id="pair-it-with-heading"
+          className={`section-title ${beside ? "lg:text-4xl lg:leading-[1.11] lg:tracking-normal" : ""}`}
+        >
           Pair it with
         </h2>
-        <p className="mt-4 max-w-[44ch] text-base leading-7 text-stone">
-          {items.length === 1 ? "A ring" : "Rings"} we chose to sit well beside this one.
+        <p
+          className={`mt-4 max-w-[44ch] text-base leading-7 text-stone ${beside ? "lg:hidden" : ""}`}
+        >
+          {one ? "A ring" : "Rings"} we chose to sit well beside this one.
         </p>
       </div>
       <div
         className={`mt-6 grid grid-cols-2 gap-3 md:gap-x-6 ${
-          few ? "lg:col-span-6 lg:mt-0" : "md:grid-cols-4"
+          items.length > 2 ? "md:grid-cols-4" : ""
+        } ${beside ? (one ? "lg:mt-8 lg:grid-cols-1" : "lg:mt-8") : ""} ${
+          !beside && items.length < 3 ? "lg:grid-cols-4" : ""
         }`}
       >
         {items.map((product) => (

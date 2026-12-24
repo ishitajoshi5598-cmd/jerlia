@@ -1,12 +1,16 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { ProductOption, ProductVariant } from "../lib/types";
 
 const chosen = "border-blue bg-blue text-paper";
 const open = "border-field bg-white text-midnight hover:border-blue";
 
-/** Equal columns, four at most, so every button is an easy thumb target. */
-function columns(count: number, max = 4) {
-  return { gridTemplateColumns: `repeat(${Math.min(Math.max(count, 1), max)}, minmax(0, 1fr))` };
+const grid =
+  "grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-2 lg:grid-cols-[repeat(var(--cols-lg),minmax(0,1fr))]";
+
+/** Four thumb-sized columns at most on phones; computers can fit one longer row. */
+function columns(count: number, max = 4, maxLg = max) {
+  const fit = (limit: number) => Math.min(Math.max(count, 1), limit);
+  return { "--cols": fit(max), "--cols-lg": fit(maxLg) } as CSSProperties;
 }
 
 export function MetalPicker({
@@ -26,7 +30,7 @@ export function MetalPicker({
     <div>
       <p className="label">Metal</p>
       <div
-        className="mt-2 grid gap-2"
+        className={`mt-2 ${grid}`}
         style={columns(options.length)}
         role="group"
         aria-label="Metal colour"
@@ -40,14 +44,14 @@ export function MetalPicker({
               onClick={() => onSelect(option.value)}
               aria-pressed={isSelected}
               aria-label={describe(option)}
-              className={`flex min-h-[72px] flex-col items-center justify-center gap-1.5 border bg-white px-1 py-2 text-center text-[13px] leading-tight text-midnight transition-colors ${
+              className={`flex min-h-[72px] flex-col items-center justify-center gap-1.5 border bg-white px-1 py-2 text-center text-[13px] leading-tight text-midnight transition-colors xl:min-h-[48px] xl:flex-row ${
                 isSelected
                   ? "border-blue shadow-[inset_0_0_0_1px_rgb(var(--color-blue))]"
                   : "border-field hover:border-blue"
               }`}
             >
               <span
-                className="block h-6 w-6 shrink-0 rounded-full border border-midnight/15"
+                className="block h-6 w-6 shrink-0 xl:h-5 xl:w-5 rounded-full border border-midnight/15"
                 style={{ background: swatch(option) }}
                 aria-hidden="true"
               />
@@ -77,8 +81,8 @@ export function ChipPicker({
     <div>
       <p className="label">{label}</p>
       <div
-        className="mt-2 grid gap-2"
-        style={columns(options.length)}
+        className={`mt-2 ${grid}`}
+        style={columns(options.length, 4, 7)}
         role="group"
         aria-label={label}
       >
@@ -129,7 +133,7 @@ export function SizePicker({
         role="group"
         aria-labelledby="ring-size-label"
         aria-describedby={missing ? "ring-size-error" : undefined}
-        className="mt-1 grid gap-2"
+        className={`mt-1 ${grid}`}
         style={columns(variants.length, 5)}
       >
         {variants.map((variant) => {

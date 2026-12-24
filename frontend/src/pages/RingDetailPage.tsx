@@ -408,6 +408,7 @@ export function RingDetailPage() {
   const [hintOpen, setHintOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<{ ok: boolean; text: string } | null>(null);
   const [buyButtonsVisible, setBuyButtonsVisible] = useState(false);
+  const [footerVisible, setFooterVisible] = useState(false);
   const [zoomOpen, setZoomOpen] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
@@ -488,15 +489,19 @@ export function RingDetailPage() {
   const product = data?.product ?? null;
   const panelTop = useStickyPanel(panelRef, product !== null);
 
-  // The phone bar steps aside while the real buy buttons are on screen.
+  // The buy bar steps aside while the real buy buttons are on screen.
   useEffect(() => {
     const buttons = mainAddRef.current;
     if (!buttons || typeof IntersectionObserver !== "function") return;
     const observer = new IntersectionObserver((entries) => {
-      const last = entries[entries.length - 1];
-      if (last) setBuyButtonsVisible(last.isIntersecting);
+      for (const entry of entries) {
+        if (entry.target === buttons) setBuyButtonsVisible(entry.isIntersecting);
+        else setFooterVisible(entry.isIntersecting);
+      }
     });
     observer.observe(buttons);
+    const footer = document.querySelector("footer");
+    if (footer) observer.observe(footer);
     return () => observer.disconnect();
   }, [product]);
 
@@ -829,6 +834,8 @@ export function RingDetailPage() {
       : []),
     { label: "Weight", value: `About ${product.weightGrams} g` },
   ];
+  const pairs = product.pairsWith ?? [];
+  const pairBeside = pairs.length > 0 && pairs.length < 3 && related.length > 0;
   const describeOption = (option: { label: string; priceAdjustment: number }) =>
     `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
   const ringUrl =
@@ -871,53 +878,55 @@ export function RingDetailPage() {
               className="min-w-0 lg:sticky lg:self-start"
               aria-label="Ring details and options"
             >
-              <div className="-mt-1 hidden lg:block">
+              <div className="-mt-3 hidden items-center justify-between gap-4 lg:flex">
                 <BackLink />
+                <nav aria-label="Breadcrumb" className="text-[13px] text-stone">
+                  <ol className="flex flex-wrap items-start gap-1 sm:items-center">
+                    <li>
+                      <Link
+                        to="/"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-blue sm:items-center"
+                      >
+                        Home
+                      </Link>
+                    </li>
+                    <li aria-hidden="true">/</li>
+                    <li>
+                      <Link
+                        to="/rings"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-blue sm:items-center"
+                      >
+                        Rings
+                      </Link>
+                    </li>
+                    {product.shape ? (
+                      <>
+                        <li aria-hidden="true">/</li>
+                        <li className="px-1 text-midnight" aria-current="page">
+                          {formatShape(product.shape)}
+                        </li>
+                      </>
+                    ) : null}
+                  </ol>
+                </nav>
               </div>
-              <nav aria-label="Breadcrumb" className="hidden text-[13px] text-stone lg:block">
-                <ol className="flex flex-wrap items-start gap-1 sm:items-center">
-                  <li>
-                    <Link
-                      to="/"
-                      className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-blue sm:items-center"
-                    >
-                      Home
-                    </Link>
-                  </li>
-                  <li aria-hidden="true">/</li>
-                  <li>
-                    <Link
-                      to="/rings"
-                      className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-blue sm:items-center"
-                    >
-                      Rings
-                    </Link>
-                  </li>
-                  {product.shape ? (
-                    <>
-                      <li aria-hidden="true">/</li>
-                      <li className="px-1 text-midnight" aria-current="page">
-                        {formatShape(product.shape)}
-                      </li>
-                    </>
-                  ) : null}
-                </ol>
-              </nav>
 
-              <h1 className="font-display lg:mt-2 text-[28px] leading-[1.15] text-midnight sm:text-[32px] sm:leading-[1.1]">
+              <h1 className="font-display text-[28px] leading-[1.15] text-midnight sm:text-[32px] sm:leading-[1.1] lg:mt-1 lg:text-[28px]">
                 {product.name}
               </h1>
-              <p
-                className="mt-2 font-display text-2xl text-midnight sm:text-3xl"
-                aria-live="polite"
-              >
-                {formatPriceCents(displayPriceCents)}
-              </p>
-              <p className="mt-2 text-[15px] leading-6 text-stone">
-                {product.stone === "NONE" ? metalSummary : `${stoneSummary}, ${metalSummary}`}
-              </p>
+              <div className="lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-4">
+                <p
+                  className="mt-2 font-display text-2xl text-midnight sm:text-3xl"
+                  aria-live="polite"
+                >
+                  {formatPriceCents(displayPriceCents)}
+                </p>
+                <p className="mt-2 text-[15px] leading-6 text-stone lg:mt-0">
+                  {product.stone === "NONE" ? metalSummary : `${stoneSummary}, ${metalSummary}`}
+                </p>
+              </div>
 
-              <div className="mt-5 space-y-5">
+              <div className="mt-5 space-y-5 lg:mt-4 lg:space-y-4">
                 {metalGroup && selectedMetalOption ? (
                   <MetalPicker
                     options={metalGroup.options}
@@ -975,111 +984,115 @@ export function RingDetailPage() {
                 </div>
               </div>
 
-              {/* Engraving */}
-              <div className="mt-3 border-t border-line pt-1 sm:mt-5">
-                <button
-                  type="button"
-                  onClick={() => setEngravingOpen((v) => !v)}
-                  aria-expanded={engravingOpen}
-                  aria-controls="engraving-panel"
-                  className="flex min-h-[44px] w-full items-center justify-between gap-4 py-2 text-left"
-                >
-                  <span className="text-sm font-medium text-midnight">
-                    Add engraving (optional)
-                    {settings && settings.engravingPriceCents > 0 ? (
-                      <span className="ml-2 text-xs font-normal text-stone">
-                        +{formatPriceCents(settings.engravingPriceCents)}
-                      </span>
-                    ) : null}
-                  </span>
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    aria-hidden="true"
-                    className={`shrink-0 transition-transform ${engravingOpen ? "rotate-180" : ""}`}
+              {/* Engraving and hint: one line on computers */}
+              <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-8 lg:border-t lg:border-line lg:pt-1">
+                <div className="mt-3 border-t border-line pt-1 sm:mt-5 lg:mt-0 lg:border-t-0 lg:pt-0">
+                  <button
+                    type="button"
+                    onClick={() => setEngravingOpen((v) => !v)}
+                    aria-expanded={engravingOpen}
+                    aria-controls="engraving-panel"
+                    className="flex min-h-[44px] w-full items-center justify-between gap-4 py-2 text-left"
                   >
-                    <path d="m6 9 6 6 6-6" />
-                  </svg>
-                </button>
-                {engravingOpen && (
-                  <div id="engraving-panel" className="mt-2">
-                    <label htmlFor="engraving-text" className="sr-only">
-                      Engraving text (optional, up to 20 characters)
-                    </label>
-                    <input
-                      id="engraving-text"
-                      type="text"
-                      value={engravingText}
-                      onChange={(e) => {
-                        setEngravingText(e.target.value);
-                        setConfirmation(null);
-                      }}
-                      maxLength={ENGRAVING_MAX_LENGTH}
-                      placeholder="e.g. A & J 2026"
-                      autoComplete="off"
-                      aria-invalid={engravingInvalid}
-                      aria-describedby="engraving-help engraving-count"
-                      className="input-base"
-                    />
-                    <div className="mt-2 flex items-start justify-between gap-4">
-                      <p id="engraving-help" className="text-xs leading-5 text-stone">
-                        Up to 20 characters. Letters, numbers and basic punctuation.
-                      </p>
-                      <span
-                        id="engraving-count"
-                        className="shrink-0 text-xs tabular-nums text-stone"
-                      >
-                        {engravingText.length}/{ENGRAVING_MAX_LENGTH}
-                      </span>
+                    <span className="text-sm font-medium text-midnight">
+                      Add engraving (optional)
+                      {settings && settings.engravingPriceCents > 0 ? (
+                        <span className="ml-2 text-xs font-normal text-stone">
+                          +{formatPriceCents(settings.engravingPriceCents)}
+                        </span>
+                      ) : null}
+                    </span>
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      aria-hidden="true"
+                      className={`shrink-0 transition-transform ${engravingOpen ? "rotate-180" : ""}`}
+                    >
+                      <path d="m6 9 6 6 6-6" />
+                    </svg>
+                  </button>
+                  {engravingOpen && (
+                    <div id="engraving-panel" className="mt-2">
+                      <label htmlFor="engraving-text" className="sr-only">
+                        Engraving text (optional, up to 20 characters)
+                      </label>
+                      <input
+                        id="engraving-text"
+                        type="text"
+                        value={engravingText}
+                        onChange={(e) => {
+                          setEngravingText(e.target.value);
+                          setConfirmation(null);
+                        }}
+                        maxLength={ENGRAVING_MAX_LENGTH}
+                        placeholder="e.g. A & J 2026"
+                        autoComplete="off"
+                        aria-invalid={engravingInvalid}
+                        aria-describedby="engraving-help engraving-count"
+                        className="input-base"
+                      />
+                      <div className="mt-2 flex items-start justify-between gap-4">
+                        <p id="engraving-help" className="text-xs leading-5 text-stone">
+                          Up to 20 characters. Letters, numbers and basic punctuation.
+                        </p>
+                        <span
+                          id="engraving-count"
+                          className="shrink-0 text-xs tabular-nums text-stone"
+                        >
+                          {engravingText.length}/{ENGRAVING_MAX_LENGTH}
+                        </span>
+                      </div>
+                      {engravingInvalid && (
+                        <p className="mt-1 text-xs text-danger" role="status">
+                          Use letters, numbers, spaces and basic punctuation only.
+                        </p>
+                      )}
+                      <div className="mt-3 rounded-sm border border-champagne bg-paper px-4 py-3">
+                        <p className="label">Engraving preview</p>
+                        <p
+                          className="mt-1 break-words font-accent text-2xl text-midnight"
+                          aria-live="polite"
+                        >
+                          {engravingTrimmed || "Your engraving"}
+                        </p>
+                      </div>
                     </div>
-                    {engravingInvalid && (
-                      <p className="mt-1 text-xs text-danger" role="status">
-                        Use letters, numbers, spaces and basic punctuation only.
-                      </p>
-                    )}
-                    <div className="mt-3 rounded-sm border border-champagne bg-paper px-4 py-3">
-                      <p className="label">Engraving preview</p>
-                      <p
-                        className="mt-1 break-words font-accent text-2xl text-midnight"
-                        aria-live="polite"
-                      >
-                        {engravingTrimmed || "Your engraving"}
-                      </p>
-                    </div>
-                  </div>
-                )}
-              </div>
+                  )}
+                </div>
 
-              {/* Drop a hint */}
-              <div className="mt-1">
-                <button
-                  ref={hintBtnRef}
-                  type="button"
-                  onClick={() => setHintOpen(true)}
-                  className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight underline decoration-blue/50 underline-offset-4 transition-colors hover:text-blue"
-                >
-                  <svg
-                    width="18"
-                    height="18"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.4"
-                    aria-hidden="true"
+                <div className="mt-1 lg:mt-0">
+                  <button
+                    ref={hintBtnRef}
+                    type="button"
+                    onClick={() => setHintOpen(true)}
+                    className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight underline decoration-blue/50 underline-offset-4 transition-colors hover:text-blue"
                   >
-                    <path d="M20 12a8 8 0 1 1-3.2-6.4" />
-                    <path d="M20 4v5h-5" />
-                  </svg>
-                  Drop a hint
-                </button>
+                    <svg
+                      width="18"
+                      height="18"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.4"
+                      aria-hidden="true"
+                    >
+                      <path d="M20 12a8 8 0 1 1-3.2-6.4" />
+                      <path d="M20 4v5h-5" />
+                    </svg>
+                    Drop a hint
+                  </button>
+                </div>
               </div>
 
               {/* Add to bag / Buy it now */}
-              <div ref={mainAddRef} className="mt-3 space-y-3">
+              <div
+                ref={mainAddRef}
+                className="mt-3 space-y-3 lg:mt-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0"
+              >
                 <Button
                   type="button"
                   onClick={handleAddToCart}
@@ -1098,7 +1111,10 @@ export function RingDetailPage() {
                 </button>
               </div>
 
-              <ul className="mt-5 space-y-2 border-y border-line py-4" aria-label="Order facts">
+              <ul
+                className="mt-5 space-y-2 border-y border-line py-4 xl:grid xl:grid-cols-3 xl:gap-4 xl:space-y-0"
+                aria-label="Order facts"
+              >
                 <li className="flex items-center gap-2.5">
                   <TrustLineIcon name="box" className="h-5 w-5 shrink-0 text-blue" />
                   <span className="text-[13px] leading-5 text-stone">
@@ -1142,7 +1158,7 @@ export function RingDetailPage() {
               )}
 
               {/* Returns line */}
-              <p className="mt-4">
+              <p className="mt-4 lg:mt-1">
                 <Link
                   to="/returns"
                   className="inline-flex min-h-[44px] items-center text-sm text-midnight underline decoration-blue/50 underline-offset-4 transition-colors hover:text-blue"
@@ -1248,51 +1264,79 @@ export function RingDetailPage() {
               dispatchDays={product.dispatchDays}
             />
           ) : null}
-          {product.pairsWith && product.pairsWith.length > 0 ? (
-            <PairItWithSection products={product.pairsWith} />
-          ) : null}
+          <div
+            className={
+              pairBeside
+                ? "lg:mt-16 lg:grid lg:grid-cols-4 lg:gap-x-6 lg:border-t lg:border-line lg:pt-12"
+                : undefined
+            }
+          >
+            {pairs.length > 0 ? <PairItWithSection products={pairs} beside={pairBeside} /> : null}
 
-          {/* You may also love */}
-          {related.length > 0 && (
-            <section
-              className="mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12"
-              aria-labelledby="related-heading"
-            >
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
-                <h2
-                  id="related-heading"
-                  className="font-display text-3xl text-midnight md:text-4xl"
+            {/* You may also love */}
+            {related.length > 0 && (
+              <section
+                className={`mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 ${
+                  !pairBeside
+                    ? "lg:mt-16"
+                    : pairs.length === 1
+                      ? "lg:col-span-3 lg:mt-0 lg:border-t-0 lg:pt-0"
+                      : "lg:col-span-2 lg:mt-0 lg:border-t-0 lg:pt-0"
+                }`}
+                aria-labelledby="related-heading"
+              >
+                <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+                  <h2
+                    id="related-heading"
+                    className="font-display text-3xl text-midnight md:text-4xl"
+                  >
+                    You may also love
+                  </h2>
+                  <Link
+                    to="/rings"
+                    className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-blue transition-colors hover:text-midnight"
+                  >
+                    View all
+                  </Link>
+                </div>
+                <div
+                  className={`mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6 ${
+                    !pairBeside ? "" : pairs.length === 1 ? "lg:grid-cols-3" : "lg:grid-cols-2"
+                  }`}
                 >
-                  You may also love
-                </h2>
-                <Link
-                  to="/rings"
-                  className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-blue transition-colors hover:text-midnight"
-                >
-                  View all
-                </Link>
-              </div>
-              <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6">
-                {related.map((p) => (
-                  <GalleryProductCard key={p.id} product={p} className="h-full" compact />
-                ))}
-              </div>
-            </section>
-          )}
+                  {related.map((p, index) => (
+                    <GalleryProductCard
+                      key={p.id}
+                      product={p}
+                      className={`h-full ${pairBeside && index >= 4 - pairs.length ? "lg:hidden" : ""}`}
+                      compact
+                    />
+                  ))}
+                </div>
+              </section>
+            )}
+          </div>
         </div>
       </main>
 
-      {/* Phone bar: price, what is chosen and the next step */}
+      {/* Buy bar: price, what is chosen and the next step */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-blue/40 bg-paper px-4 pt-3 shadow-float transition-[transform,visibility] duration-200 lg:hidden ${
-          buyButtonsVisible ? "invisible translate-y-full" : "translate-y-0"
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-blue/40 bg-paper px-4 pt-3 shadow-float transition-[transform,visibility] duration-200 ${
+          buyButtonsVisible
+            ? "invisible translate-y-full"
+            : footerVisible
+              ? "translate-y-0 lg:invisible lg:translate-y-full"
+              : "translate-y-0"
         }`}
         style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         role="region"
         aria-label="Add to bag"
       >
-        <div className="mx-auto flex max-w-xl items-center justify-between gap-4">
-          <div className="min-w-0">
+        <div className="mx-auto flex max-w-xl items-center justify-between gap-4 lg:max-w-content lg:px-8">
+          <p className="hidden min-w-0 flex-1 truncate font-display text-lg text-midnight lg:block">
+            {product.name}
+          </p>
+          <div className="min-w-0 lg:text-right">
             <p className="font-display text-xl leading-tight text-midnight">
               {formatPriceCents(displayPriceCents)}
             </p>

@@ -53,9 +53,9 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
   return (
     <section
       aria-labelledby="true-size-heading"
-      className="mt-12 border-y border-line bg-mist sm:mt-16 md:mt-20"
+      className="mt-12 border-y border-line bg-mist sm:mt-16 md:mt-20 lg:mt-14"
     >
-      <div className="container-page grid gap-9 py-12 md:py-16 lg:grid-cols-12 lg:items-center lg:gap-12">
+      <div className="container-page grid gap-9 py-12 md:py-16 lg:grid-cols-12 lg:py-10 lg:items-center lg:gap-12">
         <div className="lg:col-span-5">
           <h2 id="true-size-heading" className="section-title">
             How it sits on your hand
