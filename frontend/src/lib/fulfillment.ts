@@ -314,6 +314,8 @@ export const ADMIN_EVENT_TYPE_LABELS: Record<string, string> = {
   EMAIL_FAILED: "Email failed",
   PAYMENT_VERIFIED: "Payment verified",
   AUTO_CANCELLED: "Auto-cancelled",
+  PHOTO_ADDED: "Photo added",
+  PHOTO_REMOVED: "Photo deleted",
 };
 
 export const ADMIN_EMAIL_TYPE_LABELS: Record<string, string> = {

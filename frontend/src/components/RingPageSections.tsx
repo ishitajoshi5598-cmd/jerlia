@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { GalleryProductCard } from "./GalleryProductCard";
 import { MediaFrame } from "./Atelier";
 import { ResponsiveImage } from "./ResponsiveImage";
+import { plainCase } from "../lib/plainCase";
 import type { Product } from "../lib/types";
 import type {
   PublicRingPromiseSection,
@@ -74,55 +75,6 @@ function BoxIcon({ icon, className = "" }: { icon: RingBoxIcon; className?: stri
   );
 }
 
-function StepIcon({ index, className = "" }: { index: number; className?: string }) {
-  const common = {
-    width: 24,
-    height: 24,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.25,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-    className,
-  };
-  if (index === 0) {
-    return (
-      <svg {...common}>
-        <circle cx="12" cy="14" r="6.5" />
-        <path d="m12 4 2 3h-4l2-3Z" />
-      </svg>
-    );
-  }
-  if (index === 1) {
-    return (
-      <svg {...common}>
-        <path d="M4 5h16v12H9l-5 4V5Z" />
-        <path d="m9 11 2 2 4-4" />
-      </svg>
-    );
-  }
-  if (index === 2) {
-    return (
-      <svg {...common}>
-        <path d="m4 20 5-1 11-11-4-4L5 15l-1 5ZM14 6l4 4M4 20h5" />
-      </svg>
-    );
-  }
-  return (
-    <svg {...common}>
-      <path d="M3 7h11v9H3zM14 10h4l3 3v3h-7v-6Z" />
-      <circle cx="7" cy="18" r="2" />
-      <circle cx="17" cy="18" r="2" />
-    </svg>
-  );
-}
-
-function stepNumber(number: number): string {
-  return String(number).padStart(2, "0");
-}
-
 export function PromiseSection({
   promise,
   embedded = false,
@@ -137,10 +89,7 @@ export function PromiseSection({
     : "-mx-5 mt-8 border-y border-line bg-mist px-5 py-12 sm:-mx-8 sm:mt-20 sm:px-8 md:py-16 lg:-mx-12 lg:px-12";
 
   return (
-    <section
-      className={frameClass}
-      aria-labelledby="ring-promise-heading"
-    >
+    <section className={frameClass} aria-labelledby="ring-promise-heading">
       <div
         className={`grid gap-8 md:gap-10 lg:items-center ${
           hasImage ? "lg:grid-cols-[minmax(0,45fr)_minmax(0,55fr)]" : "lg:grid-cols-1"
@@ -159,39 +108,31 @@ export function PromiseSection({
               />
             </MediaFrame>
             {promise.caption ? (
-              <figcaption className="mt-3 text-xs uppercase tracking-[0.06em] text-stone">{promise.caption}</figcaption>
+              <figcaption className="mt-3 text-[13px] text-stone">{promise.caption}</figcaption>
             ) : null}
           </figure>
         ) : null}
 
         <div className={`min-w-0 ${hasImage ? "" : "max-w-3xl"}`}>
-          <p className="label-gold">{promise.label}</p>
-          <h2
-            id="ring-promise-heading"
-            className="mt-3 max-w-xl font-display text-3xl leading-[1.08] text-midnight md:text-4xl"
-          >
+          <h2 id="ring-promise-heading" className="section-title max-w-xl">
             {promise.heading}
           </h2>
-          <div className="mt-5">
-            <span className="block h-px w-12 bg-champagne" aria-hidden="true" />
-          </div>
-          <p className="mt-4 max-w-lg text-[15px] leading-7 text-stone">{promise.text}</p>
+          <p className="mt-5 max-w-lg text-base leading-7 text-stone">{promise.text}</p>
+          {promise.label ? (
+            <p className="mt-3 text-[15px] font-medium text-blue">{plainCase(promise.label)}</p>
+          ) : null}
 
           {hasBoxItems ? (
             <>
-              <div className="mt-7 border-t border-line pt-5">
-                <p className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">In the box</p>
-              </div>
-              <ul className="mt-4 grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6" aria-label="In the box">
+              <h3 className="mt-9 font-display text-xl leading-tight text-midnight">In the box</h3>
+              <ul className="mt-3 max-w-lg border-t border-field/50">
                 {promise.boxItems.map((item) => (
                   <li
                     key={item.icon}
-                    className="flex aspect-square min-h-[76px] flex-col items-center justify-center gap-2 rounded-sm border border-line bg-paper px-1.5 text-center"
+                    className="flex min-h-[52px] items-center gap-4 border-b border-field/50 text-[15px] text-midnight"
                   >
                     <BoxIcon icon={item.icon} className="h-7 w-7 shrink-0 text-blue" />
-                    <span className="text-xs font-semibold uppercase leading-3 tracking-[0.06em] text-stone sm:text-xs">
-                      {item.label}
-                    </span>
+                    {item.label}
                   </li>
                 ))}
               </ul>
@@ -203,14 +144,17 @@ export function PromiseSection({
   );
 }
 
-type DisplayTimelineStep = RingTimelineStep & { number: number; iconIndex: number };
+type DisplayTimelineStep = RingTimelineStep & { id: number };
 
 function resolveSteps(
   timeline: PublicRingTimelineSection,
   madeToOrder: boolean,
-  dispatchDays: number
+  dispatchDays: number,
 ): DisplayTimelineStep[] {
-  const days = Number.isInteger(dispatchDays) && dispatchDays > 0 ? dispatchDays : timeline.defaultDispatchDays;
+  const days =
+    Number.isInteger(dispatchDays) && dispatchDays > 0
+      ? dispatchDays
+      : timeline.defaultDispatchDays;
   const replace = (value: string) =>
     value
       .replace(/\{dispatchDays\}/g, String(days))
@@ -218,26 +162,12 @@ function resolveSteps(
   return timeline.steps
     .map((step, index) => ({ step, index }))
     .filter(({ index }) => madeToOrder || index !== 2)
-    .map(({ step, index }, visibleIndex) => ({
-      number: visibleIndex + 1,
-      iconIndex: index,
-      timing: replace(step.timing),
+    .map(({ step, index }) => ({
+      id: index,
+      timing: plainCase(replace(step.timing)),
       title: replace(step.title),
       text: replace(step.text),
     }));
-}
-
-function StepCopy({ step }: { step: DisplayTimelineStep }) {
-  return (
-    <>
-      <p className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <span className="font-display text-[13px] tabular-nums tracking-[0.06em] text-blue">{stepNumber(step.number)}</span>
-        <span className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">{step.timing}</span>
-      </p>
-      <h3 className="mt-2 font-display text-lg leading-snug text-midnight">{step.title}</h3>
-      <p className="mt-1.5 text-sm leading-6 text-stone">{step.text}</p>
-    </>
-  );
 }
 
 export function TimelineSection({
@@ -257,26 +187,18 @@ export function TimelineSection({
   const frameClass = embedded ? "" : "mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 md:pt-16";
 
   return (
-    <section
-      className={frameClass}
-      aria-labelledby="ring-timeline-heading"
-    >
-      <p className="label-caps">
-        {madeToOrder ? timeline.label : timeline.readyLabel}
-      </p>
-      <h2
-        id="ring-timeline-heading"
-        className="mt-3 font-display text-3xl leading-[1.08] text-midnight md:text-4xl"
-      >
+    <section className={frameClass} aria-labelledby="ring-timeline-heading">
+      <h2 id="ring-timeline-heading" className="section-title">
         {timeline.heading}
       </h2>
-      <p className="mt-4 max-w-2xl text-[15px] leading-7 text-stone">
+      <p className="mt-4 max-w-2xl text-base leading-7 text-stone">
+        {plainCase(madeToOrder ? timeline.label : timeline.readyLabel)}.{" "}
         {contactIndex >= 0 ? (
           <>
             {contactLine.slice(0, contactIndex)}
             <Link
               to="/contact"
-              className="inline-flex min-h-[44px] items-center text-midnight underline decoration-blue/60 underline-offset-4 transition-colors hover:text-blue"
+              className="text-midnight underline decoration-blue/60 underline-offset-4 transition-colors hover:text-blue"
             >
               Contact us
             </Link>
@@ -287,38 +209,16 @@ export function TimelineSection({
         )}
       </p>
 
-      <ol className="mt-9 hidden md:flex">
-        {steps.map((step, index) => (
-          <li key={step.number} className="min-w-0 flex-1 pr-6 last:pr-0">
-            <div className="flex items-center">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-blue/40 bg-paper text-blue">
-                <StepIcon index={step.iconIndex} />
-              </span>
-              {index < steps.length - 1 ? (
-                <span className="ml-3 h-px min-w-6 flex-1 bg-line" aria-hidden="true" />
-              ) : null}
-            </div>
-            <div className="mt-5">
-              <StepCopy step={step} />
-            </div>
-          </li>
-        ))}
-      </ol>
-
-      <ol className="mt-8 md:hidden">
-        {steps.map((step, index) => (
-          <li key={step.number} className="flex gap-4">
-            <div className="flex flex-col items-center">
-              <span className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-blue/40 bg-paper text-blue">
-                <StepIcon index={step.iconIndex} />
-              </span>
-              {index < steps.length - 1 ? (
-                <span className="mt-2 w-px flex-1 bg-line" aria-hidden="true" />
-              ) : null}
-            </div>
-            <div className={`min-w-0 flex-1 pt-1 ${index < steps.length - 1 ? "pb-8" : ""}`}>
-              <StepCopy step={step} />
-            </div>
+      <ol
+        className={`mt-10 grid gap-x-3 gap-y-9 sm:grid-cols-2 ${
+          steps.length === 4 ? "lg:grid-cols-4" : "lg:grid-cols-3"
+        }`}
+      >
+        {steps.map((step) => (
+          <li key={step.id} className="min-w-0">
+            <p className="dim">{step.timing}</p>
+            <h3 className="mt-4 font-display text-xl leading-tight text-midnight">{step.title}</h3>
+            <p className="mt-2 max-w-[32ch] text-[15px] leading-6 text-stone">{step.text}</p>
           </li>
         ))}
       </ol>
@@ -342,10 +242,7 @@ export function PairItWithSection({ products }: { products: Product[] }) {
       className="mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12"
       aria-labelledby="pair-it-with-heading"
     >
-      <h2
-        id="pair-it-with-heading"
-        className="font-display text-3xl leading-[1.08] text-midnight md:text-4xl"
-      >
+      <h2 id="pair-it-with-heading" className="section-title">
         Pair it with
       </h2>
       <div

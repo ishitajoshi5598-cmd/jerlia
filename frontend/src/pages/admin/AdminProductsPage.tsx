@@ -292,7 +292,7 @@ export function AdminProductsPage() {
           ["Inventory value", formatPriceCents(summary.inventoryValue)],
         ].map(([label, value]) => (
           <div key={label} className="rounded-[14px] border border-line bg-paper px-4 py-3">
-            <dt className="text-[10px] uppercase tracking-[0.06em] text-blue">{label}</dt>
+            <dt className="text-xs text-blue">{label}</dt>
             <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{value}</dd>
           </div>
         ))}
@@ -366,7 +366,7 @@ export function AdminProductsPage() {
             Columns
           </button>
           {columnsOpen ? (
-            <div className="absolute right-0 z-20 mt-1 w-48 border border-line bg-paper p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
+            <div className="absolute right-0 z-20 mt-1 w-48 border border-line bg-paper p-2 shadow-float">
               {COLUMNS.map((column) => (
                 <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-midnight">
                   <input
@@ -397,7 +397,7 @@ export function AdminProductsPage() {
       ) : null}
 
       <p className="mt-4 text-sm text-stone" aria-live="polite">
-        {loading ? "Loading products..." : `Showing ${pageStart}\u2013${pageEnd} of ${total} products`}
+        {loading ? "Loading products…" : `Showing ${pageStart}\u2013${pageEnd} of ${total} products`}
       </p>
 
       {/* Bulk bar */}
@@ -460,7 +460,7 @@ export function AdminProductsPage() {
       <div className="relative mt-4 hidden overflow-x-auto rounded-[14px] border border-line bg-paper md:block">
         <table className="w-full min-w-[1020px] text-left text-sm">
           <caption className="sr-only">Admin product list</caption>
-          <thead className="bg-mist text-[11px] uppercase tracking-[0.06em] text-stone">
+          <thead className="bg-mist text-xs text-stone">
             <tr>
               <th scope="col" className="w-10 px-3 py-3">
                 <input
@@ -562,7 +562,7 @@ export function AdminProductsPage() {
             <div className="mt-5 flex justify-end gap-2">
               <button type="button" onClick={() => setPendingBulk(null)} className="admin-btn-secondary">Cancel</button>
               <button type="button" disabled={busy} onClick={() => void runBulk(pendingBulk)} className={pendingBulk === "deactivate" ? "admin-btn-danger" : "admin-btn-primary"}>
-                {busy ? "Saving..." : pendingBulk === "activate" ? "Activate" : "Deactivate"}
+                {busy ? "Saving…" : pendingBulk === "activate" ? "Activate" : "Deactivate"}
               </button>
             </div>
           </div>

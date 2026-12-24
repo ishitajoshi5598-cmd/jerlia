@@ -11,8 +11,7 @@ export function InfoPage({ title, description, children }: Props) {
   return (
     <Layout>
       <main className="container-page py-12 md:py-20">
-        <p className="label-caps">Jerlia</p>
-        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">
+        <h1 className="font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">
           {title}
         </h1>
         <div className="mt-5">

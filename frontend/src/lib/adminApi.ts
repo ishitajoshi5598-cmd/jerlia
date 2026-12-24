@@ -2,6 +2,7 @@ import { API_BASE } from "./apiBase";
 import type { TrustIcon } from "./checkoutApi";
 import type { HomeSettings, StyleTileSetting } from "./homeApi";
 import type { AdminRingPageSections } from "./ringPageTypes";
+import type { OrderPhoto } from "./workshopApi";
 import type { CancellationReasonCategory, Carrier, FulfillmentStatus } from "./fulfillment";
 
 export const ADMIN_API_BASE = API_BASE;
@@ -187,7 +188,9 @@ export type AdminOrderEventType =
   | "EMAIL_SENT"
   | "EMAIL_FAILED"
   | "PAYMENT_VERIFIED"
-  | "AUTO_CANCELLED";
+  | "AUTO_CANCELLED"
+  | "PHOTO_ADDED"
+  | "PHOTO_REMOVED";
 
 export type AdminOrderEventActorType = "ADMIN" | "SYSTEM" | "WEBHOOK";
 
@@ -309,6 +312,7 @@ export type AdminOrderDetail = {
   createdAt: string;
   updatedAt: string;
   items: {
+    product: { shape: string | null; stone: string; metal: string; purity: string };
     productName: string;
     hsCode: string;
     ringSize: string;
@@ -322,6 +326,7 @@ export type AdminOrderDetail = {
   refunds: AdminOrderRefund[];
   events: AdminOrderEvent[];
   emails: AdminOrderEmail[];
+  photos: OrderPhoto[];
   allowedNextStatuses: AdminOrderStatus[];
   allowedFulfillmentTransitions: AdminFulfillmentStatus[];
   refundedCents: number;

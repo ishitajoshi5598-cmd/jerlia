@@ -34,7 +34,7 @@ export function MediaPlaceholder({
     >
       {children ?? <JerliaMark className="h-10 w-10 opacity-70" />}
       {label ? (
-        <span className="text-xs font-semibold uppercase tracking-[0.06em]">{label}</span>
+        <span className="text-[13px] font-medium">{label}</span>
       ) : null}
     </div>
   );

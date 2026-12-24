@@ -34,7 +34,9 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
         error:
           err.field === "video"
             ? "Video must be 15 MB or smaller"
-            : "Image must be 5 MB or smaller",
+            : err.field === "photo"
+              ? "Photo must be 10 MB or smaller"
+              : "Image must be 5 MB or smaller",
       });
     }
     return res.status(400).json({ error: "Invalid file upload" });

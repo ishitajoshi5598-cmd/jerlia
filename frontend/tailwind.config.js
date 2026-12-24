@@ -15,6 +15,10 @@ export default {
         white: "rgb(var(--color-white) / <alpha-value>)",
         line: "rgb(var(--color-line) / <alpha-value>)",
         stone: "rgb(var(--color-stone) / <alpha-value>)",
+        field: "rgb(var(--color-field) / <alpha-value>)",
+        danger: "rgb(var(--color-admin-danger-fg) / <alpha-value>)",
+        "danger-soft": "rgb(var(--color-admin-danger-bg) / <alpha-value>)",
+        success: "rgb(var(--color-admin-up) / <alpha-value>)",
       },
       fontFamily: {
         sans: ["var(--font-sans)"],
@@ -31,8 +35,9 @@ export default {
         320: "var(--dur-base)",
         slow: "var(--dur-slow)",
       },
-      letterSpacing: {
-        wideish: "0.06em",
+      boxShadow: {
+        near: "var(--shadow-near)",
+        float: "var(--shadow-float)",
       },
       maxWidth: {
         content: "1400px",

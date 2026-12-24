@@ -93,7 +93,7 @@ export function AdminPolicyEditPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-midnight">Loading policy page...</p>;
+    return <p className="text-sm text-midnight">Loading policy page…</p>;
   }
 
   if (loadError || !page) {
@@ -126,7 +126,7 @@ export function AdminPolicyEditPage() {
       >
         Back to policy pages
       </Link>
-      <p className="mt-4 text-xs tracking-wideish uppercase text-stone">Policy page · /{page.slug}</p>
+      <p className="mt-4 text-[13px] text-stone">Policy page at /{page.slug}</p>
       <h1 className="mt-2 font-serif text-4xl text-midnight">Edit {page.title}</h1>
       <p className="mt-4 max-w-2xl text-sm leading-7 text-midnight">
         The text below is an editable draft outline, not finished legal wording. Check with a lawyer
@@ -134,7 +134,7 @@ export function AdminPolicyEditPage() {
       </p>
 
       {isDraft && (
-        <p className="mt-5 max-w-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900" role="note">
+        <p className="mt-5 max-w-2xl border border-champagne bg-champagne/25 px-4 py-3 text-sm text-midnight" role="note">
           This page still contains the draft marker {DRAFT_MARKER} and is shown to customers with a
           draft notice until you replace it.
         </p>
@@ -187,7 +187,7 @@ export function AdminPolicyEditPage() {
         </div>
 
         {saveError && (
-          <p className="text-sm text-red-800" role="alert">
+          <p className="text-sm text-danger" role="alert">
             {saveError}
           </p>
         )}
@@ -201,9 +201,9 @@ export function AdminPolicyEditPage() {
           <button
             type="submit"
             disabled={saving || !csrfToken}
-            className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center px-6 py-3 text-sm bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {saving ? "Saving..." : "Save policy page"}
+            {saving ? "Saving…" : "Save policy page"}
           </button>
           {page && (
             <span className="text-xs text-stone">

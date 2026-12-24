@@ -5,6 +5,7 @@ import { LineOptions } from "../components/LineOptions";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { parseOrderOptions } from "../lib/orderOptions";
 import { formatTrackingDate, isValidHttpsUrl, normalizeOrderNumber } from "../lib/fulfillment";
+import { LineFigure } from "../components/graphics/LineFigure";
 import { JerliaMark } from "../components/graphics/JerliaMark";
 import {
   TrackingApiError,
@@ -69,73 +70,74 @@ function LookupForm({
   onSubmit: (e: React.FormEvent) => void;
 }) {
   return (
-    <div className="mt-8 max-w-xl border border-line bg-paper p-6 md:p-8">
-      {notice && (
-        <p
-          role="status"
-          className="mb-5 border-l-2 border-blue bg-mist px-4 py-3 text-sm leading-6 text-midnight"
-        >
-          {notice}
-        </p>
-      )}
-      <h2 className="font-serif text-2xl text-midnight">Find your order</h2>
-      <p className="mt-2 text-sm leading-6 text-stone">
-        Enter the order number from your confirmation email and the email address used at
-        checkout.
-      </p>
-      <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
-        <div>
-          <label
-            htmlFor="track-order-number"
-            className="block text-xs font-semibold uppercase tracking-[0.06em] text-blue"
-          >
-            Order number
-          </label>
-          <input
-            id="track-order-number"
-            type="text"
-            value={orderNumber}
-            onChange={(e) => onOrderNumberChange(e.target.value)}
-            placeholder="JER-XXXXXXXXXX"
-            autoComplete="off"
-            autoCapitalize="characters"
-            spellCheck={false}
-            maxLength={40}
-            disabled={busy}
-            className="input-base mt-1.5 font-mono"
-          />
-        </div>
-        <div>
-          <label
-            htmlFor="track-email"
-            className="block text-xs font-semibold uppercase tracking-[0.06em] text-blue"
-          >
-            Email address
-          </label>
-          <input
-            id="track-email"
-            type="email"
-            value={email}
-            onChange={(e) => onEmailChange(e.target.value)}
-            placeholder="you@example.com"
-            autoComplete="email"
-            maxLength={254}
-            disabled={busy}
-            className="input-base mt-1.5"
-          />
-        </div>
-        {error && (
+    <div className="mt-8 grid gap-8 lg:grid-cols-12 lg:items-center">
+      <div className="max-w-xl border border-line bg-white p-6 md:p-8 lg:col-span-7">
+        {notice && (
           <p
-            role="alert"
-            className="border border-red-200 bg-red-50 px-4 py-3 text-sm leading-6 text-red-800"
+            role="status"
+            className="mb-5 border-l-2 border-blue bg-mist px-4 py-3 text-sm leading-6 text-midnight"
           >
-            {error}
+            {notice}
           </p>
         )}
-        <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">
-          {busy ? "Looking up..." : "Track order"}
-        </button>
-      </form>
+        <h2 className="font-display text-2xl text-midnight">Find your order</h2>
+        <p className="mt-2 text-sm leading-6 text-stone">
+          Enter the order number from your confirmation email and the email address used at
+          checkout.
+        </p>
+        <form onSubmit={onSubmit} noValidate className="mt-5 space-y-4">
+          <div>
+            <label htmlFor="track-order-number" className="block text-[13px] font-medium text-blue">
+              Order number
+            </label>
+            <input
+              id="track-order-number"
+              type="text"
+              value={orderNumber}
+              onChange={(e) => onOrderNumberChange(e.target.value)}
+              placeholder="JER-XXXXXXXXXX"
+              autoComplete="off"
+              autoCapitalize="characters"
+              spellCheck={false}
+              maxLength={40}
+              disabled={busy}
+              className="input-base mt-1.5 font-mono"
+            />
+          </div>
+          <div>
+            <label htmlFor="track-email" className="block text-[13px] font-medium text-blue">
+              Email address
+            </label>
+            <input
+              id="track-email"
+              type="email"
+              value={email}
+              onChange={(e) => onEmailChange(e.target.value)}
+              placeholder="you@example.com"
+              autoComplete="email"
+              maxLength={254}
+              disabled={busy}
+              className="input-base mt-1.5"
+            />
+          </div>
+          {error && (
+            <p
+              role="alert"
+              className="border border-danger/30 bg-danger-soft px-4 py-3 text-sm leading-6 text-danger"
+            >
+              {error}
+            </p>
+          )}
+          <button type="submit" disabled={busy} className="btn-primary w-full sm:w-auto">
+            {busy ? "Looking up…" : "Track order"}
+          </button>
+        </form>
+      </div>
+      <LineFigure
+        name="loupe"
+        label="Line drawing of a jeweller's loupe over a ruled sheet."
+        className="hidden lg:col-span-5 lg:block"
+      />
     </div>
   );
 }
@@ -163,13 +165,15 @@ function TrackingResult({
   return (
     <div className="mt-8 space-y-6">
       {/* Summary */}
-      <section className="border border-line bg-paper p-6 md:p-8" aria-labelledby="track-summary-heading">
+      <section
+        className="border border-line bg-paper p-6 md:p-8"
+        aria-labelledby="track-summary-heading"
+      >
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="label-caps">Order</p>
             <h2
               id="track-summary-heading"
-              className="mt-1 break-all font-display text-3xl text-midnight md:text-4xl"
+              className="break-all font-display text-3xl text-midnight md:text-4xl"
             >
               {order.orderNumber}
             </h2>
@@ -178,12 +182,8 @@ function TrackingResult({
             </p>
           </div>
           <div className="text-left sm:text-right">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
-              Current status
-            </p>
-            <p
-              className="mt-2 inline-block border border-blue/50 bg-serenity/70 px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-midnight"
-            >
+            <p className="text-[13px] font-medium text-blue">Current status</p>
+            <p className="mt-2 inline-block border border-blue/50 bg-serenity/70 px-3 py-1.5 text-[13px] font-medium text-midnight">
               {order.currentStatusLabel}
             </p>
           </div>
@@ -191,7 +191,7 @@ function TrackingResult({
 
         {/* Items */}
         <div className="mt-8 border-t border-line pt-6">
-          <p className="label-caps">Pieces in this order</p>
+          <p className="label">Pieces in this order</p>
           <ul className="mt-4 divide-y divide-line border-y border-line">
             {order.items.map((item, index) => (
               <li
@@ -214,11 +214,11 @@ function TrackingResult({
       </section>
 
       {/* Timeline */}
-      <section className="border border-line bg-paper p-6 md:p-8" aria-labelledby="track-timeline-heading">
-        <h2
-          id="track-timeline-heading"
-          className="font-display text-2xl text-midnight md:text-3xl"
-        >
+      <section
+        className="border border-line bg-paper p-6 md:p-8"
+        aria-labelledby="track-timeline-heading"
+      >
+        <h2 id="track-timeline-heading" className="font-display text-2xl text-midnight md:text-3xl">
           Your order
         </h2>
         {order.timeline.length === 0 ? (
@@ -254,12 +254,12 @@ function TrackingResult({
                     >
                       {entry.label}
                       {isCurrent && (
-                        <span className="ml-2 inline-block border border-blue/50 bg-serenity/70 px-2 py-0.5 font-sans text-xs font-semibold uppercase tracking-[0.06em] text-midnight align-middle">
+                        <span className="ml-2 inline-block border border-blue/50 bg-serenity/70 px-2 py-0.5 font-sans text-[13px] font-medium text-midnight align-middle">
                           Current
                         </span>
                       )}
                     </p>
-                    <p className="text-xs uppercase tracking-[0.06em] text-stone">
+                    <p className="text-[13px] text-stone">
                       <time dateTime={entry.date}>{formatPlacedDate(entry.date)}</time>
                     </p>
                   </div>
@@ -275,30 +275,63 @@ function TrackingResult({
         )}
       </section>
 
+      {/* The maker's own photos of this ring */}
+      {order.photos.length > 0 && (
+        <section
+          className="on-dark bg-midnight p-6 text-paper md:p-8"
+          aria-labelledby="track-photos-heading"
+        >
+          <h2 id="track-photos-heading" className="font-display text-2xl md:text-3xl">
+            From the bench
+          </h2>
+          <p className="mt-2 max-w-xl text-[15px] leading-6 text-paper/80">
+            Photos of your order as it is made, shown only on this private page.
+          </p>
+          <ul className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {order.photos.map((photo) => (
+              <li key={photo.url}>
+                <img
+                  src={photo.url}
+                  alt={photo.caption ?? "Your order at the bench"}
+                  width={photo.width}
+                  height={photo.height}
+                  loading="lazy"
+                  className="aspect-[4/5] w-full bg-blue object-cover"
+                />
+                {photo.caption && (
+                  <p className="mt-3 break-words text-[15px] leading-6">{photo.caption}</p>
+                )}
+                <p className="mt-1 text-[13px] text-serenity">
+                  <time dateTime={photo.date}>{formatPlacedDate(photo.date)}</time>
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       {/* Tracking / shipment */}
       {order.tracking && (
-        <section className="border border-line bg-paper p-6 md:p-8" aria-labelledby="track-shipment-heading">
-          <p className="label-caps">Shipment</p>
+        <section
+          className="border border-line bg-paper p-6 md:p-8"
+          aria-labelledby="track-shipment-heading"
+        >
           <h2
             id="track-shipment-heading"
-            className="mt-1 font-display text-2xl text-midnight md:text-3xl"
+            className="font-display text-2xl text-midnight md:text-3xl"
           >
             Tracking details
           </h2>
           <dl className="mt-5 grid grid-cols-1 gap-5 text-sm sm:grid-cols-3">
             {order.tracking.carrier && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
-                  Carrier
-                </dt>
+                <dt className="text-[13px] font-medium text-blue">Carrier</dt>
                 <dd className="mt-1 text-midnight">{order.tracking.carrier}</dd>
               </div>
             )}
             {order.tracking.trackingNumber && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
-                  Tracking number
-                </dt>
+                <dt className="text-[13px] font-medium text-blue">Tracking number</dt>
                 <dd className="mt-1 break-all font-mono text-midnight">
                   {order.tracking.trackingNumber}
                 </dd>
@@ -306,9 +339,7 @@ function TrackingResult({
             )}
             {order.tracking.expectedDeliveryDate && (
               <div>
-                <dt className="text-xs font-semibold uppercase tracking-[0.06em] text-blue">
-                  Expected delivery
-                </dt>
+                <dt className="text-[13px] font-medium text-blue">Expected delivery</dt>
                 <dd className="mt-1 text-midnight">
                   {formatTrackingDate(order.tracking.expectedDeliveryDate)}
                 </dd>
@@ -323,9 +354,6 @@ function TrackingResult({
               className="btn-primary mt-6"
             >
               Track shipment
-              <span aria-hidden="true" className="ml-2">
-                &rarr;
-              </span>
             </a>
           )}
         </section>
@@ -335,13 +363,13 @@ function TrackingResult({
         <button
           type="button"
           onClick={onTrackAnother}
-          className="inline-flex min-h-[48px] items-center justify-center border border-blue px-6 text-xs font-semibold uppercase tracking-[0.06em] text-blue transition-colors hover:bg-mist"
+          className="inline-flex min-h-[48px] items-center justify-center border border-blue px-6 text-sm font-medium text-blue transition-colors hover:bg-mist"
         >
           Track another order
         </button>
         <p className="text-xs leading-5 text-stone">
-          For privacy, this page only shows order progress and never your address, phone or
-          payment details.
+          For privacy, this page only shows order progress and never your address, phone or payment
+          details.
         </p>
       </div>
     </div>
@@ -355,7 +383,9 @@ export function TrackPage() {
   const [order, setOrder] = useState<TrackingOrder | null>(null);
   const [tokenLoading, setTokenLoading] = useState<boolean>(Boolean(token));
   const [tokenNotice, setTokenNotice] = useState<string | null>(null);
-  const [tokenError, setTokenError] = useState<{ message: string; retryable: boolean } | null>(null);
+  const [tokenError, setTokenError] = useState<{ message: string; retryable: boolean } | null>(
+    null,
+  );
   const [reloadKey, setReloadKey] = useState(0);
 
   const [orderNumber, setOrderNumber] = useState("");
@@ -365,7 +395,7 @@ export function TrackPage() {
 
   useDocumentTitle(
     order ? `Order ${order.orderNumber} tracking | Jerlia` : "Track your order | Jerlia",
-    { noindex: true }
+    { noindex: true },
   );
 
   useEffect(() => {
@@ -391,7 +421,7 @@ export function TrackPage() {
           setTokenNotice(err.message);
         } else if (err instanceof TrackingApiError && err.status === 404) {
           setTokenNotice(
-            "We couldn't find an order for this tracking link. Enter your order number and email to continue."
+            "We couldn't find an order for this tracking link. Enter your order number and email to continue.",
           );
         } else {
           setTokenError({
@@ -435,7 +465,7 @@ export function TrackPage() {
       setLookupError(
         err instanceof Error
           ? err.message
-          : "We couldn't load tracking information right now. Please try again."
+          : "We couldn't load tracking information right now. Please try again.",
       );
     } finally {
       setLookupBusy(false);
@@ -466,14 +496,14 @@ export function TrackPage() {
 
         {tokenLoading ? (
           <p className="mt-8 text-sm text-stone" role="status">
-            Loading your order tracking...
+            Loading your order…
           </p>
         ) : order ? (
           <TrackingResult order={order} onTrackAnother={handleTrackAnother} />
         ) : (
           <>
             {tokenError && (
-              <div className="mt-8 max-w-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+              <div className="mt-8 max-w-xl border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger">
                 <p role="alert">{tokenError.message}</p>
                 {tokenError.retryable && (
                   <button

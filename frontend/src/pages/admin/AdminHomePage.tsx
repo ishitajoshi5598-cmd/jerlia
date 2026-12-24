@@ -48,7 +48,7 @@ import {
 } from "./AdminHomeEditors";
 
 const sectionClass = "border-t border-line pt-8";
-const sectionHeadingClass = "font-serif text-2xl font-medium text-midnight";
+const sectionHeadingClass = "font-serif text-2xl text-midnight";
 
 const DOLLAR_DRAFT_PATTERN = /^\d+(?:\.\d{0,2})?$/;
 const GIFT_GUIDE_URL_PATTERN = /^(?:\/(?!\/)[^\s]*|https:\/\/[^\s]+)$/;
@@ -147,10 +147,10 @@ function ReviewRow({
     <article className="border border-line bg-paper p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="text-xs text-stone">
-          Added {formatDateTime(review.createdAt)} · #{review.id}
+          Review {review.id}, added {formatDateTime(review.createdAt)}
         </p>
         <span
-          className={`px-2.5 py-1 text-[11px] font-medium uppercase tracking-wideish ${
+          className={`px-2.5 py-1 text-xs font-medium ${
             review.approved ? "bg-paper text-midnight" : "bg-line text-midnight"
           }`}
         >
@@ -248,15 +248,15 @@ function ReviewRow({
           disabled={saving || deleting || !csrfToken}
           className="btn-primary"
         >
-          {saving ? "Saving..." : "Save review"}
+          {saving ? "Saving…" : "Save review"}
         </button>
         <button
           type="button"
           onClick={() => void handleDelete()}
           disabled={saving || deleting || !csrfToken}
-          className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-red-800 hover:border-red-800 disabled:opacity-40"
+          className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-sm text-danger hover:border-danger disabled:opacity-40"
         >
-          {deleting ? "Deleting..." : "Delete"}
+          {deleting ? "Deleting…" : "Delete"}
         </button>
         {saved && (
           <p className="text-sm text-midnight" role="status">
@@ -264,7 +264,7 @@ function ReviewRow({
           </p>
         )}
         {error && (
-          <p className="text-sm text-red-800" role="alert">
+          <p className="text-sm text-danger" role="alert">
             {error}
           </p>
         )}
@@ -331,7 +331,7 @@ function ReviewsPanel({
     <div>
       <p className="max-w-3xl text-sm leading-6 text-midnight">
         The reviews section stays hidden on the home page until at least one review is approved.
-        Only add reviews collected from real customers — never invent testimonials.
+        Only add reviews collected from real customers. Never invent testimonials.
       </p>
 
       <form onSubmit={(event) => void handleCreate(event)} className="mt-6 border border-line bg-paper p-5">
@@ -406,12 +406,12 @@ function ReviewsPanel({
           </div>
         </div>
         {error && (
-          <p className="mt-4 text-sm text-red-800" role="alert">
+          <p className="mt-4 text-sm text-danger" role="alert">
             {error}
           </p>
         )}
         <button type="submit" className="btn-primary mt-4" disabled={saving || !csrfToken}>
-          {saving ? "Adding..." : "Add review"}
+          {saving ? "Adding…" : "Add review"}
         </button>
       </form>
 
@@ -476,12 +476,12 @@ function SubscribersPanel({
           disabled={exporting || total === 0}
           className="btn-secondary"
         >
-          {exporting ? "Exporting..." : "Export CSV"}
+          {exporting ? "Exporting…" : "Export CSV"}
         </button>
       </div>
 
       {error && (
-        <p className="mt-4 text-sm text-red-800" role="alert">
+        <p className="mt-4 text-sm text-danger" role="alert">
           {error}
         </p>
       )}
@@ -492,7 +492,7 @@ function SubscribersPanel({
         <div className="relative mt-6 overflow-x-auto border border-line bg-paper">
           <table className="w-full min-w-[640px] text-left text-sm">
             <caption className="sr-only">Newsletter subscribers</caption>
-            <thead className="border-b border-line bg-white text-xs uppercase tracking-wideish text-stone">
+            <thead className="border-b border-line bg-white text-[13px] text-stone">
               <tr>
                 <th scope="col" className="px-4 py-3 font-medium">
                   Email
@@ -1042,13 +1042,13 @@ export function AdminHomePage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-midnight">Loading home page settings...</p>;
+    return <p className="text-sm text-midnight">Loading home page settings…</p>;
   }
 
   if (loadError || !form) {
     return (
       <div>
-        <p className="text-sm text-red-800" role="alert">
+        <p className="text-sm text-danger" role="alert">
           {loadError ?? "Unable to load home page settings."}
         </p>
         <button type="button" onClick={() => void load()} className="btn-secondary mt-4">
@@ -1062,8 +1062,7 @@ export function AdminHomePage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="label-caps">Storefront</p>
-          <h1 className="mt-2 font-serif text-4xl font-medium text-midnight">Home page</h1>
+          <h1 className="font-serif text-4xl text-midnight">Home page</h1>
         </div>
         <a
           href="/"
@@ -1204,8 +1203,8 @@ export function AdminHomePage() {
               <div className="mt-5 grid gap-6 md:grid-cols-2">
                 {form.styleTiles.map((tile) => (
                   <div key={tile.style} className="border border-line bg-paper p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
-                      Style: {tile.style} · links to /rings?style={tile.style}
+                    <p className="text-xs font-medium text-stone">
+                      Style: {tile.style}. Links to /rings?style={tile.style}
                     </p>
                     <div className="mt-3">
                       <Field
@@ -1330,13 +1329,13 @@ export function AdminHomePage() {
                   value={form.giftGuideImageUrl}
                   onChange={(url) => setField("giftGuideImageUrl", url)}
                   csrfToken={csrfToken}
-                  emptyText="No image uploaded yet — the gift guide links will use the full width."
+                  emptyText="No image uploaded yet. The gift guide shows a plain card until there is one."
                 />
               </div>
               <div className="mt-5 grid gap-4 lg:grid-cols-3">
                 {form.giftGuideLinks.map((link, index) => (
                   <div key={link.id} className="border border-line bg-paper p-4">
-                    <p className="text-[11px] font-medium uppercase tracking-[0.06em] text-stone">
+                    <p className="text-xs font-medium text-stone">
                       Link {index + 1}
                     </p>
                     <div className="mt-3 space-y-3">
@@ -1430,7 +1429,7 @@ export function AdminHomePage() {
                         <button
                           type="button"
                           onClick={() => removeGalleryTile(tile.id)}
-                          className="inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
+                          className="inline-flex min-h-[44px] items-center text-sm text-danger underline underline-offset-4"
                         >
                           Remove
                         </button>
@@ -1508,7 +1507,7 @@ export function AdminHomePage() {
 
             <div className="flex flex-wrap items-center gap-4 border-t border-line pt-6">
               <button type="submit" className="btn-primary" disabled={saving || !csrfToken}>
-                {saving ? "Saving..." : "Save home page"}
+                {saving ? "Saving…" : "Save home page"}
               </button>
               {saveSuccess && (
                 <p className="text-sm text-midnight" role="status">
@@ -1516,7 +1515,7 @@ export function AdminHomePage() {
                 </p>
               )}
               {saveError && (
-                <p className="text-sm text-red-800" role="alert">
+                <p className="text-sm text-danger" role="alert">
                   {saveError}
                 </p>
               )}

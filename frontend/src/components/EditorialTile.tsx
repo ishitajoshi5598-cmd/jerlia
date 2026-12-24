@@ -13,12 +13,12 @@ export function isRenderableGalleryTile(
   return Boolean(tile.enabled && tile.imageUrl && tile.linkUrl);
 }
 
-/** Editorial "Shop the look" tile used in the Rings gallery. */
+/** Editorial photo tile used in the Rings gallery. */
 export function EditorialTile({ tile, className = "" }: Props) {
   if (!isRenderableGalleryTile(tile)) return null;
 
-  const label = tile.label ?? "Shop the look";
-  const accessibleLabel = tile.label ? `${tile.label} - Shop the look` : "Shop the look";
+  const label = tile.label ?? "See the rings";
+  const accessibleLabel = tile.label ? `${tile.label}, see the rings` : "See the rings";
 
   const inner = (
     <>
@@ -27,7 +27,7 @@ export function EditorialTile({ tile, className = "" }: Props) {
         alt=""
         width={900}
         height={1200}
-        sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+        sizes="(min-width: 1024px) 50vw, 100vw"
         ariaHidden
         className="editorial-tile-img absolute inset-0 h-full w-full object-cover"
       />
@@ -39,8 +39,8 @@ export function EditorialTile({ tile, className = "" }: Props) {
         {tile.label ? (
           <p className="font-display text-2xl leading-tight sm:text-3xl">{label}</p>
         ) : null}
-        <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-paper/95">
-          Shop the look <span aria-hidden="true">&rarr;</span>
+        <span className="mt-2 inline-flex min-h-[44px] items-center text-sm font-medium text-paper underline decoration-paper/50 underline-offset-[6px]">
+          See the rings
         </span>
       </div>
     </>

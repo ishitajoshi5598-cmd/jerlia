@@ -568,7 +568,7 @@ export function AdminProductFormPage() {
   }
 
   if (loading) {
-    return <p className="text-sm text-midnight">Loading product...</p>;
+    return <p className="text-sm text-midnight">Loading product…</p>;
   }
 
   if (loadError) {
@@ -588,7 +588,7 @@ export function AdminProductFormPage() {
     <div className="w-full min-w-0 max-w-4xl">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="text-xs tracking-wideish uppercase text-stone">Catalog</p>
+          <p className="text-[13px] text-stone">Catalog</p>
           <h1 className="mt-2 font-serif text-4xl text-midnight">{isEdit ? "Edit product" : "New product"}</h1>
         </div>
         <Link to="/admin/products" className="text-sm text-midnight underline underline-offset-4 hover:text-midnight">
@@ -822,7 +822,7 @@ export function AdminProductFormPage() {
                       <button
                         type="button"
                         onClick={() => removeVariant(index)}
-                        className="text-xs text-red-800 underline underline-offset-4 md:text-sm"
+                        className="text-xs text-danger underline underline-offset-4 md:text-sm"
                       >
                         Remove
                       </button>
@@ -930,9 +930,9 @@ export function AdminProductFormPage() {
             Leave none selected to fall back automatically to active BAND or STACKABLE rings in the same metal.
           </p>
           {pairingsLoading ? (
-            <p className="mt-4 text-sm text-stone">Loading active rings...</p>
+            <p className="mt-4 text-sm text-stone">Loading active rings…</p>
           ) : pairingsError ? (
-            <p className="mt-4 text-sm text-red-800" role="alert">{pairingsError}</p>
+            <p className="mt-4 text-sm text-danger" role="alert">{pairingsError}</p>
           ) : pairingOptions.length === 0 ? (
             <p className="mt-4 text-sm text-stone">No other active rings are available to pair.</p>
           ) : (
@@ -957,7 +957,7 @@ export function AdminProductFormPage() {
                       <span className="min-w-0 flex-1">
                         <span className="block truncate">{option.name}</span>
                         <span className="block text-xs text-stone">
-                          {formatMetal(option.metal)} · {formatEnumLabel(option.style)}
+                          {formatMetal(option.metal)}, {formatEnumLabel(option.style)}
                         </span>
                       </span>
                     </label>
@@ -1001,11 +1001,11 @@ export function AdminProductFormPage() {
                   <div className="min-w-0 flex-1 space-y-3">
                     <div className="flex flex-wrap items-center gap-2">
                       {isMain ? (
-                        <span className="inline-flex items-center bg-midnight px-2 py-1 text-[10px] font-medium uppercase tracking-wideish text-white">
+                        <span className="inline-flex items-center bg-midnight px-2 py-1 text-xs font-medium text-white">
                           Main image
                         </span>
                       ) : (
-                        <span className="text-[11px] font-medium uppercase tracking-wideish text-stone">
+                        <span className="text-xs font-medium text-stone">
                           Image {index + 1}
                         </span>
                       )}
@@ -1071,7 +1071,7 @@ export function AdminProductFormPage() {
                         <button
                           type="button"
                           onClick={() => removeImage(index)}
-                          className="inline-flex min-h-[44px] items-center px-1 text-sm text-red-800 underline underline-offset-4 whitespace-nowrap"
+                          className="inline-flex min-h-[44px] items-center px-1 text-sm text-danger underline underline-offset-4 whitespace-nowrap"
                         >
                           Remove
                         </button>
@@ -1093,9 +1093,9 @@ export function AdminProductFormPage() {
               className="mt-2 block w-full text-sm text-midnight file:mr-4 file:px-4 file:py-2 file:border file:border-line file:bg-white file:text-midnight"
             />
             <p className="mt-2 text-xs text-stone">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
-            {uploading && <p className="mt-2 text-sm text-midnight">Uploading...</p>}
+            {uploading && <p className="mt-2 text-sm text-midnight">Uploading…</p>}
             {uploadError && (
-              <p className="mt-2 text-sm text-red-800" role="alert">{uploadError}</p>
+              <p className="mt-2 text-sm text-danger" role="alert">{uploadError}</p>
             )}
           </div>
         </fieldset>
@@ -1123,7 +1123,7 @@ export function AdminProductFormPage() {
                   <button
                     type="button"
                     onClick={() => setOnHandImageUrl(null)}
-                    className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-midnight hover:border-midnight"
+                    className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-sm text-midnight hover:border-midnight"
                   >
                     Remove image
                   </button>
@@ -1151,7 +1151,7 @@ export function AdminProductFormPage() {
                 </p>
               )}
               {onHandUploadError && (
-                <p className="mt-2 text-sm text-red-800" role="alert">
+                <p className="mt-2 text-sm text-danger" role="alert">
                   {onHandUploadError}
                 </p>
               )}
@@ -1200,16 +1200,16 @@ export function AdminProductFormPage() {
         </fieldset>
 
         {formError && (
-          <p className="text-sm text-red-800" role="alert">{formError}</p>
+          <p className="text-sm text-danger" role="alert">{formError}</p>
         )}
 
         <div className="flex flex-wrap items-center gap-4 border-t border-line pt-8">
           <button
             type="submit"
             disabled={saving}
-            className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
+            className="inline-flex items-center justify-center px-6 py-3 text-sm bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {saving ? "Saving..." : isEdit ? "Save changes" : "Create product"}
+            {saving ? "Saving…" : isEdit ? "Save changes" : "Create product"}
           </button>
           <Link to="/admin/products" className="text-sm text-midnight underline underline-offset-4 hover:text-midnight">
             Cancel

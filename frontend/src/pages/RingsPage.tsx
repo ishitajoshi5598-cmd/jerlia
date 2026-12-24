@@ -8,12 +8,14 @@ import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
-import { MediaFrame, MediaPlaceholder } from "../components/Atelier";
+import { LineFigure } from "../components/graphics/LineFigure";
+import { StoneDrawing } from "../components/graphics/StoneDrawing";
 import { ResponsiveImage } from "../components/ResponsiveImage";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
+import { parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
 import {
   CARAT_OPTIONS,
   METAL_OPTIONS,
@@ -84,7 +86,7 @@ function ringsBannerTitle(filters: {
   if (filters.style) return `${labelForStyle(filters.style)} rings`;
   if (filters.stone) return `${labelForStone(filters.stone)} rings`;
   if (filters.metal) return `${labelForMetal(filters.metal)} rings`;
-  if (filters.carat) return `${filters.carat} rings`;
+  if (filters.carat) return `${parseCarat(filters.carat)} carat rings`;
   return "Rings";
 }
 
@@ -95,13 +97,6 @@ const QUICK_STONE_CHIPS = [
   { value: "RUBY", label: "Ruby" },
   { value: "NONE", label: "None" },
 ] as const;
-
-/** Promises already written on the site (trust strip, ring page, footer). */
-const TRUST_LINES = [
-  "Handcrafted in India",
-  "Insured shipping to the USA",
-  "Made to order in about 15 days",
-];
 
 function parsePositiveInt(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
@@ -156,7 +151,7 @@ function buildProductsUrl(filters: FiltersState, page: number, limit: number): s
 
 function hasActiveFilterValue(filters: FiltersState): boolean {
   return (Object.keys(DEFAULT_FILTERS) as (keyof FiltersState)[]).some(
-    (key) => filters[key] !== DEFAULT_FILTERS[key]
+    (key) => filters[key] !== DEFAULT_FILTERS[key],
   );
 }
 
@@ -241,8 +236,7 @@ function FilterPanel({
     onChange({ minPrice: minNormalized, maxPrice: maxNormalized });
   }
 
-  const leftPct =
-    boundMax > boundMin ? ((sliderMin - boundMin) / (boundMax - boundMin)) * 100 : 0;
+  const leftPct = boundMax > boundMin ? ((sliderMin - boundMin) / (boundMax - boundMin)) * 100 : 0;
   const rightPct =
     boundMax > boundMin ? ((sliderMax - boundMin) / (boundMax - boundMin)) * 100 : 100;
 
@@ -250,7 +244,7 @@ function FilterPanel({
     <div className="space-y-7">
       {availableShapes.length > 0 ? (
         <div>
-          <p className="label-caps">Shape</p>
+          <p className="label">Shape</p>
           <div className="mt-2 grid grid-cols-3 gap-1.5" role="group" aria-label="Shape">
             {availableShapes.map((shapeOption) => {
               const active = value.shape === shapeOption.value;
@@ -279,10 +273,10 @@ function FilterPanel({
       ) : null}
 
       <div>
-        <p className="label-caps">Metal</p>
+        <p className="label">Metal</p>
         <div className="mt-2.5 space-y-0.5">
           {availableMetals.length === 0 ? (
-            <p className="text-xs text-stone">Loading metals...</p>
+            <p className="text-xs text-stone">Loading metals…</p>
           ) : (
             availableMetals.map((metal) => {
               const active = value.metal === metal.value;
@@ -320,7 +314,7 @@ function FilterPanel({
 
       {availableCarats.length > 0 ? (
         <div>
-          <p className="label-caps">Carat</p>
+          <p className="label">Carat</p>
           <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Carat">
             {availableCarats.map((caratOption) => {
               const active = value.carat === caratOption;
@@ -333,7 +327,7 @@ function FilterPanel({
                   className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-3 text-sm transition-colors ${
                     active
                       ? "border-blue bg-blue text-paper"
-                      : "border-line bg-paper text-stone hover:border-blue"
+                      : "border-field bg-paper text-midnight hover:border-blue"
                   }`}
                 >
                   {caratOption}
@@ -345,7 +339,7 @@ function FilterPanel({
       ) : null}
 
       <div>
-        <p className="label-caps">Availability</p>
+        <p className="label">Availability</p>
         <div className="mt-2.5 grid grid-cols-2 gap-2">
           {[
             { value: "false", label: "Ready to ship" },
@@ -361,7 +355,7 @@ function FilterPanel({
                 className={`inline-flex min-h-[44px] items-center justify-center border px-2 text-xs font-medium transition-colors ${
                   active
                     ? "border-blue bg-blue text-paper"
-                    : "border-line bg-paper text-stone hover:border-blue"
+                    : "border-field bg-paper text-midnight hover:border-blue"
                 }`}
               >
                 {option.label}
@@ -373,9 +367,9 @@ function FilterPanel({
 
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <p className="label-caps">Price (USD)</p>
+          <p className="label">Price (USD)</p>
           <p className="text-xs text-stone">
-            {formatWholeDollars(sliderMin)} &ndash; {formatWholeDollars(sliderMax)}
+            {formatWholeDollars(sliderMin)} to {formatWholeDollars(sliderMax)}
           </p>
         </div>
         <div className="relative mt-1 h-11">
@@ -444,8 +438,8 @@ function FilterPanel({
             }}
             className="input-base min-w-0 flex-1 px-2.5 text-sm"
           />
-          <span aria-hidden="true" className="text-stone">
-            &ndash;
+          <span aria-hidden="true" className="text-sm text-stone">
+            to
           </span>
           <input
             id={`${idPrefix}-max-price`}
@@ -469,14 +463,14 @@ function FilterPanel({
           />
         </div>
         {priceError ? (
-          <p className="mt-2 text-xs text-red-800" role="alert">
+          <p className="mt-2 text-xs text-danger" role="alert">
             {priceError}
           </p>
         ) : null}
       </div>
 
       <div>
-        <p className="label-caps">Style</p>
+        <p className="label">Style</p>
         <div className="mt-1.5">
           {STYLE_OPTIONS.map((option) => {
             const active = value.style === option.value;
@@ -487,12 +481,13 @@ function FilterPanel({
                 aria-pressed={active}
                 onClick={() => onChange({ style: active ? "" : option.value })}
                 className={`flex min-h-[44px] w-full items-center gap-3 border-b border-line/70 text-left text-sm transition-colors last:border-b-0 ${
-                  active
-                    ? "font-medium text-midnight"
-                    : "text-stone hover:text-midnight"
+                  active ? "font-medium text-midnight" : "text-stone hover:text-midnight"
                 }`}
               >
-                <StyleIcon style={option.value} className={active ? "text-midnight" : "text-stone"} />
+                <StyleIcon
+                  style={option.value}
+                  className={active ? "text-midnight" : "text-stone"}
+                />
                 <span>{option.label}</span>
                 {active ? (
                   <span className="ml-auto h-1.5 w-1.5 rounded-full bg-blue" aria-hidden="true" />
@@ -504,8 +499,8 @@ function FilterPanel({
       </div>
 
       <div>
-        <p className="label-caps">Size</p>
-        <div className="mt-2.5 flex flex-wrap gap-2">
+        <p className="label">Size</p>
+        <div className="mt-2.5 grid grid-cols-5 gap-1.5">
           {SIZE_OPTIONS.map((sizeOption) => {
             const active = value.size === sizeOption;
             return (
@@ -515,10 +510,10 @@ function FilterPanel({
                 aria-pressed={active}
                 aria-label={`US ring size ${sizeOption}`}
                 onClick={() => onChange({ size: active ? "" : sizeOption })}
-                className={`inline-flex min-h-[44px] min-w-[44px] items-center justify-center border px-2 text-sm transition-colors ${
+                className={`inline-flex min-h-[44px] items-center justify-center border text-sm transition-colors ${
                   active
                     ? "border-blue bg-blue text-paper"
-                    : "border-line bg-paper text-stone hover:border-blue"
+                    : "border-field bg-paper text-midnight hover:border-blue"
                 }`}
               >
                 {sizeOption}
@@ -532,7 +527,7 @@ function FilterPanel({
         type="button"
         onClick={onClearAll}
         disabled={!hasActiveFilters}
-        className="inline-flex min-h-[44px] items-center text-xs font-medium uppercase tracking-wideish text-midnight underline underline-offset-4 hover:text-stone disabled:cursor-not-allowed disabled:text-stone disabled:no-underline"
+        className="inline-flex min-h-[44px] items-center text-sm font-medium text-midnight underline underline-offset-4 hover:text-stone disabled:cursor-not-allowed disabled:text-stone disabled:no-underline"
       >
         Clear all
       </button>
@@ -541,8 +536,7 @@ function FilterPanel({
 }
 
 type GalleryCell =
-  | { kind: "product"; product: Product }
-  | { kind: "tile"; tile: GalleryTileSetting; slot: number };
+  { kind: "product"; product: Product } | { kind: "tile"; tile: GalleryTileSetting; slot: number };
 
 export function RingsPage() {
   useDocumentTitle("Rings | Jerlia", { canonicalPath: "/rings" });
@@ -563,8 +557,7 @@ export function RingsPage() {
   const caratRaw = params.get("carat") || "";
   const carat = isCaratValue(caratRaw) ? caratRaw : "";
   const madeToOrderRaw = params.get("madeToOrder") || "";
-  const madeToOrder =
-    madeToOrderRaw === "true" || madeToOrderRaw === "false" ? madeToOrderRaw : "";
+  const madeToOrder = madeToOrderRaw === "true" || madeToOrderRaw === "false" ? madeToOrderRaw : "";
 
   const metal = METAL_OPTIONS.some((o) => o.value === metalRaw)
     ? (metalRaw as (typeof METAL_OPTIONS)[number]["value"])
@@ -603,7 +596,7 @@ export function RingsPage() {
       maxPrice: maxPriceRaw,
       search,
     }),
-    [metal, carat, stone, shape, style, size, madeToOrder, sort, minPriceRaw, maxPriceRaw, search]
+    [metal, carat, stone, shape, style, size, madeToOrder, sort, minPriceRaw, maxPriceRaw, search],
   );
 
   const updateParams = useCallback(
@@ -616,7 +609,7 @@ export function RingsPage() {
       if (resetPage) next.delete("page");
       setParams(next);
     },
-    [params, setParams]
+    [params, setParams],
   );
 
   const clearAll = useCallback(() => {
@@ -650,7 +643,7 @@ export function RingsPage() {
         let totalPages = 1;
         do {
           const res = await fetch(
-            `${API_BASE}/api/products?limit=24&page=${pageNumber}&sort=newest`
+            `${API_BASE}/api/products?limit=24&page=${pageNumber}&sort=newest`,
           );
           if (!res.ok) break;
           const json = (await res.json()) as ProductsResponse;
@@ -671,19 +664,23 @@ export function RingsPage() {
   const availableMetals = useMemo(
     () =>
       METAL_OPTIONS.filter((option) =>
-        catalog.some((product) => productMatchesMetal(product, option.value))
+        catalog.some((product) => productMatchesMetal(product, option.value)),
       ),
-    [catalog]
+    [catalog],
   );
 
   const availableCarats = useMemo(
-    () => CARAT_OPTIONS.filter((caratOption) => catalog.some((product) => productMatchesCarat(product, caratOption))),
-    [catalog]
+    () =>
+      CARAT_OPTIONS.filter((caratOption) =>
+        catalog.some((product) => productMatchesCarat(product, caratOption)),
+      ),
+    [catalog],
   );
 
   const availableShapes = useMemo(
-    () => SHAPE_OPTIONS.filter((option) => catalog.some((product) => product.shape === option.value)),
-    [catalog]
+    () =>
+      SHAPE_OPTIONS.filter((option) => catalog.some((product) => product.shape === option.value)),
+    [catalog],
   );
 
   const priceBounds = useMemo(() => {
@@ -707,7 +704,7 @@ export function RingsPage() {
           null;
         return { value: option.value, label: option.label, count: products.length, imageUrl };
       }).filter((tile) => tile.count > 0 && tile.imageUrl),
-    [catalog]
+    [catalog],
   );
 
   // Editorial gallery tiles from Admin > Home page.
@@ -745,10 +742,7 @@ export function RingsPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const apiUrl = useMemo(
-    () => buildProductsUrl(urlFilters, page, PAGE_SIZE),
-    [urlFilters, page]
-  );
+  const apiUrl = useMemo(() => buildProductsUrl(urlFilters, page, PAGE_SIZE), [urlFilters, page]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -864,8 +858,8 @@ export function RingsPage() {
         if (!root) return;
         const focusables = Array.from(
           root.querySelectorAll<HTMLElement>(
-            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])"
-          )
+            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
+          ),
         ).filter((el) => !el.hasAttribute("disabled"));
         if (focusables.length === 0) return;
         const first = focusables[0];
@@ -985,101 +979,100 @@ export function RingsPage() {
 
   const applyButtonCount = previewCount ?? total;
 
+  // The shape being browsed, drawn in the banner at its real proportions.
+  const bannerCarat = parseCarat(carat) ?? 1;
+  const bannerStone = shape ? stoneSizeMm(shape, bannerCarat) : null;
+
   return (
     <Layout hideBackLink>
       <main className="pb-16">
         {/* Banner: breadcrumb, short title, one line of text */}
         <section
-          className="border-b border-line bg-mist py-8 md:py-14"
+          className="border-b border-line bg-mist py-6 md:py-10"
           aria-labelledby="rings-heading"
         >
-          <div className="container-page">
-            <nav
-              aria-label="Breadcrumb"
-              className="text-xs uppercase tracking-[0.06em] text-stone"
-            >
-              <ol className="flex flex-wrap items-center gap-1">
-                <li>
-                  <Link
-                    to="/"
-                    className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-blue"
-                  >
-                    Home
-                  </Link>
-                </li>
-                <li aria-hidden="true">/</li>
-                <li className="px-1 text-midnight" aria-current="page">
-                  Rings
-                </li>
-              </ol>
-            </nav>
-            <h1
-              id="rings-heading"
-              className="font-display text-4xl leading-[1.04] text-midnight md:text-6xl"
-            >
-              {ringsBannerTitle(urlFilters)}
-            </h1>
-            <p className="mt-4 max-w-2xl text-sm leading-7 text-stone md:text-base">
-              Rings in gold, platinum and silver with diamonds and coloured stones.
-            </p>
+          <div className="container-page flex items-end justify-between gap-6">
+            <div className="min-w-0">
+              <nav aria-label="Breadcrumb" className="text-[13px] text-stone">
+                <ol className="flex flex-wrap items-center gap-1">
+                  <li>
+                    <Link
+                      to="/"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-blue"
+                    >
+                      Home
+                    </Link>
+                  </li>
+                  <li aria-hidden="true">/</li>
+                  <li className="px-1 text-midnight" aria-current="page">
+                    Rings
+                  </li>
+                </ol>
+              </nav>
+              <h1
+                id="rings-heading"
+                className="font-display text-4xl leading-[1.04] text-midnight md:text-6xl"
+              >
+                {ringsBannerTitle(urlFilters)}
+              </h1>
+              <p className="mt-3 max-w-xl text-[15px] leading-7 text-stone md:text-base">
+                Rings in gold, platinum and silver with diamonds and coloured stones.
+              </p>
+            </div>
+            {bannerStone ? (
+              <figure className="hidden shrink-0 flex-col items-center text-blue sm:flex">
+                <StoneDrawing shape={shape} size={bannerStone} pxPerMm={11} />
+                <figcaption
+                  className="dim mt-3"
+                  style={{ width: `${Math.max(bannerStone.width * 11, 150)}px` }}
+                >
+                  {bannerStone.width.toFixed(1)} mm at {bannerCarat} carat
+                </figcaption>
+              </figure>
+            ) : null}
           </div>
         </section>
 
         {/* Shop by style */}
         {styleTiles.length > 0 ? (
-          <section
-            aria-labelledby="rings-style-heading"
-            className="container-page mt-10 md:mt-14"
-          >
-            <h2
-              id="rings-style-heading"
-              className="font-display text-2xl leading-tight text-midnight md:text-3xl"
-            >
+          <section aria-labelledby="rings-style-heading" className="container-page mt-6 md:mt-8">
+            <h2 id="rings-style-heading" className="sr-only">
               Shop by style
             </h2>
-            <ul
-              className={`mt-4 ${
-                styleTiles.length > 6
-                  ? "no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5"
-                  : "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5"
-              }`}
-            >
-              {styleTiles.map((tile) => (
-                <li
-                  key={tile.value}
-                  className={styleTiles.length > 6 ? "w-[45%] shrink-0" : "min-w-0"}
-                >
-                  <Link
-                    to={`/rings?style=${encodeURIComponent(tile.value)}`}
-                    className="group flex h-full flex-col focus-visible:outline-offset-4"
-                  >
-                    <MediaFrame className="aspect-[4/5] w-full">
-                      {tile.imageUrl ? (
+            <ul className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-5 lg:px-0">
+              {styleTiles.map((tile) => {
+                const active = style === tile.value;
+                return (
+                  <li key={tile.value} className="min-w-[176px] shrink-0 lg:min-w-0">
+                    <Link
+                      to={active ? "/rings" : `/rings?style=${encodeURIComponent(tile.value)}`}
+                      aria-current={active ? "true" : undefined}
+                      className={`group flex items-center gap-3 border bg-white pr-3 transition-colors focus-visible:outline-offset-2 ${
+                        active ? "border-blue" : "border-line hover:border-blue"
+                      }`}
+                    >
+                      <span className="block h-[72px] w-[72px] shrink-0 bg-mist">
                         <ResponsiveImage
-                          src={tile.imageUrl}
+                          src={tile.imageUrl ?? ""}
                           alt=""
-                          width={640}
-                          height={800}
-                          sizes="(min-width: 1024px) 18vw, (min-width: 640px) 30vw, 45vw"
+                          width={160}
+                          height={160}
+                          sizes="72px"
                           className="h-full w-full object-cover"
                         />
-                      ) : (
-                        <MediaPlaceholder label={tile.label}>
-                          <StyleIcon style={tile.value} className="h-10 w-10" />
-                        </MediaPlaceholder>
-                      )}
-                    </MediaFrame>
-                    <span className="mt-2 flex items-baseline justify-between gap-2">
-                      <span className="font-display text-base leading-tight text-midnight transition-colors group-hover:text-blue">
-                        {tile.label}
                       </span>
-                      <span className="shrink-0 text-xs text-stone">
-                        {tile.count} {tile.count === 1 ? "ring" : "rings"}
+                      <span className="min-w-0">
+                        <span className="block font-display text-lg leading-tight text-midnight">
+                          {tile.label}
+                        </span>
+                        <span className="mt-0.5 block text-[13px] text-stone">
+                          {tile.count} {tile.count === 1 ? "ring" : "rings"}
+                        </span>
                       </span>
-                    </span>
-                  </Link>
-                </li>
-              ))}
+                    </Link>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ) : null}
@@ -1089,10 +1082,10 @@ export function RingsPage() {
           <div className="mt-6 border-y border-line py-2.5">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <p className="shrink-0 text-sm font-medium text-midnight" aria-live="polite">
-                {loading ? "Loading rings..." : `${total} ${total === 1 ? "ring" : "rings"}`}
+                {loading ? "Loading rings…" : `${total} ${total === 1 ? "ring" : "rings"}`}
               </p>
 
-              <div className="ml-auto flex flex-wrap items-center gap-2">
+              <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
                 <label htmlFor="rings-sort" className="sr-only">
                   Sort rings
                 </label>
@@ -1104,7 +1097,7 @@ export function RingsPage() {
                       sort: event.target.value === "newest" ? null : event.target.value,
                     })
                   }
-                  className="min-h-[44px] border border-line bg-white px-3 text-sm text-midnight focus-visible:border-blue"
+                  className="min-h-[44px] min-w-0 flex-1 border border-field bg-white px-3 text-sm text-midnight focus-visible:border-blue sm:flex-none"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -1117,7 +1110,7 @@ export function RingsPage() {
                   type="button"
                   aria-pressed={onHandView}
                   onClick={() => setOnHandView(!onHandView)}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 border border-line px-3 text-sm text-midnight transition-colors hover:border-blue"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 border border-field px-3 text-sm text-midnight transition-colors hover:border-blue"
                 >
                   <span
                     className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
@@ -1127,9 +1120,7 @@ export function RingsPage() {
                   >
                     <span
                       className={`block h-3.5 w-3.5 rounded-full transition-transform ${
-                        onHandView
-                          ? "translate-x-[18px] bg-paper"
-                          : "translate-x-[3px] bg-stone"
+                        onHandView ? "translate-x-[18px] bg-paper" : "translate-x-[3px] bg-stone"
                       }`}
                     />
                   </span>
@@ -1142,7 +1133,7 @@ export function RingsPage() {
                   onClick={openFilters}
                   aria-expanded={filtersOpen}
                   aria-controls="mobile-filters-panel"
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-line px-3 text-sm text-midnight transition-colors hover:border-blue lg:hidden"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-field px-3 text-sm text-midnight transition-colors hover:border-blue lg:hidden"
                 >
                   Filters
                   {desktopHasActiveFilters ? (
@@ -1169,7 +1160,7 @@ export function RingsPage() {
                       className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-xs font-medium transition-colors ${
                         active
                           ? "border-blue bg-blue text-paper"
-                          : "border-line bg-paper text-stone hover:border-blue"
+                          : "border-field bg-paper text-midnight hover:border-blue"
                       }`}
                     >
                       {chip.label}
@@ -1214,7 +1205,7 @@ export function RingsPage() {
             <aside
               id="rings-sidebar"
               aria-label="Filters"
-              className="no-scrollbar hidden lg:sticky lg:top-24 lg:block lg:max-h-[calc(100vh-7rem)] lg:self-start lg:overflow-y-auto lg:pr-1"
+              className="hidden lg:block lg:self-start"
             >
               <FilterPanel
                 idPrefix="desktop"
@@ -1230,7 +1221,7 @@ export function RingsPage() {
             </aside>
 
             <div className="min-w-0">
-              <div className="-mx-5 lg:mx-0">
+              <div>
                 {loading && (
                   <div
                     className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3"
@@ -1250,13 +1241,25 @@ export function RingsPage() {
 
                 {!loading && !error && !pageOutOfRange && items.length === 0 && (
                   <EmptyState
-                    title="No rings found"
-                    message="Try adjusting your filters or search to discover more pieces."
+                    title="No rings match all of that"
+                    message="Remove a filter or two and more rings will come through."
+                    figure={
+                      <LineFigure
+                        name="sieve"
+                        label="Line drawing of three test sieves stacked over a pan."
+                        className="max-w-[300px]"
+                      />
+                    }
+                    action={
+                      <button type="button" onClick={clearAll} className="btn-primary">
+                        Clear all filters
+                      </button>
+                    }
                   />
                 )}
 
                 {!loading && !error && !pageOutOfRange && items.length > 0 && (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3 grid-flow-row-dense">
                     {gridCells.map((cell) =>
                       cell.kind === "product" ? (
                         <GalleryProductCard
@@ -1273,7 +1276,7 @@ export function RingsPage() {
                         >
                           <EditorialTile tile={cell.tile} className="h-full w-full" />
                         </div>
-                      )
+                      ),
                     )}
                   </div>
                 )}
@@ -1310,21 +1313,6 @@ export function RingsPage() {
           </div>
         </section>
 
-        {/* Trust strip: only promises already written on the site */}
-        <section className="container-page mt-12" aria-label="Our promises">
-          <ul className="flex flex-col items-center gap-2 border-t border-line pt-6 text-center sm:flex-row sm:justify-center sm:gap-8">
-            {TRUST_LINES.map((line) => (
-              <li
-                key={line}
-                className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.06em] text-stone"
-              >
-                <span aria-hidden="true" className="h-1 w-1 rounded-full bg-champagne" />
-                {line}
-              </li>
-            ))}
-          </ul>
-        </section>
-
         {/* Phone filters: bottom sheet with a live result count */}
         {filtersOpen && (
           <div className="fixed inset-0 z-50 lg:hidden">
@@ -1337,7 +1325,7 @@ export function RingsPage() {
             />
             <div
               id="mobile-filters-panel"
-              className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col bg-white shadow-[0_-12px_40px_-20px_rgba(19,41,75,0.5)]"
+              className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col bg-white shadow-float"
               role="dialog"
               aria-modal="true"
               aria-label="Filters"
@@ -1391,11 +1379,7 @@ export function RingsPage() {
                 >
                   Clear all
                 </button>
-                <button
-                  type="button"
-                  onClick={applyDraft}
-                  className="btn-primary flex-1 px-3"
-                >
+                <button type="button" onClick={applyDraft} className="btn-primary flex-1 px-3">
                   Show {applyButtonCount} {applyButtonCount === 1 ? "ring" : "rings"}
                 </button>
               </div>

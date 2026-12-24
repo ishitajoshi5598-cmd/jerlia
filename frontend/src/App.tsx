@@ -42,6 +42,12 @@ const AdminOrdersPage = lazy(() =>
 const AdminOrderDetailPage = lazy(() =>
   import("./pages/admin/AdminOrderDetailPage").then((m) => ({ default: m.AdminOrderDetailPage }))
 );
+const AdminWorkshopPage = lazy(() =>
+  import("./pages/admin/AdminWorkshopPage").then((m) => ({ default: m.AdminWorkshopPage }))
+);
+const AdminJobCardPage = lazy(() =>
+  import("./pages/admin/AdminJobCardPage").then((m) => ({ default: m.AdminJobCardPage }))
+);
 const AdminSettingsPage = lazy(() =>
   import("./pages/admin/AdminSettingsPage").then((m) => ({ default: m.AdminSettingsPage }))
 );
@@ -106,6 +112,7 @@ export default function App() {
           }
         >
           <Route path="login" element={<AdminLoginPage />} />
+          <Route path="orders/:orderNumber/job-card" element={<AdminJobCardPage />} />
           <Route element={<AdminShell />}>
             <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
@@ -113,6 +120,7 @@ export default function App() {
             <Route path="products/:id/edit" element={<AdminProductFormPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
             <Route path="orders/:orderNumber" element={<AdminOrderDetailPage />} />
+            <Route path="workshop" element={<AdminWorkshopPage />} />
             <Route path="customers" element={<AdminCustomersPage />} />
             <Route path="customers/:id" element={<AdminCustomerDetailPage />} />
             <Route path="analytics" element={<AdminAnalyticsPage />} />

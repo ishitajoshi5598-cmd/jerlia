@@ -11,6 +11,8 @@ import { razorpayWebhookHandler } from "./routes/payments";
 import { adminAuthRouter } from "./routes/adminAuth";
 import { adminProductsRouter } from "./routes/adminProducts";
 import { adminOrdersRouter } from "./routes/adminOrders";
+import { adminOrderPhotosRouter } from "./routes/adminOrderPhotos";
+import { adminWorkshopRouter } from "./routes/adminWorkshop";
 import { adminSettingsRouter } from "./routes/adminSettings";
 import { adminPoliciesRouter, policiesRouter } from "./routes/policies";
 import { adminUploadsRouter } from "./routes/adminUploads";
@@ -79,6 +81,8 @@ export function createApp() {
   app.use("/api/admin/auth", adminAuthRouter);
   app.use("/api/admin/products", requireAdmin, adminProductsRouter);
   app.use("/api/admin/orders", requireAdmin, adminOrdersRouter);
+  app.use("/api/admin/orders", requireAdmin, adminOrderPhotosRouter);
+  app.use("/api/admin/workshop", requireAdmin, adminWorkshopRouter);
   app.use("/api/admin/settings", requireAdmin, adminSettingsRouter);
   app.use("/api/admin/policies", requireAdmin, adminPoliciesRouter);
   app.use("/api/admin/uploads", requireAdmin, adminUploadsRouter);

@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { Layout } from "../components/Layout";
-import { NewsletterSignup } from "../components/NewsletterSignup";
+import { QuestionsSection } from "../components/QuestionsSection";
+import { RingApartSection } from "../components/RingApartSection";
 import { GiftGuideSection } from "../components/HomeShopSections";
 import {
   AnnouncementBar,
@@ -137,10 +138,7 @@ export function HomePage() {
       <main>
         {/* Announcement bar stays at the top, on midnight. */}
         {settings.announcementEnabled ? (
-          <AnnouncementBar
-            messages={settings.announcementMessages}
-            reducedMotion={reducedMotion}
-          />
+          <AnnouncementBar messages={settings.announcementMessages} />
         ) : null}
 
         {/* 1. Hero */}
@@ -154,7 +152,10 @@ export function HomePage() {
             {/* 3. New in */}
             <NewInSection tabs={productTabs} />
 
-            {/* 4. Made to order, explained */}
+            {/* 4. The ring taken apart */}
+            <RingApartSection />
+
+            {/* 5. Made to order */}
             <MadeToOrderSection
               steps={settings.jerliaWay}
               dispatchDays={dispatchDays}
@@ -162,11 +163,11 @@ export function HomePage() {
               dutyPercent={dutyPercent}
             />
 
-            {/* 5. Gift guide */}
+            {/* 6. Gift guide */}
             <GiftGuideSection settings={settings} />
 
-            {/* 6. Newsletter and FAQ */}
-            <NewsletterSignup faqs={settings.faqs} dispatchDays={dispatchDays} />
+            {/* 7. Questions. The newsletter form lives in the footer. */}
+            <QuestionsSection faqs={settings.faqs} dispatchDays={dispatchDays} />
           </>
         ) : null}
       </main>

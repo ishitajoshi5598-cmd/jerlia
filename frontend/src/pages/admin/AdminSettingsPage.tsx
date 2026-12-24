@@ -44,7 +44,7 @@ function cloneRingSections(value: AdminRingPageSections): AdminRingPageSections 
   };
 }
 
-const DEFAULT_RETURNS_LINE = "Easy returns – see our Returns policy";
+const DEFAULT_RETURNS_LINE = "See our Returns policy";
 
 export function AdminSettingsPage() {
   useDocumentTitle("Store settings | Jerlia Admin", { noindex: true });
@@ -343,7 +343,7 @@ export function AdminSettingsPage() {
 
   return (
     <div className="max-w-3xl">
-      <p className="text-xs tracking-wideish uppercase text-stone">Store</p>
+      <p className="text-[13px] text-stone">Store</p>
       <h1 className="mt-2 font-serif text-4xl text-midnight">Store settings</h1>
       <p className="mt-4 text-sm leading-7 text-midnight">
         Set the flat shipping fee for US addresses, the import duty percentage included in every
@@ -352,7 +352,7 @@ export function AdminSettingsPage() {
         from them.
       </p>
 
-      {loading && <p className="mt-8 text-sm text-midnight">Loading checkout settings...</p>}
+      {loading && <p className="mt-8 text-sm text-midnight">Loading checkout settings…</p>}
 
       {!loading && loadError && (
         <div className="mt-8 border border-line bg-paper p-6">
@@ -369,7 +369,7 @@ export function AdminSettingsPage() {
             className={`mt-8 border p-4 text-sm ${
               settings?.configured
                 ? "border-line bg-mist text-midnight"
-                : "border-amber-300 bg-amber-50 text-amber-900"
+                : "border-champagne bg-champagne/25 text-midnight"
             }`}
             role="status"
           >
@@ -474,7 +474,7 @@ export function AdminSettingsPage() {
                     {trustItems.map((item, index) => (
                       <div key={index} className="border border-line bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-xs font-medium uppercase tracking-wideish text-stone">
+                          <p className="text-[13px] font-medium text-stone">
                             Item {index + 1}
                           </p>
                           <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight">
@@ -532,7 +532,7 @@ export function AdminSettingsPage() {
                 Content for the two editable sections below the ring configurator: what arrives with your
                 ring and how your ring reaches you. The timeline label, heading and contact line are fixed
                 copy; edit the step timings, titles, lines, delivery estimate and default dispatch days
-                below. The &ldquo;Pair it with&rdquo; cards are chosen on each product in Admin &rarr; Products.
+                below. The &ldquo;Pair it with&rdquo; cards are chosen on each product under Products in the admin.
               </p>
 
               <div className="mt-7">
@@ -572,13 +572,13 @@ export function AdminSettingsPage() {
                         className="mt-2 block w-full text-sm text-midnight file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-white file:px-4 file:text-midnight"
                       />
                       <p className="mt-2 text-xs text-stone">JPG, PNG or WebP only, up to 5 MB. File contents are verified on the server.</p>
-                      {ringImageUploading && <p className="mt-2 text-sm text-midnight" role="status">Uploading...</p>}
-                      {ringImageError && <p className="mt-2 text-sm text-red-800" role="alert">{ringImageError}</p>}
+                      {ringImageUploading && <p className="mt-2 text-sm text-midnight" role="status">Uploading…</p>}
+                      {ringImageError && <p className="mt-2 text-sm text-danger" role="alert">{ringImageError}</p>}
                       {ringSections.promise.imageUrl && (
                         <button
                           type="button"
                           onClick={() => updatePromise({ imageUrl: null })}
-                          className="mt-2 inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
+                          className="mt-2 inline-flex min-h-[44px] items-center text-sm text-danger underline underline-offset-4"
                         >
                           Remove image
                         </button>
@@ -648,7 +648,7 @@ export function AdminSettingsPage() {
                       type="button"
                       onClick={addBoxItem}
                       disabled={ringSections.promise.boxItems.length >= 6}
-                      className="inline-flex min-h-[44px] items-center border border-midnight bg-paper px-4 text-xs font-medium uppercase tracking-wideish text-midnight hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex min-h-[44px] items-center border border-midnight bg-paper px-4 text-sm font-medium text-midnight hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       Add box item
                     </button>
@@ -657,7 +657,7 @@ export function AdminSettingsPage() {
                     {ringSections.promise.boxItems.map((item, index) => (
                       <div key={index} className="border border-line bg-white p-4">
                         <div className="flex flex-wrap items-center justify-between gap-3">
-                          <p className="text-xs font-medium uppercase tracking-wideish text-stone">Item {index + 1}</p>
+                          <p className="text-[13px] font-medium text-stone">Item {index + 1}</p>
                           <div className="flex flex-wrap items-center gap-3">
                             <label className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight">
                               <input
@@ -671,7 +671,7 @@ export function AdminSettingsPage() {
                             <button
                               type="button"
                               onClick={() => removeBoxItem(index)}
-                              className="inline-flex min-h-[44px] items-center text-sm text-red-800 underline underline-offset-4"
+                              className="inline-flex min-h-[44px] items-center text-sm text-danger underline underline-offset-4"
                             >
                               Remove
                             </button>
@@ -756,7 +756,7 @@ export function AdminSettingsPage() {
                 <div className="mt-5 space-y-4">
                   {ringSections.timeline.steps.map((step, index) => (
                     <div key={index} className="border border-line bg-white p-4">
-                      <p className="text-xs font-medium uppercase tracking-wideish text-stone">
+                      <p className="text-[13px] font-medium text-stone">
                         Step {String(index + 1).padStart(2, "0")}
                       </p>
                       <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-[14rem_1fr]">
@@ -804,19 +804,19 @@ export function AdminSettingsPage() {
               <h2 className="font-serif text-2xl text-midnight">Seller details for export invoices</h2>
               <p className="mt-2 text-sm leading-7 text-midnight">
                 Printed as the exporter on each paid order&apos;s Indian export invoice. Invoice
-                download stays blocked until every field below is saved. This is not tax advice —
+                download stays blocked until every field below is saved. This is not tax advice:
                 check with your CA before using these invoices.
               </p>
               {settings && (
                 <p
                   className={`mt-3 text-sm ${
-                    settings.sellerDetailsComplete ? "text-midnight" : "text-amber-900"
+                    settings.sellerDetailsComplete ? "text-midnight" : "text-midnight"
                   }`}
                   role="status"
                 >
                   {settings.sellerDetailsComplete
-                    ? "Seller details are complete — export invoices can be downloaded."
-                    : "Seller details are incomplete — export invoice downloads are blocked."}
+                    ? "Seller details are complete, so export invoices can be downloaded."
+                    : "Seller details are incomplete, so export invoice downloads are blocked."}
                 </p>
               )}
             </div>
@@ -915,7 +915,7 @@ export function AdminSettingsPage() {
             </div>
 
             {saveError && (
-              <p className="text-sm text-red-800" role="alert">{saveError}</p>
+              <p className="text-sm text-danger" role="alert">{saveError}</p>
             )}
             {savedMessage && (
               <p className="text-sm text-midnight" role="status">{savedMessage}</p>
@@ -925,9 +925,9 @@ export function AdminSettingsPage() {
               <button
                 type="submit"
                 disabled={saving || !csrfToken}
-                className="inline-flex items-center justify-center px-6 py-3 text-sm tracking-wide bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
+                className="inline-flex items-center justify-center px-6 py-3 text-sm bg-midnight text-white hover:bg-midnight disabled:opacity-50 disabled:cursor-not-allowed"
               >
-                {saving ? "Saving..." : "Save settings"}
+                {saving ? "Saving…" : "Save settings"}
               </button>
               {settings && (
                 <span className="text-xs text-stone">

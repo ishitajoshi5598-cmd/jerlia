@@ -39,7 +39,15 @@ export const STYLE_OPTIONS = [
 
 export const SIZE_OPTIONS = ["5", "6", "7", "8", "9"] as const;
 
-export const CARAT_OPTIONS = ["1ct", "1.5ct", "2ct", "3ct"] as const;
+export const CARAT_OPTIONS = [
+  "1ct",
+  "1.5ct",
+  "2ct",
+  "2.5ct",
+  "3ct",
+  "3.5ct",
+  "4ct",
+] as const;
 export type CaratValue = (typeof CARAT_OPTIONS)[number];
 
 export function isCaratValue(value: string | null | undefined): value is CaratValue {
@@ -89,11 +97,11 @@ export function formatEnumLabel(value: string): string {
 }
 
 export const METAL_SWATCH_BACKGROUNDS: Record<string, string> = {
-  YELLOW_GOLD: "linear-gradient(135deg, #f4e3ad, #b8955a)",
-  WHITE_GOLD: "linear-gradient(135deg, #fafaf8, #b9bcc2)",
-  ROSE_GOLD: "linear-gradient(135deg, #f7d6cd, #c98b7a)",
-  PLATINUM: "linear-gradient(135deg, #eef0f2, #9aa0a8)",
-  SILVER: "linear-gradient(135deg, #f2f2f2, #a8adb3)",
+  YELLOW_GOLD: "var(--metal-yellow)",
+  WHITE_GOLD: "var(--metal-white)",
+  ROSE_GOLD: "var(--metal-rose)",
+  PLATINUM: "var(--metal-platinum)",
+  SILVER: "var(--metal-silver)",
 };
 
 export function metalSwatchBackground(value: string): string {

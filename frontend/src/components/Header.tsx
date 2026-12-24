@@ -134,7 +134,7 @@ function MobileMenuIcon({ name }: { name: string }) {
 }
 
 function navLinkClass(active: boolean): string {
-  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2.5 text-[13px] font-medium tracking-[0.06em] transition-colors xl:px-3 ${
+  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-3 text-sm font-medium transition-colors xl:px-4 ${
     active
       ? "text-blue underline decoration-blue decoration-1 underline-offset-[7px]"
       : "text-midnight hover:text-blue"
@@ -145,7 +145,7 @@ const megaSubLinkClass =
   "flex min-h-[44px] items-center justify-between gap-3 text-sm text-midnight transition-colors hover:text-blue";
 
 const quickLinkClass = (active: boolean) =>
-  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[13px] tracking-[0.06em] transition-colors ${
+  `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[13px] transition-colors ${
     active
       ? "bg-serenity/40 font-medium text-midnight"
       : "text-stone hover:text-midnight"
@@ -567,7 +567,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-line bg-white">
       <div className="container-page">
-        <div className="grid h-[72px] grid-cols-[1fr_auto_1fr] items-center gap-3" data-header-bar>
+        <div className="grid h-[72px] grid-cols-[1fr_auto] items-center gap-3 lg:grid-cols-[1fr_auto_1fr]" data-header-bar>
           <div className="flex min-w-0 items-center">
             <Link
               to="/"
@@ -600,7 +600,7 @@ export function Header() {
                 {megaOpen === "rings" && (
                   <div
                     id="mega-rings"
-                    className="absolute left-0 right-0 top-[72px] z-50 border-b border-line bg-white shadow-[0_18px_40px_-30px_rgba(19,41,75,0.45)]"
+                    className="absolute left-0 right-0 top-[72px] z-50 border-b border-line bg-white shadow-float"
                   >
                     <div
                       className="container-page grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_220px] gap-6 py-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_260px] xl:gap-10 xl:py-10"
@@ -609,7 +609,7 @@ export function Header() {
                       }}
                     >
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
+                        <p className="text-[13px] font-medium text-stone">
                           Shop all
                         </p>
                         <ul className="mt-3">
@@ -625,7 +625,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
+                        <p className="text-[13px] font-medium text-stone">
                           Style
                         </p>
                         <ul className="mt-3">
@@ -647,7 +647,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
+                        <p className="text-[13px] font-medium text-stone">
                           Metal
                         </p>
                         <ul className="mt-3">
@@ -670,7 +670,7 @@ export function Header() {
                       </div>
 
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
+                        <p className="text-[13px] font-medium text-stone">
                           Budget
                         </p>
                         <ul className="mt-3">
@@ -708,9 +708,8 @@ export function Header() {
                           aria-hidden="true"
                           className="absolute inset-0 bg-gradient-to-t from-midnight/85 via-midnight/10 to-transparent"
                         />
-                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-xs font-semibold uppercase tracking-[0.06em] text-paper">
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-[13px] font-medium text-paper">
                           <span>Shop all rings</span>
-                          <span aria-hidden="true">&rarr;</span>
                         </span>
                       </Link>
                     </div>
@@ -735,19 +734,19 @@ export function Header() {
                 {megaOpen === "shapes" && (
                   <div
                     id="mega-shapes"
-                    className="absolute left-0 right-0 top-[72px] z-50 border-b border-line bg-white shadow-[0_18px_40px_-30px_rgba(19,41,75,0.45)]"
+                    className="absolute left-0 right-0 top-[72px] z-50 border-b border-line bg-white shadow-float"
                   >
                     <div className="container-page grid gap-8 py-8 lg:grid-cols-[minmax(0,1fr)_260px] lg:gap-12 xl:py-10">
                       <div className="min-w-0">
                         <div className="flex items-center justify-between gap-4">
-                          <p className="text-xs font-semibold uppercase tracking-[0.06em] text-stone">
+                          <p className="text-[13px] font-medium text-stone">
                             Shop by shape
                           </p>
                           <Link
                             to="/shapes"
                             className="inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-blue hover:text-midnight"
                           >
-                            View all shapes <span aria-hidden="true">&rarr;</span>
+                            View all shapes
                           </Link>
                         </div>
                         {navContent.shapes.length > 0 ? (
@@ -806,9 +805,8 @@ export function Header() {
                           aria-hidden="true"
                           className="absolute inset-0 bg-gradient-to-t from-midnight/80 via-midnight/5 to-transparent"
                         />
-                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-xs font-semibold uppercase tracking-[0.06em] text-paper">
+                        <span className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 p-4 text-[13px] font-medium text-paper">
                           <span>Find your shape</span>
-                          <span aria-hidden="true">&rarr;</span>
                         </span>
                       </Link>
                     </div>
@@ -995,12 +993,12 @@ export function Header() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search rings"
-                className="min-h-[48px] w-full flex-1 border border-line bg-white px-4 text-sm text-midnight placeholder:text-stone focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue"
+                className="min-h-[48px] w-full flex-1 border border-field bg-white px-4 text-sm text-midnight placeholder:text-stone"
               />
               <button
                 type="submit"
                 aria-label="Search"
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-line text-blue transition-colors hover:border-blue hover:bg-blue hover:text-paper"
+                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-field text-blue transition-colors hover:border-blue hover:bg-blue hover:text-paper"
               >
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true">
                   <circle cx="11" cy="11" r="6.5" />
@@ -1027,7 +1025,7 @@ export function Header() {
                   </button>
                   <div
                     id={bodyId}
-                    className={`grid overflow-hidden transition-all duration-300 ease-out ${
+                    className={`grid overflow-hidden transition-[grid-template-rows] duration-300 ease-out ${
                       open ? "grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"
                     }`}
                   >
@@ -1175,7 +1173,7 @@ export function Header() {
                   aria-hidden="true"
                   className="text-sm text-serenity"
                 >
-                  Shop now &rarr;
+                  Shop the gift guide
                 </span>
               </span>
             </Link>

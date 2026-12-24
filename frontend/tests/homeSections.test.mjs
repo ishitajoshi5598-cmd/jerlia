@@ -10,10 +10,11 @@ const read = (relativePath) => readFileSync(join(root, relativePath), "utf8");
 test("home sections follow the Jerlia Blue editorial brief", () => {
   const sections = read("src/components/HomeSections.tsx");
   const shop = read("src/components/HomeShopSections.tsx");
-  const newsletter = read("src/components/NewsletterSignup.tsx");
+  const questions = read("src/components/QuestionsSection.tsx");
+  const footer = read("src/components/Footer.tsx");
   const css = read("src/index.css");
 
-  // Announcement bar: midnight ground, paper text, still rotates messages.
+  // Announcement bar: midnight ground, paper text.
   assert.match(sections, /export function AnnouncementBar/);
   assert.match(sections, /bg-midnight text-paper/);
   assert.match(sections, /reducedMotion/);
@@ -30,7 +31,7 @@ test("home sections follow the Jerlia Blue editorial brief", () => {
   // Shape row: the twelve line illustrations with names and counts.
   assert.match(sections, /export function ShapeRow/);
   assert.match(sections, /SHAPE_OPTIONS/);
-  assert.match(sections, /<ShapeIcon/);
+  assert.match(sections, /<StoneDrawing/);
   assert.match(sections, /overflow-x-auto/);
   assert.match(sections, /countFor\(shape\.value\)/);
 
@@ -57,17 +58,17 @@ test("home sections follow the Jerlia Blue editorial brief", () => {
   assert.match(shop, /links\.map/);
   assert.doesNotMatch(shop, /ArchFrame|Ornament/);
 
-  // Newsletter + FAQ side by side.
-  assert.match(newsletter, /export function NewsletterSignup/);
-  assert.match(newsletter, /<NewsletterForm/);
-  assert.match(newsletter, /faqs\.slice\(0, 4\)/);
-  assert.match(newsletter, /aria-expanded=\{open\}/);
-  assert.match(newsletter, /lg:grid-cols-12/);
-  assert.match(newsletter, /formatLeadTime\(faq\.answer, dispatchDays\)/);
+  // Questions close the page; the letter sign-up lives in the footer.
+  assert.match(questions, /export function QuestionsSection/);
+  assert.match(footer, /<NewsletterForm/);
+  assert.match(questions, /faqs\.slice\(0, 4\)/);
+  assert.match(questions, /aria-expanded=\{open\}/);
+  assert.match(questions, /lg:grid-cols-12/);
+  assert.match(questions, /formatLeadTime\(faq\.answer, dispatchDays\)/);
 
   // Ornaments that the brief removes are not in the storefront components.
   for (const banned of ["&#9670;", "Chapter I", "CHAPTER I", "grain-olive", "arch-frame"]) {
-    assert.doesNotMatch(sections + shop + newsletter, new RegExp(banned));
+    assert.doesNotMatch(sections + shop + questions, new RegExp(banned));
   }
   assert.doesNotMatch(css, /\.arch-frame|\.arch-placeholder|\.grain-olive/);
 });
@@ -153,22 +154,24 @@ test("home page scrolls to deep-linked sections once editable content mounts", (
   assert.match(page, /behavior: "instant"/);
 });
 
-test("fonts are self-hosted Fraunces + Inter via @fontsource only", () => {
+test("fonts are self-hosted Castoro + Hanken Grotesk via @fontsource only", () => {
   const pkg = JSON.parse(read("package.json"));
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  assert.ok(deps["@fontsource-variable/fraunces"], "Fraunces should be installed");
-  assert.ok(deps["@fontsource/inter"], "Inter should be installed");
+  assert.ok(deps["@fontsource/castoro"], "Castoro should be installed");
+  assert.ok(deps["@fontsource-variable/hanken-grotesk"], "Hanken Grotesk should be installed");
+  assert.equal(deps["@fontsource-variable/fraunces"], undefined);
+  assert.equal(deps["@fontsource/inter"], undefined);
   assert.equal(deps["@fontsource/marcellus"], undefined);
   assert.equal(deps["@fontsource/manrope"], undefined);
   assert.equal(deps["@fontsource/cormorant-garamond"], undefined);
 
   const main = read("src/main.tsx");
-  assert.match(main, /@fontsource-variable\/fraunces/);
-  assert.match(main, /@fontsource\/inter/);
+  assert.match(main, /@fontsource\/castoro/);
+  assert.match(main, /@fontsource-variable\/hanken-grotesk/);
   const html = read("index.html");
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/);
   const css = read("src/index.css");
-  assert.match(css, /--font-display: "Fraunces Variable"/);
-  assert.match(css, /--font-sans: "Inter"/);
-  assert.doesNotMatch(css, /Marcellus|Cormorant|Manrope/);
+  assert.match(css, /--font-display: "Castoro"/);
+  assert.match(css, /--font-sans: "Hanken Grotesk Variable"/);
+  assert.doesNotMatch(css, /Marcellus|Cormorant|Manrope|Fraunces/);
 });

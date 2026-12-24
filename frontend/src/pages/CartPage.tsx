@@ -1,12 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { Layout } from "../components/Layout";
+import { LineFigure } from "../components/graphics/LineFigure";
 import { CartQuantitySelect } from "../components/CartQuantitySelect";
 import { ResponsiveImage } from "../components/ResponsiveImage";
 import { LineOptions } from "../components/LineOptions";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
-import { CART_UPDATED_EVENT, lineKey, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
-import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
+import {
+  CART_UPDATED_EVENT,
+  lineKey,
+  readCart,
+  removeCartItem,
+  setCartItemQuantity,
+} from "../lib/cart";
+import {
+  fetchCartQuote,
+  mergeCartWithQuote,
+  cartSubtotalCents,
+  lineIssue,
+  type CartLine,
+} from "../lib/cartApi";
 import { formatPriceCents } from "../lib/format";
 
 export function CartPage() {
@@ -37,7 +50,7 @@ export function CartPage() {
           variantId: item.variantId,
           quantity: item.quantity,
           quote: null,
-        }))
+        })),
       );
     } finally {
       setLoading(false);
@@ -49,7 +62,9 @@ export function CartPage() {
   }, [load]);
 
   useEffect(() => {
-    const onUpdate = () => { void load(); };
+    const onUpdate = () => {
+      void load();
+    };
     window.addEventListener(CART_UPDATED_EVENT, onUpdate);
     window.addEventListener("storage", onUpdate);
     return () => {
@@ -72,10 +87,11 @@ export function CartPage() {
   return (
     <Layout>
       <main className="container-page py-12 md:py-20">
-        <p className="label-caps">Your selection</p>
-        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">Your bag</h1>
+        <h1 className="font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">
+          Your bag
+        </h1>
 
-        {loading && <p className="mt-8 text-sm text-stone">Loading your cart...</p>}
+        {loading && <p className="mt-8 text-sm text-stone">Loading your cart…</p>}
 
         {!loading && error && (
           <div className="mt-8 max-w-2xl border-y border-line py-6">
@@ -87,21 +103,33 @@ export function CartPage() {
         )}
 
         {!loading && !error && !hasLines && (
-          <section className="mt-10 max-w-3xl border border-line bg-mist p-6 md:p-10" aria-labelledby="empty-bag-heading">
-            <p className="label-caps">Your bag</p>
-            <h2 id="empty-bag-heading" className="mt-3 max-w-xl font-display text-3xl leading-tight text-midnight md:text-4xl">
-              Your bag is empty
-            </h2>
-            <p className="mt-3 max-w-xl text-base leading-7 text-stone">
-              Browse rings by shape, style or price. Every ring is made to order and ships insured to the USA.
-            </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/rings" className="btn-primary">
-                Shop rings
-              </Link>
-              <Link to="/shapes" className="btn-secondary">
-                Browse by shape
-              </Link>
+          <section
+            className="mt-8 grid items-center gap-x-12 border-y border-line py-10 md:grid-cols-2"
+            aria-labelledby="empty-bag-heading"
+          >
+            <LineFigure
+              name="basket"
+              label="Line drawing of an empty wire basket."
+              className="mx-auto max-w-[380px]"
+            />
+            <div>
+              <h2
+                id="empty-bag-heading"
+                className="max-w-xl font-display text-3xl leading-tight text-midnight md:text-4xl"
+              >
+                Your bag is empty
+              </h2>
+              <p className="mt-3 max-w-xl text-base leading-7 text-stone">
+                Browse rings by shape, style or price. Each one ships insured to the USA.
+              </p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <Link to="/rings" className="btn-primary">
+                  Shop rings
+                </Link>
+                <Link to="/shapes" className="btn-secondary">
+                  Browse by shape
+                </Link>
+              </div>
             </div>
           </section>
         )}
@@ -133,7 +161,10 @@ export function CartPage() {
                         <div className="flex items-start justify-between gap-4">
                           <div>
                             {q?.product ? (
-                              <Link to={`/rings/${q.product.slug}`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-midnight hover:text-stone">
+                              <Link
+                                to={`/rings/${q.product.slug}`}
+                                className="inline-flex min-h-[44px] items-center text-sm font-medium text-midnight hover:text-stone"
+                              >
                                 {name}
                               </Link>
                             ) : (
@@ -146,30 +177,42 @@ export function CartPage() {
                               options={q?.selectedOptions ?? []}
                               engravingText={q?.engravingText ?? line.item.engravingText}
                             />
-                            {q && <p className="mt-1 text-xs text-stone">{formatPriceCents(q.unitPriceCents)} each</p>}
+                            {q && (
+                              <p className="mt-1 text-xs text-stone">
+                                {formatPriceCents(q.unitPriceCents)} each
+                              </p>
+                            )}
                           </div>
                           <p className="whitespace-nowrap text-sm text-midnight">
                             {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
                           </p>
                         </div>
 
-                        {issue && <p className="mt-3 text-sm text-red-800" role="status">{issue}</p>}
+                        {issue && (
+                          <p className="mt-3 text-sm text-danger" role="status">
+                            {issue}
+                          </p>
+                        )}
 
                         <div className="mt-4 flex items-center gap-5">
                           <div>
-                            <label htmlFor={`qty-${index}`} className="sr-only">Quantity for {name}</label>
+                            <label htmlFor={`qty-${index}`} className="sr-only">
+                              Quantity for {name}
+                            </label>
                             <CartQuantitySelect
                               id={`qty-${index}`}
                               value={line.quantity}
                               stock={max}
                               disabled={!q || !q.available}
-                              onChange={(quantity) => changeQty(line.key, quantity, max > 0 ? max : undefined)}
+                              onChange={(quantity) =>
+                                changeQty(line.key, quantity, max > 0 ? max : undefined)
+                              }
                             />
                           </div>
                           <button
                             type="button"
                             onClick={() => remove(line.key)}
-                            className="min-h-[44px] text-xs uppercase tracking-[0.06em] text-stone underline underline-offset-4 hover:text-midnight"
+                            className="min-h-[44px] text-sm text-stone underline underline-offset-4 hover:text-midnight"
                           >
                             Remove
                           </button>
@@ -183,7 +226,7 @@ export function CartPage() {
 
             <aside className="lg:col-span-4" aria-label="Order summary">
               <div className="border-t border-line pt-6 lg:sticky lg:top-24">
-                <h2 className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Summary</h2>
+                <h2 className="text-sm font-medium text-midnight">Summary</h2>
                 <dl className="mt-6 space-y-3 text-sm">
                   <div className="flex items-center justify-between">
                     <dt className="text-stone">Subtotal</dt>
@@ -202,16 +245,23 @@ export function CartPage() {
                   <span className="text-sm text-midnight">Total</span>
                   <span className="text-base text-midnight">{formatPriceCents(subtotal)}</span>
                 </div>
-                <p className="mt-3 text-xs leading-5 text-stone">Shipping and US import duties are calculated at checkout. Payment is online via Razorpay.</p>
+                <p className="mt-3 text-xs leading-5 text-stone">
+                  Shipping and US import duties are calculated at checkout. Payment is online via
+                  Razorpay.
+                </p>
 
                 {hasIssues && (
-                  <p className="mt-4 text-sm text-red-800" role="status">
-                    Some items need attention before checkout. Please update quantities or remove unavailable items.
+                  <p className="mt-4 text-sm text-danger" role="status">
+                    Some items need attention before checkout. Please update quantities or remove
+                    unavailable items.
                   </p>
                 )}
 
                 {hasIssues ? (
-                  <span className="mt-6 inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center bg-mist px-7 py-3 text-xs font-medium uppercase tracking-[0.06em] text-stone" aria-disabled="true">
+                  <span
+                    className="mt-6 inline-flex min-h-[48px] w-full cursor-not-allowed items-center justify-center bg-mist px-7 py-3 text-sm font-medium text-stone"
+                    aria-disabled="true"
+                  >
                     Checkout
                   </span>
                 ) : (
@@ -220,7 +270,10 @@ export function CartPage() {
                   </Link>
                 )}
 
-                <Link to="/rings" className="text-link mt-4 flex min-h-[44px] w-full items-center justify-center text-sm">
+                <Link
+                  to="/rings"
+                  className="text-link mt-4 flex min-h-[44px] w-full items-center justify-center text-sm"
+                >
                   Continue exploring
                 </Link>
               </div>

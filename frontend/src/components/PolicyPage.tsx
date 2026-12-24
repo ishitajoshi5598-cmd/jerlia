@@ -28,7 +28,7 @@ function renderPolicyContent(content: string): ReactNode[] {
       return (
         <p
           key={index}
-          className="inline-block border border-champagne bg-champagne/25 px-3 py-1.5 text-xs font-medium tracking-wide text-midnight"
+          className="inline-block border border-champagne bg-champagne/25 px-3 py-1.5 text-xs font-medium text-midnight"
         >
           {lines[0]}
         </p>
@@ -88,8 +88,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
   return (
     <Layout>
       <main className="container-page py-12 md:py-20">
-        <p className="label-caps">Jerlia</p>
-        <h1 className="mt-4 max-w-4xl font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">{page?.title ?? fallbackTitle}</h1>
+        <h1 className="max-w-4xl font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">{page?.title ?? fallbackTitle}</h1>
         <div className="mt-5">
           <span className="block h-px w-12 bg-champagne" aria-hidden="true" />
         </div>
@@ -97,7 +96,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
           <p className="mt-5 max-w-2xl text-base leading-7 text-stone">{page.description}</p>
         )}
 
-        {loading && <p className="mt-8 text-sm text-stone">Loading...</p>}
+        {loading && <p className="mt-8 text-sm text-stone">Loading…</p>}
 
         {!loading && error && (
           <div className="mt-8 max-w-2xl border-y border-line py-6">

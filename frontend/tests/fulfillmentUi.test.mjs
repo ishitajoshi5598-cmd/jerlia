@@ -34,7 +34,7 @@ test("admin orders list has status chips with counts, search, dispatch-by and al
   assert.match(page, /counts\[chip\.filter\.status\]/);
   assert.match(page, /dashboard\?\.late/);
   assert.match(page, /dashboard\?\.refundDue/);
-  assert.match(page, /placeholder="Order number or customer email\.\.\."/);
+  assert.match(page, /placeholder="Order number or customer email…"/);
   assert.match(page, /Dispatch by/);
   assert.match(page, /LATE_BADGE_CLASS/);
   assert.match(page, /REFUND_DUE_BADGE_CLASS/);
@@ -81,9 +81,14 @@ test("admin order detail shows stepper, next-step actions, tracking, refunds, hi
   assert.match(page, /adminRetryOrderEmail\(order\.orderNumber, email\.id, csrfToken\)/);
   assert.match(page, /Retry email/);
 
-  // Legacy fallback for unpaid orders without a fulfilment status.
-  assert.match(page, /LegacyStatusPanel/);
-  assert.match(page, /\/api\/admin\/orders\/\$\{encodeURIComponent\(order\.orderNumber\)\}\/status/);
+  // Unpaid orders are explained, never offered buttons for a removed route.
+  assert.match(page, /<UnpaidOrderNote order=\{order\} \/>/);
+  assert.match(page, /cancelled automatically/);
+  assert.doesNotMatch(page, /\}\/status`/);
+
+  // Bench photos and the printable job card.
+  assert.match(page, /<AdminOrderPhotos/);
+  assert.match(page, /\/job-card/);
   assert.doesNotMatch(page, /dangerouslySetInnerHTML/);
 });
 
@@ -228,6 +233,7 @@ test("/track page is noindex and renders only safe customer-facing fields", () =
       "currentStatusLabel",
       "items",
       "timeline",
+      "photos",
       "tracking",
     ]
   );

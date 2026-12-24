@@ -16,7 +16,7 @@ export function ProductCard({ product }: Props) {
   const image = realImages[0];
   const hoverImage = realImages[1];
   const shapeLabel = labelForShape(product.shape);
-  const meta = [labelForMetal(product.metal), shapeLabel].filter(Boolean).join(" \u00b7 ");
+  const meta = [labelForMetal(product.metal), shapeLabel].filter(Boolean).join(", ");
 
   return (
     <article className="product-card group">
@@ -54,7 +54,7 @@ export function ProductCard({ product }: Props) {
             ) : null}
           </div>
           <div className="pt-3">
-            <h3 className="font-display text-[18px] font-medium leading-tight text-midnight">
+            <h3 className="font-display text-[18px] leading-tight text-midnight">
               {product.name}
             </h3>
             {meta ? <p className="mt-1 text-[13px] leading-5 text-stone">{meta}</p> : null}

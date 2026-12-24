@@ -140,10 +140,9 @@ export function OrderConfirmationPage() {
   return (
     <Layout>
       <main className="container-page py-12 md:py-20">
-        <p className="label-caps">Order confirmation</p>
-        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">{heading}</h1>
+        <h1 className="font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">{heading}</h1>
 
-        {loading && <p className="mt-8 text-sm text-stone">Loading your order...</p>}
+        {loading && <p className="mt-8 text-sm text-stone">Loading your order…</p>}
         {!loading && error && (
           <div className="mt-8 max-w-2xl">
             <p className="text-base leading-7 text-stone">{error}</p>
@@ -155,7 +154,7 @@ export function OrderConfirmationPage() {
           <div className="mt-8 max-w-3xl">
             {isPaid && (
               <p className="text-base leading-7 text-stone">
-                Thank you — your payment is confirmed and your order is placed.
+                Thank you. Your payment is confirmed and your order is placed.
                 {order.receiptEmailSent
                   ? " A receipt has been sent to the email address provided with this order."
                   : ""}
@@ -168,7 +167,7 @@ export function OrderConfirmationPage() {
             )}
             {isPaymentFailed && (
               <p className="text-base leading-7 text-stone" role="status">
-                Payment was not completed for this order, so it is not confirmed. If money was deducted, it will be confirmed automatically — otherwise you can return to your cart and try again.
+                Payment was not completed for this order, so it is not confirmed. If money was deducted, it will be confirmed automatically. Otherwise you can return to your cart and try again.
               </p>
             )}
             {isLegacyCod && (
@@ -215,13 +214,13 @@ export function OrderConfirmationPage() {
             </div>
 
             <div className="mt-10">
-              <h2 className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Items</h2>
+              <h2 className="text-sm font-medium text-midnight">Items</h2>
               <ul className="mt-4 divide-y divide-line border-y border-line">
                 {order.items.map((item, index) => (
                   <li key={`${item.productName}-${item.ringSize}-${index}`} className="flex items-start justify-between gap-4 py-4 text-sm">
                     <div>
                       <p className="text-midnight">{item.productName}</p>
-                      <p className="text-stone">Size {item.ringSize} · Qty {item.quantity}</p>
+                      <p className="text-stone">Size {item.ringSize}, quantity {item.quantity}</p>
                       <LineOptions
                         options={parseOrderOptions(item.selectedOptions)}
                         engravingText={item.engravingText}

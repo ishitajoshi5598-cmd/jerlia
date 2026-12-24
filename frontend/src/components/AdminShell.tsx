@@ -3,6 +3,7 @@ import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react
 import { useAdminAuth } from "../lib/adminAuth";
 import { fetchStoreSettings } from "../lib/checkoutApi";
 import { adminBackTarget, readAdminStack, recordAdminPath } from "../lib/adminHistory";
+import { BackIcon } from "./graphics/BackIcon";
 import { AdminLeaveProvider, useAdminLeave } from "../lib/adminLeave";
 import { adminRequest } from "../lib/adminApi";
 import { JerliaMark } from "./graphics/JerliaMark";
@@ -10,6 +11,7 @@ import { JerliaMark } from "./graphics/JerliaMark";
 type IconName =
   | "home"
   | "orders"
+  | "workshop"
   | "products"
   | "customers"
   | "analytics"
@@ -45,6 +47,13 @@ function AdminIcon({ name, className = "h-5 w-5" }: { name: IconName; className?
         <svg {...common}>
           <path d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9Z" />
           <path d="M4 7.5 12 12l8-4.5M12 12v9" />
+        </svg>
+      );
+    case "workshop":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="15" r="6" />
+          <path d="M9 9.8 7.5 6.5 10 3h4l2.5 3.5L15 9.8" />
         </svg>
       );
     case "products":
@@ -129,6 +138,7 @@ type NavItem = {
 const NAV: NavItem[] = [
   { label: "Home", to: "/admin", icon: "home", end: true },
   { label: "Orders", to: "/admin/orders", icon: "orders" },
+  { label: "Workshop", to: "/admin/workshop", icon: "workshop" },
   {
     label: "Products",
     to: "/admin/products",
@@ -181,7 +191,7 @@ function BackControl({ where }: { where: "bar" | "workspace" }) {
       }
       aria-label="Back to the previous admin page"
     >
-      <span aria-hidden="true">&larr;</span> Back
+      <BackIcon /> Back
     </button>
   );
 }
@@ -320,7 +330,7 @@ export function AdminShell() {
     const remote = remoteResults
       ? [
           ...remoteResults.orders.map((order) => ({
-            label: `${order.orderNumber} · ${order.firstName} ${order.lastInitial}. · ${order.status}`,
+            label: `${order.orderNumber}, ${order.firstName} ${order.lastInitial}. (${order.status})`,
             to: `/admin/orders/${encodeURIComponent(order.orderNumber)}`,
             group: "Orders",
           })),
@@ -330,7 +340,7 @@ export function AdminShell() {
             group: "Products",
           })),
           ...remoteResults.customers.map((customer) => ({
-            label: `${customer.name} · ${customer.orderCount} ${customer.orderCount === 1 ? "order" : "orders"}`,
+            label: `${customer.name} (${customer.orderCount} ${customer.orderCount === 1 ? "order" : "orders"})`,
             to: "/admin/customers",
             group: "Customers",
           })),
@@ -351,7 +361,7 @@ export function AdminShell() {
   if (status === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-mist px-5">
-        <p className="text-sm text-stone">Checking admin session...</p>
+        <p className="text-sm text-stone">Checking admin session…</p>
       </div>
     );
   }
@@ -371,7 +381,7 @@ export function AdminShell() {
   const navList = (
     <nav aria-label="Admin" className="mt-6 flex-1 overflow-y-auto px-3 pb-4">
       {collapsed ? null : (
-        <p className="px-2 pb-2 text-[10px] uppercase tracking-[0.06em] text-champagne/70">Manage</p>
+        <p className="px-2 pb-2 text-xs text-champagne/70">Manage</p>
       )}
       <ul className="space-y-1">
         {NAV.map((item) => {
@@ -453,10 +463,10 @@ export function AdminShell() {
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${
-            paymentProvider === "fake" ? "bg-amber-400" : "bg-emerald-500"
+            paymentProvider === "fake" ? "bg-champagne" : "bg-success"
           }`}
         />
-        {paymentProvider === "fake" ? "Test payments (fake provider)" : paymentProvider ? "Live payments" : "Checking payments..."}
+        {paymentProvider === "fake" ? "Test payments (fake provider)" : paymentProvider ? "Live payments" : "Checking payments…"}
       </p>
     </div>
   );
@@ -466,7 +476,7 @@ export function AdminShell() {
       <span className="flex items-center gap-2.5">
         <JerliaMark className="h-7 w-7 text-serenity" />
         <span className="font-display text-xl leading-none text-paper">Jerlia</span>
-        <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-serenity">
+        <span className="text-xs font-medium text-serenity">
           admin
         </span>
       </span>
@@ -493,7 +503,7 @@ export function AdminShell() {
         <Link to="/admin" className="flex shrink-0 items-center gap-2">
           <JerliaMark className="h-6 w-6 text-serenity" />
           <span className="font-display text-base leading-none text-paper">Jerlia</span>
-          <span className="text-[11px] font-medium uppercase tracking-[0.06em] text-serenity">admin</span>
+          <span className="text-xs font-medium text-serenity">admin</span>
         </Link>
         <button
           type="button"
@@ -522,7 +532,7 @@ export function AdminShell() {
                 wordmark
               )}
               <div className={`mt-4 flex items-center gap-2 ${collapsed ? "justify-center" : "justify-between"}`}>
-                <span className="text-[10px] uppercase tracking-[0.06em] text-champagne/70">Menu</span>
+                <span className="text-xs text-champagne/70">Menu</span>
                 <button
                   type="button"
                   onClick={() => setCollapsed((value) => !value)}
@@ -620,7 +630,7 @@ export function AdminShell() {
             onClick={() => setPaletteOpen(false)}
             className="absolute inset-0"
           />
-          <div className="relative w-full max-w-lg border border-line bg-paper shadow-[0_24px_60px_-30px_rgba(47,38,7,0.5)]">
+          <div className="relative w-full max-w-lg border border-line bg-paper shadow-float">
             <div className="flex items-center gap-2 border-b border-line px-4">
               <AdminIcon name="search" className="h-4 w-4 text-stone" />
               <input
@@ -665,7 +675,7 @@ export function AdminShell() {
                       }`}
                     >
                       <span>{entry.label}</span>
-                      <span className="text-[10px] uppercase tracking-[0.06em] text-stone">{entry.group}</span>
+                      <span className="text-xs text-stone">{entry.group}</span>
                     </button>
                   </li>
                 ))

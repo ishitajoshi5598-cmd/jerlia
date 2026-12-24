@@ -1,3 +1,5 @@
+/* Hallmark · shape: storefront · genre: editorial · theme: custom · job: buy · idea: "the jeweller's working drawing" · vibe: "exact, warm, hand-drawn" · redesign: restyle · hero: split headline and photograph · nav: bar with drop-downs · footer: statement with two link groups · imagery: photographs · signature: a thin blue dimension line with a real millimetre figure
+ * axes: paper ground, transitional serif, one blue · contrast: pass · fold: pass · v2.0.0 */
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -15,6 +17,27 @@
   --color-white: 255 255 255;
   --color-line: 217 222 230; /* #D9DEE6 */
   --color-stone: 91 100 114; /* #5B6472 */
+  --color-field: 120 130 148; /* #788294, form borders: 3:1 or more on every light ground */
+
+  /* Metal swatches: light side, shaded side */
+  /* The same metals as flat inks, for drawings. */
+  --ink-yellow: #dcc07f;
+  --ink-white: #dfe0e3;
+  --ink-rose: #e2b1a3;
+  --ink-platinum: #c8ccd1;
+  --ink-silver: #d3d6da;
+  --metal-yellow: linear-gradient(135deg, #f4e3ad, #b8955a);
+  --metal-white: linear-gradient(135deg, #fafaf8, #b9bcc2);
+  --metal-rose: linear-gradient(135deg, #f7d6cd, #c98b7a);
+  --metal-platinum: linear-gradient(135deg, #eef0f2, #9aa0a8);
+  --metal-silver: linear-gradient(135deg, #f2f2f2, #a8adb3);
+
+  /* Two shadows only: something floating near the page, something above it. */
+  --shadow-near: 0 1px 4px rgb(var(--color-midnight) / 0.28);
+  --shadow-float: 0 18px 48px -24px rgb(var(--color-midnight) / 0.45);
+
+  /* The ring round whatever the keyboard is on. Dark grounds override it. */
+  --color-focus: var(--color-blue);
 
   /* Admin status tints (WCAG AA with their matching text colours) */
   --color-admin-paid-bg: 220 230 242; /* mist */
@@ -26,9 +49,9 @@
   --color-admin-up: 42 107 66; /* #2A6B42 */
   --color-admin-down: 163 65 47; /* #A3412F */
 
-  --font-display: "Fraunces Variable", "Fraunces", Georgia, "Times New Roman", serif;
+  --font-display: "Castoro", Georgia, "Times New Roman", serif;
   --font-accent: var(--font-display);
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-serif: var(--font-display);
 
   --ease-out-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -41,6 +64,11 @@
   html {
     color-scheme: light;
     background: rgb(var(--color-paper));
+    overflow-x: clip;
+    scrollbar-color: rgb(var(--color-serenity)) transparent;
+    accent-color: rgb(var(--color-blue));
+    /* Castoro has one weight: never let the browser fake a bold one. */
+    font-synthesis: none;
   }
   body {
     @apply bg-paper font-sans text-midnight antialiased;
@@ -49,15 +77,15 @@
     overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
     text-rendering: optimizeLegibility;
+    caret-color: rgb(var(--color-blue));
   }
   h1,
   h2,
   h3,
   h4 {
     font-family: var(--font-display);
-    font-weight: 500;
-    font-optical-sizing: auto;
-    letter-spacing: -0.015em;
+    font-weight: 400;
+    letter-spacing: -0.01em;
   }
   h1 em,
   h2 em,
@@ -70,15 +98,9 @@
     font-style: normal;
   }
   :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline: 2px solid rgb(var(--color-serenity));
-    outline-offset: 2px;
-    box-shadow: 0 0 0 1px rgb(var(--color-midnight) / 0.55);
+    outline: 2px solid rgb(var(--color-focus));
+    outline-offset: 3px;
     border-radius: 1px;
-  }
-  .on-dark :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible,
-  :where(.bg-midnight, .bg-blue) :where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
-    outline-color: rgb(var(--color-serenity));
-    box-shadow: 0 0 0 1px rgb(var(--color-paper) / 0.45);
   }
   ::selection {
     background: rgb(var(--color-serenity));
@@ -91,23 +113,17 @@
     @apply mx-auto w-full max-w-content px-5 sm:px-8 lg:px-12;
   }
 
-  /* Uppercase is reserved for small labels (12px max, 0.06em tracking). */
-  .label-caps,
-  .label-gold {
-    @apply text-xs font-semibold uppercase tracking-[0.06em];
+  /* The name of a field or a group. Never a heading, never capitals. */
+  .label {
+    font-size: 0.8125rem;
+    font-weight: 500;
+    line-height: 1.4;
     color: rgb(var(--color-stone));
-  }
-
-  .on-dark .label-caps,
-  .on-dark .label-gold,
-  .bg-midnight .label-gold,
-  .bg-blue .label-gold {
-    color: rgb(var(--color-serenity));
   }
 
   .font-display {
     font-family: var(--font-display);
-    font-optical-sizing: auto;
+    font-weight: 400;
   }
 
   .font-accent {
@@ -115,18 +131,40 @@
     font-style: normal;
   }
 
-  .eyebrow {
-    @apply text-xs font-semibold uppercase tracking-[0.06em];
-    color: rgb(var(--color-blue));
-  }
-
   .section-title {
     font-family: var(--font-display);
-    font-weight: 500;
-    font-size: clamp(1.75rem, 3vw, 2.6rem);
-    line-height: 1.08;
-    letter-spacing: -0.02em;
+    font-weight: 400;
+    font-size: clamp(2rem, 1.35rem + 2.6vw, 3.5rem);
+    line-height: 1.06;
+    letter-spacing: -0.015em;
     color: rgb(var(--color-midnight));
+  }
+
+  /* A drawn measurement: a fine line with a tick at each end, and its figure
+     sitting in the gap. The one ornament the site uses, always a real size. */
+  .dim {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.8125rem;
+    line-height: 1;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+    color: rgb(var(--color-blue));
+  }
+  .dim::before,
+  .dim::after {
+    content: "";
+    height: 9px;
+    min-width: 6px;
+    flex: 1 1 0;
+    background: linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+  }
+  .dim::before {
+    border-left: 1px solid;
+  }
+  .dim::after {
+    border-right: 1px solid;
   }
 
   .lede {
@@ -201,6 +239,10 @@
     @apply border-serenity bg-serenity text-midnight;
   }
 
+  .btn-primary:active:not(:disabled),
+  .btn-secondary:active:not(:disabled) {
+    transform: translateY(1px);
+  }
   .btn-primary:disabled,
   .btn-secondary:disabled,
   .btn-on-dark:disabled,
@@ -211,7 +253,25 @@
   }
 
   .input-base {
-    @apply min-h-[44px] w-full rounded-none border border-line bg-white px-3 py-3 text-sm text-midnight placeholder:text-stone focus-visible:border-blue;
+    @apply min-h-[44px] w-full rounded-none border border-field bg-white px-3 py-3 text-sm text-midnight placeholder:text-stone focus-visible:border-blue;
+  }
+
+  /* A link that leads on from a section. The underline says it is a link. */
+  .link-more {
+    display: inline-flex;
+    min-height: 44px;
+    align-items: center;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    color: rgb(var(--color-blue));
+    text-decoration: underline;
+    text-decoration-color: rgb(var(--color-blue) / 0.35);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 6px;
+    transition: text-decoration-color var(--dur-fast) ease;
+  }
+  .link-more:hover {
+    text-decoration-color: currentColor;
   }
 
   .text-link {
@@ -226,10 +286,8 @@
     align-items: center;
     justify-content: center;
     padding: 0 0.75rem;
-    font-size: 12px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 0.875rem;
+    font-weight: 500;
     color: rgb(var(--color-stone));
     transition: color var(--dur-fast) ease;
   }
@@ -271,8 +329,8 @@
     align-items: center;
     border-radius: 9999px;
     padding: 2px 10px;
-    font-size: 11px;
-    font-weight: 600;
+    font-size: 0.75rem;
+    font-weight: 500;
     line-height: 1.5;
     white-space: nowrap;
   }
@@ -350,6 +408,41 @@
   .admin-delta-down {
     color: rgb(var(--color-admin-down));
   }
+}
+
+/* Hairline figures, inked in the site's own blue. */
+.line-figure {
+  --hairline-plate: rgb(var(--color-paper));
+  --hairline-hi: rgb(var(--color-blue));
+  --hairline-edge: rgb(var(--color-blue) / 0.8);
+  --hairline-mid: rgb(var(--color-blue) / 0.5);
+  --hairline-lo: rgb(var(--color-blue) / 0.28);
+  --hairline-stroke: 1;
+}
+
+/* What changes on a dark ground. These rules name utility classes, so they
+   stay outside the layers above: inside one, Tailwind copies them for every
+   variant in use and an empty ::before appears in each dark section. */
+:where(.on-dark, .bg-midnight, .bg-blue) > * {
+  --color-focus: var(--color-serenity);
+}
+:where(.bg-white, .bg-paper, .bg-mist) > * {
+  --color-focus: var(--color-blue);
+}
+.on-dark .label,
+.bg-midnight .label,
+.bg-blue .label,
+.on-dark .dim,
+.bg-midnight .dim {
+  color: rgb(var(--color-serenity));
+}
+.on-dark .section-title,
+.bg-midnight .section-title {
+  color: rgb(var(--color-paper));
+}
+.on-dark .link-more {
+  color: rgb(var(--color-paper));
+  text-decoration-color: rgb(var(--color-paper) / 0.45);
 }
 
 /* Product and gallery cards: square mist well, no border, second photo on
@@ -458,7 +551,7 @@
   border-radius: 9999px;
   border: 2px solid rgb(var(--color-white));
   background: rgb(var(--color-blue));
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-near);
   cursor: pointer;
 }
 .range-dual::-moz-range-track {
@@ -473,19 +566,48 @@
   border-radius: 9999px;
   border: 2px solid rgb(var(--color-white));
   background: rgb(var(--color-blue));
-  box-shadow: 0 1px 5px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow-near);
   cursor: pointer;
 }
 .range-dual:focus-visible {
   outline: none;
 }
 .range-dual:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid rgb(var(--color-serenity));
-  outline-offset: 2px;
+  outline: 2px solid rgb(var(--color-focus));
+  outline-offset: 3px;
 }
 .range-dual:focus-visible::-moz-range-thumb {
-  outline: 2px solid rgb(var(--color-serenity));
-  outline-offset: 2px;
+  outline: 2px solid rgb(var(--color-focus));
+  outline-offset: 3px;
+}
+
+/* One handle on a fine ruled line. */
+.range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 48px;
+  background: linear-gradient(rgb(var(--color-field)), rgb(var(--color-field))) center / 100% 1px
+    no-repeat;
+  cursor: pointer;
+}
+.range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  border: 3px solid rgb(var(--color-white));
+  background: rgb(var(--color-blue));
+  box-shadow: var(--shadow-near);
+}
+.range::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  box-sizing: border-box;
+  border-radius: 9999px;
+  border: 3px solid rgb(var(--color-white));
+  background: rgb(var(--color-blue));
+  box-shadow: var(--shadow-near);
 }
 
 .no-scrollbar {

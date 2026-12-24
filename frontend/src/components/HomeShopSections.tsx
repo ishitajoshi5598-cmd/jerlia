@@ -1,11 +1,31 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import type { HomeSettings } from "../lib/homeApi";
 import { MediaPlaceholder } from "./Atelier";
 import { ResponsiveImage } from "./ResponsiveImage";
 
+const PLACES = [
+  "col-span-2 lg:col-span-6 lg:col-start-1 lg:row-span-2 lg:row-start-1",
+  "lg:col-span-3 lg:col-start-7 lg:row-start-2 lg:self-end",
+  "lg:col-span-3 lg:col-start-10 lg:row-start-2 lg:self-end",
+];
+
+function CardLink({ to, children }: { to: string; children: ReactNode }) {
+  const className = "editorial-tile group block focus-visible:outline-offset-4";
+  return to.startsWith("/") ? (
+    <Link to={to} className={className}>
+      {children}
+    </Link>
+  ) : (
+    <a href={to} target="_blank" rel="noopener noreferrer" className={className}>
+      {children}
+    </a>
+  );
+}
+
 /**
- * 5. Gift guide on a mist ground: three photo cards for the proposal,
- * an anniversary and just because.
+ * Gift guide on a mist ground: the proposal large on the left, the other two
+ * occasions smaller beside it, under the heading.
  */
 export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
   const links = settings.giftGuideLinks.slice(0, 3);
@@ -19,70 +39,59 @@ export function GiftGuideSection({ settings }: { settings: HomeSettings }) {
   return (
     <section
       id="gift-guide"
-      className="scroll-mt-[116px] bg-mist py-12 sm:py-16 md:scroll-mt-[132px] md:py-20 lg:scroll-mt-24"
+      className="scroll-mt-[116px] bg-mist py-14 sm:py-20 md:scroll-mt-[132px] lg:scroll-mt-24 lg:py-24"
       aria-labelledby="gift-guide-heading"
     >
-      <div className="container-page">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="max-w-xl">
-            <p className="eyebrow">Gift guide</p>
-            <h2 id="gift-guide-heading" className="section-title mt-2">
-              {settings.giftGuideHeading}
-            </h2>
-          </div>
-          <p className="max-w-xs text-sm leading-6 text-stone">
-            Three occasions, three starting points. Every ring is made to order.
+      <div className="container-page grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-12 lg:gap-x-8">
+        <div className="col-span-2 lg:col-span-6 lg:col-start-7 lg:row-start-1">
+          <h2 id="gift-guide-heading" className="section-title">
+            {settings.giftGuideHeading}
+          </h2>
+          <p className="mt-4 max-w-md text-base leading-7 text-stone">
+            Buying it as a surprise? Borrow a ring they already wear and measure it on our{" "}
+            <Link to="/ring-size-guide" className="text-link text-midnight">
+              size guide
+            </Link>
+            .
           </p>
         </div>
 
-        <ul className="mt-8 grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:gap-6">
+        <ul className="contents" role="list">
           {links.map((link, index) => {
             const image = images[index] ?? null;
-            const inner = (
-              <>
-                <div className="relative aspect-[4/5] w-full overflow-hidden bg-paper">
-                  {image ? (
-                    <ResponsiveImage
-                      src={image}
-                      alt=""
-                      width={800}
-                      height={1000}
-                      sizes="(min-width: 1024px) 30vw, (min-width: 640px) 45vw, 92vw"
-                      className="editorial-tile-img h-full w-full object-cover"
-                    />
-                  ) : (
-                    <MediaPlaceholder label={link.title} />
-                  )}
-                </div>
-                <div className="flex flex-1 flex-col p-5">
-                  <h3 className="font-display text-xl leading-tight text-midnight">
-                    {link.title}
-                  </h3>
-                  <p className="mt-1.5 flex-1 text-[13px] leading-6 text-stone">{link.text}</p>
-                  <span className="mt-2 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-blue">
-                    Shop this edit <span aria-hidden="true">&rarr;</span>
-                  </span>
-                </div>
-              </>
-            );
-            const cardClass =
-              "editorial-tile group flex h-full flex-col overflow-hidden bg-white focus-visible:outline-offset-4";
+            const large = index === 0;
             return (
-              <li key={link.id} className="min-w-0">
-                {link.url.startsWith("/") ? (
-                  <Link to={link.url} className={cardClass}>
-                    {inner}
-                  </Link>
-                ) : (
-                  <a
-                    href={link.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={cardClass}
+              <li key={link.id} className={`min-w-0 ${PLACES[index]}`}>
+                <CardLink to={link.url}>
+                  <span className="relative block aspect-[4/5] w-full overflow-hidden bg-paper">
+                    {image ? (
+                      <ResponsiveImage
+                        src={image}
+                        alt=""
+                        width={800}
+                        height={1000}
+                        sizes={
+                          large
+                            ? "(min-width: 1024px) 48vw, 92vw"
+                            : "(min-width: 1024px) 23vw, 45vw"
+                        }
+                        className="editorial-tile-img h-full w-full object-cover"
+                      />
+                    ) : (
+                      <MediaPlaceholder label={link.title} />
+                    )}
+                  </span>
+                  <span
+                    className={`mt-4 block font-display leading-tight text-midnight underline decoration-midnight/25 decoration-1 underline-offset-[6px] transition-colors group-hover:decoration-midnight ${
+                      large ? "text-3xl" : "text-xl"
+                    }`}
                   >
-                    {inner}
-                  </a>
-                )}
+                    {link.title}
+                  </span>
+                  <span className="mt-2 block max-w-sm text-[15px] leading-6 text-stone">
+                    {link.text}
+                  </span>
+                </CardLink>
               </li>
             );
           })}

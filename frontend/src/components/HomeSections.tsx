@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { SHAPE_OPTIONS } from "../lib/catalog";
 import { formatPriceCents } from "../lib/format";
+import { formatStoneSize, stoneSizeMm } from "../lib/stoneGeometry";
 import {
   type AnnouncementMessage,
   type HeroSlide,
@@ -13,7 +14,7 @@ import {
 import { HeroHeadline, MediaPlaceholder } from "./Atelier";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { GalleryProductCard } from "./GalleryProductCard";
-import { ShapeIcon } from "./ShapeIcon";
+import { StoneDrawing } from "./graphics/StoneDrawing";
 
 /** Replace the editable {dispatchDays} token with the configured lead time. */
 export function formatLeadTime(text: string, dispatchDays: number): string {
@@ -55,58 +56,47 @@ function SmartLink({
   );
 }
 
-/* 1. Announcement bar: midnight ground, paper text, rotating messages. */
-export function AnnouncementBar({
-  messages,
-  reducedMotion,
-}: {
-  messages: AnnouncementMessage[];
-  reducedMotion: boolean;
-}) {
+/* 1. Announcement bar: every message side by side on a wide screen, one at a
+   time on a phone, where the reader moves on by hand. Nothing moves alone. */
+export function AnnouncementBar({ messages }: { messages: AnnouncementMessage[] }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
   const count = messages.length;
-
-  useEffect(() => {
-    if (reducedMotion || count <= 1 || paused) return;
-    const timer = window.setInterval(() => {
-      setIndex((current) => (current + 1) % count);
-    }, 4800);
-    return () => window.clearInterval(timer);
-  }, [count, paused, reducedMotion]);
-
-  useEffect(() => {
-    if (index >= count) setIndex(0);
-  }, [count, index]);
-
   if (count === 0) return null;
-  const message = messages[Math.min(index, count - 1)];
+  const current = index % count;
 
   return (
-    <section
-      className="bg-midnight text-paper"
-      aria-label="Announcements"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-      onFocus={() => setPaused(true)}
-      onBlur={() => setPaused(false)}
-    >
-      <div className="container-page flex min-h-[44px] items-center justify-center gap-3 py-1.5 text-center">
-        <p
-          key={message.id}
-          className="flex flex-wrap items-center justify-center gap-x-3 text-xs tracking-[0.06em] text-paper"
-          aria-live="polite"
-        >
-          <span>{message.text}</span>
-          {message.linkUrl && message.linkLabel ? (
-            <SmartLink
-              to={message.linkUrl}
-              className="inline-flex min-h-[44px] items-center text-paper underline decoration-paper/50 underline-offset-4 transition-colors hover:decoration-paper"
+    <section className="on-dark bg-midnight text-paper" aria-label="Announcements">
+      <div className="container-page flex min-h-[44px] items-center justify-between gap-2 md:justify-center">
+        <ul className="flex min-w-0 flex-1 flex-wrap items-center md:justify-between md:gap-x-10">
+          {messages.map((message, position) => (
+            <li
+              key={message.id}
+              className={`items-center gap-x-2 text-[13px] leading-5 ${
+                position === current ? "flex" : "hidden md:flex"
+              }`}
             >
-              {message.linkLabel}
-            </SmartLink>
-          ) : null}
-        </p>
+              <span>{message.text}</span>
+              {message.linkUrl && message.linkLabel ? (
+                <SmartLink
+                  to={message.linkUrl}
+                  className="inline-flex min-h-[44px] items-center underline decoration-paper/50 underline-offset-4 transition-colors hover:decoration-paper"
+                >
+                  {message.linkLabel}
+                </SmartLink>
+              ) : null}
+            </li>
+          ))}
+        </ul>
+        {count > 1 ? (
+          <button
+            type="button"
+            onClick={() => setIndex((value) => value + 1)}
+            className="-mr-2 inline-flex min-h-[44px] shrink-0 items-center px-2 text-[13px] tabular-nums text-serenity md:hidden"
+            aria-label={`Show the next message. Now showing ${current + 1} of ${count}.`}
+          >
+            Next
+          </button>
+        ) : null}
       </div>
     </section>
   );
@@ -124,16 +114,18 @@ export function HeroSlider({
   settings: HomeSettings;
 }) {
   const [active, setActive] = useState(0);
-  const [paused, setPaused] = useState(false);
+  // Resting under the pointer is a courtesy; stopping is the reader's choice.
+  const [resting, setResting] = useState(false);
+  const [stopped, setStopped] = useState(false);
   const count = slides.length;
 
   useEffect(() => {
-    if (reducedMotion || count <= 1 || paused) return;
+    if (reducedMotion || count <= 1 || resting || stopped) return;
     const timer = window.setInterval(() => {
       setActive((current) => (current + 1) % count);
     }, 6800);
     return () => window.clearInterval(timer);
-  }, [count, paused, reducedMotion]);
+  }, [count, resting, stopped, reducedMotion]);
 
   useEffect(() => {
     if (active >= count) setActive(0);
@@ -151,15 +143,15 @@ export function HeroSlider({
     <section
       className="relative overflow-hidden bg-paper"
       aria-label="Featured rings"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
+      onMouseEnter={() => setResting(true)}
+      onMouseLeave={() => setResting(false)}
     >
       <div className="container-page grid items-center gap-8 py-8 sm:py-12 lg:grid-cols-12 lg:gap-12 lg:py-16">
         <div className="order-2 min-w-0 lg:order-1 lg:col-span-5">
-          <h1 className="max-w-xl font-display text-[2.4rem] leading-[1.04] tracking-[-0.02em] text-midnight sm:text-5xl lg:text-[3.5rem]">
+          <h1 className="max-w-xl text-[clamp(2.75rem,1.5rem+4.3vw,5rem)] leading-[1] text-midnight">
             <HeroHeadline text={headline} />
           </h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-stone">{line}</p>
+          <p className="mt-6 max-w-md text-[17px] leading-7 text-stone">{line}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <SmartLink to={primaryUrl} className="btn-primary">
               {primaryLabel}
@@ -177,17 +169,32 @@ export function HeroSlider({
                   type="button"
                   aria-label={`Show slide ${index + 1} of ${count}`}
                   aria-current={index === active}
-                  onClick={() => setActive(index)}
-                  className="inline-flex h-11 w-11 items-center justify-center focus-visible:outline-offset-2"
+                  onClick={() => {
+                    setActive(index);
+                    setStopped(true);
+                  }}
+                  className="inline-flex h-11 w-11 items-center justify-center focus-visible:outline-offset-[-4px]"
                 >
                   <span
                     aria-hidden="true"
-                    className={`block h-[2px] transition-colors duration-300 ${
-                      index === active ? "w-7 bg-blue" : "w-4 bg-line"
+                    className={`block h-[2px] w-7 transition-colors duration-300 ${
+                      index === active ? "bg-blue" : "bg-field/50"
                     }`}
                   />
                 </button>
               ))}
+              {reducedMotion ? null : (
+                <button
+                  type="button"
+                  onClick={() => setStopped((value) => !value)}
+                  className="ml-2 inline-flex min-h-[44px] items-center gap-2 px-2 text-[13px] text-stone transition-colors hover:text-midnight"
+                >
+                  <svg width="12" height="12" viewBox="0 0 12 12" fill="currentColor" aria-hidden="true">
+                    {stopped ? <path d="M2.5 1v10l8-5z" /> : <path d="M2 1h2.6v10H2zM7.4 1H10v10H7.4z" />}
+                  </svg>
+                  {stopped ? "Play" : "Pause"}
+                </button>
+              )}
             </div>
           ) : null}
         </div>
@@ -248,48 +255,59 @@ export function HeroSlider({
   );
 }
 
-/* 3. Shop by shape: one horizontal row of the twelve line illustrations. */
+/** The pair in a toi et moi ring: two half carat stones, one carat together. */
+const PAIR = ["PEAR", "EMERALD"] as const;
+const ROW_SCALE = 8;
+
+/* 3. Shop by shape: the twelve cuts at one carat, drawn to one scale. */
 export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
   const countFor = (value: string) => shapes.find((shape) => shape.value === value)?.count ?? 0;
 
   return (
-    <section aria-labelledby="shape-row-heading" className="bg-paper pb-4 pt-10 sm:pt-12">
+    <section aria-labelledby="shape-row-heading" className="bg-white py-14 sm:py-20">
       <div className="container-page">
-        <div className="flex items-end justify-between gap-4 border-t border-line pt-8 sm:pt-10">
-          <div>
-            <p className="eyebrow">The twelve cuts</p>
-            <h2 id="shape-row-heading" className="section-title mt-2">
-              Shop by shape
-            </h2>
-          </div>
-          <Link
-            to="/shapes"
-            className="inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-blue transition-colors hover:text-midnight"
-          >
-            All shapes <span aria-hidden="true">&rarr;</span>
-          </Link>
+        <div className="grid gap-x-12 gap-y-4 lg:grid-cols-12 lg:items-end">
+          <h2 id="shape-row-heading" className="section-title lg:col-span-6">
+            Every shape at one carat
+          </h2>
+          <p className="max-w-lg text-base leading-7 text-stone lg:col-span-6">
+            All drawn to the same scale, from typical proportions. The weight is equal, but a
+            marquise looks far longer on the hand than a round.
+          </p>
         </div>
 
-        <ul className="no-scrollbar -mx-5 mt-6 flex snap-x snap-mandatory gap-1 overflow-x-auto px-5 pb-2 sm:mx-0 sm:gap-2 sm:px-0 xl:grid xl:grid-cols-12 xl:overflow-visible">
+        <ul className="no-scrollbar -mx-5 mt-10 flex snap-x snap-proximity items-end overflow-x-auto border-b border-line px-5 sm:mx-0 sm:px-0 xl:grid xl:grid-cols-12 xl:overflow-visible">
           {SHAPE_OPTIONS.map((shape) => {
             const count = countFor(shape.value);
+            const size = stoneSizeMm(shape.value, 1);
             return (
               <li key={shape.value} className="min-w-0 shrink-0 snap-start xl:shrink">
                 <Link
                   to={`/rings?shape=${encodeURIComponent(shape.value)}`}
-                  className="group flex min-h-[44px] w-[84px] flex-col items-center gap-2 px-1 py-2 text-center xl:w-auto"
-                  aria-label={`Shop ${shape.label} rings, ${count} ${
-                    count === 1 ? "ring" : "rings"
+                  className="group flex w-[108px] flex-col items-center pb-5 text-center focus-visible:outline-offset-[-3px] xl:w-auto"
+                  aria-label={`Shop ${shape.label} rings, ${count} ${count === 1 ? "ring" : "rings"}${
+                    size ? `. One carat is about ${formatStoneSize(size)}` : ""
                   }`}
                 >
-                  <ShapeIcon
-                    shape={shape.value}
-                    className="h-10 w-10 text-blue transition-transform duration-300 group-hover:-translate-y-0.5"
-                  />
-                  <span className="min-h-[2.4em] text-[13px] leading-tight text-midnight">
+                  <span className="flex h-24 items-end justify-center gap-0.5 text-blue transition-transform duration-300 ease-soft group-hover:-translate-y-1">
+                    {size ? (
+                      <StoneDrawing shape={shape.value} size={size} pxPerMm={ROW_SCALE} />
+                    ) : (
+                      PAIR.map((stone) => {
+                        const half = stoneSizeMm(stone, 0.5);
+                        return half ? (
+                          <StoneDrawing key={stone} shape={stone} size={half} pxPerMm={ROW_SCALE} />
+                        ) : null;
+                      })
+                    )}
+                  </span>
+                  <span className="mt-4 flex min-h-[2.6em] items-start justify-center text-sm leading-tight text-midnight underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-midnight/50">
                     {shape.label}
                   </span>
-                  <span className="text-xs text-stone">
+                  <span className="text-[13px] tabular-nums text-blue">
+                    {size ? `${size.length.toFixed(1)} mm` : "two stones"}
+                  </span>
+                  <span className="mt-0.5 text-[13px] text-stone">
                     {count} {count === 1 ? "ring" : "rings"}
                   </span>
                 </Link>
@@ -297,6 +315,9 @@ export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
             );
           })}
         </ul>
+        <Link to="/shapes" className="link-more mt-4">
+          Compare every shape
+        </Link>
       </div>
     </section>
   );
@@ -306,20 +327,14 @@ export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
 export function NewInSection({ tabs }: { tabs: PublicProductTab[] }) {
   const newIn = tabs[0]?.products ?? [];
   return (
-    <section aria-labelledby="new-in-heading" className="bg-paper py-12 sm:py-16 md:py-20">
+    <section aria-labelledby="new-in-heading" className="bg-paper py-14 sm:py-20">
       <div className="container-page">
-        <div className="flex items-end justify-between gap-4">
-          <div>
-            <p className="eyebrow">Just added</p>
-            <h2 id="new-in-heading" className="section-title mt-2">
-              New in
-            </h2>
-          </div>
-          <Link
-            to="/rings"
-            className="inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-blue transition-colors hover:text-midnight"
-          >
-            View all rings <span aria-hidden="true">&rarr;</span>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
+          <h2 id="new-in-heading" className="section-title">
+            New in
+          </h2>
+          <Link to="/rings" className="link-more">
+            View all rings
           </Link>
         </div>
 
@@ -345,7 +360,7 @@ export function NewInSection({ tabs }: { tabs: PublicProductTab[] }) {
   );
 }
 
-/* 5. Made to order, explained: photo left, three concrete steps right. */
+/* 5. Made to order: the photo, and three steps hung on one measured line. */
 export function MadeToOrderSection({
   steps,
   dispatchDays = 15,
@@ -368,9 +383,9 @@ export function MadeToOrderSection({
   ];
 
   return (
-    <section aria-labelledby="made-to-order-heading" className="bg-white py-12 sm:py-16 md:py-20">
-      <div className="container-page grid gap-8 lg:grid-cols-12 lg:items-center lg:gap-12">
-        <div className="min-w-0 lg:col-span-5">
+    <section aria-labelledby="made-to-order-heading" className="bg-white py-14 sm:py-20 lg:py-24">
+      <div className="container-page grid gap-10 lg:grid-cols-12 lg:items-center lg:gap-12">
+        <div className="min-w-0 lg:order-2 lg:col-span-5">
           <div className="relative aspect-[4/5] w-full overflow-hidden bg-mist sm:aspect-[16/11] lg:aspect-[4/5]">
             {photo ? (
               <ResponsiveImage
@@ -387,43 +402,37 @@ export function MadeToOrderSection({
           </div>
         </div>
 
-        <div className="min-w-0 lg:col-span-7">
-          <p className="eyebrow">How it works</p>
-          <h2 id="made-to-order-heading" className="section-title mt-2">
-            Made to order, explained
+        <div className="min-w-0 lg:order-1 lg:col-span-7 lg:pr-8">
+          <h2 id="made-to-order-heading" className="section-title">
+            Made after you order it
           </h2>
-          <p className="lede mt-4 max-w-xl">
-            Every ring is made for your order in India, then shipped insured to the USA.
-            Here is what happens after you pay.
+          <p className="mt-4 max-w-xl text-base leading-7 text-stone">
+            Your ring does not exist yet. We make it in India for you, in your size, then ship it
+            insured to the USA.
           </p>
 
-          <ol className="mt-8 space-y-0">
+          <ol className="mt-10 border-l border-blue">
             {chosen.map((step, index) => (
-              <li key={step.id} className="grid grid-cols-[32px_minmax(0,1fr)] gap-4 border-t border-line py-5">
-                <span className="pt-0.5 font-display text-lg leading-none text-blue">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
-                <div className="min-w-0">
-                  <h3 className="font-display text-xl leading-snug text-midnight">
-                    {formatLeadTime(step.title, dispatchDays)}
-                  </h3>
-                  {index === 2 ? (
-                    <p className="mt-1 text-sm leading-6 text-stone">{notes[2]}</p>
-                  ) : (
-                    <p className="mt-1 text-sm leading-6 text-stone">
-                      {formatLeadTime(step.text, dispatchDays)}
-                    </p>
-                  )}
-                </div>
+              <li
+                key={step.id}
+                className="relative pb-9 pl-8 before:absolute before:-left-[5px] before:top-3 before:h-px before:w-[9px] before:bg-blue last:pb-0"
+              >
+                <h3 className="text-2xl leading-tight text-midnight">
+                  {formatLeadTime(step.title, dispatchDays)}
+                </h3>
+                {index === 2 ? (
+                  <p className="mt-1.5 max-w-md text-[15px] leading-6 text-stone">{notes[2]}</p>
+                ) : (
+                  <p className="mt-1.5 max-w-md text-[15px] leading-6 text-stone">
+                    {formatLeadTime(step.text, dispatchDays)}
+                  </p>
+                )}
               </li>
             ))}
           </ol>
 
-          <Link
-            to="/ring-size-guide"
-            className="mt-5 inline-flex min-h-[44px] items-center gap-2 text-[13px] font-medium text-blue transition-colors hover:text-midnight"
-          >
-            Check your ring size before you order <span aria-hidden="true">&rarr;</span>
+          <Link to="/ring-size-guide" className="link-more mt-8">
+            Check your ring size before you order
           </Link>
         </div>
       </div>

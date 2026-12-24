@@ -177,4 +177,8 @@ export const trackingTokenParamSchema = z.object({
   token: z.string().trim().min(10, "Invalid tracking token").max(2000, "Invalid tracking token"),
 });
 
+export const trackingPhotoParamSchema = trackingTokenParamSchema.extend({
+  photoId: z.coerce.number().int().positive().max(2147483647),
+});
+
 

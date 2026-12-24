@@ -128,7 +128,7 @@ export function ImageUploadField({
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-midnight hover:border-midnight"
+            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-sm text-midnight hover:border-midnight"
           >
             Remove
           </button>
@@ -155,7 +155,7 @@ export function ImageUploadField({
         </p>
       )}
       {error && (
-        <p className="mt-2 text-sm text-red-800" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {error}
         </p>
       )}
@@ -217,7 +217,7 @@ export function VideoUploadField({ id, label, value, onChange, csrfToken }: Vide
           <button
             type="button"
             onClick={() => onChange(null)}
-            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-xs uppercase tracking-wideish text-midnight hover:border-midnight"
+            className="inline-flex min-h-[44px] items-center border border-line bg-paper px-4 text-sm text-midnight hover:border-midnight"
           >
             Remove video
           </button>
@@ -245,7 +245,7 @@ export function VideoUploadField({ id, label, value, onChange, csrfToken }: Vide
         </p>
       )}
       {error && (
-        <p className="mt-2 text-sm text-red-800" role="alert">
+        <p className="mt-2 text-sm text-danger" role="alert">
           {error}
         </p>
       )}

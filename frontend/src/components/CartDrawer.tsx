@@ -94,7 +94,7 @@ export function CartDrawer({
         className="absolute inset-y-0 right-0 flex w-full max-w-md flex-col border-l border-line bg-paper"
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-5">
-          <h2 className="font-display text-2xl font-medium text-midnight">Your bag</h2>
+          <h2 className="font-display text-2xl text-midnight">Your bag</h2>
           <button
             ref={closeRef}
             type="button"
@@ -109,7 +109,7 @@ export function CartDrawer({
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 py-5">
-          {loading && <p className="text-sm text-stone">Loading cart...</p>}
+          {loading && <p className="text-sm text-stone">Loading cart…</p>}
           {!loading && error && (
             <div className="border-y border-line py-4">
               <p className="text-sm text-midnight">{error}</p>
@@ -120,7 +120,7 @@ export function CartDrawer({
           )}
           {!loading && !error && !hasLines && (
             <div className="py-8">
-              <p className="font-display text-2xl font-medium leading-snug text-midnight">
+              <p className="font-display text-2xl leading-snug text-midnight">
                 Your bag is empty
               </p>
               <p className="mt-2 text-sm text-stone">Browse the collection to add a ring.</p>
@@ -178,7 +178,7 @@ export function CartDrawer({
                       </div>
 
                       {issue && (
-                        <p className="mt-2 text-xs text-red-800" role="status">
+                        <p className="mt-2 text-xs text-danger" role="status">
                           {issue}
                         </p>
                       )}
@@ -199,7 +199,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => onRemove(line.key)}
-                          className="min-h-[44px] text-xs uppercase tracking-[0.06em] text-stone underline underline-offset-4 hover:text-midnight"
+                          className="min-h-[44px] text-sm text-stone underline underline-offset-4 hover:text-midnight"
                         >
                           Remove
                         </button>
@@ -220,7 +220,7 @@ export function CartDrawer({
             </div>
             <p className="text-xs text-stone">Shipping and tax are confirmed at checkout.</p>
             {hasIssues && (
-              <p className="text-xs text-red-800">Some items need attention before checkout.</p>
+              <p className="text-xs text-danger">Some items need attention before checkout.</p>
             )}
             <Link
               to="/checkout"

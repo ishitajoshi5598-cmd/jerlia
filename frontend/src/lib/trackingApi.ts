@@ -22,6 +22,15 @@ export type TrackingInfo = {
   expectedDeliveryDate: string | null;
 };
 
+export type TrackingPhoto = {
+  /** Works for an hour, for this order only. */
+  url: string;
+  caption: string | null;
+  width: number;
+  height: number;
+  date: string;
+};
+
 export type TrackingOrder = {
   orderNumber: string;
   placedAt: string;
@@ -29,6 +38,7 @@ export type TrackingOrder = {
   currentStatusLabel: string;
   items: TrackingOrderItem[];
   timeline: TrackingTimelineEntry[];
+  photos: TrackingPhoto[];
   tracking: TrackingInfo | null;
 };
 

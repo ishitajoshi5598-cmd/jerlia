@@ -3,9 +3,14 @@ import { createHash, timingSafeEqual } from "crypto";
 import { Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
-import { trackingLookupSchema, trackingTokenParamSchema } from "./fulfillmentSchemas";
+import {
+  trackingLookupSchema,
+  trackingPhotoParamSchema,
+  trackingTokenParamSchema,
+} from "./fulfillmentSchemas";
 import { consumeTrackingLookupAttempt } from "../lib/trackingRateLimit";
-import { verifyTrackingToken } from "../lib/trackingToken";
+import { createTrackingToken, getTrackingLinkSecret, verifyTrackingToken } from "../lib/trackingToken";
+import { readOrderPhoto } from "../lib/orderPhotos";
 import { FULFILLMENT_STATUSES } from "../lib/fulfillmentState";
 
 export const trackingRouter = Router();
@@ -32,7 +37,11 @@ const FULFILLMENT_STATUS_LABELS: Record<string, string> = {
 
 const CUSTOMER_EVENT_TYPES = ["PAYMENT_VERIFIED", "STATUS_CHANGE", "AUTO_CANCELLED"] as const;
 
+/** Photo addresses stop working after this long; reloading makes new ones. */
+const PHOTO_LINK_SECONDS = 60 * 60;
+
 const safeTrackSelect = {
+  id: true,
   orderNumber: true,
   email: true,
   paymentStatus: true,
@@ -73,6 +82,10 @@ const safeTrackSelect = {
     },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   },
+  photos: {
+    select: { id: true, caption: true, width: true, height: true, createdAt: true },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  },
 } satisfies Prisma.OrderSelect;
 
 type SafeTrackRow = Prisma.OrderGetPayload<{ select: typeof safeTrackSelect }>;
@@ -86,6 +99,18 @@ function customerTimeline(row: SafeTrackRow) {
       date: event.createdAt,
       note: event.customerNote ?? null,
     }));
+}
+
+function customerPhotos(row: SafeTrackRow) {
+  if (row.photos.length === 0 || !getTrackingLinkSecret()) return [];
+  const token = createTrackingToken(row.id, new Date(), PHOTO_LINK_SECONDS);
+  return row.photos.map((photo) => ({
+    url: `/api/track/${token}/photos/${photo.id}`,
+    caption: photo.caption,
+    width: photo.width,
+    height: photo.height,
+    date: photo.createdAt,
+  }));
 }
 
 function toSafeTrackingOrder(row: SafeTrackRow) {
@@ -110,6 +135,7 @@ function toSafeTrackingOrder(row: SafeTrackRow) {
       imageUrl: item.product.images[0]?.url ?? item.product.onHandImageUrl ?? null,
     })),
     timeline: customerTimeline(row),
+    photos: customerPhotos(row),
     tracking: hasTracking
       ? {
           carrier: row.carrier,
@@ -199,6 +225,24 @@ trackingRouter.get("/:token", async (req, res, next) => {
     }
 
     res.json({ order: toSafeTrackingOrder(order) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+trackingRouter.get("/:token/photos/:photoId", async (req, res, next) => {
+  try {
+    const parsed = trackingPhotoParamSchema.safeParse(req.params);
+    const verified = parsed.success ? verifyTrackingToken(parsed.data.token) : null;
+    if (!parsed.success || !verified) {
+      throw new ApiError(401, TRACKING_INVALID_TOKEN_ERROR);
+    }
+    const data = await readOrderPhoto(parsed.data.photoId, {
+      id: verified.orderId,
+      paymentStatus: "PAID",
+      fulfillmentStatus: { not: null },
+    });
+    res.type("image/jpeg").send(data);
   } catch (err) {
     next(err);
   }

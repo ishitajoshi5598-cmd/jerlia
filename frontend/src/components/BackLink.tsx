@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router";
 import { resolveBackDestination } from "../lib/backLink";
+import { BackIcon } from "./graphics/BackIcon";
 
 function currentHistoryIndex(): number {
   if (typeof window === "undefined") return 0;
@@ -7,18 +8,18 @@ function currentHistoryIndex(): number {
   return typeof state?.idx === "number" ? state.idx : 0;
 }
 
-/** Small "← Back" control shown at the top-left of every customer page except home. */
+/** Small "Back" control shown at the top-left of every customer page except home. */
 export function BackLink() {
   const location = useLocation();
   const navigate = useNavigate();
   const destination = resolveBackDestination(location.pathname, currentHistoryIndex());
   const className =
-    "inline-flex min-h-[44px] min-w-[44px] items-center gap-2 text-[13px] font-medium text-stone transition-colors hover:text-blue";
+    "inline-flex min-h-[44px] min-w-[44px] items-center gap-1.5 text-sm font-medium text-stone transition-colors hover:text-blue";
 
   if (destination.type === "history") {
     return (
       <button type="button" onClick={() => navigate(-1)} className={className}>
-        <span aria-hidden="true">&larr;</span>
+        <BackIcon />
         Back
       </button>
     );
@@ -26,7 +27,7 @@ export function BackLink() {
 
   return (
     <Link to={destination.to} className={className}>
-      <span aria-hidden="true">&larr;</span>
+      <BackIcon />
       Back
     </Link>
   );

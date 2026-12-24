@@ -94,7 +94,7 @@ export const DEFAULT_ADMIN_RING_PAGE_SECTIONS: AdminRingPageSections = {
         text: "Insured delivery to the USA, usually {deliveryDaysText}.",
       },
     ],
-    deliveryDaysText: "7–10 business days",
+    deliveryDaysText: "7 to 10 business days",
     defaultDispatchDays: 15,
   },
 };

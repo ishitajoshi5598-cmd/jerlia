@@ -174,6 +174,26 @@ Admins can download an HTML invoice for each **paid** order from the order detai
   ```
   It refuses to run when `NODE_ENV=production`.
 
+### Ring sizing and real-size drawings
+
+`/ring-size-guide` turns the visitor's screen into a ring gauge after they match a bank card on it. The size and
+the screen scale stay in that browser only. Ring pages use the same maths (`frontend/src/lib/ringSize.ts`,
+`stoneGeometry.ts`) to draw the chosen stone on a finger beside a US quarter. Stone sizes are estimates from
+typical proportions, so always label them "about".
+
+### Workshop board, job cards and bench photos
+
+- `/admin/workshop` lists open paid orders by stage, the most urgent first, with a button for each simple step.
+- **Job card** (from the board or an order) prints what to make at real size. It never shows the customer or a price.
+- **Bench photos** on an order appear on that customer's private tracking page. They are stored in the
+  `OrderPhoto` table, not in `/uploads`, because `/uploads` is public. They are re-encoded, which removes
+  location data. Limits: 10 MB each, 12 per order. Customer photo links stop working after an hour.
+
+The line figures on the empty bag, tracking and no-results pages come from
+[Hairline](https://github.com/lucasmarkes/hairline) (MIT). The design follows
+[Hallmark](https://github.com/Nutlope/hallmark) (MIT) and
+[unslop](https://github.com/heydamir/unslop) (CC BY 4.0).
+
 ### Policy pages
 
 Shipping, Returns, Contact, Terms and Conditions, and Privacy Policy are stored in the database and editable in **Admin → Policies**. Each page is seeded with a clearly marked `[DRAFT - REVIEW WITH LAWYER]` outline only — not finished legal wording — and every page should be reviewed by a lawyer and replaced with your own policy before publishing. All five pages are linked in the storefront footer and at checkout.

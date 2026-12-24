@@ -33,6 +33,7 @@ import {
   isRefundDue,
 } from "../lib/fulfillmentState";
 import { performFulfillmentTransition, recordOrderRefund } from "../lib/fulfillmentService";
+import { orderPhotoSelect } from "../lib/orderPhotos";
 import { adminActionRateLimiter } from "../lib/adminActionRateLimit";
 import { z } from "zod";
 
@@ -145,7 +146,12 @@ const orderDetailSelect = {
       selectedOptions: true,
       engravingText: true,
       engravingPriceCents: true,
+      product: { select: { shape: true, stone: true, metal: true, purity: true } },
     },
+  },
+  photos: {
+    select: orderPhotoSelect,
+    orderBy: [{ createdAt: "asc" as const }, { id: "asc" as const }],
   },
   refunds: {
     select: {

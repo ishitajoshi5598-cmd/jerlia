@@ -315,7 +315,7 @@ export function CheckoutPage() {
       setSubmitting(false);
       const message = e instanceof Error ? e.message : "We couldn't verify your payment.";
       setErrors({
-        form: `${message} Your order number is ${orderNumber}. If money was deducted, our payment provider will still confirm it — check the order confirmation page before trying again.`,
+        form: `${message} Your order number is ${orderNumber}. If money was deducted, our payment provider will still confirm it. Check the order confirmation page before trying again.`,
       });
     }
   }
@@ -366,7 +366,7 @@ export function CheckoutPage() {
       setFakePayment(null);
       setSubmitting(false);
       setErrors({
-        form: "Test payment failed. Your items are reserved for 30 minutes — you can try again.",
+        form: "Test payment failed. Your items are reserved for 30 minutes, so you can try again.",
       });
     } catch (e) {
       setFakePayment(null);
@@ -380,7 +380,7 @@ export function CheckoutPage() {
     setFakePayment(null);
     setSubmitting(false);
     setErrors({
-      form: "Payment was not completed. Your items are reserved for 30 minutes — you can try again.",
+      form: "Payment was not completed. Your items are reserved for 30 minutes, so you can try again.",
     });
   }
 
@@ -478,7 +478,7 @@ export function CheckoutPage() {
           contact: form.phone.trim(),
         },
         notes: { orderNumber },
-        theme: { color: "#111111" },
+        theme: { color: "#0F4C81" },
         retry: { enabled: true },
         handler: (response) => {
           void verifyPayment(orderNumber, response);
@@ -487,7 +487,7 @@ export function CheckoutPage() {
           ondismiss: () => {
             setSubmitting(false);
             setErrors({
-              form: "Payment was not completed. Your items are reserved for 30 minutes — you can try again.",
+              form: "Payment was not completed. Your items are reserved for 30 minutes, so you can try again.",
             });
           },
         },
@@ -543,7 +543,7 @@ export function CheckoutPage() {
     return (
       <div>
         <label htmlFor={id} className="block text-sm text-midnight">
-          {label} {required ? <span className="text-red-800">*</span> : <span className="text-stone">(optional)</span>}
+          {label} {required ? <span className="text-danger">*</span> : <span className="text-stone">(optional)</span>}
         </label>
         <input
           id={id}
@@ -559,7 +559,7 @@ export function CheckoutPage() {
           aria-describedby={error ? `${id}-error` : undefined}
           className="input-base mt-2"
         />
-        {error && <p id={`${id}-error`} className="mt-2 text-sm text-red-800" role="status">{error}</p>}
+        {error && <p id={`${id}-error`} className="mt-2 text-sm text-danger" role="status">{error}</p>}
       </div>
     );
   };
@@ -567,8 +567,7 @@ export function CheckoutPage() {
   return (
     <Layout hideBackLink={Boolean(fakePayment)}>
       <main className="container-page py-12 md:py-20">
-        <p className="label-caps">Secure checkout</p>
-        <h1 className="mt-4 font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">Checkout</h1>
+        <h1 className="font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">Checkout</h1>
         <p className="mt-4 text-base leading-7 text-stone">
           Payment method:{" "}
           <span className="text-midnight">
@@ -592,7 +591,7 @@ export function CheckoutPage() {
           </div>
         )}
 
-        {loadingCart && <p className="mt-10 text-sm text-stone">Loading your cart...</p>}
+        {loadingCart && <p className="mt-10 text-sm text-stone">Loading your cart…</p>}
 
         {!loadingCart && cartError && (
           <div className="mt-10 max-w-2xl border-y border-line py-6">
@@ -603,8 +602,7 @@ export function CheckoutPage() {
 
         {!loadingCart && !cartError && !hasLines && (
           <section className="mt-10 max-w-3xl border border-line bg-mist p-6 md:p-10" aria-labelledby="checkout-empty-heading">
-            <p className="label-caps">Checkout</p>
-            <h2 id="checkout-empty-heading" className="mt-3 max-w-xl font-display text-3xl leading-tight text-midnight md:text-4xl">
+            <h2 id="checkout-empty-heading" className="max-w-xl font-display text-3xl leading-tight text-midnight md:text-4xl">
               Add a ring before checkout
             </h2>
             <p className="mt-3 max-w-xl text-base leading-7 text-stone">
@@ -626,14 +624,14 @@ export function CheckoutPage() {
             <section className="lg:col-span-7">
               <form onSubmit={onSubmit} noValidate className="space-y-8">
                 <fieldset className="space-y-5">
-                  <legend className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Contact</legend>
+                  <legend className="text-sm font-medium text-midnight">Contact</legend>
                   {field("name", "Full name", { autoComplete: "name" })}
                   {field("email", "Email", { type: "email", autoComplete: "email" })}
                   {field("phone", "Phone", { type: "tel", autoComplete: "tel", placeholder: "+1 555 000 0000" })}
                 </fieldset>
 
                 <fieldset className="space-y-5 border-t border-line pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Shipping address</legend>
+                  <legend className="text-sm font-medium text-midnight">Shipping address</legend>
                   <p className="text-sm text-stone">We currently ship to addresses in the United States only.</p>
                   {field("line1", "Address line 1", { autoComplete: "address-line1" })}
                   {field("line2", "Address line 2", { autoComplete: "address-line2", required: false })}
@@ -641,7 +639,7 @@ export function CheckoutPage() {
                     {field("city", "City", { autoComplete: "address-level2" })}
                     <div>
                       <label htmlFor="checkout-state" className="block text-sm text-midnight">
-                        State <span className="text-red-800">*</span>
+                        State <span className="text-danger">*</span>
                       </label>
                       <select
                         id="checkout-state"
@@ -663,7 +661,7 @@ export function CheckoutPage() {
                         ))}
                       </select>
                       {touched.state && errors.state && (
-                        <p id="checkout-state-error" className="mt-2 text-sm text-red-800" role="status">{errors.state}</p>
+                        <p id="checkout-state-error" className="mt-2 text-sm text-danger" role="status">{errors.state}</p>
                       )}
                     </div>
                   </div>
@@ -686,7 +684,7 @@ export function CheckoutPage() {
                 </fieldset>
 
                 <fieldset className="space-y-3 border-t border-line pt-8">
-                  <legend className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Payment</legend>
+                  <legend className="text-sm font-medium text-midnight">Payment</legend>
                   {settings?.paymentProvider === "fake" ? (
                     <p className="text-sm text-stone">
                       After you continue, a test payment screen opens where you can simulate success, failure, or closing without paying. No real money is charged, and payment is still verified on our server before your order is confirmed.
@@ -704,7 +702,7 @@ export function CheckoutPage() {
                 </fieldset>
 
                 {hasIssues && (
-                  <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="status">
+                  <div className="border border-danger/30 bg-danger-soft p-4 text-sm text-danger" role="status">
                     <p>Some items need attention before you can place the order:</p>
                     <ul className="mt-2 list-disc pl-5 space-y-1">
                       {issues.map((msg, i) => <li key={i}>{msg}</li>)}
@@ -714,7 +712,7 @@ export function CheckoutPage() {
                 )}
 
                 {errors.form && (
-                  <p ref={formErrorRef} tabIndex={-1} className="text-sm text-red-800" role="alert">
+                  <p ref={formErrorRef} tabIndex={-1} className="text-sm text-danger" role="alert">
                     {errors.form}
                   </p>
                 )}
@@ -726,8 +724,8 @@ export function CheckoutPage() {
                 >
                   {submitting
                     ? settings?.paymentProvider === "fake"
-                      ? "Starting test payment..."
-                      : "Starting secure payment..."
+                      ? "Starting test payment…"
+                      : "Starting secure payment…"
                     : settings && settings.configured && settings.onlinePaymentAvailable
                       ? settings.paymentProvider === "fake"
                         ? `Pay ${formatPriceCents(totalCents)} with test payment`
@@ -754,7 +752,7 @@ export function CheckoutPage() {
 
             <aside className="lg:col-span-5" aria-label="Order summary">
               <div className="border-t border-line pt-6 lg:sticky lg:top-24">
-                <h2 className="text-sm font-medium uppercase tracking-[0.06em] text-midnight">Order summary</h2>
+                <h2 className="text-sm font-medium text-midnight">Order summary</h2>
                 <ul className="mt-6 divide-y divide-line">
                   {lines.map((line) => {
                     const q = line.quote;
@@ -762,12 +760,12 @@ export function CheckoutPage() {
                       <li key={line.key} className="py-4 flex items-start justify-between gap-4 text-sm">
                         <div>
                           <p className="text-midnight">{q?.product?.name ?? "Unavailable item"}</p>
-                          <p className="text-stone">{q?.product ? `Size ${q.ringSize}` : `Variant #${line.variantId}`} · Qty {line.quantity}</p>
+                          <p className="text-stone">{q?.product ? `Size ${q.ringSize}` : `Variant ${line.variantId}`}, quantity {line.quantity}</p>
                           <LineOptions
                             options={q?.selectedOptions ?? []}
                             engravingText={q?.engravingText ?? line.item.engravingText}
                           />
-                          {lineIssue(line) && <p className="mt-1 text-red-800">{lineIssue(line)}</p>}
+                          {lineIssue(line) && <p className="mt-1 text-danger">{lineIssue(line)}</p>}
                         </div>
                         <p className="text-midnight whitespace-nowrap">
                           {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
@@ -782,7 +780,7 @@ export function CheckoutPage() {
                     <dd className="text-midnight">{formatPriceCents(subtotal)}</dd>
                   </div>
                   {settingsLoading ? (
-                    <div className="text-stone">Loading shipping and duties...</div>
+                    <div className="text-stone">Loading shipping and duties…</div>
                   ) : settingsError || !settings ? (
                     <div className="text-stone">Shipping and duties unavailable</div>
                   ) : (

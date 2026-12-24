@@ -42,7 +42,7 @@ export function FakePaymentScreen({
       aria-labelledby="fake-payment-heading"
     >
       <div className="max-h-[90vh] w-full max-w-md overflow-y-auto border-2 border-champagne bg-paper p-6">
-        <p className="inline-block bg-champagne px-2 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-midnight">
+        <p className="inline-block bg-champagne px-2 py-1 text-[13px] font-medium text-midnight">
           TEST PAYMENT - no real money
         </p>
         <h2 id="fake-payment-heading" className="mt-4 font-display text-2xl text-midnight">
@@ -83,7 +83,7 @@ export function FakePaymentScreen({
             disabled={busy !== null}
             aria-busy={busy === "fail"}
             data-testid="fake-pay-fail"
-            className="inline-flex min-h-[48px] w-full items-center justify-center border border-red-700 bg-paper px-6 py-3 text-sm font-medium text-red-800 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-[48px] w-full items-center justify-center border border-danger bg-paper px-6 py-3 text-sm font-medium text-danger transition-colors hover:bg-danger-soft disabled:cursor-not-allowed disabled:opacity-40"
           >
             Fail payment
           </button>
@@ -100,7 +100,7 @@ export function FakePaymentScreen({
 
         {busy !== null && (
           <p className="mt-4 text-sm text-midnight" role="status">
-            {busy === "pay" ? "Processing test payment..." : "Recording failed test payment..."}
+            {busy === "pay" ? "Processing test payment…" : "Recording failed test payment…"}
           </p>
         )}
         <p className="mt-4 text-xs leading-5 text-stone">

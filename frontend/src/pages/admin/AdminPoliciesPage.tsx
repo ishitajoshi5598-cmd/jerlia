@@ -47,15 +47,15 @@ export function AdminPoliciesPage() {
 
   return (
     <div className="max-w-4xl">
-      <p className="text-xs tracking-wideish uppercase text-stone">Store</p>
+      <p className="text-[13px] text-stone">Store</p>
       <h1 className="mt-2 font-serif text-4xl text-midnight">Policy pages</h1>
       <p className="mt-4 max-w-2xl text-sm leading-7 text-midnight">
         Edit the pages linked in the storefront footer and at checkout. The seeded content is a
-        draft outline only, not finished legal wording — review every page with a lawyer before
+        draft outline only, not finished legal wording. Review every page with a lawyer before
         relying on it.
       </p>
 
-      {loading && <p className="mt-8 text-sm text-midnight">Loading policy pages...</p>}
+      {loading && <p className="mt-8 text-sm text-midnight">Loading policy pages…</p>}
 
       {!loading && error && (
         <div className="mt-8 border border-line bg-paper p-6">
@@ -81,7 +81,7 @@ export function AdminPoliciesPage() {
                     <h2 className="font-serif text-2xl text-midnight">
                       {page.title}
                       <span className="ml-2 font-sans text-xs text-stone">
-                        {SLUG_LABELS[page.slug] ?? page.slug} · /{page.slug}
+                        {SLUG_LABELS[page.slug] ?? page.slug} (/{page.slug})
                       </span>
                     </h2>
                     {page.description && (
@@ -89,12 +89,12 @@ export function AdminPoliciesPage() {
                     )}
                     <p className="mt-2 text-xs text-stone">
                       Updated {formatUpdated(page.updatedAt)}
-                      {isDraft ? " · Draft outline awaiting legal review" : ""}
+                      {isDraft ? ". Draft outline, waiting for a lawyer to review it" : ""}
                     </p>
                   </div>
                   <Link
                     to={`/admin/policies/${page.slug}`}
-                    className="inline-flex items-center justify-center px-4 py-2 text-sm tracking-wide border border-midnight text-midnight hover:bg-white"
+                    className="inline-flex items-center justify-center px-4 py-2 text-sm border border-midnight text-midnight hover:bg-white"
                   >
                     Edit
                   </Link>

@@ -127,8 +127,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="label-caps">Refunds</p>
-          <h3 id="refund-form-heading" className="mt-1 font-serif text-xl text-midnight">
+          <h3 id="refund-form-heading" className="font-serif text-xl text-midnight">
             Record a refund
           </h3>
         </div>
@@ -166,7 +165,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
           <label htmlFor="rf-amount" className={LABEL_CLASS}>
-            Refund amount (USD) <span className="text-red-700" aria-hidden="true">*</span>
+            Refund amount (USD) <span className="text-danger" aria-hidden="true">*</span>
           </label>
           <div className="mt-1.5 flex">
             <span className="inline-flex items-center border border-r-0 border-line bg-paper px-3 text-sm text-stone">
@@ -196,7 +195,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
         </div>
         <div>
           <label htmlFor="rf-provider-reference" className={LABEL_CLASS}>
-            Provider dashboard reference <span className="text-red-700" aria-hidden="true">*</span>
+            Provider dashboard reference <span className="text-danger" aria-hidden="true">*</span>
           </label>
           <input
             id="rf-provider-reference"
@@ -215,7 +214,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
         </div>
         <div className="sm:col-span-2">
           <label htmlFor="rf-note" className={LABEL_CLASS}>
-            Refund note <span className="text-red-700" aria-hidden="true">*</span>
+            Refund note <span className="text-danger" aria-hidden="true">*</span>
           </label>
           <textarea
             id="rf-note"
@@ -268,7 +267,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
           checked={notifyCustomer}
           onChange={(e) => setNotifyCustomer(e.target.checked)}
           disabled={submitting}
-          className="mt-0.5 h-4 w-4 accent-[#7a6937]"
+          className="mt-0.5 h-4 w-4 accent-blue"
         />
         <span>
           Notify customer by email
@@ -278,10 +277,10 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
         </span>
       </label>
 
-      <div className="mt-4 border border-red-200 bg-red-50 p-4">
-        <label htmlFor="rf-confirm-order-number" className="block text-sm font-medium text-red-900">
+      <div className="mt-4 border border-danger/30 bg-danger-soft p-4">
+        <label htmlFor="rf-confirm-order-number" className="block text-sm font-medium text-danger">
           Type <span className="font-mono break-all">{order.orderNumber}</span> to confirm{" "}
-          <span className="text-red-700" aria-hidden="true">*</span>
+          <span className="text-danger" aria-hidden="true">*</span>
         </label>
         <input
           id="rf-confirm-order-number"
@@ -292,9 +291,9 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
           spellCheck={false}
           placeholder={order.orderNumber}
           disabled={submitting}
-          className="mt-1.5 min-h-[44px] w-full border border-red-200 bg-paper px-3 py-2 font-mono text-sm text-midnight placeholder:text-stone focus-visible:border-red-700 sm:max-w-sm"
+          className="mt-1.5 min-h-[44px] w-full border border-danger/30 bg-paper px-3 py-2 font-mono text-sm text-midnight placeholder:text-stone focus-visible:border-danger sm:max-w-sm"
         />
-        <p className="mt-1 text-xs text-red-900/80">
+        <p className="mt-1 text-xs text-danger">
           {confirmationMatches
             ? "Order number matches."
             : "The record refund button unlocks once the order number matches exactly."}
@@ -302,7 +301,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
       </div>
 
       {errorInfo && (
-        <div className="mt-4 border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        <div className="mt-4 border border-danger/30 bg-danger-soft px-4 py-3 text-sm text-danger" role="alert">
           <p>{errorInfo.message}</p>
           {errorInfo.conflict && (
             <button
@@ -322,7 +321,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
           disabled={submitting || !confirmationMatches || remainingCents <= 0}
           className="btn-primary"
         >
-          {submitting ? "Recording..." : "Record refund"}
+          {submitting ? "Recording…" : "Record refund"}
         </button>
         <button
           type="button"

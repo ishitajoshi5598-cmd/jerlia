@@ -154,7 +154,7 @@ const ORDER_CELLS: Record<OrderColumnKey, (order: AdminOrderListItem) => React.R
     <>
       <span className="whitespace-nowrap">{formatDispatchDate(order.dispatchBy)}</span>
       {order.isLate ? (
-        <span className={`ml-2 inline-block px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide ${LATE_BADGE_CLASS}`}>
+        <span className={`ml-2 inline-block px-2 py-0.5 text-xs font-medium ${LATE_BADGE_CLASS}`}>
           Late
         </span>
       ) : null}
@@ -379,8 +379,7 @@ export function AdminOrdersPage() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="label-caps">Sales</p>
-          <h1 className="mt-2 font-serif text-4xl text-midnight">Orders</h1>
+          <h1 className="font-serif text-4xl text-midnight">Orders</h1>
         </div>
         <Link
           to="/admin"
@@ -401,7 +400,7 @@ export function AdminOrdersPage() {
             Columns
           </button>
           {columnsOpen ? (
-            <div className="absolute right-0 z-20 mt-1 w-56 border border-line bg-paper p-2 shadow-[0_12px_30px_-18px_rgba(47,38,7,0.5)]">
+            <div className="absolute right-0 z-20 mt-1 w-56 border border-line bg-paper p-2 shadow-float">
               {ORDER_COLUMNS.map((column) => (
                 <label key={column.key} className="flex min-h-[40px] cursor-pointer items-center gap-2 px-1 text-sm text-midnight">
                   <input
@@ -434,7 +433,7 @@ export function AdminOrdersPage() {
             ["Orders delivered", String(todaySummary.delivered)],
           ].map(([label, value]) => (
             <div key={label} className="rounded-[14px] border border-line bg-paper px-4 py-3">
-              <dt className="text-[10px] uppercase tracking-[0.06em] text-blue">{label} · today</dt>
+              <dt className="text-xs text-blue">{label} today</dt>
               <dd className="mt-1 font-display text-xl text-midnight tabular-nums">{value}</dd>
             </div>
           ))}
@@ -459,7 +458,7 @@ export function AdminOrdersPage() {
                 setFilter(chip.filter);
                 setPage(1);
               }}
-              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap border px-3.5 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${
+              className={`inline-flex min-h-[40px] shrink-0 items-center gap-2 whitespace-nowrap border px-3.5 text-sm font-medium transition-colors ${
                 active
                   ? "border-midnight bg-midnight text-paper"
                   : isAlertChip
@@ -494,7 +493,7 @@ export function AdminOrdersPage() {
           type="search"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
-          placeholder="Order number or customer email..."
+          placeholder="Order number or customer email…"
           className="min-h-[44px] w-full border border-line bg-paper px-4 py-3 text-sm text-midnight placeholder:text-stone focus-visible:border-blue"
         />
         <button
@@ -514,7 +513,7 @@ export function AdminOrdersPage() {
         )}
       </form>
 
-      {loading && !data && <p className="mt-8 text-sm text-stone">Loading orders...</p>}
+      {loading && !data && <p className="mt-8 text-sm text-stone">Loading orders…</p>}
 
       {error && (
         <div className="mt-8 max-w-2xl border border-line bg-paper p-6">
@@ -535,8 +534,8 @@ export function AdminOrdersPage() {
             {loading ? "Updating orders…" : (
               <>
                 Showing <span className="text-midnight">{total}</span>{" "}
-                {total === 1 ? "order" : "orders"} · {filterLabel(filter)}
-                {search ? ` · matching “${search}”` : ""}
+                {total === 1 ? "order" : "orders"} in {filterLabel(filter)}
+                {search ? ` matching “${search}”` : ""}
               </>
             )}
           </p>
@@ -573,7 +572,7 @@ export function AdminOrdersPage() {
                           </span>
                           {order.isLate && (
                             <span
-                              className={`inline-block px-2 py-1 text-[11px] font-semibold uppercase tracking-wide ${LATE_BADGE_CLASS}`}
+                              className={`inline-block px-2 py-1 text-xs font-medium ${LATE_BADGE_CLASS}`}
                             >
                               Late
                             </span>
@@ -630,7 +629,7 @@ export function AdminOrdersPage() {
                   <table className="w-full min-w-[960px] border-collapse text-sm">
                     <caption className="sr-only">Admin order list</caption>
                     <thead className="sticky top-0 z-10 bg-mist">
-                      <tr className="border-b border-line text-left text-[11px] uppercase tracking-[0.06em] text-stone">
+                      <tr className="border-b border-line text-left text-xs text-stone">
                         {visibleColumns.map((column) => (
                           <th key={column.key} scope="col" className="px-4 py-3 font-semibold">
                             {column.heading}

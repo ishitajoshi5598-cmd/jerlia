@@ -341,6 +341,17 @@ export const adminOrderParamsSchema = z.object({
   orderNumber: z.string().trim().regex(/^JER-[A-Z0-9]{10,24}$/, "Invalid order number"),
 });
 
+export const adminOrderPhotoParamsSchema = adminOrderParamsSchema.extend({
+  photoId: z.coerce.number().int().positive().max(2147483647),
+});
+
+export const adminOrderPhotoBodySchema = z.object({
+  caption: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    z.string().trim().max(140, "Caption must be 140 characters or fewer").optional()
+  ),
+});
+
 export const adminOrderEmailParamsSchema = adminOrderParamsSchema.extend({
   emailId: z.coerce.number().int().positive(),
 });

@@ -19,24 +19,12 @@ function errorMessageFrom(data: ApiErrorBody | null): string {
   return details || data?.error || "Unable to subscribe right now. Please try again.";
 }
 
-type Props = {
-  /** "dark" sits on midnight, "light" sits on paper. */
-  tone?: "dark" | "light";
-  /** Short helper under the field instead of the full consent sentence. */
-  compact?: boolean;
-  className?: string;
-};
-
-/**
- * Shared newsletter field used by the home page and the footer. It talks to
- * the same /api/newsletter endpoint and keeps its own status message.
- */
-export function NewsletterForm({ tone = "light", compact = false, className = "" }: Props) {
+/** The letter form in the footer, on midnight. Posts to /api/newsletter. */
+export function NewsletterForm({ className = "" }: { className?: string }) {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<SubmitStatus>("idle");
   const [message, setMessage] = useState("");
   const submittingRef = useRef(false);
-  const dark = tone === "dark";
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -77,69 +65,46 @@ export function NewsletterForm({ tone = "light", compact = false, className = ""
   }
 
   const submitting = status === "submitting";
+  const failed = status === "error";
 
   return (
     <form onSubmit={(event) => void handleSubmit(event)} className={className} noValidate>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <label htmlFor={compact ? "footer-newsletter-email" : "newsletter-email"} className="sr-only">
-          Email address
-        </label>
+      <label htmlFor="newsletter-email" className="label">
+        Email address
+      </label>
+      <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
         <input
-          id={compact ? "footer-newsletter-email" : "newsletter-email"}
+          id="newsletter-email"
           name="email"
           type="email"
           inputMode="email"
           autoComplete="email"
           required
-          placeholder="Your email address"
           value={email}
           onChange={(event) => setEmail(event.target.value)}
           disabled={submitting}
-          className={
-            dark
-              ? "min-h-[48px] w-full flex-1 border border-paper/30 bg-transparent px-3 py-3 text-sm text-paper placeholder:text-paper/60 focus-visible:border-champagne focus-visible:outline-none focus-visible:ring-0 focus-visible:shadow-none"
-              : "min-h-[48px] w-full flex-1 border border-line bg-white px-3 py-3 text-sm text-midnight placeholder:text-stone focus-visible:border-blue"
-          }
-          aria-describedby={compact ? undefined : "newsletter-consent"}
+          aria-invalid={failed}
+          aria-describedby="newsletter-consent"
+          className="min-h-[48px] w-full flex-1 border border-paper/50 bg-transparent px-3 py-3 text-base text-paper caret-paper"
         />
-        <button
-          type="submit"
-          className={dark ? "btn-on-dark shrink-0" : "btn-primary shrink-0"}
-          disabled={submitting}
-        >
-          {submitting ? "Subscribing..." : "Subscribe"}
+        <button type="submit" className="btn-on-dark shrink-0" disabled={submitting}>
+          {submitting ? "Subscribing…" : "Subscribe"}
         </button>
       </div>
-
-      {compact ? null : (
-        <p
-          id="newsletter-consent"
-          className={`mt-3 text-xs leading-5 ${dark ? "text-paper/75" : "text-stone"}`}
-        >
-          By subscribing, I agree to receive email updates from Jerlia. I can unsubscribe at any
-          time. See the{" "}
-          <Link
-            to="/privacy"
-            className={`inline-flex min-h-[44px] items-center underline underline-offset-4 ${
-              dark ? "text-paper decoration-paper/50" : "text-midnight decoration-blue/50"
-            }`}
-          >
-            Privacy Policy
-          </Link>
-          .
-        </p>
-      )}
-
+      <p id="newsletter-consent" className="mt-3 text-[13px] leading-5 text-paper/75">
+        By subscribing you agree to emails from Jerlia. Unsubscribe whenever you like. See our{" "}
+        <Link to="/privacy" className="text-paper underline decoration-paper/50 underline-offset-4">
+          privacy policy
+        </Link>
+        .
+      </p>
       {message ? (
         <p
-          role={status === "error" ? "alert" : "status"}
-          aria-live="polite"
+          role={failed ? "alert" : "status"}
           className={
-            status === "error"
-              ? dark
-                ? "mt-3 inline-block bg-paper px-3 py-2 text-sm text-midnight"
-                : "mt-3 inline-block bg-midnight px-3 py-2 text-sm text-paper"
-              : `mt-3 text-sm font-medium ${dark ? "text-serenity" : "text-blue"}`
+            failed
+              ? "mt-3 inline-block bg-paper px-3 py-2 text-sm text-midnight"
+              : "mt-3 text-sm font-medium text-serenity"
           }
         >
           {message}

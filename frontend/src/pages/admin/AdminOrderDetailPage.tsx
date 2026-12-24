@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { useAdminAuth } from "../../lib/adminAuth";
@@ -9,8 +9,6 @@ import {
   type AdminFulfillmentStatus,
   type AdminOrderDetail,
   type AdminOrderEmail,
-  type AdminOrderStatus,
-  type AdminRefundDecision,
   type AdminStoreSettings,
 } from "../../lib/adminApi";
 import { formatEnumLabel } from "../../lib/catalog";
@@ -41,6 +39,7 @@ import {
   transitionActionLabel,
 } from "../../lib/fulfillment";
 import { AdminOrderFulfillmentForm } from "./AdminOrderFulfillmentForm";
+import { AdminOrderPhotos } from "./AdminOrderPhotos";
 import { AdminOrderRefundForm } from "./AdminOrderRefundForm";
 
 function formatDateTime(iso: string): string {
@@ -73,9 +72,9 @@ function emailStatusClass(status: AdminOrderEmail["status"]): string {
     case "SENT":
       return "border border-line bg-mist text-midnight";
     case "FAILED":
-      return "border border-red-200 bg-red-50 text-red-900";
+      return "border border-danger/30 bg-danger-soft text-danger";
     case "SENDING":
-      return "border border-amber-300 bg-amber-50 text-amber-900";
+      return "border border-champagne bg-champagne/25 text-midnight";
     case "PENDING":
       return "border border-line bg-paper text-midnight";
   }
@@ -96,10 +95,10 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
   return (
     <div>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="label-caps">Fulfilment progress</p>
+        <p className="label">Fulfilment progress</p>
         {isException && current && (
           <span
-            className={`inline-block px-2.5 py-1 text-[11px] font-semibold uppercase tracking-[0.06em] ${fulfillmentBadgeClass(current)}`}
+            className={`inline-block px-2.5 py-1 text-xs font-medium ${fulfillmentBadgeClass(current)}`}
           >
             {fulfillmentStatusLabel(current)}
           </span>
@@ -129,7 +128,7 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
                 >
                   {step.state === "done" ? "\u2713" : index + 1}
                 </span>
-                <span className={`mt-2 text-[10px] uppercase leading-4 tracking-[0.06em] ${labelClass}`}>
+                <span className={`mt-2 text-xs leading-4 ${labelClass}`}>
                   {step.label}
                   <span className="sr-only">
                     {step.state === "current"
@@ -163,243 +162,17 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
 /* Legacy status panel (unpaid / workflow-less orders only)            */
 /* ------------------------------------------------------------------ */
 
-function LegacyStatusPanel({
-  order,
-  csrfToken,
-  onUpdated,
-  onReload,
-}: {
-  order: AdminOrderDetail;
-  csrfToken: string | null;
-  onUpdated: (order: AdminOrderDetail) => void;
-  onReload: () => void;
-}) {
-  const [trackingNumber, setTrackingNumber] = useState("");
-  const [carrier, setCarrier] = useState("");
-  const [refundDecision, setRefundDecision] = useState<"" | AdminRefundDecision>("");
-  const [refundNote, setRefundNote] = useState("");
-  const [cancelOpen, setCancelOpen] = useState(false);
-  const [updating, setUpdating] = useState<AdminOrderStatus | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const updatingRef = useRef(false);
-
-  const isPaid = order.paymentStatus === "PAID";
-  const forwardStatuses = order.allowedNextStatuses.filter((s) => s !== "CANCELLED");
-  const canCancel = order.allowedNextStatuses.includes("CANCELLED");
-
-  async function updateStatus(nextStatus: AdminOrderStatus) {
-    if (!csrfToken || updatingRef.current) return;
-    if (nextStatus === "CANCELLED") {
-      if (isPaid && !refundDecision) {
-        setActionError("Select a refund decision before cancelling this paid order.");
-        return;
-      }
-      if (!isPaid && !window.confirm("Cancel this order and release its reserved stock?")) {
-        return;
-      }
-    }
-    if (nextStatus === "SHIPPED" && (!trackingNumber.trim() || !carrier.trim())) {
-      setActionError("Enter both a tracking number and carrier before marking this order shipped.");
-      return;
-    }
-    updatingRef.current = true;
-    setUpdating(nextStatus);
-    setActionError(null);
-    try {
-      const body: Record<string, unknown> = { status: nextStatus };
-      if (nextStatus === "SHIPPED") {
-        body.trackingNumber = trackingNumber.trim();
-        body.carrier = carrier.trim();
-      }
-      if (nextStatus === "CANCELLED" && isPaid) {
-        body.refundDecision = refundDecision;
-        if (refundNote.trim()) body.refundNote = refundNote.trim();
-      }
-      const res = await adminRequest<{ order: AdminOrderDetail }>(
-        `/api/admin/orders/${encodeURIComponent(order.orderNumber)}/status`,
-        { method: "PATCH", csrfToken, body }
-      );
-      setCancelOpen(false);
-      setRefundDecision("");
-      setRefundNote("");
-      setTrackingNumber("");
-      setCarrier("");
-      onUpdated(res.order);
-    } catch (err) {
-      setActionError(err instanceof Error ? err.message : "Unable to update order status.");
-      onReload();
-    } finally {
-      updatingRef.current = false;
-      setUpdating(null);
-    }
+/** Orders that never entered the workflow: nothing to do, so explain why. */
+function UnpaidOrderNote({ order }: { order: AdminOrderDetail }) {
+  let text = "This order is from before online payments. It is kept here as a record.";
+  if (order.status === "CANCELLED") {
+    text = "This order was cancelled before it was paid. Its stock has been released.";
+  } else if (order.paymentStatus && order.paymentStatus !== "PAID") {
+    text =
+      "The customer has not paid yet, so there is nothing to make or cancel. If no payment arrives within 30 minutes of the order, it is cancelled automatically and the stock is released.";
   }
-
-  if (order.allowedNextStatuses.length === 0) {
-    return (
-      <p className="mt-4 text-sm text-stone">
-        This order is {formatEnumLabel(order.status).toLowerCase()} and cannot be changed further.
-      </p>
-    );
-  }
-
-  return (
-    <div className="mt-4">
-      <p className="text-sm leading-6 text-stone">
-        This order is not in the fulfilment workflow (unpaid or legacy). Use the legacy status
-        actions below; stock and legacy payment rules still apply.
-      </p>
-      {!isPaid && order.paymentStatus !== null && (
-        <p className="mt-3 border-l-2 border-blue bg-mist px-3 py-2 text-sm text-midnight">
-          Payment is not confirmed yet. This order can only be cancelled until payment is verified.
-        </p>
-      )}
-      {forwardStatuses.includes("SHIPPED") && (
-        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="legacy-tracking-number" className="block text-sm text-midnight">
-              Tracking number <span className="text-red-800">*</span>
-            </label>
-            <input
-              id="legacy-tracking-number"
-              type="text"
-              value={trackingNumber}
-              onChange={(e) => setTrackingNumber(e.target.value)}
-              disabled={updating !== null}
-              maxLength={100}
-              className="input-base mt-1.5"
-            />
-          </div>
-          <div>
-            <label htmlFor="legacy-carrier" className="block text-sm text-midnight">
-              Carrier <span className="text-red-800">*</span>
-            </label>
-            <input
-              id="legacy-carrier"
-              type="text"
-              value={carrier}
-              onChange={(e) => setCarrier(e.target.value)}
-              disabled={updating !== null}
-              maxLength={100}
-              className="input-base mt-1.5"
-            />
-          </div>
-        </div>
-      )}
-      <div className="mt-4 flex flex-wrap gap-3" aria-busy={updating !== null}>
-        {forwardStatuses.map((next) => (
-          <button
-            key={next}
-            type="button"
-            disabled={updating !== null}
-            onClick={() => void updateStatus(next)}
-            className="inline-flex min-h-[44px] items-center justify-center border border-midnight bg-midnight px-5 text-xs font-semibold uppercase tracking-[0.06em] text-paper hover:bg-midnight disabled:opacity-50"
-          >
-            {updating === next ? "Updating..." : `Mark as ${formatEnumLabel(next)}`}
-          </button>
-        ))}
-        {canCancel && !cancelOpen && (
-          <button
-            type="button"
-            disabled={updating !== null}
-            onClick={() => {
-              setCancelOpen(true);
-              setActionError(null);
-            }}
-            className="inline-flex min-h-[44px] items-center justify-center border border-red-800 px-5 text-sm text-red-800 hover:bg-red-50 disabled:opacity-50"
-          >
-            Cancel order (restore stock)
-          </button>
-        )}
-      </div>
-
-      {cancelOpen && canCancel && (
-        <div className="mt-5 border-t border-line pt-5">
-          <h3 className="font-serif text-xl text-midnight">Cancel order</h3>
-          <p className="mt-2 text-sm text-midnight">
-            {isPaid
-              ? "This order was paid online. Record a refund decision before cancelling — refunds themselves are handled in the Razorpay dashboard."
-              : "Cancelling releases the reserved stock. This cannot be undone."}
-          </p>
-          {isPaid && (
-            <>
-              <fieldset className="mt-4 space-y-2">
-                <legend className="text-sm text-midnight">
-                  Refund decision <span className="text-red-800">*</span>
-                </legend>
-                <label className="flex items-center gap-2 text-sm text-midnight">
-                  <input
-                    type="radio"
-                    name="legacyRefundDecision"
-                    value="REFUND"
-                    checked={refundDecision === "REFUND"}
-                    onChange={() => setRefundDecision("REFUND")}
-                  />
-                  Refund issued to customer
-                </label>
-                <label className="flex items-center gap-2 text-sm text-midnight">
-                  <input
-                    type="radio"
-                    name="legacyRefundDecision"
-                    value="NO_REFUND"
-                    checked={refundDecision === "NO_REFUND"}
-                    onChange={() => setRefundDecision("NO_REFUND")}
-                  />
-                  No refund
-                </label>
-              </fieldset>
-              <div className="mt-4">
-                <label htmlFor="legacy-refund-note" className="block text-sm text-midnight">
-                  Refund note <span className="text-stone">(optional)</span>
-                </label>
-                <textarea
-                  id="legacy-refund-note"
-                  value={refundNote}
-                  onChange={(e) => setRefundNote(e.target.value)}
-                  maxLength={500}
-                  rows={3}
-                  className="input-base mt-1.5"
-                />
-              </div>
-            </>
-          )}
-          <div className="mt-4 flex flex-wrap gap-3">
-            <button
-              type="button"
-              disabled={updating !== null || (isPaid && !refundDecision)}
-              onClick={() => void updateStatus("CANCELLED")}
-              className="inline-flex min-h-[44px] items-center justify-center border border-red-800 bg-red-800 px-5 text-sm text-white hover:bg-red-700 disabled:opacity-50"
-            >
-              {updating === "CANCELLED" ? "Cancelling..." : "Confirm cancellation"}
-            </button>
-            <button
-              type="button"
-              disabled={updating !== null}
-              onClick={() => {
-                setCancelOpen(false);
-                setRefundDecision("");
-                setRefundNote("");
-                setActionError(null);
-              }}
-              className="inline-flex min-h-[44px] items-center justify-center border border-line px-5 text-sm text-midnight hover:bg-mist disabled:opacity-50"
-            >
-              Keep order
-            </button>
-          </div>
-        </div>
-      )}
-
-      {actionError && (
-        <p className="mt-4 text-sm text-red-800" role="alert">
-          {actionError}
-        </p>
-      )}
-    </div>
-  );
+  return <p className="mt-3 max-w-2xl text-sm leading-6 text-stone">{text}</p>;
 }
-
-/* ------------------------------------------------------------------ */
-/* Order detail page                                                   */
-/* ------------------------------------------------------------------ */
 
 export function AdminOrderDetailPage() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
@@ -490,7 +263,7 @@ export function AdminOrderDetailPage() {
   }
 
   if (loading && !order) {
-    return <p className="text-sm text-midnight">Loading order...</p>;
+    return <p className="text-sm text-midnight">Loading order…</p>;
   }
 
   if (error || !order) {
@@ -542,7 +315,7 @@ export function AdminOrderDetailPage() {
             </span>
             {order.isLate && (
               <span
-                className={`inline-block px-2 py-1 text-[11px] font-semibold uppercase tracking-wide ${LATE_BADGE_CLASS}`}
+                className={`inline-block px-2 py-1 text-xs font-medium ${LATE_BADGE_CLASS}`}
               >
                 Late
               </span>
@@ -591,7 +364,7 @@ export function AdminOrderDetailPage() {
             <p className="text-xs text-stone">Invoice number</p>
             <p className="text-sm text-midnight">{order.invoiceNumber ?? "Not assigned yet"}</p>
             {sellerDetailsComplete === false && (
-              <p className="mt-2 max-w-xs text-xs text-amber-900">
+              <p className="mt-2 max-w-xs text-xs text-midnight">
                 Invoice download is blocked until seller details are complete.{" "}
                 <Link to="/admin/settings" className="underline underline-offset-4">
                   Complete seller settings
@@ -600,18 +373,24 @@ export function AdminOrderDetailPage() {
               </p>
             )}
             {order.invoiceNumber && (
-              <p className="mt-1 text-xs text-stone">Indian export invoice · USD</p>
+              <p className="mt-1 text-xs text-stone">Indian export invoice, in USD</p>
             )}
             <button
               type="button"
               onClick={() => void downloadInvoice()}
               disabled={downloadingInvoice || sellerDetailsComplete === false}
-              className="mt-3 inline-flex min-h-[44px] items-center justify-center border border-midnight px-5 text-xs font-semibold uppercase tracking-[0.06em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
+              className="mt-3 inline-flex min-h-[44px] items-center justify-center border border-midnight px-5 text-sm font-medium text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
             >
-              {downloadingInvoice ? "Preparing invoice..." : "Download invoice"}
+              {downloadingInvoice ? "Preparing invoice…" : "Download invoice"}
             </button>
+            <Link
+              to={`/admin/orders/${encodeURIComponent(order.orderNumber)}/job-card`}
+              className="ml-3 mt-3 inline-flex min-h-[44px] items-center justify-center border border-midnight px-5 text-sm font-medium text-midnight transition-colors hover:bg-mist"
+            >
+              Job card
+            </Link>
             {invoiceError && (
-              <p className="mt-2 max-w-xs text-sm text-red-800" role="alert">
+              <p className="mt-2 max-w-xs text-sm text-danger" role="alert">
                 {invoiceError}
               </p>
             )}
@@ -647,19 +426,12 @@ export function AdminOrderDetailPage() {
         className="mt-6 border border-line bg-paper p-5 md:p-6"
         aria-labelledby="next-step-heading"
       >
-        <p className="label-caps">Fulfilment actions</p>
-        <h2 id="next-step-heading" className="mt-1 font-serif text-2xl text-midnight">
+        <h2 id="next-step-heading" className="font-serif text-2xl text-midnight">
           Next step
         </h2>
 
         {currentStatus === null ? (
-          <LegacyStatusPanel
-            key={`${order.orderNumber}-${order.version}`}
-            order={order}
-            csrfToken={csrfToken}
-            onUpdated={handleOrderUpdated}
-            onReload={handleReload}
-          />
+          <UnpaidOrderNote order={order} />
         ) : order.allowedFulfillmentTransitions.length === 0 ? (
           <p className="mt-3 text-sm leading-6 text-stone">
             There are no further fulfilment steps for this order.{" "}
@@ -681,10 +453,10 @@ export function AdminOrderDetailPage() {
                 const isCancel = to === "CANCELLED";
                 const isActive = activeToStatus === to;
                 const base = isCancel
-                  ? "border-red-800 text-red-800 hover:bg-red-50"
+                  ? "border-danger text-danger hover:bg-danger-soft"
                   : "border-midnight bg-midnight text-paper hover:bg-midnight";
                 const activeOverride = isCancel
-                  ? "border-red-800 bg-red-800 text-white"
+                  ? "border-danger bg-danger text-white"
                   : "border-midnight bg-mist text-midnight";
                 return (
                   <button
@@ -697,7 +469,7 @@ export function AdminOrderDetailPage() {
                       setRefundFormOpen(false);
                       setActiveToStatus((cur) => (cur === to ? null : to));
                     }}
-                    className={`inline-flex min-h-[44px] items-center justify-center border px-4 text-xs font-semibold uppercase tracking-[0.06em] transition-colors ${isActive ? activeOverride : base}`}
+                    className={`inline-flex min-h-[44px] items-center justify-center border px-4 text-sm font-medium transition-colors ${isActive ? activeOverride : base}`}
                   >
                     {transitionActionLabel(currentStatus, to)}
                   </button>
@@ -719,6 +491,15 @@ export function AdminOrderDetailPage() {
         )}
       </section>
 
+      {currentStatus !== null && (
+        <AdminOrderPhotos
+          orderNumber={order.orderNumber}
+          photos={order.photos}
+          canAdd={!["CANCELLED", "RETURNED", "REFUNDED"].includes(currentStatus)}
+          onChanged={handleReload}
+        />
+      )}
+
       {/* History timeline */}
       <section
         className="mt-6 border border-line bg-paper p-5 md:p-6"
@@ -726,13 +507,12 @@ export function AdminOrderDetailPage() {
       >
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <p className="label-caps">Audit trail</p>
-            <h2 id="order-history-heading" className="mt-1 font-serif text-2xl text-midnight">
+            <h2 id="order-history-heading" className="font-serif text-2xl text-midnight">
               History
             </h2>
           </div>
           <span className="text-xs text-stone">
-            {order.events.length} {order.events.length === 1 ? "event" : "events"} · newest first
+            {order.events.length} {order.events.length === 1 ? "event" : "events"}, newest first
           </span>
         </div>
         {order.events.length === 0 ? (
@@ -744,7 +524,7 @@ export function AdminOrderDetailPage() {
               const metaLines = eventMetadataLines(event.metadata);
               const transition =
                 event.fromStatus || event.toStatus
-                  ? `${event.fromStatus ? fulfillmentStatusLabel(event.fromStatus) : "—"} → ${
+                  ? `${event.fromStatus ? fulfillmentStatusLabel(event.fromStatus) : "—"} to ${
                       event.toStatus ? fulfillmentStatusLabel(event.toStatus) : "—"
                     }`
                   : null;
@@ -760,11 +540,11 @@ export function AdminOrderDetailPage() {
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <p className="text-sm text-midnight">
                       <span className="font-semibold">{adminEventTypeLabel(event.type)}</span>
-                      {transition && <span className="text-stone"> · {transition}</span>}
+                      {transition && <span className="text-stone"> ({transition})</span>}
                     </p>
                     <p className="text-xs text-stone">
                       <time dateTime={event.createdAt}>{times.ist}</time>
-                      <span className="block sm:inline"> · {times.eastern}</span>
+                      <span className="block sm:ml-3 sm:inline">{times.eastern}</span>
                     </p>
                   </div>
                   <p className="mt-1 text-xs text-stone">
@@ -781,13 +561,13 @@ export function AdminOrderDetailPage() {
                   )}
                   {event.internalNote && (
                     <div className="mt-2 border-l-2 border-blue/60 bg-mist px-3 py-2 text-xs leading-5 text-midnight">
-                      <span className="label-caps mr-2 text-[10px]">Internal note</span>
+                      <span className="label mr-2">Internal note</span>
                       <span className="whitespace-pre-wrap break-words">{event.internalNote}</span>
                     </div>
                   )}
                   {event.customerNote && (
                     <div className="mt-2 border-l-2 border-serenity bg-mist px-3 py-2 text-xs leading-5 text-midnight">
-                      <span className="label-caps mr-2 text-[10px]">Customer note</span>
+                      <span className="label mr-2">Customer note</span>
                       <span className="whitespace-pre-wrap break-words">{event.customerNote}</span>
                     </div>
                   )}
@@ -806,8 +586,7 @@ export function AdminOrderDetailPage() {
             className="border border-line bg-paper p-5 md:p-6"
             aria-labelledby="tracking-card-heading"
           >
-            <p className="label-caps">Dispatch</p>
-            <h2 id="tracking-card-heading" className="mt-1 font-serif text-2xl text-midnight">
+            <h2 id="tracking-card-heading" className="font-serif text-2xl text-midnight">
               Tracking
             </h2>
             {order.carrier || order.trackingNumber || order.trackingUrl || order.shippedAt ? (
@@ -870,8 +649,7 @@ export function AdminOrderDetailPage() {
           >
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="label-caps">Payments</p>
-                <h2 id="refunds-card-heading" className="mt-1 font-serif text-2xl text-midnight">
+                <h2 id="refunds-card-heading" className="font-serif text-2xl text-midnight">
                   Refunds
                 </h2>
               </div>
@@ -883,7 +661,7 @@ export function AdminOrderDetailPage() {
                     setActiveToStatus(null);
                     setRefundFormOpen(true);
                   }}
-                  className="inline-flex min-h-[44px] items-center justify-center border border-midnight px-4 text-xs font-semibold uppercase tracking-[0.06em] text-midnight transition-colors hover:bg-mist"
+                  className="inline-flex min-h-[44px] items-center justify-center border border-midnight px-4 text-sm font-medium text-midnight transition-colors hover:bg-mist"
                 >
                   Record a refund
                 </button>
@@ -948,7 +726,7 @@ export function AdminOrderDetailPage() {
                       <span className="break-all font-mono text-midnight">
                         {refund.providerReference}
                       </span>
-                      {refund.createdByEmail ? ` · by ${refund.createdByEmail}` : ""}
+                      {refund.createdByEmail ? `, by ${refund.createdByEmail}` : ""}
                     </p>
                   </li>
                 ))}
@@ -958,8 +736,7 @@ export function AdminOrderDetailPage() {
 
           {/* Items */}
           <section aria-labelledby="order-items-heading">
-            <p className="label-caps">Order</p>
-            <h2 id="order-items-heading" className="mt-1 font-serif text-2xl text-midnight">
+            <h2 id="order-items-heading" className="font-serif text-2xl text-midnight">
               Items
             </h2>
             <div className="relative mt-4 overflow-x-auto border border-line">
@@ -1064,8 +841,7 @@ export function AdminOrderDetailPage() {
             className="border border-line bg-paper p-5 md:p-6"
             aria-labelledby="order-emails-heading"
           >
-            <p className="label-caps">Outbox</p>
-            <h2 id="order-emails-heading" className="mt-1 font-serif text-2xl text-midnight">
+            <h2 id="order-emails-heading" className="font-serif text-2xl text-midnight">
               Emails
             </h2>
             <p className="mt-2 text-sm leading-6 text-stone">
@@ -1073,7 +849,7 @@ export function AdminOrderDetailPage() {
               with a safe error code so they can be retried.
             </p>
             {emailActionError && (
-              <p className="mt-3 text-sm text-red-800" role="alert">
+              <p className="mt-3 text-sm text-danger" role="alert">
                 {emailActionError}
               </p>
             )}
@@ -1097,12 +873,12 @@ export function AdminOrderDetailPage() {
                         <p className="mt-1 text-xs text-stone">
                           Attempts: {email.attempts}
                           {email.lastAttemptAt
-                            ? ` · Last attempt ${formatDateTime(email.lastAttemptAt)}`
+                            ? `, last attempt ${formatDateTime(email.lastAttemptAt)}`
                             : ""}
-                          {email.sentAt ? ` · Sent ${formatDateTime(email.sentAt)}` : ""}
+                          {email.sentAt ? `, sent ${formatDateTime(email.sentAt)}` : ""}
                         </p>
                         {email.lastError && (
-                          <p className="mt-1 break-words text-xs text-red-800">
+                          <p className="mt-1 break-words text-xs text-danger">
                             Last error: {email.lastError}
                           </p>
                         )}
@@ -1112,9 +888,9 @@ export function AdminOrderDetailPage() {
                           type="button"
                           disabled={retryingEmailId !== null || !csrfToken}
                           onClick={() => void retryEmail(email)}
-                          className="inline-flex min-h-[40px] items-center justify-center border border-midnight px-3.5 text-xs font-semibold uppercase tracking-[0.06em] text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
+                          className="inline-flex min-h-[40px] items-center justify-center border border-midnight px-3.5 text-sm font-medium text-midnight transition-colors hover:bg-mist disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                          {retryingEmailId === email.id ? "Retrying..." : "Retry email"}
+                          {retryingEmailId === email.id ? "Retrying…" : "Retry email"}
                         </button>
                       )}
                     </li>
@@ -1172,7 +948,7 @@ export function AdminOrderDetailPage() {
                 <div>
                   <dt className="text-stone">Automatic expiry cancellation</dt>
                   <dd className="mt-1 text-midnight">
-                    {formatDateTime(order.expiryCancelledAt)} · 30-minute payment hold expired
+                    {formatDateTime(order.expiryCancelledAt)}, when the 30-minute payment hold ran out
                   </dd>
                 </div>
               )}
@@ -1189,7 +965,7 @@ export function AdminOrderDetailPage() {
                   <dt className="text-stone">Refund decision</dt>
                   <dd className="mt-1 text-midnight">
                     {order.refundDecision === "REFUND" ? "Refund issued" : "No refund"}
-                    {order.refundDecidedAt ? ` · ${formatDateOnly(order.refundDecidedAt)}` : ""}
+                    {order.refundDecidedAt ? `, ${formatDateOnly(order.refundDecidedAt)}` : ""}
                   </dd>
                   {order.refundNote && (
                     <dd className="mt-1 whitespace-pre-wrap break-words text-stone">

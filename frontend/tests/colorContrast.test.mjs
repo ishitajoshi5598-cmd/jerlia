@@ -26,6 +26,7 @@ const tokens = {
   white: readToken("white"),
   line: readToken("line"),
   stone: readToken("stone"),
+  field: readToken("field"),
 };
 
 function channel(value) {
@@ -72,6 +73,7 @@ test("Jerlia Blue palette values match the brief in CSS and Tailwind", () => {
     "white",
     "line",
     "stone",
+    "field",
   ]) {
     assert.match(tailwind, new RegExp(`${name}:`), `tailwind.config.js should expose ${name}`);
   }
@@ -110,6 +112,16 @@ test("every text/background token pair used on the storefront meets WCAG AA", ()
       ratio >= min,
       `${fgName} on ${bgName} should be >= ${min}:1 but was ${ratio.toFixed(2)}:1`
     );
+  }
+});
+
+test("form borders and focus rings can be seen on every ground they sit on", () => {
+  for (const ground of ["white", "paper", "mist"]) {
+    assert.ok(contrast(tokens.field, tokens[ground]) >= 3, `field on ${ground}`);
+    assert.ok(contrast(tokens.blue, tokens[ground]) >= 3, `focus ring on ${ground}`);
+  }
+  for (const ground of ["midnight", "blue"]) {
+    assert.ok(contrast(tokens.serenity, tokens[ground]) >= 3, `focus ring on ${ground}`);
   }
 });
 

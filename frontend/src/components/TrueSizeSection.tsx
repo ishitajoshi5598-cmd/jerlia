@@ -1,0 +1,130 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router";
+import { formatShape } from "../lib/catalog";
+import { diameterForSize, readScreenScale } from "../lib/ringSize";
+import { formatStoneSize, parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
+import { HandDrawing } from "./graphics/HandDrawing";
+
+type CaratOption = { value: string; label: string };
+
+type Props = {
+  shape: string | null;
+  stone: string;
+  carats: CaratOption[];
+  selected: CaratOption | null;
+  onSelect: (value: string) => void;
+  /** The chosen or saved ring size. */
+  size: string | null;
+  metal: string;
+};
+
+const USUAL_SIZE = "7";
+const METAL_COLORS: Record<string, string> = {
+  YELLOW_GOLD: "var(--ink-yellow)",
+  WHITE_GOLD: "var(--ink-white)",
+  ROSE_GOLD: "var(--ink-rose)",
+  PLATINUM: "var(--ink-platinum)",
+  SILVER: "var(--ink-silver)",
+};
+
+/** How large the chosen stone really is: on a finger, beside a coin, in mm. */
+export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size, metal }: Props) {
+  const [scale, setScale] = useState<number | null>(null);
+  const [real, setReal] = useState(false);
+
+  useEffect(() => {
+    const update = () => setScale(readScreenScale());
+    update();
+    window.addEventListener("resize", update); // Browser zoom changes the scale.
+    return () => window.removeEventListener("resize", update);
+  }, []);
+
+  const measured = stoneSizeMm(shape, parseCarat(selected?.value), stone);
+  if (!shape || !selected || !measured) return null;
+
+  const weights = [...carats].sort(
+    (a, b) => (parseCarat(a.value) ?? 0) - (parseCarat(b.value) ?? 0),
+  );
+  const wearer = size ?? USUAL_SIZE;
+  const inside = diameterForSize(Number(wearer));
+  const shapeName = formatShape(shape).toLowerCase();
+  const about = formatStoneSize(measured);
+
+  return (
+    <section
+      aria-labelledby="true-size-heading"
+      className="mt-12 border-y border-line bg-mist sm:mt-16 md:mt-20"
+    >
+      <div className="container-page grid gap-9 py-12 md:py-16 lg:grid-cols-12 lg:items-center lg:gap-12">
+        <div className="lg:col-span-5">
+          <h2 id="true-size-heading" className="section-title">
+            How it sits on your hand
+          </h2>
+          <p className="mt-4 max-w-md text-base leading-7 text-stone" aria-live="polite">
+            A {parseCarat(selected.value)} carat {shapeName} is about {about}. It is drawn here on a
+            US size {wearer} finger{size ? "" : ", a common size"}.
+          </p>
+          {carats.length > 1 ? (
+            <div className="mt-6">
+              <p className="label">Try another weight</p>
+              <div
+                className="mt-2 flex flex-wrap gap-2"
+                role="group"
+                aria-label="Carat in the drawing"
+              >
+                {weights.map((option) => {
+                  const active = option.value === selected.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => onSelect(option.value)}
+                      className={`min-h-[44px] min-w-[56px] border px-3 text-sm font-medium transition-colors ${
+                        active
+                          ? "border-blue bg-blue text-paper"
+                          : "border-field bg-white text-midnight hover:border-blue"
+                      }`}
+                    >
+                      {option.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+          <div className="mt-6">
+            {scale ? (
+              <button
+                type="button"
+                className="btn-secondary"
+                aria-pressed={real}
+                onClick={() => setReal((value) => !value)}
+              >
+                {real ? "Make it larger" : "Show it at real size"}
+              </button>
+            ) : (
+              <Link to="/ring-size-guide" className="link-more">
+                Set your screen to see it at real size
+              </Link>
+            )}
+          </div>
+          <p className="mt-4 max-w-md text-[13px] leading-5 text-stone">
+            The drawing shows the centre stone on a plain 2 mm band. Each stone is cut a little
+            differently, so sizes are approximate.
+          </p>
+        </div>
+        <div className="flex min-w-0 justify-center lg:col-span-7">
+          <HandDrawing
+            shape={shape}
+            stone={measured}
+            inside={inside}
+            metalColor={METAL_COLORS[metal] ?? METAL_COLORS.YELLOW_GOLD}
+            pxPerMm={real ? scale : null}
+            label={`Line drawing to scale: a ${about} ${shapeName} stone on a finger ${inside.toFixed(1)} mm wide, beside a US quarter.`}
+          />
+        </div>
+      </div>
+    </section>
+  );
+}

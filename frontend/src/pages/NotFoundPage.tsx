@@ -7,8 +7,7 @@ export function NotFoundPage() {
   return (
     <Layout>
       <main className="container-page py-14 md:py-24">
-        <p className="label-caps">404</p>
-        <h1 className="mt-4 max-w-3xl font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">
+        <h1 className="max-w-3xl font-display text-4xl leading-[1.04] text-midnight sm:text-5xl md:text-6xl">
           We couldn&rsquo;t find that page.
         </h1>
         <p className="mt-5 max-w-2xl text-base leading-7 text-stone">

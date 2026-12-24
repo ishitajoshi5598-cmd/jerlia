@@ -28,7 +28,7 @@ type Props = {
 
 /**
  * Jerlia product card: a square mist image well with no border, a second
- * photo on hover, Fraunces name, metal and shape in stone, a midnight price
+ * photo on hover, a serif name, metal and shape in stone, a midnight price
  * with a short champagne rule, 12px metal swatches and an outlined blue pill.
  */
 export function GalleryProductCard({
@@ -86,7 +86,7 @@ export function GalleryProductCard({
     metalOptions.find((option) => option.value === activeMetal)?.label ??
     labelForMetal(activeMetal);
   const shapeLabel = labelForShape(product.shape);
-  const metaLine = [activeMetalLabel, shapeLabel].filter(Boolean).join(" \u00b7 ");
+  const metaLine = [activeMetalLabel, shapeLabel].filter(Boolean).join(", ");
 
   const accessibleLabel = `View ${product.name}${badgeLabel ? `, ${badgeLabel}` : ""}, ${priceLabel}${
     compareLabel ? `, was ${compareLabel}` : ""
@@ -129,7 +129,7 @@ export function GalleryProductCard({
         ) : null}
 
         {badgeLabel ? (
-          <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-blue bg-white/90 px-2.5 py-1 text-xs font-medium uppercase tracking-[0.06em] text-blue">
+          <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-blue bg-white/90 px-2.5 py-1 text-[13px] font-medium text-blue">
             {badgeLabel}
           </span>
         ) : null}

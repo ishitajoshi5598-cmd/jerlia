@@ -2,105 +2,95 @@ import { Link, useLocation } from "react-router";
 import { JerliaMark } from "./graphics/JerliaMark";
 import { NewsletterForm } from "./NewsletterForm";
 
-const FOOTER_COLUMNS = [
+const FOOTER_GROUPS = [
   {
     heading: "Shop",
     links: [
       { to: "/rings", label: "All rings" },
       { to: "/shapes", label: "Shop by shape" },
-      { to: "/ring-size-guide", label: "Ring size guide" },
-    ],
-  },
-  {
-    heading: "Collection",
-    links: [
+      { to: "/rings?style=SOLITAIRE", label: "Solitaires" },
       { to: "/rings?metal=YELLOW_GOLD", label: "Yellow gold" },
       { to: "/rings?metal=WHITE_GOLD", label: "White gold" },
-      { to: "/rings?style=SOLITAIRE", label: "Solitaire" },
     ],
   },
   {
     heading: "Help",
     links: [
+      { to: "/ring-size-guide", label: "Ring size guide" },
       { to: "/track", label: "Track your order" },
-      { to: "/contact", label: "Contact" },
       { to: "/shipping", label: "Shipping" },
       { to: "/returns", label: "Returns" },
-    ],
-  },
-  {
-    heading: "Legal",
-    links: [
-      { to: "/terms", label: "Terms and Conditions" },
-      { to: "/privacy", label: "Privacy Policy" },
+      { to: "/contact", label: "Contact" },
     ],
   },
 ];
 
-/** Footer: midnight ground, paper text, four link columns and the letter. */
+const SMALL_LINKS = [
+  { to: "/about", label: "About Jerlia" },
+  { to: "/terms", label: "Terms and conditions" },
+  { to: "/privacy", label: "Privacy policy" },
+];
+
+const linkClass =
+  "inline-flex min-h-[44px] items-center text-[15px] text-paper/85 underline decoration-transparent decoration-1 underline-offset-[5px] transition-colors hover:text-paper hover:decoration-paper/60";
+
+/** Footer on midnight: one line about the shop, the letter, and the links. */
 export function Footer() {
   const { pathname } = useLocation();
   const flush = pathname === "/";
   return (
-    <footer
-      className={`${flush ? "" : "mt-20 md:mt-28"} on-dark border-t border-midnight bg-midnight text-paper`}
-    >
-      <div className="container-page py-12 md:py-16">
-        <div className="grid gap-10 border-b border-paper/15 pb-10 lg:grid-cols-12 lg:gap-8">
-          <div className="lg:col-span-5">
-            <Link
-              to="/"
-              className="inline-flex min-h-[44px] items-center gap-2.5 text-paper"
-              aria-label="Jerlia home"
-            >
-              <JerliaMark className="h-7 w-7 text-serenity" />
-              <span className="font-display text-xl leading-none">Jerlia</span>
-            </Link>
-            <p className="mt-3 max-w-sm text-sm leading-6 text-paper/75">
-              Rings in gold, platinum and silver with diamonds and coloured stones. Made to
-              order in India, insured to the USA. Prices in USD.
+    <footer className={`${flush ? "" : "mt-20 md:mt-28"} on-dark bg-midnight text-paper`}>
+      <div className="container-page pb-8 pt-14 md:pt-20">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-12">
+          <div className="lg:col-span-6">
+            <p className="max-w-xl font-display text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] leading-[1.12]">
+              Rings made to order in India, and sent insured to the USA.
             </p>
+            <h2 className="mt-10 text-xl leading-tight">The Jerlia letter</h2>
+            <p className="mt-2 max-w-md text-[15px] leading-6 text-paper/80">
+              New rings, how they are made and how to look after them. Sent now and then.
+            </p>
+            <NewsletterForm className="mt-4 max-w-md" />
           </div>
 
-          <div className="lg:col-span-6 lg:col-start-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.06em] text-serenity">
-              The Jerlia letter
-            </p>
-            <p className="mt-2 max-w-md text-sm leading-6 text-paper/75">
-              New rings, how they are made and care notes. Sent occasionally.
-            </p>
-            <NewsletterForm tone="dark" compact className="mt-4 max-w-md" />
+          <div className="grid grid-cols-2 gap-8 lg:col-span-5 lg:col-start-8">
+            {FOOTER_GROUPS.map((group) => (
+              <nav key={group.heading} aria-label={group.heading}>
+                <h2 className="text-xl leading-tight">{group.heading}</h2>
+                <ul className="mt-2">
+                  {group.links.map((link) => (
+                    <li key={link.to}>
+                      <Link to={link.to} className={linkClass}>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </nav>
+            ))}
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 py-10 md:grid-cols-4">
-          {FOOTER_COLUMNS.map((column) => (
-            <div key={column.heading}>
-              <h2 className="text-xs font-semibold uppercase tracking-[0.06em] text-serenity">
-                {column.heading}
-              </h2>
-              <ul className="mt-3">
-                {column.links.map((link) => (
-                  <li key={`${column.heading}-${link.to}`}>
-                    <Link
-                      to={link.to}
-                      className="flex min-h-[44px] items-center text-sm text-paper/85 transition-colors hover:text-serenity hover:underline hover:decoration-serenity/70 hover:underline-offset-4"
-                    >
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
-
-        <div className="flex flex-col gap-3 border-t border-paper/15 pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs tracking-[0.06em] text-paper/70">
-            &copy; {new Date().getFullYear()} Jerlia. All rights reserved.
-          </p>
-          <p className="text-xs tracking-[0.06em] text-paper/70">
-            Prices in USD &middot; Duties shown at checkout
+        <div className="mt-14 flex flex-col gap-x-8 gap-y-2 border-t border-paper/20 pt-5 md:flex-row md:items-center">
+          <Link
+            to="/"
+            className="inline-flex min-h-[44px] items-center gap-2.5 text-paper"
+            aria-label="Jerlia home"
+          >
+            <JerliaMark className="h-7 w-7 text-champagne" />
+            <span className="font-display text-xl leading-none">Jerlia</span>
+          </Link>
+          <ul className="flex flex-wrap gap-x-6 md:ml-auto">
+            {SMALL_LINKS.map((link) => (
+              <li key={link.to}>
+                <Link to={link.to} className={`${linkClass} text-[13px]`}>
+                  {link.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-[13px] leading-6 text-paper/75">
+            &copy; {new Date().getFullYear()} Jerlia. Prices in US dollars.
           </p>
         </div>
       </div>

@@ -215,7 +215,7 @@ export type AboutPageContent = {
 
 export const DEFAULT_BUDGET_TILES: BudgetTile[] = [
   { id: "under-1500", label: "Under $1,500", minPriceCents: null, maxPriceCents: 150000 },
-  { id: "1500-2500", label: "$1,500 – $2,500", minPriceCents: 150000, maxPriceCents: 250000 },
+  { id: "1500-2500", label: "$1,500 to $2,500", minPriceCents: 150000, maxPriceCents: 250000 },
   { id: "2500-plus", label: "$2,500 & above", minPriceCents: 250000, maxPriceCents: null },
 ];
 
@@ -242,7 +242,7 @@ export const DEFAULT_GIFT_GUIDE_LINKS: GiftGuideLink[] = [
 
 export const DEFAULT_ANNOUNCEMENT_MESSAGES: AnnouncementMessage[] = [
   { id: "announcement-1", text: "Insured shipping to the USA", linkLabel: null, linkUrl: null },
-  { id: "announcement-2", text: "Duties included at checkout", linkLabel: null, linkUrl: null },
+  { id: "announcement-2", text: "Duties shown at checkout", linkLabel: null, linkUrl: null },
   { id: "announcement-3", text: "Made to order in about 15 days", linkLabel: null, linkUrl: null },
 ];
 
@@ -305,7 +305,7 @@ export const DEFAULT_HERO_SLIDES: HeroSlide[] = [
 
 export const DEFAULT_TRUST_ITEMS: string[] = [
   "Insured shipping to the USA",
-  "Duties included at checkout",
+  "Duties shown at checkout",
   "Made to order in about 15 days",
 ];
 
@@ -372,7 +372,7 @@ export const DEFAULT_FAQS: FaqItem[] = [
 
 export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   announcementEnabled: true,
-  announcementText: "Insured shipping to the USA – Duties included at checkout",
+  announcementText: "Insured shipping to the USA, duties shown at checkout",
   announcementLinkLabel: null,
   announcementLinkUrl: null,
   announcementMessages: DEFAULT_ANNOUNCEMENT_MESSAGES,
@@ -443,7 +443,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   craftLabel: "Craftsmanship",
   craftHeadline: "The art of the setting",
   craftParagraphOne:
-    "Every ring begins with a sketch – proportion, setting and stone considered together so the piece sits comfortably and looks right from every angle.",
+    "Every ring begins with a sketch: proportion, setting and stone considered together so the piece sits comfortably and looks right from every angle.",
   craftParagraphTwo:
     "Our artisans set each stone by hand, finishing every surface with care. The result is a ring that feels considered in the hand and made to be worn for years.",
   craftCtaLabel: "Learn more",
@@ -452,7 +452,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   valuesHeadline: "Made with care, shipped with confidence",
   valuesItemOne: "Handcrafted in India",
   valuesItemTwo: "Insured shipping to the USA",
-  valuesItemThree: "Duties included at checkout",
+  valuesItemThree: "Duties shown at checkout",
   engravingEnabled: true,
   engravingLabel: "ENGRAVING",
   engravingHeading: "A few words, kept close.",

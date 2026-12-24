@@ -54,7 +54,7 @@ export function AdminCustomersPage() {
           className="input-base max-w-sm"
         />
         <span className="text-xs text-stone">
-          {loading ? "Loading..." : `${filtered.length} ${filtered.length === 1 ? "customer" : "customers"}`}
+          {loading ? "Loading…" : `${filtered.length} ${filtered.length === 1 ? "customer" : "customers"}`}
         </span>
       </div>
 
@@ -70,7 +70,7 @@ export function AdminCustomersPage() {
       <div className="relative mt-6 overflow-x-auto rounded-[14px] border border-line bg-paper">
         <table className="w-full min-w-[560px] text-left text-sm">
           <caption className="sr-only">Customers grouped by email</caption>
-          <thead className="bg-mist text-[11px] uppercase tracking-[0.06em] text-stone">
+          <thead className="bg-mist text-xs text-stone">
             <tr>
               <th scope="col" className="px-4 py-3 font-semibold">Customer</th>
               <th scope="col" className="px-4 py-3 font-semibold">Email</th>

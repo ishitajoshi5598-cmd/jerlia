@@ -108,6 +108,8 @@ enum OrderEventType {
   EMAIL_FAILED
   PAYMENT_VERIFIED
   AUTO_CANCELLED
+  PHOTO_ADDED
+  PHOTO_REMOVED
 }
 
 enum OrderEventActorType {
@@ -270,6 +272,7 @@ model Order {
   emails            OrderEmail[]
   refunds           OrderRefund[]
   events            OrderEvent[]
+  photos            OrderPhoto[]
   createdAt         DateTime        @default(now())
   updatedAt         DateTime        @updatedAt
 
@@ -291,6 +294,23 @@ model OrderRefund {
 
   @@unique([orderId, providerReference])
   @@index([orderId])
+}
+
+/// Bench photos of one customer's ring. Kept here and not in /uploads because
+/// /uploads is public, and so database backups include them.
+model OrderPhoto {
+  id               Int               @id @default(autoincrement())
+  orderId          Int
+  order            Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  data             Bytes
+  width            Int
+  height           Int
+  caption          String?
+  stage            FulfillmentStatus
+  createdByAdminId Int?
+  createdAt        DateTime          @default(now())
+
+  @@index([orderId, createdAt])
 }
 
 model OrderEvent {

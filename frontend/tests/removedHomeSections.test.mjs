@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFileSync(join(root, relativePath), "utf8");
 
-test("home page renders exactly the six Jerlia Blue sections in order", () => {
+test("home page renders its sections in order", () => {
   const home = read("src/pages/HomePage.tsx");
 
   for (const retired of [
@@ -36,9 +36,10 @@ test("home page renders exactly the six Jerlia Blue sections in order", () => {
     "<HeroSlider",
     "<ShapeRow",
     "<NewInSection",
+    "<RingApartSection",
     "<MadeToOrderSection",
     "<GiftGuideSection",
-    "<NewsletterSignup",
+    "<QuestionsSection",
   ];
   let last = -1;
   for (const token of order) {
