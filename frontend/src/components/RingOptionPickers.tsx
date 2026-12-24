@@ -189,13 +189,11 @@ export function SizePicker({
   variants,
   selectedId,
   onSelect,
-  missing,
   guide,
 }: {
   variants: ProductVariant[];
   selectedId: number | null;
   onSelect: (id: number) => void;
-  missing: boolean;
   /** The size guide button, beside the label. */
   guide: ReactNode;
 }) {
@@ -211,7 +209,6 @@ export function SizePicker({
         id="ring-size"
         role="group"
         aria-labelledby="ring-size-label"
-        aria-describedby={missing ? "ring-size-error" : undefined}
         className="mt-1 flex flex-wrap gap-x-4 gap-y-3 xl:gap-x-3"
       >
         {variants.map((variant) => {
@@ -226,7 +223,7 @@ export function SizePicker({
               aria-pressed={isSelected}
               aria-label={`Size ${variant.ringSize}${out ? ", out of stock" : ""}`}
               className={`h-12 w-12 rounded-full border text-[15px] font-medium tabular-nums lg:h-11 lg:w-11 transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-stone disabled:line-through ${
-                isSelected ? chosen : missing ? "border-danger bg-white text-midnight" : open
+                isSelected ? chosen : open
               }`}
             >
               {variant.ringSize}
@@ -234,9 +231,9 @@ export function SizePicker({
           );
         })}
       </div>
-      {missing ? (
-        <p id="ring-size-error" role="alert" className="mt-2 text-sm text-danger">
-          Choose a ring size first.
+      {selectedId === null && variants.some((variant) => variant.stock > 0) ? (
+        <p className="mt-2 text-[13px] leading-5 text-stone">
+          Not sure of your size? Add the ring now and we will confirm it with you.
         </p>
       ) : null}
     </div>

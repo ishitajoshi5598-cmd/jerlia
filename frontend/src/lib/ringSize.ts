@@ -80,6 +80,11 @@ export function adviseSize(
 
 /* ------------------------------------------------- kept on this device only */
 
+/** What the server stores as the size of a ring ordered without one. */
+export function isSizeToConfirm(ringSize: string | null | undefined): boolean {
+  return ringSize === "to be confirmed";
+}
+
 const SIZE_KEY = "jerlia.ringSize";
 const SCALE_KEY = "jerlia.screenScale";
 export const RING_SIZE_EVENT = "jerlia:ring-size";

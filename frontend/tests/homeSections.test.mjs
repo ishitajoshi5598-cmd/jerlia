@@ -106,7 +106,7 @@ test("ring detail page keeps the 60/40 gallery, lightbox, ships-by and one facts
   assert.match(page, /hideBackLink/);
 });
 
-test("product card: square mist well, second image on hover, swatches and champagne price rule", () => {
+test("product card: square mist well, second image on hover, no colour dots and champagne price rule", () => {
   const card = read("src/components/GalleryProductCard.tsx");
   const css = read("src/index.css");
   assert.match(card, /aspect-square/);
@@ -116,11 +116,10 @@ test("product card: square mist well, second image on hover, swatches and champa
   assert.match(card, /image\.metal === activeMetal/);
   assert.match(card, /const primaryImage = taggedImage \?\? baseImage/);
   assert.match(card, /gallery-card-img-hover/);
-  assert.match(card, /aria-pressed=\{selected\}/);
+  assert.doesNotMatch(card, /metalSwatchBackground/);
   assert.match(card, /text-\[18px\]/);
   assert.match(card, /text-\[13px\]/);
   assert.match(card, /after:bg-champagne/);
-  assert.match(card, /h-3 w-3/);
   assert.match(card, /border-blue/);
   assert.match(css, /\.gallery-card:hover \.gallery-card-img-hover/);
   assert.match(css, /scale\(1\.03\)/);

@@ -5,6 +5,8 @@ import { ApiError } from "../middleware/errorHandler";
 import { getAdmin, requireCsrf } from "../lib/adminAuth";
 import {
   adminOrderEmailParamsSchema,
+  adminOrderItemParamsSchema,
+  confirmRingSizeSchema,
   adminOrderListQuerySchema,
   adminOrderParamsSchema,
 } from "./adminSchemas";
@@ -33,6 +35,7 @@ import {
   isRefundDue,
 } from "../lib/fulfillmentState";
 import { performFulfillmentTransition, recordOrderRefund } from "../lib/fulfillmentService";
+import { confirmRingSize } from "../lib/ringSizeConfirmation";
 import { orderPhotoSelect } from "../lib/orderPhotos";
 import { adminActionRateLimiter } from "../lib/adminActionRateLimit";
 import { z } from "zod";
@@ -137,6 +140,7 @@ const orderDetailSelect = {
   updatedAt: true,
   items: {
     select: {
+      id: true,
       productName: true,
       hsCode: true,
       ringSize: true,
@@ -146,7 +150,15 @@ const orderDetailSelect = {
       selectedOptions: true,
       engravingText: true,
       engravingPriceCents: true,
-      product: { select: { shape: true, stone: true, metal: true, purity: true } },
+      product: {
+        select: {
+          shape: true,
+          stone: true,
+          metal: true,
+          purity: true,
+          variants: { select: { id: true, ringSize: true, stock: true } },
+        },
+      },
     },
   },
   photos: {
@@ -736,6 +748,31 @@ adminOrdersRouter.post(
       });
       if (!order) throw new ApiError(404, "Order not found");
       res.json({ idempotent: result.idempotent, order: await buildAdminOrderDetail(order) });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+// Fills in the size of a ring that was ordered without one.
+adminOrdersRouter.post(
+  "/:orderNumber/items/:itemId/size",
+  requireCsrf,
+  adminActionRateLimiter,
+  async (req, res, next) => {
+    try {
+      const { orderNumber, itemId } = adminOrderItemParamsSchema.parse(req.params);
+      const input = confirmRingSizeSchema.parse(req.body);
+      const admin = getAdmin(req);
+      if (!admin) throw new ApiError(401, "Authentication required");
+
+      await confirmRingSize({ orderNumber, itemId, ...input, adminId: admin.id });
+
+      const order = await prisma.order.findUniqueOrThrow({
+        where: { orderNumber },
+        select: orderDetailSelect,
+      });
+      res.json({ order: await buildAdminOrderDetail(order) });
     } catch (err) {
       next(err);
     }

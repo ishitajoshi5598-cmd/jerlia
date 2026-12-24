@@ -5,7 +5,7 @@ import { useAdminAuth } from "../../lib/adminAuth";
 import { adminRequest, type AdminOrderDetail } from "../../lib/adminApi";
 import { formatEnumLabel, formatShape } from "../../lib/catalog";
 import { parseOrderOptions } from "../../lib/orderOptions";
-import { circumferenceForSize, diameterForSize } from "../../lib/ringSize";
+import { circumferenceForSize, diameterForSize, isSizeToConfirm } from "../../lib/ringSize";
 import { formatStoneSize, parseCarat, stoneSizeMm } from "../../lib/stoneGeometry";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 
@@ -77,7 +77,9 @@ function JobCard({ order, item, count }: { order: AdminOrderDetail; item: Item; 
           value={
             inside
               ? `US ${item.ringSize}, ${inside.toFixed(1)} mm across, ${circumferenceForSize(size).toFixed(1)} mm around`
-              : `US ${item.ringSize}`
+              : isSizeToConfirm(item.ringSize)
+                ? "Not chosen yet. Ask the customer first."
+                : `US ${item.ringSize}`
           }
         />
         <Row

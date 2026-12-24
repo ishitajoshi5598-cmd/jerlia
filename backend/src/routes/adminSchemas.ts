@@ -368,6 +368,15 @@ export const adminOrderParamsSchema = z.object({
   orderNumber: z.string().trim().regex(/^JER-[A-Z0-9]{10,24}$/, "Invalid order number"),
 });
 
+export const adminOrderItemParamsSchema = adminOrderParamsSchema.extend({
+  itemId: z.coerce.number().int().positive().max(2147483647),
+});
+
+export const confirmRingSizeSchema = z.object({
+  variantId: z.number({ error: "Choose a ring size" }).int().positive(),
+  version: z.number({ error: "Order version is required" }).int().positive(),
+});
+
 export const adminOrderPhotoParamsSchema = adminOrderParamsSchema.extend({
   photoId: z.coerce.number().int().positive().max(2147483647),
 });

@@ -38,6 +38,8 @@ export const engravingTextInputSchema = z.preprocess(
 
 export const cartQuoteItemSchema = z.object({
   variantId: z.number().int().positive(),
+  // The customer has not chosen a size; the variant only holds a piece in stock.
+  sizeToConfirm: z.boolean().optional().default(false),
   selectedOptions: selectedOptionsSchema,
   engravingText: engravingTextInputSchema,
 });
@@ -129,6 +131,7 @@ export const createOrderSchema = z.object({
       z.object({
         variantId: z.number().int().positive(),
         quantity: z.number().int().min(1).max(10),
+        sizeToConfirm: z.boolean().optional().default(false),
         selectedOptions: selectedOptionsSchema,
         engravingText: engravingTextInputSchema,
       })

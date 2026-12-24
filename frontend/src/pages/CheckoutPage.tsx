@@ -270,6 +270,7 @@ export function CheckoutPage() {
         // Only variant configuration + quantity. No prices or amounts are sent.
         items: cart.map((c) => ({
           variantId: c.variantId,
+          sizeToConfirm: c.sizeToConfirm,
           quantity: c.quantity,
           selectedOptions: c.selectedOptions,
           engravingText: c.engravingText,
@@ -800,6 +801,9 @@ export function CheckoutPage() {
                             options={q?.selectedOptions ?? []}
                             engravingText={q?.engravingText ?? line.item.engravingText}
                           />
+                          {line.item.sizeToConfirm ? (
+                            <p className="mt-1 text-stone">We will contact you to confirm the size.</p>
+                          ) : null}
                           {lineIssue(line) && <p className="mt-1 text-danger">{lineIssue(line)}</p>}
                         </div>
                         <p className="text-midnight whitespace-nowrap">

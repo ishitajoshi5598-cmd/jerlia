@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { getStoreSettings } from "../lib/storeSettings";
 import { resolvePricedLine } from "../lib/orderLines";
+import { lineSize } from "../lib/sizeToConfirm";
 import { cartQuoteQuerySchema, cartQuoteRequestSchema } from "./orderSchemas";
 
 export const cartRouter = Router();
@@ -164,7 +165,8 @@ cartRouter.post("/quote", async (req, res, next) => {
         };
       }
 
-      const fields = baseQuoteFields(v);
+      const size = lineSize(v, requestedItem.sizeToConfirm);
+      const fields = { ...baseQuoteFields(v), ringSize: size.ringSize };
 
       if (!v.product.isActive) {
         return {
@@ -175,13 +177,13 @@ cartRouter.post("/quote", async (req, res, next) => {
           engravingPriceCents: 0,
           available: false,
           reason: "unavailable" as const,
-          unitPriceCents: v.product.basePrice + (v.priceAdjustment ?? 0),
+          unitPriceCents: v.product.basePrice + size.adjustmentCents,
         };
       }
 
       const priced = resolvePricedLine({
         basePriceCents: v.product.basePrice,
-        variantAdjustmentCents: v.priceAdjustment ?? 0,
+        variantAdjustmentCents: size.adjustmentCents,
         optionGroups: v.product.optionGroups,
         selectedOptions: requestedItem.selectedOptions,
         engravingText: requestedItem.engravingText,

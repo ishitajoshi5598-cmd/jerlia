@@ -351,7 +351,7 @@ export function NewInSection({ tabs }: { tabs: PublicProductTab[] }) {
           <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:gap-6 lg:grid-cols-4">
             {newIn.slice(0, 4).map((product) => (
               <li key={product.id} className="min-w-0">
-                <GalleryProductCard product={product} className="h-full" showMetals={false} />
+                <GalleryProductCard product={product} className="h-full" />
               </li>
             ))}
           </ul>

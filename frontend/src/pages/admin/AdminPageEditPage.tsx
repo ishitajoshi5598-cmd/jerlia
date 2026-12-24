@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { PageText } from "../../components/PageText";
 import { useAdminAuth } from "../../lib/adminAuth";
 import {
@@ -14,7 +14,6 @@ import { slugFromTitle } from "../../lib/pageSlug";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { Field } from "./AdminFormFields";
 
-const LIST = "/admin/settings/pages";
 const EMPTY = {
   title: "",
   slug: "",
@@ -27,6 +26,8 @@ const EMPTY = {
 export function AdminPageEditPage() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const cameFromPolicies = useLocation().state?.from === "/admin/policies";
+  const listPath = cameFromPolicies ? "/admin/policies" : "/admin/settings/pages";
   const { csrfToken } = useAdminAuth();
   const [form, setForm] = useState(EMPTY);
   const [savedTitle, setSavedTitle] = useState<string | null>(null);
@@ -82,7 +83,7 @@ export function AdminPageEditPage() {
       await action(csrfToken);
       forgetFooterPages();
       clearLeaveGuard();
-      navigate(LIST);
+      navigate(listPath);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to save this page.");
       setBusy(false);
@@ -111,7 +112,7 @@ export function AdminPageEditPage() {
     return (
       <div className="max-w-2xl border border-line bg-paper p-6 text-sm text-midnight">
         <p role="alert">{loadError}</p>
-        <Link to={LIST} className="mt-3 inline-block underline underline-offset-4">
+        <Link to={listPath} className="mt-3 inline-block underline underline-offset-4">
           Back to pages
         </Link>
       </div>

@@ -410,7 +410,6 @@ export function RingDetailPage() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
-  const [sizeMissing, setSizeMissing] = useState(false);
   const [engravingText, setEngravingText] = useState("");
   const [engravingOpen, setEngravingOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -453,7 +452,6 @@ export function RingDetailPage() {
         ? json.product.variants.find((v) => Number(v.ringSize) === Number(savedSize) && v.stock > 0)
         : undefined;
       setSelectedVariantId(savedVariant?.id ?? null);
-      setSizeMissing(false);
       setSelectedOptions(
         defaultSelections(json.product, { metal: requestedMetal, carat: requestedCarat }),
       );
@@ -640,24 +638,19 @@ export function RingDetailPage() {
     setConfirmation(null);
   }
 
-  const canPurchase = Boolean(selectedVariant && selectedVariant.stock > 0 && !engravingInvalid);
+  // Without a size, the best-stocked size holds a piece until the size is confirmed.
+  const bagVariant =
+    selectedVariant ??
+    variants.reduce<(typeof variants)[number] | null>(
+      (best, variant) => (variant.stock > (best?.stock ?? 0) ? variant : best),
+      null,
+    );
+  const canPurchase = Boolean(bagVariant && bagVariant.stock > 0 && !engravingInvalid);
   const soldOut = variants.length > 0 && variants.every((v) => v.stock <= 0);
 
-  /** Without a size, both buy buttons lead to the size field instead. */
-  function askForSize(): boolean {
-    if (selectedVariant) return false;
-    setSizeMissing(true);
-    const field = document.getElementById("ring-size");
-    field?.scrollIntoView({ block: "center" });
-    field
-      ?.querySelector<HTMLButtonElement>("button:not(:disabled)")
-      ?.focus({ preventScroll: true });
-    return true;
-  }
-
   function addConfiguredRing(): { ok: boolean; message?: string } {
-    if (!product || !selectedVariant) return { ok: false };
-    if (selectedVariant.stock <= 0) return { ok: false };
+    if (!product || !bagVariant) return { ok: false };
+    if (bagVariant.stock <= 0) return { ok: false };
     if (engravingInvalid) {
       return {
         ok: false,
@@ -665,14 +658,15 @@ export function RingDetailPage() {
       };
     }
     const input = {
-      variantId: selectedVariant.id,
+      variantId: bagVariant.id,
+      sizeToConfirm: !selectedVariant,
       quantity: 1,
       selectedOptions: chosenOptions,
       engravingText: normalizedEngraving,
     };
     const key = lineKey(input);
     const before = readCart().find((i) => lineKey(i) === key)?.quantity ?? 0;
-    addToCart(input, selectedVariant.stock);
+    addToCart(input, bagVariant.stock);
     const after = readCart().find((i) => lineKey(i) === key)?.quantity ?? before;
     if (after === before) {
       return {
@@ -683,7 +677,9 @@ export function RingDetailPage() {
     }
     return {
       ok: true,
-      message: `Added to your bag: ${product.name} (size ${selectedVariant.ringSize}).`,
+      message: selectedVariant
+        ? `Added to your bag: ${product.name} (size ${selectedVariant.ringSize}).`
+        : `Added to your bag: ${product.name}. We will contact you to confirm the size.`,
     };
   }
 
@@ -695,7 +691,6 @@ export function RingDetailPage() {
   }, [justAdded]);
 
   function handleAddToCart(event: React.MouseEvent<HTMLElement>) {
-    if (askForSize()) return;
     const result = addConfiguredRing();
     if (result.ok) {
       setJustAdded(true);
@@ -705,7 +700,6 @@ export function RingDetailPage() {
   }
 
   function handleBuyNow() {
-    if (askForSize()) return;
     if (!canPurchase) return;
     addConfiguredRing();
     navigate("/checkout");
@@ -1010,10 +1004,8 @@ export function RingDetailPage() {
                     selectedId={selectedVariantId}
                     onSelect={(id) => {
                       setSelectedVariantId(id);
-                      setSizeMissing(false);
                       setConfirmation(null);
                     }}
-                    missing={sizeMissing}
                     guide={
                       <button
                         ref={sizeGuideBtnRef}
@@ -1204,7 +1196,7 @@ export function RingDetailPage() {
               {soldOut && (
                 <p className="mt-3 text-sm text-stone">Every size of this ring is out of stock.</p>
               )}
-              {selectedVariant && engravingInvalid && (
+              {engravingInvalid && (
                 <p className="mt-3 text-sm text-danger">Fix the engraving text to continue.</p>
               )}
 
@@ -1350,7 +1342,7 @@ export function RingDetailPage() {
               </div>
               <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6">
                 {related.map((p) => (
-                  <GalleryProductCard key={p.id} product={p} className="h-full" compact showMetals={false} />
+                  <GalleryProductCard key={p.id} product={p} className="h-full" compact />
                 ))}
               </div>
             </section>
@@ -1402,7 +1394,7 @@ export function RingDetailPage() {
               disabled={soldOut || engravingInvalid}
               className="btn-primary min-h-[48px] shrink-0 px-6 text-sm"
             >
-              {soldOut ? "Out of stock" : selectedVariant ? "Add to bag" : "Choose size"}
+              {soldOut ? "Out of stock" : "Add to bag"}
             </button>
           )}
         </div>

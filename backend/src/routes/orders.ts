@@ -14,6 +14,7 @@ import {
   calculateImportDutyCents,
   getStoreSettings,
 } from "../lib/storeSettings";
+import { lineSize } from "../lib/sizeToConfirm";
 import { resolvePricedLine } from "../lib/orderLines";
 import { normalizeEngravingText } from "../lib/productOptions";
 import { getRazorpayKeys, verifyPaymentSignature } from "../lib/razorpay";
@@ -218,6 +219,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
       {
         variantId: number;
         quantity: number;
+        sizeToConfirm: boolean;
         selectedOptions: { kind: ProductOptionGroupKind; value: string }[];
         engravingText: string | null;
       }
@@ -228,7 +230,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         .map((option) => `${option.kind}:${option.value}`)
         .sort()
         .join(",");
-      const key = `${item.variantId}|${canonicalOptions}|${engravingText ?? ""}`;
+      const key = `${item.variantId}|${item.sizeToConfirm}|${canonicalOptions}|${engravingText ?? ""}`;
       const existingLine = mergedByKey.get(key);
       if (existingLine) {
         existingLine.quantity += item.quantity;
@@ -236,6 +238,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         mergedByKey.set(key, {
           variantId: item.variantId,
           quantity: item.quantity,
+          sizeToConfirm: item.sizeToConfirm,
           selectedOptions: item.selectedOptions,
           engravingText,
         });
@@ -305,9 +308,10 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
     // engraving on the order.
     const orderItemsData = mergedItems.map((item) => {
       const v = byId.get(item.variantId)!;
+      const size = lineSize(v, item.sizeToConfirm);
       const priced = resolvePricedLine({
         basePriceCents: v.product.basePrice,
-        variantAdjustmentCents: v.priceAdjustment ?? 0,
+        variantAdjustmentCents: size.adjustmentCents,
         optionGroups: v.product.optionGroups,
         selectedOptions: item.selectedOptions,
         engravingText: item.engravingText,
@@ -323,7 +327,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         productId: v.productId,
         variantId: v.id,
         productName: v.product.name,
-        ringSize: v.ringSize,
+        ringSize: size.ringSize,
         hsCode: v.product.hsCode,
         unitPriceCents,
         quantity: item.quantity,

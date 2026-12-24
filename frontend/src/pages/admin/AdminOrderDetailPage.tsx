@@ -23,6 +23,7 @@ import {
   paymentBadgeClass,
   statusBadgeClass,
 } from "../../lib/adminUi";
+import { OrderItemSize } from "./OrderItemSize";
 import { paymentMethodLabel, paymentStatusLabel } from "../../lib/payment";
 import {
   EXCEPTION_FULFILLMENT_STATUSES,
@@ -771,7 +772,9 @@ export function AdminOrderDetailPage() {
                           engravingText={item.engravingText}
                         />
                       </td>
-                      <td className="px-4 py-3 text-stone">{item.ringSize}</td>
+                      <td className="px-4 py-3 text-stone">
+                        <OrderItemSize order={order} item={item} onUpdated={handleOrderUpdated} />
+                      </td>
                       <td className="px-4 py-3 text-stone">{item.quantity}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-stone">
                         {formatPriceCents(item.unitPriceCents)}

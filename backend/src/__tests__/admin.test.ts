@@ -959,6 +959,7 @@ describe("Admin panel API", () => {
       expect(confirmed.body.items[0].paymentStatus).toBe("PAID");
       expect(detail.body.order.items).toEqual([
         {
+          id: expect.any(Number),
           productName: "Alpha Diamond Solitaire",
           hsCode: "7113",
           ringSize: "5",
@@ -968,7 +969,15 @@ describe("Admin panel API", () => {
           selectedOptions: null,
           engravingText: null,
           engravingPriceCents: 0,
-          product: { shape: "ROUND", stone: "DIAMOND", metal: "YELLOW_GOLD", purity: "18K" },
+          product: {
+            shape: "ROUND",
+            stone: "DIAMOND",
+            metal: "YELLOW_GOLD",
+            purity: "18K",
+            variants: expect.arrayContaining([
+              { id: expect.any(Number), ringSize: "5", stock: expect.any(Number) },
+            ]),
+          },
         },
       ]);
 

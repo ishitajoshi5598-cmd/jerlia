@@ -7,6 +7,7 @@ import {
   isFulfillmentTransitionAllowed,
 } from "./fulfillmentState";
 import { queueOrderEmailsInTx } from "./orderEmails";
+import { SIZE_TO_CONFIRM } from "./sizeToConfirm";
 import type {
   FulfillmentTransitionInput,
   RecordRefundInput,
@@ -55,7 +56,7 @@ const TRANSITION_ORDER_SELECT = {
   stockReleasedAt: true,
   totalCents: true,
   cancellationReason: true,
-  items: { select: { variantId: true, quantity: true } },
+  items: { select: { variantId: true, quantity: true, ringSize: true } },
   refunds: { select: { id: true, amountCents: true, providerReference: true } },
 } satisfies Prisma.OrderSelect;
 
@@ -290,6 +291,9 @@ export async function performFulfillmentTransition(params: {
     let trackingUrl: string | null = null;
 
     if (toStatus === "SHIPPED") {
+      if (current.items.some((item) => item.ringSize === SIZE_TO_CONFIRM)) {
+        throw new ApiError(409, "Set the ring size before marking this order shipped");
+      }
       if (!input.carrier || !input.trackingNumber) {
         throw new ApiError(400, "Carrier and tracking number are required when marking an order shipped");
       }

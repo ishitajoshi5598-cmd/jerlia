@@ -38,6 +38,7 @@ export type CartLine = {
 
 export type QuoteRequestItem = {
   variantId: number;
+  sizeToConfirm: boolean;
   selectedOptions: SelectedOption[];
   engravingText: string | null;
 };
@@ -50,6 +51,7 @@ export async function fetchCartQuote(items: QuoteRequestItem[] | CartItem[]): Pr
     body: JSON.stringify({
       items: items.map((item) => ({
         variantId: item.variantId,
+        sizeToConfirm: item.sizeToConfirm,
         selectedOptions: item.selectedOptions ?? [],
         engravingText: item.engravingText ?? null,
       })),
@@ -75,7 +77,9 @@ export function mergeCartWithQuote(cart: CartItem[], quotes: CartQuoteItem[]): C
 export function lineIssue(line: CartLine): string | null {
   if (!line.quote) return "This item is no longer available.";
   if (!line.quote.available) {
-    if (line.quote.reason === "out_of_stock") return "This size is out of stock.";
+    if (line.quote.reason === "out_of_stock") {
+      return line.item.sizeToConfirm ? "This ring is out of stock." : "This size is out of stock.";
+    }
     if (line.quote.reason === "invalid_options") {
       return (
         line.quote.reasonMessage ||

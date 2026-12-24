@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { Link } from "react-router";
 import type { Product, ProductBadge } from "../lib/types";
 import { formatPriceCents } from "../lib/format";
-import { labelForMetal, labelForShape, metalSwatchBackground } from "../lib/catalog";
+import { labelForMetal, labelForShape } from "../lib/catalog";
 import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
 import { buildRingDetailHref } from "../lib/productFilterRules";
 import { ResponsiveImage } from "./ResponsiveImage";
@@ -24,14 +23,12 @@ type Props = {
   compact?: boolean;
   /** Rings-page grid keeps the same card, with a two-line name. */
   variant?: "default" | "catalog";
-  /** The row of metal colours under the price. */
-  showMetals?: boolean;
 };
 
 /**
  * Jerlia product card: a square mist image well with no border, a second
  * photo on hover, a serif name, metal and shape in stone, a midnight price
- * with a short champagne rule, 12px metal swatches and an outlined blue pill.
+ * with a short champagne rule and an outlined blue pill.
  */
 export function GalleryProductCard({
   product,
@@ -40,12 +37,11 @@ export function GalleryProductCard({
   metal = null,
   compact = false,
   variant = "default",
-  showMetals = true,
 }: Props) {
-  const [activeMetal, setActiveMetal] = useState<string>(metal ?? product.metal);
+  const activeMetal = metal ?? product.metal;
 
   const ringDetailPath = buildRingDetailHref(product.slug, {
-    metal: activeMetal || metal,
+    metal: activeMetal,
     carat,
   });
   const realImages = product.images.filter((image) => !isPlaceholderRingImage(image.url));
@@ -81,12 +77,8 @@ export function GalleryProductCard({
   const metalGroup = product.optionGroups.find(
     (group) => group.kind === "METAL_COLOUR" && group.options.length > 0
   );
-  const metalOptions =
-    metalGroup?.options.map((option) => ({ value: option.value, label: option.label })) ??
-    [{ value: product.metal, label: labelForMetal(product.metal) }];
-  const swatches = metalOptions.slice(0, 3);
   const activeMetalLabel =
-    metalOptions.find((option) => option.value === activeMetal)?.label ??
+    metalGroup?.options.find((option) => option.value === activeMetal)?.label ??
     labelForMetal(activeMetal);
   const shapeLabel = labelForShape(product.shape);
   const metaLine = [activeMetalLabel, shapeLabel].filter(Boolean).join(", ");
@@ -164,39 +156,6 @@ export function GalleryProductCard({
               </span>
             ) : null}
           </p>
-
-          {showMetals && swatches.length > 0 ? (
-            <div
-              className="-ml-2.5 mt-1 flex items-center"
-              role="group"
-              aria-label={`${product.name} metals`}
-            >
-              {swatches.map((option) => {
-                const selected = activeMetal === option.value;
-                return (
-                  <button
-                    key={option.value}
-                    type="button"
-                    aria-pressed={selected}
-                    aria-label={`Show ${product.name} in ${option.label}`}
-                    title={option.label}
-                    onClick={() => setActiveMetal(option.value)}
-                    className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full focus-visible:outline-offset-[-2px]"
-                  >
-                    <span
-                      className={`block h-3 w-3 rounded-full border transition-shadow ${
-                        selected
-                          ? "border-blue shadow-[0_0_0_2px_rgb(var(--color-white)),0_0_0_3px_rgb(var(--color-blue))]"
-                          : "border-midnight/20"
-                      }`}
-                      style={{ background: metalSwatchBackground(option.value) }}
-                      aria-hidden="true"
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          ) : null}
         </div>
       </div>
     </article>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { adminListPolicies, type AdminPolicyPage } from "../../lib/adminApi";
+import { OwnPagesList } from "./OwnPagesList";
 
 const SLUG_LABELS: Record<string, string> = {
   shipping: "Shipping",
@@ -103,6 +104,17 @@ export function AdminPoliciesPage() {
           })}
         </ul>
       )}
+
+      <section aria-labelledby="own-pages-heading" className="mt-14">
+        <h2 id="own-pages-heading" className="font-serif text-3xl text-midnight">
+          Your own pages
+        </h2>
+        <p className="mt-3 max-w-2xl text-sm leading-7 text-midnight">
+          Need another page, such as a warranty or a repair policy? Add it here. It stays hidden
+          until you publish it.
+        </p>
+        <OwnPagesList />
+      </section>
     </div>
   );
 }

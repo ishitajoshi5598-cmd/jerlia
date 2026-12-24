@@ -89,7 +89,7 @@ async function loginAsAdmin() {
   return { cookie: raw.split(";")[0], csrfToken: res.body.csrfToken as string };
 }
 
-async function placePaidOrder(idempotencyKey: string, ringSize = "5") {
+async function placePaidOrder(idempotencyKey: string, ringSize = "5", sizeToConfirm = false) {
   const product = await prisma.product.findUniqueOrThrow({
     where: { slug: "alpha-diamond-solitaire" },
     include: { variants: true },
@@ -114,7 +114,7 @@ async function placePaidOrder(idempotencyKey: string, ringSize = "5") {
         postalCode: "10001",
         country: "United States",
       },
-      items: [{ variantId: variant.id, quantity: 1 }],
+      items: [{ variantId: variant.id, quantity: 1, sizeToConfirm }],
     })
     .expect(201);
   const order = res.body.order as { orderNumber: string };
@@ -623,6 +623,67 @@ describe("order fulfilment workflow API, history and tracking", () => {
       carrier: "UPS",
     });
     expect(badField.status).toBe(400);
+  });
+
+  it("takes an order without a ring size and lets the admin fill it in once", async () => {
+    const placed = await placePaidOrder("idem_no_size_1234567890", "5", true);
+    const url = `/api/admin/orders/${placed.orderNumber}`;
+    const itemOf = () => prisma.orderItem.findFirstOrThrow({ where: { orderId: placed.orderId } });
+    const item = await itemOf();
+    // Size 5 costs $5 less; without a chosen size the usual price applies.
+    expect(item).toMatchObject({ ringSize: "to be confirmed", unitPriceCents: 100000 });
+
+    const quote = await request(app)
+      .post("/api/cart/quote")
+      .send({ items: [{ variantId: placed.variant.id, sizeToConfirm: true }] })
+      .expect(200);
+    expect(quote.body.items[0]).toMatchObject({ ringSize: "to be confirmed", unitPriceCents: 100000 });
+
+    const admin = await loginAsAdmin();
+    const detail = await request(app).get(url).set("Cookie", admin.cookie).expect(200);
+    const variants = detail.body.order.items[0].product.variants as {
+      id: number;
+      ringSize: string;
+      stock: number;
+    }[];
+    const other = variants.find((v) => v.ringSize !== "5" && v.stock > 0)!;
+    const setSize = (body: object, csrf = admin.csrfToken) =>
+      request(app)
+        .post(`${url}/items/${item.id}/size`)
+        .set("Cookie", admin.cookie)
+        .set("X-CSRF-Token", csrf)
+        .send(body);
+    let version = detail.body.order.version as number;
+
+    // It cannot ship before it has a size.
+    for (const toStatus of ["ACCEPTED", "READY_TO_SHIP"]) {
+      const moved = await transition(placed.orderNumber, admin, { toStatus, version }).expect(200);
+      version = moved.body.order.version;
+    }
+    const shipping = { toStatus: "SHIPPED", carrier: "FedEx", trackingNumber: "TRACK12345" };
+    await transition(placed.orderNumber, admin, { ...shipping, version }).expect(409);
+
+    await request(app).post(`${url}/items/${item.id}/size`).send({ variantId: other.id, version }).expect(401);
+    await setSize({ variantId: other.id, version }, "wrong").expect(403);
+    await setSize({ version }).expect(400);
+    await setSize({ variantId: other.id, version: version + 1 }).expect(409);
+    const foreign = await prisma.productVariant.findFirstOrThrow({
+      where: { productId: { not: item.productId } },
+    });
+    await setSize({ variantId: foreign.id, version }).expect(400);
+
+    const stockOf = async (id: number) =>
+      (await prisma.productVariant.findUniqueOrThrow({ where: { id } })).stock;
+    const heldBefore = await stockOf(placed.variant.id);
+    const saved = await setSize({ variantId: other.id, version }).expect(200);
+    expect(saved.body.order.items[0].ringSize).toBe(other.ringSize);
+    expect(await itemOf()).toMatchObject({ variantId: other.id, unitPriceCents: 100000 });
+    expect(await stockOf(placed.variant.id)).toBe(heldBefore + 1);
+    expect(await stockOf(other.id)).toBe(other.stock - 1);
+
+    version = saved.body.order.version;
+    await setSize({ variantId: other.id, version }).expect(409);
+    await transition(placed.orderNumber, admin, { ...shipping, version }).expect(200);
   });
 
   it("shows only allowed next steps and completes the full fulfilment path", async () => {

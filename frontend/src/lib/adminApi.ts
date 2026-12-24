@@ -314,7 +314,14 @@ export type AdminOrderDetail = {
   createdAt: string;
   updatedAt: string;
   items: {
-    product: { shape: string | null; stone: string; metal: string; purity: string };
+    id: number;
+    product: {
+      shape: string | null;
+      stone: string;
+      metal: string;
+      purity: string;
+      variants: { id: number; ringSize: string; stock: number }[];
+    };
     productName: string;
     hsCode: string;
     ringSize: string;
@@ -446,6 +453,20 @@ export async function adminTransitionOrderFulfillment(
     `/api/admin/orders/${encodeURIComponent(orderNumber)}/fulfillment`,
     { method: "POST", csrfToken, body: input }
   );
+}
+
+/** Fills in the size of a ring that was ordered without one. */
+export async function adminConfirmRingSize(
+  orderNumber: string,
+  itemId: number,
+  input: { variantId: number; version: number },
+  csrfToken: string
+): Promise<AdminOrderDetail> {
+  const data = await adminRequest<{ order: AdminOrderDetail }>(
+    `/api/admin/orders/${encodeURIComponent(orderNumber)}/items/${itemId}/size`,
+    { method: "POST", csrfToken, body: input }
+  );
+  return data.order;
 }
 
 export async function adminRecordOrderRefund(

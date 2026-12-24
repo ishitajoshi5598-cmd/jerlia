@@ -173,6 +173,11 @@ export function CartPage() {
                             <p className="mt-1 text-sm text-stone">
                               {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
                             </p>
+                            {line.item.sizeToConfirm ? (
+                              <p className="mt-1 text-sm text-stone">
+                                We will contact you to confirm the size.
+                              </p>
+                            ) : null}
                             <LineOptions
                               options={q?.selectedOptions ?? []}
                               engravingText={q?.engravingText ?? line.item.engravingText}
