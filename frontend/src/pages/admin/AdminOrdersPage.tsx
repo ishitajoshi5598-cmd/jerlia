@@ -29,6 +29,8 @@ import {
   storeOrderColumns,
   type OrderColumnKey,
 } from "../../lib/adminOrderColumns";
+import type { QuickOrderAction } from "../../lib/orderQuickActions";
+import { OrderActionDialog, OrderQuickActions } from "./OrderQuickActions";
 
 type OrderFilter =
   | { kind: "all" }
@@ -220,6 +222,13 @@ export function AdminOrdersPage() {
     (column) => column.key === "order" || columns.includes(column.key)
   );
   const requestIdRef = useRef(0);
+  const [pending, setPending] = useState<{ order: AdminOrderListItem; action: QuickOrderAction } | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  function chooseAction(order: AdminOrderListItem, action: QuickOrderAction) {
+    setNotice(null);
+    setPending({ order, action });
+  }
 
   const load = useCallback(async () => {
     const requestId = ++requestIdRef.current;
@@ -513,6 +522,28 @@ export function AdminOrdersPage() {
         )}
       </form>
 
+      {notice ? (
+        <p role="status" className="mt-4 border border-line bg-mist px-4 py-3 text-sm text-midnight">
+          {notice}
+        </p>
+      ) : null}
+
+      {pending ? (
+        <OrderActionDialog
+          order={pending.order}
+          action={pending.action}
+          onClose={() => {
+            setPending(null);
+            void load();
+          }}
+          onDone={(message) => {
+            setPending(null);
+            setNotice(message);
+            void load();
+          }}
+        />
+      ) : null}
+
       {loading && !data && <p className="mt-8 text-sm text-stone">Loading orders…</p>}
 
       {error && (
@@ -621,6 +652,9 @@ export function AdminOrdersPage() {
                           View order
                         </Link>
                       </div>
+                      <div className="mt-3">
+                        <OrderQuickActions order={order} busy={loading} onChoose={chooseAction} />
+                      </div>
                     </li>
                   ))}
                 </ul>
@@ -635,6 +669,9 @@ export function AdminOrdersPage() {
                             {column.heading}
                           </th>
                         ))}
+                        <th scope="col" className="sticky right-0 border-l border-line bg-mist px-4 py-3 font-semibold">
+                          Actions
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-line">
@@ -657,6 +694,9 @@ export function AdminOrdersPage() {
                               {ORDER_CELLS[column.key](order)}
                             </td>
                           ))}
+                          <td className="sticky right-0 border-l border-line bg-paper px-4 py-2 align-top">
+                            <OrderQuickActions order={order} busy={loading} onChoose={chooseAction} />
+                          </td>
                         </tr>
                       ))}
                     </tbody>
