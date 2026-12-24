@@ -4,6 +4,7 @@ import { formatShape } from "../lib/catalog";
 import { diameterForSize, readScreenScale } from "../lib/ringSize";
 import { formatStoneSize, parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
 import { HandDrawing } from "./graphics/HandDrawing";
+import { HandPhoto, hasHandPhoto } from "./graphics/HandPhoto";
 
 type CaratOption = { value: string; label: string };
 
@@ -33,6 +34,7 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
   const [scale, setScale] = useState<number | null>(null);
   const [real, setReal] = useState(false);
   const [tone, setTone] = useState(3);
+  const [drawn, setDrawn] = useState(false);
 
   useEffect(() => {
     const update = () => setScale(readScreenScale());
@@ -51,6 +53,8 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
   const inside = diameterForSize(Number(wearer));
   const shapeName = formatShape(shape).toLowerCase();
   const about = formatStoneSize(measured);
+  const canPhoto = hasHandPhoto(shape, stone);
+  const photo = canPhoto && !drawn;
 
   return (
     <section
@@ -63,7 +67,7 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
             How it sits on your hand
           </h2>
           <p className="mt-4 max-w-md text-base leading-7 text-stone" aria-live="polite">
-            A {parseCarat(selected.value)} carat {shapeName} is about {about}. It is drawn here on a
+            A {parseCarat(selected.value)} carat {shapeName} is about {about}. It is shown here on a
             US size {wearer} finger{size ? "" : ", a common size"}.
           </p>
           {carats.length > 1 ? (
@@ -95,26 +99,50 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
               </div>
             </div>
           ) : null}
-          <div className="mt-6 max-w-[320px]">
-            <label htmlFor="skin-tone" className="label">
-              Skin tone
-            </label>
-            <div className="mt-1 flex items-center gap-3 text-[13px] text-stone">
-              <span aria-hidden="true">Lighter</span>
-              <input
-                id="skin-tone"
-                type="range"
-                min={1}
-                max={SKIN_TONES}
-                step={1}
-                value={tone}
-                aria-valuetext={`Tone ${tone} of ${SKIN_TONES}, from lighter to darker`}
-                onChange={(event) => setTone(Number(event.target.value))}
-                className="range min-w-0 flex-1"
-              />
-              <span aria-hidden="true">Darker</span>
+          {canPhoto ? (
+            <div className="mt-6 flex gap-2" role="group" aria-label="Kind of picture">
+              {[
+                { label: "Photo", value: false },
+                { label: "Drawing", value: true },
+              ].map((view) => (
+                <button
+                  key={view.label}
+                  type="button"
+                  aria-pressed={drawn === view.value}
+                  onClick={() => setDrawn(view.value)}
+                  className={`min-h-[44px] border px-5 text-sm font-medium transition-colors ${
+                    drawn === view.value
+                      ? "border-blue bg-blue text-paper"
+                      : "border-field bg-white text-midnight hover:border-blue"
+                  }`}
+                >
+                  {view.label}
+                </button>
+              ))}
             </div>
-          </div>
+          ) : null}
+          {photo ? null : (
+            <div className="mt-6 max-w-[320px]">
+              <label htmlFor="skin-tone" className="label">
+                Skin tone
+              </label>
+              <div className="mt-1 flex items-center gap-3 text-[13px] text-stone">
+                <span aria-hidden="true">Lighter</span>
+                <input
+                  id="skin-tone"
+                  type="range"
+                  min={1}
+                  max={SKIN_TONES}
+                  step={1}
+                  value={tone}
+                  aria-valuetext={`Tone ${tone} of ${SKIN_TONES}, from lighter to darker`}
+                  onChange={(event) => setTone(Number(event.target.value))}
+                  className="range min-w-0 flex-1"
+                />
+                <span aria-hidden="true">Darker</span>
+              </div>
+            </div>
+          )}
           <div className="mt-4">
             {scale ? (
               <button
@@ -132,24 +160,37 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
             )}
           </div>
           <p className="mt-4 max-w-md text-[13px] leading-5 text-stone">
-            The drawing shows the centre stone on a plain 2 mm band. Each stone is cut a little
-            differently, so sizes are approximate.
+            {photo
+              ? "The hand is a photo and the ring on it is computer-made: the centre stone on a plain 2 mm band."
+              : "The drawing shows the centre stone on a plain 2 mm band."}{" "}
+            Each stone is cut a little differently, so sizes are approximate.
           </p>
         </div>
         <div
-          className={`-mr-5 flex min-w-0 overflow-hidden sm:mr-0 sm:justify-center lg:col-span-7 ${
-            real ? "max-w-full" : ""
-          }`}
+          className={`flex min-w-0 overflow-hidden sm:mr-0 sm:justify-center lg:col-span-7 ${
+            photo ? "" : "-mr-5"
+          } ${real ? "max-w-full" : ""}`}
         >
-          <HandDrawing
-            shape={shape}
-            stone={measured}
-            inside={inside}
-            metalColor={METAL_COLORS[metal] ?? METAL_COLORS.YELLOW_GOLD}
-            skin={`var(--skin-${tone})`}
-            pxPerMm={real ? scale : null}
-            label={`Line drawing to scale: a ${about} ${shapeName} stone on a finger ${inside.toFixed(1)} mm wide, beside a US quarter.`}
-          />
+          {photo ? (
+            <HandPhoto
+              shape={shape}
+              stone={measured}
+              inside={inside}
+              metal={metal}
+              pxPerMm={real ? scale : null}
+              label={`A ${about} ${shapeName} diamond ring on the ring finger of a woman's left hand, to scale.`}
+            />
+          ) : (
+            <HandDrawing
+              shape={shape}
+              stone={measured}
+              inside={inside}
+              metalColor={METAL_COLORS[metal] ?? METAL_COLORS.YELLOW_GOLD}
+              skin={`var(--skin-${tone})`}
+              pxPerMm={real ? scale : null}
+              label={`Line drawing to scale: a ${about} ${shapeName} stone on a finger ${inside.toFixed(1)} mm wide, beside a US quarter.`}
+            />
+          )}
         </div>
       </div>
     </section>
