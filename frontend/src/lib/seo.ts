@@ -4,8 +4,15 @@
  * the JsonLd component.
  */
 
-export function robotsMetaContent(noindex: boolean, siteIndexable: boolean): string {
-  return noindex || !siteIndexable ? "noindex, nofollow" : "index, follow";
+/**
+ * Robots tag for a page, or null for no tag. siteIndexable is null until the
+ * settings have loaded: a public page must not say noindex on a guess, or one
+ * failed request could drop it from Google.
+ */
+export function robotsMetaContent(noindex: boolean, siteIndexable: boolean | null): string | null {
+  if (noindex) return "noindex, nofollow";
+  if (siteIndexable === null) return null;
+  return siteIndexable ? "index, follow" : "noindex, nofollow";
 }
 
 /** Turns a site-relative path into an absolute URL (og:image needs one). */

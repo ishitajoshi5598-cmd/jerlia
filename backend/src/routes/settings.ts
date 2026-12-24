@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { getStoreSettings, serializePublicStoreSettings } from "../lib/storeSettings";
-import { isOnlinePaymentAvailable, getPaymentProviderName } from "../lib/paymentProvider";
+import { isOnlinePaymentAvailable, getPaymentMode, getPaymentProviderName } from "../lib/paymentProvider";
 import { STOCK_RESERVATION_MINUTES } from "../lib/stockReservations";
 import { isSiteIndexable } from "../lib/siteIndexable";
 import { isDemoMode } from "../lib/demoMode";
@@ -17,6 +17,7 @@ settingsRouter.get("/", async (_req, res, next) => {
         ...serializePublicStoreSettings(settings),
         onlinePaymentAvailable: isOnlinePaymentAvailable(),
         paymentProvider: getPaymentProviderName(),
+        paymentMode: getPaymentMode(),
         stockReservationMinutes: STOCK_RESERVATION_MINUTES,
         siteIndexable: isSiteIndexable(),
         demoMode: isDemoMode(),

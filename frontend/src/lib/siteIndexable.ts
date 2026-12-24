@@ -2,7 +2,7 @@ import { useSyncExternalStore } from "react";
 import { API_BASE } from "./apiBase";
 import { parseDemoMode, parseSiteIndexable } from "./seo";
 
-let siteIndexable = false;
+let siteIndexable: boolean | null = null;
 let demoMode = false;
 let loaded = false;
 let pending: Promise<void> | null = null;
@@ -19,7 +19,8 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-export function getSiteIndexable(): boolean {
+/** null until the API has answered. */
+export function getSiteIndexable(): boolean | null {
   return siteIndexable;
 }
 
@@ -29,8 +30,8 @@ export function getDemoMode(): boolean {
 
 /**
  * Loads the public storefront flags (SITE_INDEXABLE and DEMO_MODE) once from
- * the public settings endpoint. Both default to false until the API answers:
- * no search indexing and no demo bar.
+ * the public settings endpoint. Until the API answers, SITE_INDEXABLE is
+ * unknown (no robots tag on public pages) and there is no demo bar.
  */
 export function loadSiteIndexable(): Promise<void> {
   if (loaded) return Promise.resolve();
@@ -44,7 +45,7 @@ export function loadSiteIndexable(): Promise<void> {
         if (demo !== null) demoMode = demo;
       })
       .catch(() => {
-        // Keep the defaults (noindex, no demo bar) when the API cannot be reached.
+        // Keep the defaults (unknown, no demo bar) when the API cannot be reached.
       })
       .finally(() => {
         loaded = true;
@@ -56,7 +57,7 @@ export function loadSiteIndexable(): Promise<void> {
 }
 
 /** The SITE_INDEXABLE flag, re-rendering when it has loaded. */
-export function useSiteIndexable(): boolean {
+export function useSiteIndexable(): boolean | null {
   return useSyncExternalStore(subscribe, getSiteIndexable, getSiteIndexable);
 }
 
@@ -67,7 +68,7 @@ export function useDemoMode(): boolean {
 
 /** Test seam: forget the cached flags. */
 export function resetSiteIndexable(): void {
-  siteIndexable = false;
+  siteIndexable = null;
   demoMode = false;
   loaded = false;
   pending = null;

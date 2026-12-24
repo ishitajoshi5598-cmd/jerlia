@@ -80,9 +80,9 @@ docker compose exec backend npm run admin:create
 
 ## Online payments, checkout settings & invoices
 
-### Razorpay test mode
+### Razorpay
 
-New orders use Razorpay Standard Checkout in **test mode only**. Add your own test keys to `.env` (or `.env.production` for the production stack):
+New orders use Razorpay Standard Checkout. Development accepts **test keys only**; production also accepts live keys (see [Going live with payments](#going-live-with-payments)). Add your own test keys to `.env` (or `.env.production` for the production stack):
 
 ```bash
 RAZORPAY_KEY_ID=rzp_test_...
@@ -90,8 +90,8 @@ RAZORPAY_KEY_SECRET=...
 RAZORPAY_WEBHOOK_SECRET=...
 ```
 
-- Keys are read only by the backend; the browser receives the test `key_id` when a payment session starts. Never commit real or test secret keys.
-- Leave the keys empty to disable online checkout. Checkout is refused with a clear message until keys are configured, and the backend rejects live keys (`rzp_live_...`) because live payments are not enabled.
+- Keys are read only by the backend; the browser receives the `key_id` when a payment session starts. Never commit real or test secret keys.
+- Leave the keys empty to disable online checkout. Checkout is refused with a clear message until keys are configured, and outside production a live key (`rzp_live_...`) counts as no key, so testing can never charge a real card.
 - Recreate the backend after changing env values:
   ```bash
   docker compose up -d backend
@@ -103,6 +103,13 @@ RAZORPAY_WEBHOOK_SECRET=...
 - New orders reserve stock for 30 minutes while awaiting payment. If payment is not completed in time, the reservation expires and the unpaid order is automatically cancelled (`CANCELLED` with `expiryCancelledAt` recorded and payment status `PAYMENT_FAILED`) instead of staying pending, and the stock is released exactly once (a background sweep runs every minute and also runs on order/admin reads). If a verified payment arrives after expiry, the order is revived to `PENDING`, marked `PAID`, and stock is reserved again when available. A one-time migration cancels older orders whose stock was already released before automatic cancellation existed, without releasing stock a second time.
 - Order states: payment status is `AWAITING_PAYMENT`, `PAID`, or `PAYMENT_FAILED`; fulfilment status remains `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` allowed from `PENDING`/`CONFIRMED`. Unpaid orders cannot move into fulfilment. Cancelling a paid order requires recording a refund decision (`REFUND` or `NO_REFUND`, with optional note) in the admin panel; refunds themselves are processed in the Razorpay dashboard.
 - Billing details are collected by Razorpay and may be international; the shipping address form on Jerlia accepts US addresses only (US state dropdown and US ZIP code validation).
+
+#### Going live with payments
+
+1. In the Razorpay dashboard, finish account activation, make sure international payments in USD are enabled, and keep **automatic capture** on (Account & Settings → Payments Capture). Razorpay refunds payments that are never captured.
+2. In live mode, create the API keys and a webhook as described above. Live and test mode have separate keys and webhooks.
+3. Put the live `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` in `.env.production` yourself, then recreate the backend. The admin sidebar changes to "Live payments".
+4. Place one small real order, check that it becomes paid, and refund it in the Razorpay dashboard.
 
 ### Development-only test payment provider (`PAYMENT_PROVIDER=fake`)
 
@@ -259,7 +266,7 @@ Edit `.env.production`:
 - `SITE_INDEXABLE` and `DEMO_MODE`: read from `.env.production` only (never from the development `.env`). Both are off when unset.
 - Leave `ADMIN_EMAIL` and `ADMIN_PASSWORD` empty unless you are creating an admin (next steps).
 - Keep `PAYMENT_PROVIDER=razorpay` (or unset). Production refuses `PAYMENT_PROVIDER=fake` at startup and never enables the fake provider.
-- Optional Razorpay test-mode keys: `RAZORPAY_KEY_ID` (must start with `rzp_test_`), `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Leave them empty to disable online checkout, or set all three to accept test payments. Live keys are rejected at startup. Never commit these values.
+- Optional Razorpay keys: `RAZORPAY_KEY_ID` (`rzp_test_...` or `rzp_live_...`), `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET`. Leave them empty to disable online checkout. With a live key the webhook secret is required, or the backend refuses to start. Never commit these values.
 - Optional order email settings: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, and `STORE_ALERT_EMAIL`. Leave them empty to keep email delivery disabled (failed/queued emails remain visible in the admin order view for retry). If any SMTP value is set, `SMTP_HOST`, `SMTP_PORT`, and `MAIL_FROM` are required and `SMTP_USER`/`SMTP_PASSWORD` must be supplied as a pair. Never commit credentials.
 
 `.env.production` is ignored by Git. The backend refuses to start if required values are missing, still contain placeholders, use the development password, or if the `DATABASE_URL` password does not match `POSTGRES_PASSWORD`.
@@ -417,17 +424,18 @@ It checks that:
 - no active product name starts with `DEMO`, no `ProductImage` or uploaded file is named `demo-shop-*`, and no active product still uses a bundled `/images/rings/*.svg` placeholder;
 - the StoreSettings seller fields are all filled in, contain no `TEST` text, and the GSTIN / IEC / LUT reference are not test values;
 - no policy page contains `DRAFT` or `REVIEW WITH LAWYER`, and the contact page has an email address;
-- `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` present (presence only; values are never printed);
+- `PAYMENT_PROVIDER=razorpay` with `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and `RAZORPAY_WEBHOOK_SECRET` present, and the key id is a live one (values are never printed);
 - `SMTP_HOST`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`, `STORE_ALERT_EMAIL` and `TRACKING_LINK_SECRET` are present and `SITE_URL` is https;
 - `ADMIN_PASSWORD` is no longer set (remove it after the admin account exists);
-- the demo banner is off (`DEMO_MODE` is not `true`).
+- the demo banner is off (`DEMO_MODE` is not `true`) and Google may list the site (`SITE_INDEXABLE=true`).
 
 Run it against the production environment right before launch and fix every FAIL. The dev database is expected to fail on demo items.
 
 ## Security and SEO notes
 
 - Nginx sends a strict Content-Security-Policy, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and HSTS headers; responses are gzipped; hashed assets are cached for a year, images/fonts for 30 days, uploads for 30 days, and HTML is never cached. The CSP allows only the Razorpay origins Standard Checkout actually uses (`checkout.razorpay.com` for `checkout.js`, `api.razorpay.com` for its iframe/API/JSONP, and `lumberjack.razorpay.com` for telemetry), plus inline styles and form posts required by the checkout widget; all other directives stay locked down.
-- `/admin`, `/cart`, `/checkout`, and `/order-confirmation/*` send `X-Robots-Tag: noindex, nofollow`, set a `noindex` robots meta tag client-side, and are disallowed in `robots.txt`.
+- `SITE_INDEXABLE` controls search engines. While it is off, `robots.txt` blocks the whole site and the app adds a `noindex` tag. `index.html` must not contain a robots tag itself, because Google may skip a page that starts as `noindex`.
+- `/admin`, `/cart`, `/checkout`, `/track` and `/order-confirmation/*` send `X-Robots-Tag: noindex, nofollow`, set a `noindex` robots meta tag client-side, and are disallowed in `robots.txt`.
 - `/sitemap.xml` is generated from active rings only; `/robots.txt` lists it.
 - Express trusts exactly one proxy hop (the bundled Nginx container), so login and order rate limits use the visitor's address forwarded by Nginx.
 - Login is rate-limited to 5 failed attempts per 15 minutes per IP; order creation is limited to 10 attempts per 10 minutes per IP.

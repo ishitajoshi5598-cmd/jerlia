@@ -243,7 +243,7 @@ describe("Cart, settings & Orders API", () => {
       const settings = await request(app).get("/api/settings").expect(200);
       expect(settings.body.settings.onlinePaymentAvailable).toBe(false);
 
-      // Live-mode keys are refused: Part B is test mode only.
+      // Live keys charge real cards, so they are refused outside production.
       process.env.RAZORPAY_KEY_ID = "rzp_live_something";
       process.env.RAZORPAY_KEY_SECRET = TEST_RAZORPAY_KEY_SECRET;
       const live = await request(app).post("/api/orders").send(payload).expect(503);

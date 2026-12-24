@@ -15,7 +15,7 @@ import {
 function goodEnv(): LaunchCheckEnv {
   return {
     PAYMENT_PROVIDER: "razorpay",
-    RAZORPAY_KEY_ID: "rzp_test_123",
+    RAZORPAY_KEY_ID: "rzp_live_123",
     RAZORPAY_KEY_SECRET: "razorpay-secret-value",
     RAZORPAY_WEBHOOK_SECRET: "webhook-secret-value",
     SMTP_HOST: "smtp.example.com",
@@ -26,6 +26,7 @@ function goodEnv(): LaunchCheckEnv {
     TRACKING_LINK_SECRET: "tracking-secret-value-0123456789abcdef",
     SITE_URL: "https://jerlia.com",
     DEMO_MODE: "false",
+    SITE_INDEXABLE: "true",
   };
 }
 
@@ -60,6 +61,15 @@ describe("launch check", () => {
     const failed = items.filter((item) => !item.ok).map((item) => item.label);
     expect(failed).toContain("PAYMENT_PROVIDER is razorpay");
     expect(failed).toContain("RAZORPAY_KEY_SECRET is set");
+  });
+
+  it("fails on a test key and while search engines are kept out", () => {
+    const items = checkLaunchEnv({ ...goodEnv(), RAZORPAY_KEY_ID: "rzp_test_123", SITE_INDEXABLE: "false" });
+    const failed = items.filter((item) => !item.ok).map((item) => item.label);
+    expect(failed).toEqual([
+      "RAZORPAY_KEY_ID is a live key",
+      "Search engines may list the site (SITE_INDEXABLE=true)",
+    ]);
   });
 
   it("fails when required mail, tracking or alert settings are missing", () => {

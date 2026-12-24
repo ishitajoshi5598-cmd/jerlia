@@ -21,6 +21,21 @@ test("robots meta follows SITE_INDEXABLE and always denies private pages", () =>
   // Private pages stay noindex even when the site is indexable.
   assert.equal(robotsMetaContent(true, true), "noindex, nofollow");
   assert.equal(robotsMetaContent(true, false), "noindex, nofollow");
+  // Not known yet: private pages are safe, public pages make no claim.
+  assert.equal(robotsMetaContent(true, null), "noindex, nofollow");
+  assert.equal(robotsMetaContent(false, null), null);
+});
+
+test("the HTML shell never hard-codes a robots tag", () => {
+  assert.doesNotMatch(read("index.html"), /<meta[^>]*name="robots"/);
+});
+
+test("nginx sends a noindex header for every private route", () => {
+  const conf = read("nginx/app-server.conf");
+  for (const route of ["admin", "cart", "checkout", "order-confirmation", "track"]) {
+    assert.match(conf, new RegExp(`location ~ \\^/\\([^)]*\\b${route}\\b[^)]*\\)`), route);
+  }
+  assert.match(conf, /X-Robots-Tag "noindex, nofollow" always/);
 });
 
 test("parses the SITE_INDEXABLE flag from the settings payload", () => {

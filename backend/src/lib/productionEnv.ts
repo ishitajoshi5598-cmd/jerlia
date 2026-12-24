@@ -98,15 +98,18 @@ export function getProductionEnvErrors(env: NodeJS.ProcessEnv = process.env): st
   }
 
   // Razorpay is optional (checkout refuses orders while keys are missing), but
-  // Part B is test-mode only: if keys are supplied they must be a complete test
-  // pair. Error messages never include secret values.
+  // if keys are supplied they must be a complete pair. Live keys also need the
+  // webhook secret: without it, a customer who pays and closes the tab is
+  // charged for an order that never becomes paid. Messages never include values.
   const razorpayKeyId = env.RAZORPAY_KEY_ID?.trim() ?? "";
   const razorpayKeySecret = env.RAZORPAY_KEY_SECRET?.trim() ?? "";
   if (razorpayKeyId || razorpayKeySecret) {
     if (!razorpayKeyId) {
       errors.push("RAZORPAY_KEY_ID is required when RAZORPAY_KEY_SECRET is set");
-    } else if (!razorpayKeyId.startsWith("rzp_test_")) {
-      errors.push("RAZORPAY_KEY_ID must be a Razorpay test-mode key (rzp_test_...)");
+    } else if (!/^rzp_(test|live)_/.test(razorpayKeyId)) {
+      errors.push("RAZORPAY_KEY_ID must be a Razorpay key (rzp_test_... or rzp_live_...)");
+    } else if (razorpayKeyId.startsWith("rzp_live_") && !env.RAZORPAY_WEBHOOK_SECRET?.trim()) {
+      errors.push("RAZORPAY_WEBHOOK_SECRET is required with a live Razorpay key");
     }
     if (!razorpayKeySecret) {
       errors.push("RAZORPAY_KEY_SECRET is required when RAZORPAY_KEY_ID is set");

@@ -48,7 +48,9 @@ export function useDocumentTitle(title: string, options: DocumentTitleOptions = 
     ensureMeta("name", "twitter:card").setAttribute("content", "summary_large_image");
     ensureMeta("name", "twitter:title").setAttribute("content", title);
     ensureMeta("name", "twitter:description").setAttribute("content", metaDescription);
-    ensureMeta("name", "robots").setAttribute("content", robotsMetaContent(noindex, siteIndexable));
+    const robots = robotsMetaContent(noindex, siteIndexable);
+    if (robots) ensureMeta("name", "robots").setAttribute("content", robots);
+    else document.head.querySelector('meta[name="robots"]')?.remove();
 
     const ogImage = image || DEFAULT_OG_IMAGE;
     if (ogImage) {

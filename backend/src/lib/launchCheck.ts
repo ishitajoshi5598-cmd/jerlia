@@ -27,6 +27,7 @@ export type LaunchCheckEnv = {
   SITE_URL?: string;
   ADMIN_PASSWORD?: string;
   DEMO_MODE?: string;
+  SITE_INDEXABLE?: string;
 };
 
 export type LaunchCheckSellerDetails = {
@@ -124,6 +125,13 @@ export function checkLaunchEnv(env: LaunchCheckEnv): LaunchCheckItem[] {
     items.push({ label: `${key} is set`, ok: present(env[key]) });
   }
 
+  const liveKey = env.RAZORPAY_KEY_ID?.trim().startsWith("rzp_live_") ?? false;
+  items.push({
+    label: "RAZORPAY_KEY_ID is a live key",
+    ok: liveKey,
+    detail: liveKey ? undefined : "without a live key no real payment can be taken",
+  });
+
   const siteUrl = env.SITE_URL?.trim() ?? "";
   items.push({
     label: "SITE_URL is an https URL",
@@ -142,6 +150,13 @@ export function checkLaunchEnv(env: LaunchCheckEnv): LaunchCheckItem[] {
     label: "Demo banner is disabled (DEMO_MODE is not true)",
     ok: !demoMode,
     detail: demoMode ? "DEMO_MODE=true" : undefined,
+  });
+
+  const indexable = env.SITE_INDEXABLE?.trim().toLowerCase() === "true";
+  items.push({
+    label: "Search engines may list the site (SITE_INDEXABLE=true)",
+    ok: indexable,
+    detail: indexable ? undefined : "Google is told to stay away",
   });
 
   return items;

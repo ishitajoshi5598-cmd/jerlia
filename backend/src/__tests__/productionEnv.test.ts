@@ -107,7 +107,7 @@ describe("production environment validation", () => {
     ).toContain("PAYMENT_PROVIDER must be razorpay in production");
   });
 
-  it("accepts optional Razorpay test keys and rejects live or incomplete keys without leaking values", () => {
+  it("accepts Razorpay test and live keys and rejects incomplete or unknown keys without leaking values", () => {
     expect(
       getProductionEnvErrors({
         ...validEnv,
@@ -123,7 +123,22 @@ describe("production environment validation", () => {
       RAZORPAY_KEY_ID: "rzp_live_abc123",
       RAZORPAY_KEY_SECRET: liveSecret,
     } as NodeJS.ProcessEnv);
-    expect(liveErrors).toContain("RAZORPAY_KEY_ID must be a Razorpay test-mode key (rzp_test_...)");
+    expect(liveErrors).toEqual(["RAZORPAY_WEBHOOK_SECRET is required with a live Razorpay key"]);
+    expect(
+      getProductionEnvErrors({
+        ...validEnv,
+        RAZORPAY_KEY_ID: "rzp_live_abc123",
+        RAZORPAY_KEY_SECRET: liveSecret,
+        RAZORPAY_WEBHOOK_SECRET: "webhook-secret-value-123",
+      } as NodeJS.ProcessEnv)
+    ).toEqual([]);
+    expect(
+      getProductionEnvErrors({
+        ...validEnv,
+        RAZORPAY_KEY_ID: "abc123",
+        RAZORPAY_KEY_SECRET: liveSecret,
+      } as NodeJS.ProcessEnv)
+    ).toContain("RAZORPAY_KEY_ID must be a Razorpay key (rzp_test_... or rzp_live_...)");
     expect(liveErrors.join("\n")).not.toContain(liveSecret);
 
     const incomplete = getProductionEnvErrors({

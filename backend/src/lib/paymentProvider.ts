@@ -45,6 +45,16 @@ export function isOnlinePaymentAvailable(): boolean {
   return getRazorpayKeys() !== null;
 }
 
+export type PaymentMode = "fake" | "off" | "test" | "live";
+
+/** Which kind of money checkout handles right now, for the admin status line. */
+export function getPaymentMode(): PaymentMode {
+  if (isFakePaymentProvider()) return "fake";
+  const keys = getRazorpayKeys();
+  if (!keys) return "off";
+  return keys.keyId.startsWith("rzp_live_") ? "live" : "test";
+}
+
 /**
  * Creates the provider-side order for a server-calculated amount. Razorpay
  * remains the default; the fake implementation is loaded lazily so it is

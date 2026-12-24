@@ -23,14 +23,20 @@ function readWebhookSecret(): string {
 }
 
 /**
- * Part B is test-mode only: the key id must be a Razorpay test key.
- * Returns null when keys are missing or not test-mode keys. Never log values.
+ * Live keys charge real cards, so they only work in production. Everywhere
+ * else a live key counts as no key at all.
  */
+export function isAllowedRazorpayKeyId(keyId: string, env: NodeJS.ProcessEnv = process.env): boolean {
+  if (keyId.startsWith("rzp_test_")) return true;
+  return keyId.startsWith("rzp_live_") && env.NODE_ENV === "production";
+}
+
+/** Returns null when keys are missing or not allowed here. Never log values. */
 export function getRazorpayKeys(): RazorpayKeys | null {
   const keyId = readKeyId();
   const keySecret = readKeySecret();
   if (!keyId || !keySecret) return null;
-  if (!keyId.startsWith("rzp_test_")) return null;
+  if (!isAllowedRazorpayKeyId(keyId)) return null;
   return { keyId, keySecret };
 }
 

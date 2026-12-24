@@ -8,9 +8,9 @@
       name="description"
       content="Jerlia makes rings to order in gold, platinum and silver, set with diamonds and coloured stones. Made in India, shipped insured to the USA, with duties shown at checkout."
     />
-    <!-- Demo default. The SPA swaps this to "index, follow" on public pages
-         when SITE_INDEXABLE=true, and keeps noindex on private pages. -->
-    <meta name="robots" content="noindex, nofollow" />
+    <!-- No robots tag here on purpose: Google may skip a page that starts as
+         noindex and never see it change. The app adds the tag once it has read
+         SITE_INDEXABLE; until launch, robots.txt keeps crawlers out. -->
     <meta name="theme-color" content="#0F4C81" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />

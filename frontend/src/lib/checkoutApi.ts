@@ -20,8 +20,12 @@ export type StoreSettings = {
   ringPageSections: PublicRingPageSections;
   onlinePaymentAvailable: boolean;
   paymentProvider: PaymentProvider;
+  paymentMode: PaymentMode;
   stockReservationMinutes: number;
 };
+
+/** fake: built-in test screen. off: no usable Razorpay keys. */
+export type PaymentMode = "fake" | "off" | "test" | "live";
 
 export async function fetchStoreSettings(): Promise<StoreSettings> {
   const res = await fetch(`${API_BASE}/api/settings`);

@@ -1,12 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../lib/adminAuth";
-import { fetchStoreSettings } from "../lib/checkoutApi";
+import { fetchStoreSettings, type PaymentMode } from "../lib/checkoutApi";
 import { adminBackTarget, readAdminStack, recordAdminPath } from "../lib/adminHistory";
 import { BackIcon } from "./graphics/BackIcon";
 import { AdminLeaveProvider, useAdminLeave } from "../lib/adminLeave";
 import { adminRequest } from "../lib/adminApi";
 import { JerliaMark } from "./graphics/JerliaMark";
+
+const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
+  fake: "Test payments (fake provider)",
+  off: "Online payment is off",
+  test: "Test payments (Razorpay test key)",
+  live: "Live payments",
+};
 
 type IconName =
   | "home"
@@ -206,7 +213,7 @@ export function AdminShell() {
   const [paletteQuery, setPaletteQuery] = useState("");
   const [paletteIndex, setPaletteIndex] = useState(0);
   const [remoteResults, setRemoteResults] = useState<AdminSearchResults | null>(null);
-  const [paymentProvider, setPaymentProvider] = useState<string | null>(null);
+  const [paymentMode, setPaymentMode] = useState<PaymentMode | null>(null);
   const drawerCloseRef = useRef<HTMLButtonElement | null>(null);
   const paletteInputRef = useRef<HTMLInputElement | null>(null);
   const [toAccept, setToAccept] = useState<number | null>(null);
@@ -215,7 +222,7 @@ export function AdminShell() {
     let cancelled = false;
     fetchStoreSettings()
       .then((settings) => {
-        if (!cancelled) setPaymentProvider(settings.paymentProvider);
+        if (!cancelled) setPaymentMode(settings.paymentMode);
       })
       .catch(() => {
         // Status line falls back to the neutral label.
@@ -463,10 +470,10 @@ export function AdminShell() {
         <span
           aria-hidden="true"
           className={`h-2 w-2 shrink-0 rounded-full ${
-            paymentProvider === "fake" ? "bg-champagne" : "bg-success"
+            paymentMode === "live" ? "bg-success" : "bg-champagne"
           }`}
         />
-        {paymentProvider === "fake" ? "Test payments (fake provider)" : paymentProvider ? "Live payments" : "Checking payments…"}
+        {paymentMode ? PAYMENT_MODE_LABELS[paymentMode] : "Checking payments…"}
       </p>
     </div>
   );

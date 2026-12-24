@@ -1,9 +1,47 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { getRazorpayKeys } from "../lib/razorpay";
 import {
+  getPaymentMode,
   getPaymentProviderName,
   isFakePaymentOrderId,
   isFakePaymentProvider,
 } from "../lib/paymentProvider";
+
+describe("Razorpay key mode", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  function useKey(nodeEnv: string, keyId: string) {
+    vi.stubEnv("NODE_ENV", nodeEnv);
+    vi.stubEnv("PAYMENT_PROVIDER", "razorpay");
+    vi.stubEnv("RAZORPAY_KEY_ID", keyId);
+    vi.stubEnv("RAZORPAY_KEY_SECRET", "made-up-secret");
+  }
+
+  it("accepts a live key in production only", () => {
+    useKey("production", "rzp_live_abc123");
+    expect(getRazorpayKeys()?.keyId).toBe("rzp_live_abc123");
+    expect(getPaymentMode()).toBe("live");
+
+    for (const nodeEnv of ["development", "test", ""]) {
+      useKey(nodeEnv, "rzp_live_abc123");
+      expect(getRazorpayKeys()).toBeNull();
+      expect(getPaymentMode()).toBe("off");
+    }
+  });
+
+  it("reports test keys as test payments, also in production", () => {
+    for (const nodeEnv of ["development", "production"]) {
+      useKey(nodeEnv, "rzp_test_abc123");
+      expect(getPaymentMode()).toBe("test");
+    }
+  });
+
+  it("treats an unknown key as no key", () => {
+    useKey("production", "abc123");
+    expect(getRazorpayKeys()).toBeNull();
+    expect(getPaymentMode()).toBe("off");
+  });
+});
 
 describe("payment provider selection", () => {
   it("defaults to Razorpay when PAYMENT_PROVIDER is unset or razorpay", () => {
