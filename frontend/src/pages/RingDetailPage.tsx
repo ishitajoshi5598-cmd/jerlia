@@ -12,7 +12,7 @@ import { PairItWithSection, PromiseSection, TimelineSection } from "../component
 import { RingGallery } from "../components/RingGallery";
 import { RingFacts, RingDisclosure, type RingFact } from "../components/RingFacts";
 import {
-  ChipPicker,
+  CaratPicker,
   MetalPicker,
   MetalPurityPicker,
   SizePicker,
@@ -848,6 +848,8 @@ export function RingDetailPage() {
       : []),
     { label: "Weight", value: `About ${product.weightGrams} g` },
   ];
+  // A ring sold in one metal still shows its purities as discs of that metal.
+  const ringMetal = { value: product.metal, label: formatMetal(product.metal), priceAdjustment: 0 };
   const pairs = product.pairsWith ?? [];
   const stoneSize = stoneSizeMm(
     product.shape,
@@ -971,17 +973,21 @@ export function RingDetailPage() {
                   />
                 ) : null}
                 {!metalGroup && purityGroup && selectedPurityOption ? (
-                  <ChipPicker
-                    label={purityGroup.label || "Purity"}
-                    options={purityOptions}
-                    selected={selectedPurityOption.value}
-                    onSelect={(value) => selectOption("PURITY", value)}
-                    describe={describeOption}
+                  <MetalPurityPicker
+                    choices={metalChoices([ringMetal], purityOptions)}
+                    metal={ringMetal}
+                    purity={selectedPurityOption}
+                    onSelect={(_, purity) => selectOption("PURITY", purity)}
+                    swatch={swatchForOption}
+                    describe={({ purity }) =>
+                      `${purity.label} ${ringMetal.label.toLowerCase()}${adjustmentSuffix(purity.priceAdjustment)}`
+                    }
                   />
                 ) : null}
                 {caratGroup && selectedCaratOption ? (
-                  <ChipPicker
-                    label={caratGroup.label || "Carat"}
+                  <CaratPicker
+                    shape={product.shape}
+                    stone={product.stone}
                     note={stoneSize ? `about ${formatStoneSize(stoneSize)}` : null}
                     options={caratOptions}
                     selected={selectedCaratOption.value}

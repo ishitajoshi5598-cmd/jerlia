@@ -50,7 +50,8 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   // Options are full-width button grids with thumb-sized targets.
   const pickers = read("src/components/RingOptionPickers.tsx");
   assert.match(page, /<MetalPicker/);
-  assert.match(page, /<ChipPicker/);
+  assert.match(page, /<MetalPurityPicker/);
+  assert.match(page, /<CaratPicker/);
   assert.match(page, /<SizePicker/);
   assert.match(pickers, /aria-label="Metal colour"/);
   assert.match(pickers, /min-h-\[48px\]/);
