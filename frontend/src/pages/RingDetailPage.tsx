@@ -1355,7 +1355,7 @@ export function RingDetailPage() {
 
       {/* Buy bar: price, what is chosen and the next step */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-blue/40 bg-paper px-4 pt-3 shadow-float transition-[transform,visibility] duration-200 ${
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-blue/40 bg-paper px-4 pt-3 shadow-float transition-[transform,visibility] duration-200 ${
           buyButtonsVisible
             ? "invisible translate-y-full"
             : footerVisible

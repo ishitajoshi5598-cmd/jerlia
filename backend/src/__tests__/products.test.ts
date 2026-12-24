@@ -58,6 +58,36 @@ describe("Products API", () => {
     expect(search.body.items[0].slug).toBe("beta-emerald-halo");
   });
 
+  it("searches by the start of any word, including stone, shape, style and metal", async () => {
+    const slugs = async (search: string) => {
+      const res = await request(app).get("/api/products").query({ search }).expect(200);
+      return (res.body.items as ProductSummary[]).map((item) => item.slug);
+    };
+    expect(await slugs("dia")).toEqual(["alpha-diamond-solitaire"]);
+    expect(await slugs("marq")).toEqual(["gamma-ruby-band"]);
+    expect(await slugs("yellow gold ring")).toContain("alpha-diamond-solitaire");
+    expect(await slugs("zzzz")).toEqual([]);
+  });
+
+  it("suggests terms and rings while typing, without inactive rings", async () => {
+    const res = await request(app).get("/api/products/suggest?q=dia").expect(200);
+    expect(res.body.terms).toEqual([
+      { kind: "stone", value: "DIAMOND", label: "Diamond", count: 1 },
+    ]);
+    expect(res.body.total).toBe(1);
+    expect(res.body.rings[0]).toMatchObject({ slug: "alpha-diamond-solitaire" });
+    expect(Object.keys(res.body.rings[0]).sort()).toEqual(
+      ["basePrice", "id", "imageUrl", "name", "shape", "slug"]
+    );
+
+    // Delta is the only oval ring and is not on sale.
+    const oval = await request(app).get("/api/products/suggest?q=oval").expect(200);
+    expect(oval.body).toEqual({ terms: [], rings: [], total: 0 });
+
+    await request(app).get("/api/products/suggest?q=").expect(400);
+    await request(app).get(`/api/products/suggest?q=${"a".repeat(101)}`).expect(400);
+  });
+
   it("filters by shape (active products only, optional and case-sensitive enum)", async () => {
     const pear = await request(app).get("/api/products?shape=PEAR").expect(200);
     expect(pear.body.total).toBe(1);

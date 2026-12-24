@@ -15,6 +15,7 @@ import {
 } from "../lib/catalog";
 import { usePrefersReducedMotion } from "../lib/usePrefersReducedMotion";
 import { API_BASE } from "../lib/apiBase";
+import { SearchBox } from "./SearchBox";
 import { ShapeIcon } from "./ShapeIcon";
 import { StyleIcon } from "./StyleIcon";
 import { CartDrawer } from "./CartDrawer";
@@ -164,7 +165,6 @@ export function Header() {
   });
   const [navContent, setNavContent] = useState<HomeContent>(DEFAULT_HOME_CONTENT);
   const [searchOpen, setSearchOpen] = useState(false);
-  const [query, setQuery] = useState("");
   const [count, setCount] = useState(() => cartCount(readCart()));
   const previousCountRef = useRef(count);
   const [cartOpen, setCartOpen] = useState(false);
@@ -360,10 +360,7 @@ export function Header() {
     };
   }, [cartOpen, loadCart]);
 
-  function onSearchSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    const q = query.trim();
-    navigate(q ? `/rings?search=${encodeURIComponent(q)}` : "/rings");
+  function closeSearch() {
     setSearchOpen(false);
     setMenuOpen(false);
   }
@@ -908,23 +905,9 @@ export function Header() {
       </div>
 
       {searchOpen && (
-        <div className="border-t border-line bg-white">
+        <div id="site-search" className="relative border-t border-line bg-white">
           <div className="container-page py-4">
-            <form onSubmit={onSearchSubmit} className="flex max-w-2xl gap-2" role="search">
-              <label htmlFor="header-search" className="sr-only">Search rings</label>
-              <input
-                id="header-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search rings"
-                className="input-base"
-                autoFocus
-              />
-              <button type="submit" className="btn-primary shrink-0 px-5">
-                Search
-              </button>
-            </form>
+            <SearchBox id="header-search" floating onDone={closeSearch} />
           </div>
         </div>
       )}
@@ -964,33 +947,9 @@ export function Header() {
             aria-label="Mobile"
           >
             {/* 1. Search */}
-            <form
-              role="search"
-              onSubmit={onSearchSubmit}
-              className="mt-4 flex gap-2"
-            >
-              <label htmlFor="mobile-menu-search" className="sr-only">
-                Search rings
-              </label>
-              <input
-                id="mobile-menu-search"
-                type="search"
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Search rings"
-                className="min-h-[48px] w-full flex-1 border border-field bg-white px-4 text-sm text-midnight placeholder:text-stone"
-              />
-              <button
-                type="submit"
-                aria-label="Search"
-                className="inline-flex h-12 w-12 shrink-0 items-center justify-center border border-field text-blue transition-colors hover:border-blue hover:bg-blue hover:text-paper"
-              >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.25" strokeLinecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="6.5" />
-                  <path d="m16 16 4 4" />
-                </svg>
-              </button>
-            </form>
+            <div className="mt-4">
+              <SearchBox id="mobile-menu-search" onDone={closeSearch} />
+            </div>
 
             {/* 2-3. Main groups with smooth open/close */}
             {mobileGroups.map((group) => {

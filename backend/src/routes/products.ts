@@ -1,8 +1,9 @@
 import { Router } from "express";
 import { Prisma, Style } from "@prisma/client";
+import { loadSearchableRings, matchRings, matchTerms } from "../lib/productSearch";
 import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
-import { productListQuerySchema, productSlugSchema } from "./productSchemas";
+import { productListQuerySchema, productSlugSchema, productSuggestQuerySchema } from "./productSchemas";
 
 import { productCaratWhere, productMetalWhere } from "../lib/productFilters";
 import { publicProductSelect as listSelect } from "../lib/productSelect";
@@ -13,20 +14,13 @@ productsRouter.get("/", async (req, res, next) => {
   try {
     const q = productListQuerySchema.parse(req.query);
 
-    const orSearch = q.search
-      ? [
-          { name: { contains: q.search, mode: "insensitive" as const } },
-          { description: { contains: q.search, mode: "insensitive" as const } },
-          ...(["SOLITAIRE", "HALO", "BAND", "VINTAGE", "STACKABLE"].includes(q.search.toUpperCase())
-            ? [{ style: q.search.toUpperCase() as Style }]
-            : []),
-        ]
-      : null;
-
     const andClauses: Prisma.ProductWhereInput[] = [];
     if (q.metal) andClauses.push(productMetalWhere(q.metal));
     if (q.carat) andClauses.push(productCaratWhere(q.carat));
-    if (orSearch) andClauses.push({ OR: orSearch });
+    if (q.search) {
+      const found = matchRings(await loadSearchableRings(), q.search);
+      andClauses.push({ id: { in: found.map((ring) => ring.id) } });
+    }
 
     const where: Prisma.ProductWhereInput = {
       isActive: true,
@@ -66,6 +60,42 @@ productsRouter.get("/", async (req, res, next) => {
     const totalPages = Math.max(1, Math.ceil(total / limit));
 
     res.json({ items, total, page, totalPages });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const SUGGESTED_RINGS = 5;
+
+// What the search box shows while a customer types.
+productsRouter.get("/suggest", async (req, res, next) => {
+  try {
+    const { q } = productSuggestQuerySchema.parse(req.query);
+    const rings = await loadSearchableRings();
+    const found = matchRings(rings, q);
+    const ids = found.slice(0, SUGGESTED_RINGS).map((ring) => ring.id);
+    const details = await prisma.product.findMany({
+      where: { id: { in: ids } },
+      select: {
+        id: true,
+        name: true,
+        slug: true,
+        basePrice: true,
+        shape: true,
+        images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
+      },
+    });
+    const byId = new Map(details.map((ring) => [ring.id, ring]));
+    res.json({
+      terms: matchTerms(rings, q),
+      rings: ids.flatMap((id) => {
+        const ring = byId.get(id);
+        if (!ring) return [];
+        const { images, ...rest } = ring;
+        return [{ ...rest, imageUrl: images[0]?.url ?? null }];
+      }),
+      total: found.length,
+    });
   } catch (err) {
     next(err);
   }
