@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
 import { useAdminAuth } from "../../lib/adminAuth";
@@ -351,6 +352,16 @@ export function AdminSettingsPage() {
         on each order when the customer checks out, and the server calculates the Razorpay amount
         from them.
       </p>
+
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border border-line bg-paper p-5">
+        <div>
+          <h2 className="font-serif text-2xl text-midnight">Pages</h2>
+          <p className="mt-1 text-sm text-midnight">Add your own pages to the shop.</p>
+        </div>
+        <Link to="/admin/settings/pages" className="admin-btn-secondary">
+          Manage pages
+        </Link>
+      </div>
 
       {loading && <p className="mt-8 text-sm text-midnight">Loading checkout settings…</p>}
 

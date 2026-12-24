@@ -51,6 +51,8 @@ export function adminParentPath(pathname: string): string {
   if (/^\/admin\/products\/[^/]+/.test(pathname)) return "/admin/products";
   if (/^\/admin\/customers\/[^/]+/.test(pathname)) return "/admin/customers";
   if (/^\/admin\/policies\/[^/]+/.test(pathname)) return "/admin/policies";
+  if (/^\/admin\/settings\/pages\/[^/]+/.test(pathname)) return "/admin/settings/pages";
+  if (pathname === "/admin/settings/pages") return "/admin/settings";
   return "/admin";
 }
 

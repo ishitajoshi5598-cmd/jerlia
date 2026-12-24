@@ -62,11 +62,18 @@ seoRouter.get("/robots.txt", (_req, res) => {
 
 seoRouter.get("/sitemap.xml", async (_req, res, next) => {
   try {
-    const products = await prisma.product.findMany({
-      where: { isActive: true },
-      select: { slug: true, createdAt: true },
-      orderBy: { createdAt: "desc" },
-    });
+    const [products, customPages] = await Promise.all([
+      prisma.product.findMany({
+        where: { isActive: true },
+        select: { slug: true, createdAt: true },
+        orderBy: { createdAt: "desc" },
+      }),
+      prisma.customPage.findMany({
+        where: { isPublished: true },
+        select: { slug: true, updatedAt: true },
+        orderBy: { id: "asc" },
+      }),
+    ]);
 
     const base = siteUrl();
     const newest = products[0]?.createdAt.toISOString().slice(0, 10);
@@ -76,6 +83,10 @@ seoRouter.get("/sitemap.xml", async (_req, res, next) => {
           ? { loc: `${base}/rings`, lastmod: newest }
           : { loc: `${base}${pagePath === "/" ? "/" : pagePath}` }
       ),
+      ...customPages.map((page) => ({
+        loc: `${base}/pages/${encodeURIComponent(page.slug)}`,
+        lastmod: page.updatedAt.toISOString().slice(0, 10),
+      })),
       ...products.map((product) => ({
         loc: `${base}/rings/${encodeURIComponent(product.slug)}`,
         lastmod: product.createdAt.toISOString().slice(0, 10),

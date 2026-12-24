@@ -192,6 +192,23 @@ const hsCodeSchema = z
   .trim()
   .regex(/^\d{4,10}$/, "HS code must be 4 to 10 digits");
 
+const detailBoxesSchema = z
+  .array(
+    z.object({
+      title: z
+        .string()
+        .trim()
+        .min(1, "Each box needs a title")
+        .max(80, "Box titles must be 80 characters or fewer"),
+      text: z
+        .string()
+        .trim()
+        .min(1, "Each box needs some text")
+        .max(2000, "Box text must be 2000 characters or fewer"),
+    })
+  )
+  .max(10, "Add up to 10 boxes");
+
 const productFields = {
   name: z.string().trim().min(1, "Name is required").max(200),
   slug: slugSchema,
@@ -206,6 +223,7 @@ const productFields = {
   hsCode: hsCodeSchema,
   onHandImageUrl: nullableProductImageUrl.optional(),
   videoUrl: nullableProductVideoUrl.optional(),
+  detailBoxes: detailBoxesSchema,
   badge: nullableProductBadge.optional(),
   compareAtPriceDollars: nullableDollars("Compare-at price").optional(),
   isFeatured: z.boolean(),
@@ -236,6 +254,7 @@ export const createProductSchema = z.object({
   hsCode: productFields.hsCode.optional().default("7113"),
   onHandImageUrl: productFields.onHandImageUrl,
   videoUrl: productFields.videoUrl,
+  detailBoxes: productFields.detailBoxes.optional().default([]),
   badge: productFields.badge,
   compareAtPriceDollars: productFields.compareAtPriceDollars,
   isFeatured: productFields.isFeatured.optional().default(false),
@@ -263,6 +282,7 @@ export const updateProductSchema = z
     hsCode: productFields.hsCode.optional(),
     onHandImageUrl: productFields.onHandImageUrl,
     videoUrl: productFields.videoUrl,
+    detailBoxes: productFields.detailBoxes.optional(),
     badge: productFields.badge,
     compareAtPriceDollars: productFields.compareAtPriceDollars,
     isFeatured: productFields.isFeatured.optional(),

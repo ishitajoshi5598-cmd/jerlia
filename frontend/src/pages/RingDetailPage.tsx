@@ -1234,6 +1234,11 @@ export function RingDetailPage() {
 
         <div className="container-page">
           <RingFacts description={product.description} facts={facts}>
+            {product.detailBoxes?.map((box, index) => (
+              <RingDisclosure key={index} title={box.title}>
+                <p className="whitespace-pre-line break-words">{box.text}</p>
+              </RingDisclosure>
+            ))}
             <RingDisclosure title="Care">
               <p>
                 Keep your ring away from harsh chemicals, lotions and perfume, and remove it before

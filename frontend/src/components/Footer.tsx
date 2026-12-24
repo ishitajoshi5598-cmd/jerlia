@@ -1,4 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
+import { fetchFooterPages, type CustomPageLink } from "../lib/customPageApi";
 import { JerliaMark } from "./graphics/JerliaMark";
 import { NewsletterForm } from "./NewsletterForm";
 
@@ -38,6 +40,22 @@ const linkClass =
 export function Footer() {
   const { pathname } = useLocation();
   const flush = pathname === "/";
+  const [ownPages, setOwnPages] = useState<CustomPageLink[]>([]);
+
+  useEffect(() => {
+    let current = true;
+    void fetchFooterPages().then((pages) => {
+      if (current) setOwnPages(pages);
+    });
+    return () => {
+      current = false;
+    };
+  }, []);
+
+  const smallLinks = [
+    ...SMALL_LINKS,
+    ...ownPages.map((page) => ({ to: `/pages/${page.slug}`, label: page.title })),
+  ];
   return (
     <footer className={`${flush ? "" : "mt-20 md:mt-28"} on-dark bg-midnight text-paper`}>
       <div className="container-page pb-8 pt-14 md:pt-20">
@@ -81,7 +99,7 @@ export function Footer() {
             <span className="font-display text-xl leading-none">Jerlia</span>
           </Link>
           <ul className="flex flex-wrap gap-x-6 md:ml-auto">
-            {SMALL_LINKS.map((link) => (
+            {smallLinks.map((link) => (
               <li key={link.to}>
                 <Link to={link.to} className={`${linkClass} text-[13px]`}>
                   {link.label}

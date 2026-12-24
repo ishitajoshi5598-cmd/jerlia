@@ -144,6 +144,7 @@ export type AdminProduct = {
   hsCode: string;
   onHandImageUrl: string | null;
   videoUrl: string | null;
+  detailBoxes: { title: string; text: string }[];
   badge: "NEW" | "BEST_SELLER" | "LIMITED" | null;
   compareAtPrice: number | null;
   isFeatured: boolean;
@@ -484,6 +485,43 @@ export type AdminStoreSettings = {
   ringPageSections: AdminRingPageSections;
   updatedAt: string;
 };
+
+export type AdminCustomPageInput = {
+  slug: string;
+  title: string;
+  description: string | null;
+  content: string;
+  isPublished: boolean;
+  showInFooter: boolean;
+};
+
+export type AdminCustomPage = AdminCustomPageInput & { id: number; updatedAt: string };
+
+export async function adminListPages(): Promise<AdminCustomPage[]> {
+  return (await adminRequest<{ pages: AdminCustomPage[] }>("/api/admin/pages")).pages;
+}
+
+export async function adminGetPage(id: string): Promise<AdminCustomPage> {
+  const path = `/api/admin/pages/${encodeURIComponent(id)}`;
+  return (await adminRequest<{ page: AdminCustomPage }>(path)).page;
+}
+
+/** Creates the page when there is no id yet. */
+export async function adminSavePage(
+  id: string | null,
+  input: AdminCustomPageInput,
+  csrfToken: string
+): Promise<void> {
+  await adminRequest(id ? `/api/admin/pages/${encodeURIComponent(id)}` : "/api/admin/pages", {
+    method: id ? "PATCH" : "POST",
+    csrfToken,
+    body: input,
+  });
+}
+
+export async function adminDeletePage(id: string, csrfToken: string): Promise<void> {
+  await adminRequest(`/api/admin/pages/${encodeURIComponent(id)}`, { method: "DELETE", csrfToken });
+}
 
 export type AdminPolicyPage = {
   slug: string;

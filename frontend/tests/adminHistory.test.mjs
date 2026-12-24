@@ -46,6 +46,7 @@ test("editors register with the unsaved-changes guard", () => {
     "src/pages/admin/AdminHomePage.tsx",
     "src/pages/admin/AdminSettingsPage.tsx",
     "src/pages/admin/AdminPolicyEditPage.tsx",
+    "src/pages/admin/AdminPageEditPage.tsx",
   ]) {
     const source = read(page);
     assert.match(source, /useUnsavedChanges\(/, `${page} should use the leave guard`);

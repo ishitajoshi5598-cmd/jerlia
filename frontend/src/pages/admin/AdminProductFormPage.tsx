@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
 import { VideoUploadField } from "./AdminFormFields";
+import { DetailBoxesEditor, newDetailBox, type DetailBoxForm } from "./DetailBoxesEditor";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { useUnsavedChanges } from "../../lib/adminLeave";
 import {
@@ -187,6 +188,7 @@ export function AdminProductFormPage() {
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
+  const [detailBoxes, setDetailBoxes] = useState<DetailBoxForm[]>([]);
   const [basePrice, setBasePrice] = useState("");
   const [metal, setMetal] = useState<string>(METAL_OPTIONS[0].value);
   const [purity, setPurity] = useState("18K");
@@ -221,7 +223,7 @@ export function AdminProductFormPage() {
   const [onHandUploadError, setOnHandUploadError] = useState<string | null>(null);
   const clearLeaveGuard = useUnsavedChanges(
     {
-      name, slug, description, basePrice, metal, purity, stone, shape, style,
+      name, slug, description, detailBoxes, basePrice, metal, purity, stone, shape, style,
       weightGrams, hsCode, onHandImageUrl, videoUrl, badge, compareAtPrice, isFeatured,
       isActive, madeToOrder, dispatchDays, images, variants, optionGroups, pairIds,
     },
@@ -241,6 +243,7 @@ export function AdminProductFormPage() {
         setName(p.name);
         setSlug(p.slug);
         setDescription(p.description);
+        setDetailBoxes(p.detailBoxes.map((box) => newDetailBox(box.title, box.text)));
         setBasePrice(centsToDollarInput(p.basePrice));
         setMetal(p.metal);
         setPurity(p.purity);
@@ -424,6 +427,8 @@ export function AdminProductFormPage() {
       return "Slug must be lowercase letters, numbers and single hyphens.";
     }
     if (!description.trim()) return "Description is required.";
+    const unfinished = detailBoxes.findIndex((box) => !box.title.trim() || !box.text.trim());
+    if (unfinished >= 0) return `Box ${unfinished + 1} needs a title and text, or remove it.`;
     if (!/^\d+(\.\d{1,2})?$/.test(basePrice.trim())) {
       return "Base price must be a dollar amount, e.g. 1250.00.";
     }
@@ -514,6 +519,7 @@ export function AdminProductFormPage() {
         name: name.trim(),
         slug: slug.trim(),
         description: description.trim(),
+        detailBoxes: detailBoxes.map((box) => ({ title: box.title.trim(), text: box.text.trim() })),
         basePriceDollars: basePrice.trim(),
         metal,
         purity: purity.trim(),
@@ -658,6 +664,7 @@ export function AdminProductFormPage() {
               className={inputClass}
             />
           </div>
+          <DetailBoxesEditor boxes={detailBoxes} onChange={setDetailBoxes} />
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
             <div>
               <label htmlFor="product-metal" className={labelClass}>Metal</label>

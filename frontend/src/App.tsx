@@ -51,6 +51,13 @@ const AdminJobCardPage = lazy(() =>
 const AdminSettingsPage = lazy(() =>
   import("./pages/admin/AdminSettingsPage").then((m) => ({ default: m.AdminSettingsPage }))
 );
+const CustomPage = lazy(() => import("./pages/CustomPage").then((m) => ({ default: m.CustomPage })));
+const AdminPagesPage = lazy(() =>
+  import("./pages/admin/AdminPagesPage").then((m) => ({ default: m.AdminPagesPage }))
+);
+const AdminPageEditPage = lazy(() =>
+  import("./pages/admin/AdminPageEditPage").then((m) => ({ default: m.AdminPageEditPage }))
+);
 const AdminPoliciesPage = lazy(() =>
   import("./pages/admin/AdminPoliciesPage").then((m) => ({ default: m.AdminPoliciesPage }))
 );
@@ -100,6 +107,7 @@ export default function App() {
         <Route path="/privacy" element={<PrivacyPage />} />
         <Route path="/ring-size-guide" element={<RingSizeGuidePage />} />
         <Route path="/about" element={<AboutPage />} />
+        <Route path="/pages/:slug" element={<CustomPage />} />
         <Route path="/track" element={<TrackPage />} />
         <Route path="/track/:token" element={<TrackPage />} />
 
@@ -126,6 +134,9 @@ export default function App() {
             <Route path="analytics" element={<AdminAnalyticsPage />} />
             <Route path="home" element={<AdminHomePage />} />
             <Route path="settings" element={<AdminSettingsPage />} />
+            <Route path="settings/pages" element={<AdminPagesPage />} />
+            <Route path="settings/pages/new" element={<AdminPageEditPage />} />
+            <Route path="settings/pages/:id" element={<AdminPageEditPage />} />
             <Route path="policies" element={<AdminPoliciesPage />} />
             <Route path="policies/:slug" element={<AdminPolicyEditPage />} />
           </Route>

@@ -118,6 +118,8 @@ test("private pages always pass noindex", () => {
     "src/pages/admin/AdminProductsPage.tsx",
     "src/pages/admin/AdminOrdersPage.tsx",
     "src/pages/admin/AdminSettingsPage.tsx",
+    "src/pages/admin/AdminPagesPage.tsx",
+    "src/pages/admin/AdminPageEditPage.tsx",
   ];
   for (const file of privatePages) {
     assert.match(read(file), /noindex: true/, file);
@@ -135,6 +137,7 @@ test("public pages declare a canonical path", () => {
     "src/pages/AboutPage.tsx",
     "src/pages/RingSizeGuidePage.tsx",
     "src/components/PolicyPage.tsx",
+    "src/pages/CustomPage.tsx",
     "src/pages/RingDetailPage.tsx",
   ];
   for (const file of publicPages) {

@@ -579,6 +579,26 @@ describe("Admin panel API", () => {
       await patchProduct({ videoUrl: null }).expect(200);
       await patchProduct({ badge: "SALE" }).expect(400);
 
+      // Extra detail boxes keep their order, are public, and can be cleared.
+      const boxes = [
+        { title: "Stone origin", text: "Grown in a laboratory." },
+        { title: "Packaging", text: "Arrives in a ring box." },
+      ];
+      const withBoxes = await patchProduct({ detailBoxes: boxes }).expect(200);
+      expect(withBoxes.body.product.detailBoxes).toEqual(boxes);
+      const boxedDetail = await request(app)
+        .get(`/api/products/${withBoxes.body.product.slug}`)
+        .expect(200);
+      expect(boxedDetail.body.product.detailBoxes).toEqual(boxes);
+      // Leaving the field out changes nothing.
+      const untouched = await patchProduct({ badge: "NEW" }).expect(200);
+      expect(untouched.body.product.detailBoxes).toEqual(boxes);
+      await patchProduct({ detailBoxes: [{ title: "", text: "x" }] }).expect(400);
+      await patchProduct({ detailBoxes: [{ title: "x", text: " " }] }).expect(400);
+      await patchProduct({ detailBoxes: Array(11).fill(boxes[0]) }).expect(400);
+      const noBoxes = await patchProduct({ detailBoxes: [] }).expect(200);
+      expect(noBoxes.body.product.detailBoxes).toEqual([]);
+
       // Explicit nulls clear optional fields.
       const cleared = await patchProduct({
         onHandImageUrl: null,

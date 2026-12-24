@@ -141,6 +141,8 @@ model Product {
   onHandImageUrl  String?
   // Optional MP4 of the ring turning once, shown in the ring page gallery.
   videoUrl        String?
+  // Extra title and text boxes the owner adds, shown on the ring page in order.
+  detailBoxes     Json             @default("[]")
   badge           ProductBadge?
   compareAtPrice  Int?
   isFeatured      Boolean          @default(false)
@@ -405,6 +407,19 @@ model StoreVisit {
 model InvoiceSequence {
   financialYear String @id
   lastNumber    Int
+}
+
+/// Pages the owner adds in Settings, shown at /pages/<slug> once published.
+model CustomPage {
+  id           Int      @id @default(autoincrement())
+  slug         String   @unique
+  title        String
+  description  String?
+  content      String
+  isPublished  Boolean  @default(false)
+  showInFooter Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
 }
 
 model PolicyPage {

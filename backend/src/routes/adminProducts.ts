@@ -29,6 +29,7 @@ const adminProductSelect = {
   hsCode: true,
   onHandImageUrl: true,
   videoUrl: true,
+  detailBoxes: true,
   badge: true,
   compareAtPrice: true,
   isFeatured: true,
@@ -286,6 +287,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         hsCode: input.hsCode,
         onHandImageUrl: input.onHandImageUrl ?? null,
         videoUrl: input.videoUrl ?? null,
+        detailBoxes: input.detailBoxes,
         badge: input.badge ?? null,
         compareAtPrice,
         isFeatured: input.isFeatured,
@@ -383,6 +385,7 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     if (input.hsCode !== undefined) updateData.hsCode = input.hsCode;
     if (input.onHandImageUrl !== undefined) updateData.onHandImageUrl = input.onHandImageUrl;
     if (input.videoUrl !== undefined) updateData.videoUrl = input.videoUrl;
+    if (input.detailBoxes !== undefined) updateData.detailBoxes = input.detailBoxes;
     if (input.badge !== undefined) updateData.badge = input.badge;
     if (input.compareAtPriceDollars !== undefined) updateData.compareAtPrice = input.compareAtPriceDollars;
     if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;

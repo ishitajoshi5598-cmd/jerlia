@@ -15,6 +15,7 @@ import { adminOrderPhotosRouter } from "./routes/adminOrderPhotos";
 import { adminWorkshopRouter } from "./routes/adminWorkshop";
 import { adminSettingsRouter } from "./routes/adminSettings";
 import { adminPoliciesRouter, policiesRouter } from "./routes/policies";
+import { adminCustomPagesRouter, customPagesRouter } from "./routes/customPages";
 import { adminUploadsRouter } from "./routes/adminUploads";
 import { homeRouter, aboutRouter, shapesRouter } from "./routes/home";
 import { newsletterRouter } from "./routes/newsletter";
@@ -70,6 +71,7 @@ export function createApp() {
   app.use("/api/cart", cartRouter);
   app.use("/api/settings", settingsRouter);
   app.use("/api/policies", policiesRouter);
+  app.use("/api/pages", customPagesRouter);
   app.use("/api/orders", ordersRouter);
   app.use("/api/track", trackingRouter);
   app.use("/api/home", homeRouter);
@@ -85,6 +87,7 @@ export function createApp() {
   app.use("/api/admin/workshop", requireAdmin, adminWorkshopRouter);
   app.use("/api/admin/settings", requireAdmin, adminSettingsRouter);
   app.use("/api/admin/policies", requireAdmin, adminPoliciesRouter);
+  app.use("/api/admin/pages", requireAdmin, adminCustomPagesRouter);
   app.use("/api/admin/uploads", requireAdmin, adminUploadsRouter);
   app.use("/api/admin/home", requireAdmin, adminHomeRouter);
   app.use("/api/admin/reviews", requireAdmin, adminReviewsRouter);

@@ -163,7 +163,15 @@ const NAV: NavItem[] = [
       { label: "Policies", to: "/admin/policies" },
     ],
   },
-  { label: "Settings", to: "/admin/settings", icon: "settings" },
+  {
+    label: "Settings",
+    to: "/admin/settings",
+    icon: "settings",
+    sub: [
+      { label: "Store settings", to: "/admin/settings" },
+      { label: "Pages", to: "/admin/settings/pages" },
+    ],
+  },
 ];
 
 const QUICK_LINKS = [
