@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ResponsiveImage } from "./ResponsiveImage";
+import { RingSpin } from "./RingSpin";
 import { ShapeIcon } from "./ShapeIcon";
 import type { ProductImage } from "../lib/types";
 
@@ -8,11 +9,14 @@ const FIRST_PHOTOS = 4;
 type Props = {
   images: ProductImage[];
   shape: string | null;
+  name: string;
+  /** A film of the ring turning, shown with the photos. */
+  videoUrl?: string | null;
   onOpen: (index: number) => void;
 };
 
 /** Phones swipe through the photos; computers see several large ones at once. */
-export function RingGallery({ images, shape, onOpen }: Props) {
+export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
   const strip = useRef<HTMLDivElement | null>(null);
   const [current, setCurrent] = useState(0);
   const [showAll, setShowAll] = useState(false);
@@ -24,6 +28,14 @@ export function RingGallery({ images, shape, onOpen }: Props) {
     strip.current?.scrollTo({ left: 0, behavior: "instant" });
   }, [images]);
 
+  if (images.length === 0 && videoUrl) {
+    return (
+      <div className="-mx-5 aspect-square sm:-mx-8 lg:mx-0">
+        <RingSpin src={videoUrl} name={name} canDrag />
+      </div>
+    );
+  }
+
   if (images.length === 0) {
     return (
       <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-4 bg-mist text-blue lg:aspect-square">
@@ -33,6 +45,7 @@ export function RingGallery({ images, shape, onOpen }: Props) {
     );
   }
 
+  const slides = images.length + (videoUrl ? 1 : 0);
   const shown = showAll ? images : images.slice(0, FIRST_PHOTOS);
   return (
     <>
@@ -49,34 +62,40 @@ export function RingGallery({ images, shape, onOpen }: Props) {
           className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-mist"
         >
           {images.map((image, index) => (
-            <button
-              key={`${image.url}-${index}`}
-              type="button"
-              onClick={() => onOpen(index)}
-              aria-label={`Enlarge photo ${index + 1}: ${image.altText}`}
-              className="aspect-square w-full shrink-0 snap-center snap-always sm:aspect-[4/3]"
-            >
-              <ResponsiveImage
-                src={image.url}
-                alt={image.altText}
-                width={1000}
-                height={1000}
-                sizes="100vw"
-                loading={index === 0 ? "eager" : "lazy"}
-                className="h-full w-full object-cover"
-              />
-            </button>
+            <Fragment key={`${image.url}-${index}`}>
+              <button
+                type="button"
+                onClick={() => onOpen(index)}
+                aria-label={`Enlarge photo ${index + 1}: ${image.altText}`}
+                className="aspect-square w-full shrink-0 snap-center snap-always sm:aspect-[4/3]"
+              >
+                <ResponsiveImage
+                  src={image.url}
+                  alt={image.altText}
+                  width={1000}
+                  height={1000}
+                  sizes="100vw"
+                  loading={index === 0 ? "eager" : "lazy"}
+                  className="h-full w-full object-cover"
+                />
+              </button>
+              {index === 0 && videoUrl ? (
+                <div className="aspect-square w-full shrink-0 snap-center snap-always sm:aspect-[4/3]">
+                  <RingSpin src={videoUrl} name={name} canDrag={false} />
+                </div>
+              ) : null}
+            </Fragment>
           ))}
         </div>
-        {images.length > 1 ? (
+        {slides > 1 ? (
           <>
             <span className="pointer-events-none absolute bottom-4 right-4 bg-midnight/85 px-2.5 py-1 text-[13px] font-medium tabular-nums text-paper">
-              {current + 1} / {images.length}
+              {current + 1} / {slides}
             </span>
             <div className="flex gap-1 px-5 pt-2 sm:px-8" aria-hidden="true">
-              {images.map((image, index) => (
+              {Array.from({ length: slides }, (_, index) => (
                 <span
-                  key={`${image.url}-${index}`}
+                  key={index}
                   className={`h-[3px] flex-1 transition-colors ${
                     index === current ? "bg-blue" : "bg-line"
                   }`}
@@ -88,6 +107,11 @@ export function RingGallery({ images, shape, onOpen }: Props) {
       </div>
 
       <div className="hidden lg:block">
+        {videoUrl ? (
+          <div className="mb-2 aspect-square">
+            <RingSpin src={videoUrl} name={name} canDrag />
+          </div>
+        ) : null}
         <div className="grid grid-cols-2 gap-2">
           {shown.map((image, index) => {
             const wide = index === 0 && shown.length % 2 === 1;

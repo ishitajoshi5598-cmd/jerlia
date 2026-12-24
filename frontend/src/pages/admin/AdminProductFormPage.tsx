@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
+import { VideoUploadField } from "./AdminFormFields";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { useUnsavedChanges } from "../../lib/adminLeave";
 import {
@@ -195,6 +196,7 @@ export function AdminProductFormPage() {
   const [weightGrams, setWeightGrams] = useState("");
   const [hsCode, setHsCode] = useState("7113");
   const [onHandImageUrl, setOnHandImageUrl] = useState<string | null>(null);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [badge, setBadge] = useState("");
   const [compareAtPrice, setCompareAtPrice] = useState("");
   const [isFeatured, setIsFeatured] = useState(false);
@@ -220,7 +222,7 @@ export function AdminProductFormPage() {
   const clearLeaveGuard = useUnsavedChanges(
     {
       name, slug, description, basePrice, metal, purity, stone, shape, style,
-      weightGrams, hsCode, onHandImageUrl, badge, compareAtPrice, isFeatured,
+      weightGrams, hsCode, onHandImageUrl, videoUrl, badge, compareAtPrice, isFeatured,
       isActive, madeToOrder, dispatchDays, images, variants, optionGroups, pairIds,
     },
     !loading
@@ -248,6 +250,7 @@ export function AdminProductFormPage() {
         setWeightGrams(p.weightGrams);
         setHsCode(p.hsCode);
         setOnHandImageUrl(p.onHandImageUrl ?? null);
+        setVideoUrl(p.videoUrl ?? null);
         setBadge(p.badge ?? "");
         setCompareAtPrice(p.compareAtPrice === null ? "" : centsToDollarInput(p.compareAtPrice));
         setIsFeatured(p.isFeatured);
@@ -520,6 +523,7 @@ export function AdminProductFormPage() {
         weightGrams: weightGrams.trim(),
         hsCode: hsCode.trim(),
         onHandImageUrl: onHandImageUrl || null,
+        videoUrl,
         badge: badge || null,
         compareAtPriceDollars: compareAtPrice.trim() || null,
         isFeatured,
@@ -1155,6 +1159,19 @@ export function AdminProductFormPage() {
                   {onHandUploadError}
                 </p>
               )}
+              <div className="mt-8">
+                <VideoUploadField
+                  id="product-video"
+                  label="Turning video (optional)"
+                  value={videoUrl}
+                  onChange={setVideoUrl}
+                  csrfToken={csrfToken}
+                  emptyText="No video uploaded yet."
+                />
+                <p className="mt-2 text-xs text-stone">
+                  A short MP4 of the ring turning once. Customers can drag it to turn the ring.
+                </p>
+              </div>
             </div>
             <div className="min-w-0 space-y-5">
               <div>

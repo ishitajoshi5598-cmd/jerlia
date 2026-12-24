@@ -28,6 +28,7 @@ const adminProductSelect = {
   weightGrams: true,
   hsCode: true,
   onHandImageUrl: true,
+  videoUrl: true,
   badge: true,
   compareAtPrice: true,
   isFeatured: true,
@@ -284,6 +285,7 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         weightGrams: input.weightGrams,
         hsCode: input.hsCode,
         onHandImageUrl: input.onHandImageUrl ?? null,
+        videoUrl: input.videoUrl ?? null,
         badge: input.badge ?? null,
         compareAtPrice,
         isFeatured: input.isFeatured,
@@ -380,6 +382,7 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     if (input.weightGrams !== undefined) updateData.weightGrams = input.weightGrams;
     if (input.hsCode !== undefined) updateData.hsCode = input.hsCode;
     if (input.onHandImageUrl !== undefined) updateData.onHandImageUrl = input.onHandImageUrl;
+    if (input.videoUrl !== undefined) updateData.videoUrl = input.videoUrl;
     if (input.badge !== undefined) updateData.badge = input.badge;
     if (input.compareAtPriceDollars !== undefined) updateData.compareAtPrice = input.compareAtPriceDollars;
     if (input.isFeatured !== undefined) updateData.isFeatured = input.isFeatured;

@@ -133,6 +133,10 @@ const nullableLocalImageUrl = (message: string) =>
     });
 
 const nullableProductImageUrl = nullableLocalImageUrl("On-hand image must be an uploaded file or a local asset");
+const nullableProductVideoUrl = nullableLocalImageUrl("Ring video must be an uploaded file").refine(
+  (value) => value === null || value.endsWith(".mp4"),
+  { message: "Ring video must be an MP4 file" }
+);
 const nullableRingSectionImageUrl = nullableLocalImageUrl("Ring section image must be an uploaded file or a local asset");
 
 const nullableProductBadge = z.preprocess(
@@ -201,6 +205,7 @@ const productFields = {
   weightGrams: weightSchema,
   hsCode: hsCodeSchema,
   onHandImageUrl: nullableProductImageUrl.optional(),
+  videoUrl: nullableProductVideoUrl.optional(),
   badge: nullableProductBadge.optional(),
   compareAtPriceDollars: nullableDollars("Compare-at price").optional(),
   isFeatured: z.boolean(),
@@ -230,6 +235,7 @@ export const createProductSchema = z.object({
   weightGrams: productFields.weightGrams,
   hsCode: productFields.hsCode.optional().default("7113"),
   onHandImageUrl: productFields.onHandImageUrl,
+  videoUrl: productFields.videoUrl,
   badge: productFields.badge,
   compareAtPriceDollars: productFields.compareAtPriceDollars,
   isFeatured: productFields.isFeatured.optional().default(false),
@@ -256,6 +262,7 @@ export const updateProductSchema = z
     weightGrams: productFields.weightGrams.optional(),
     hsCode: productFields.hsCode.optional(),
     onHandImageUrl: productFields.onHandImageUrl,
+    videoUrl: productFields.videoUrl,
     badge: productFields.badge,
     compareAtPriceDollars: productFields.compareAtPriceDollars,
     isFeatured: productFields.isFeatured.optional(),

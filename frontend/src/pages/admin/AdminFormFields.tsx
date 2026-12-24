@@ -169,9 +169,17 @@ export type VideoUploadFieldProps = {
   value: string | null;
   onChange: (url: string | null) => void;
   csrfToken: string | null;
+  emptyText?: string;
 };
 
-export function VideoUploadField({ id, label, value, onChange, csrfToken }: VideoUploadFieldProps) {
+export function VideoUploadField({
+  id,
+  label,
+  value,
+  onChange,
+  csrfToken,
+  emptyText = "No video uploaded - the slide image is shown instead.",
+}: VideoUploadFieldProps) {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -224,7 +232,7 @@ export function VideoUploadField({ id, label, value, onChange, csrfToken }: Vide
         </div>
       ) : (
         <p className="mt-2 text-xs text-stone">
-          No video uploaded - the slide image is shown instead.
+          {emptyText}
         </p>
       )}
       <input

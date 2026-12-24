@@ -515,6 +515,8 @@ describe("Admin panel API", () => {
       await post(productPayload({ slug: "bad-compare-text", compareAtPriceDollars: "abc" })).expect(400);
       await post(productPayload({ slug: "bad-onhand-url", onHandImageUrl: "https://example.com/ring.jpg" })).expect(400);
       await post(productPayload({ slug: "bad-onhand-path", onHandImageUrl: "/uploads/../secret.jpg" })).expect(400);
+      await post(productPayload({ slug: "bad-video-url", videoUrl: "https://example.com/ring.mp4" })).expect(400);
+      await post(productPayload({ slug: "bad-video-type", videoUrl: "/uploads/ring.exe" })).expect(400);
       await post(productPayload({ slug: "bad-badge", badge: "SALE" })).expect(400);
 
       const created = await post(
@@ -570,6 +572,11 @@ describe("Admin panel API", () => {
       });
 
       await patchProduct({ onHandImageUrl: "//evil.example/x.jpg" }).expect(400);
+      await patchProduct({ videoUrl: "/uploads/spin.mp4" }).expect(200);
+      const withVideo = await prisma.product.findFirst({ where: { videoUrl: "/uploads/spin.mp4" } });
+      expect(withVideo).not.toBeNull();
+      await patchProduct({ videoUrl: "/uploads/spin.jpg" }).expect(400);
+      await patchProduct({ videoUrl: null }).expect(200);
       await patchProduct({ badge: "SALE" }).expect(400);
 
       // Explicit nulls clear optional fields.

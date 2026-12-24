@@ -834,7 +834,8 @@ export function RingDetailPage() {
     formatStone(product.stone).toLowerCase(),
   ]
     .filter(Boolean)
-    .join(" ");
+    .join(" ")
+    .replace(/^[a-z]/, (letter) => letter.toUpperCase());
   const facts: RingFact[] = [
     { label: "Metal", value: metalSummary },
     ...(product.stone === "NONE" ? [] : [{ label: "Stone", value: stoneSummary }]),
@@ -888,7 +889,13 @@ export function RingDetailPage() {
               <div className="-mt-3 mb-1 lg:hidden">
                 <BackLink />
               </div>
-              <RingGallery images={images} shape={product.shape} onOpen={openZoom} />
+              <RingGallery
+                images={images}
+                shape={product.shape}
+                name={product.name}
+                videoUrl={product.videoUrl}
+                onOpen={openZoom}
+              />
             </div>
 
             {/* Sticky info panel */}

@@ -143,6 +143,7 @@ export type AdminProduct = {
   weightGrams: string;
   hsCode: string;
   onHandImageUrl: string | null;
+  videoUrl: string | null;
   badge: "NEW" | "BEST_SELLER" | "LIMITED" | null;
   compareAtPrice: number | null;
   isFeatured: boolean;

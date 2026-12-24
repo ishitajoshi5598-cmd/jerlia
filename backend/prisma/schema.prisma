@@ -139,6 +139,8 @@ model Product {
   weightGrams Decimal          @db.Decimal(6, 2)
   hsCode          String           @default("7113")
   onHandImageUrl  String?
+  // Optional MP4 of the ring turning once, shown in the ring page gallery.
+  videoUrl        String?
   badge           ProductBadge?
   compareAtPrice  Int?
   isFeatured      Boolean          @default(false)

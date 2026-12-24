@@ -29,6 +29,7 @@ export type Product = {
   style: string;
   weightGrams: string;
   onHandImageUrl: string | null;
+  videoUrl?: string | null;
   badge: ProductBadge | null;
   compareAtPrice: number | null;
   isFeatured: boolean;
