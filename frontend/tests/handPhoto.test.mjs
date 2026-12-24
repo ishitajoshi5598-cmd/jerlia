@@ -4,7 +4,7 @@ import test from "node:test";
 
 const source = readFileSync(
   new URL("../src/components/graphics/HandPhoto.tsx", import.meta.url),
-  "utf8"
+  "utf8",
 );
 const picture = (name) => new URL(`../public/images/hand/${name}.webp`, import.meta.url);
 
