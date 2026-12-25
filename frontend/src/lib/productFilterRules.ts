@@ -34,11 +34,12 @@ export function productMatchesCarat(product: FilterableProduct, carat: string): 
 /** Ring detail links carry the active metal and carat filters through. */
 export function buildRingDetailHref(
   slug: string,
-  filters: { metal?: string | null; carat?: string | null } = {}
+  filters: { metal?: string | null; carat?: string | null; shape?: string | null } = {}
 ): string {
   const query = new URLSearchParams();
   if (filters.metal) query.set("metal", filters.metal);
   if (filters.carat) query.set("carat", filters.carat);
+  if (filters.shape) query.set("shape", filters.shape);
   const search = query.toString();
   return `/rings/${encodeURIComponent(slug)}${search ? `?${search}` : ""}`;
 }

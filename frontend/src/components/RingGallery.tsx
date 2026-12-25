@@ -10,11 +10,21 @@ type Props = {
   name: string;
   /** A film of the ring turning, shown with the photos. */
   videoUrl?: string | null;
+  /** Words on one of the pictures, such as the stone shown in it. */
+  note?: { index: number; text: string } | null;
   onOpen: (index: number) => void;
 };
 
+function Note({ text }: { text: string }) {
+  return (
+    <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[13px] font-medium text-midnight">
+      {text}
+    </span>
+  );
+}
+
 /** Phones swipe through the photos; computers scroll down through all of them. */
-export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
+export function RingGallery({ images, shape, name, videoUrl, note, onOpen }: Props) {
   const strip = useRef<HTMLDivElement | null>(null);
   const [current, setCurrent] = useState(0);
 
@@ -62,7 +72,7 @@ export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
                 type="button"
                 onClick={() => onOpen(index)}
                 aria-label={`Enlarge photo ${index + 1}: ${image.altText}`}
-                className="aspect-square w-full shrink-0 snap-center snap-always sm:aspect-[4/3]"
+                className="relative aspect-square w-full shrink-0 snap-center snap-always sm:aspect-[4/3]"
               >
                 <ResponsiveImage
                   src={image.url}
@@ -73,6 +83,7 @@ export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
                   loading={index === 0 ? "eager" : "lazy"}
                   className="h-full w-full object-cover"
                 />
+                {note?.index === index ? <Note text={note.text} /> : null}
               </button>
               {index === 0 && videoUrl ? (
                 <div className="aspect-square w-full shrink-0 snap-center snap-always sm:aspect-[4/3]">
@@ -116,7 +127,7 @@ export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
                 type="button"
                 onClick={() => onOpen(index)}
                 aria-label={`Enlarge photo ${index + 1}: ${image.altText}`}
-                className={`detail-zoom block cursor-zoom-in overflow-hidden bg-mist ${
+                className={`detail-zoom relative block cursor-zoom-in overflow-hidden bg-mist ${
                   wide ? "col-span-2 aspect-square" : "aspect-[4/5]"
                 }`}
               >
@@ -130,6 +141,7 @@ export function RingGallery({ images, shape, name, videoUrl, onOpen }: Props) {
                   fetchPriority={index === 0 ? "high" : undefined}
                   className="h-full w-full object-cover"
                 />
+                {note?.index === index ? <Note text={note.text} /> : null}
               </button>
             );
           })}

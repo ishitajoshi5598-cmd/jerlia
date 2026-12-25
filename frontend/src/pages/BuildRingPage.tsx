@@ -1,53 +1,77 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { Layout } from "../components/Layout";
 import { BuildSteps } from "../components/BuildSteps";
+import { BuildWaiting } from "../components/BuildStates";
+import { Crumbs } from "../components/Crumbs";
+import { DropHintDialog } from "../components/DropHintDialog";
 import { EmptyState } from "../components/EmptyState";
-import { EngravingPreview } from "../components/EngravingPreview";
-import { ErrorState } from "../components/ErrorState";
+import { EngravingBox } from "../components/EngravingBox";
 import { LinkButton } from "../components/LinkButton";
 import { ResponsiveImage } from "../components/ResponsiveImage";
-import { SizePicker } from "../components/RingOptionPickers";
-import { StoneDrawing } from "../components/graphics/StoneDrawing";
+import { RingSizeGuideModal } from "../components/RingSizeGuideModal";
+import { ShapeIcon } from "../components/ShapeIcon";
+import { StonePhoto } from "../components/StonePhoto";
+import { StyleIcon } from "../components/StyleIcon";
+import { HandPhoto } from "../components/graphics/HandPhoto";
 import { addToCart, lineKey, readCart, type SelectedOption } from "../lib/cart";
 import { labelForMetal, labelForShape } from "../lib/catalog";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
-import { ENGRAVING_MAX_LENGTH, validateEngravingInput } from "../lib/engraving";
+import { validateEngravingInput } from "../lib/engraving";
 import { flyToBag } from "../lib/flyToBag";
 import { formatPriceCents } from "../lib/format";
 import { buildRingDetailHref } from "../lib/productFilterRules";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
-import { clearBuild, settingPriceCents, stoneFits } from "../lib/ringBuild";
-import { readSavedSize } from "../lib/ringSize";
+import { clearBuild, settingPriceCents, stoneFits, updateBuild } from "../lib/ringBuild";
+import { diameterForSize, readSavedSize } from "../lib/ringSize";
 import { parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
-import { stoneGradeText, stoneName } from "../lib/stones";
+import { ringPicture } from "../lib/stonePictures";
+import { stoneGradeText, stoneHref, stoneName, stoneTypeLabel } from "../lib/stones";
 import { useBuildParts } from "../lib/useBuildParts";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
+const TILE = "relative overflow-hidden rounded-lg bg-mist";
+const NOTE =
+  "absolute bottom-2 left-2 rounded-full bg-white/90 px-3 py-1 text-xs font-medium text-midnight sm:text-[13px]";
+
+/** Captions that need more room than a phone gives three pictures in a row. */
+const SMALL = "hidden sm:block";
+
+/** One half of the ring: what it is, its price, and the way back to it. */
 function Part({
+  icon,
   title,
   detail,
   cents,
-  to,
+  change,
+  view,
 }: {
+  icon: ReactNode;
   title: string;
   detail: string;
   cents: number;
-  to: string;
+  change: string;
+  view: string;
 }) {
+  const link =
+    "inline-flex min-h-[44px] items-center text-sm text-stone underline underline-offset-4 hover:text-blue";
   return (
-    <li className="flex items-start justify-between gap-4 py-3">
-      <div className="min-w-0">
-        <p className="text-[15px] font-medium leading-6 text-midnight">{title}</p>
+    <li className="flex items-center gap-4 rounded-lg bg-mist px-4 pb-1 pt-3">
+      <span className="shrink-0 text-midnight">{icon}</span>
+      <div className="min-w-0 flex-1">
+        <p className="text-[15px] font-medium leading-5 text-midnight">{title}</p>
         <p className="text-[13px] leading-5 text-stone">{detail}</p>
-        <Link
-          to={to}
-          className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue underline decoration-blue/50 underline-offset-4 hover:text-midnight"
-        >
-          Change
-        </Link>
+        <p className="flex items-center gap-3">
+          <Link to={change} className={link} aria-label={`Change ${title}`}>
+            Change
+          </Link>
+          <span aria-hidden="true" className="h-3.5 w-px bg-field" />
+          <Link to={view} className={link} aria-label={`View details of ${title}`}>
+            View details
+          </Link>
+        </p>
       </div>
-      <p className="shrink-0 text-[15px] font-medium tabular-nums text-midnight">
+      <p className="shrink-0 text-base font-semibold tabular-nums text-midnight">
         {formatPriceCents(cents)}
       </p>
     </li>
@@ -60,7 +84,11 @@ export function BuildRingPage() {
   const parts = useBuildParts();
   const { product, setting, stone, stoneCents } = parts;
   const [sizeId, setSizeId] = useState<number | null>(null);
-  const [engraving, setEngraving] = useState("");
+  const engraving = parts.engraving;
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [hintOpen, setHintOpen] = useState(false);
+  const guideButton = useRef<HTMLButtonElement | null>(null);
+  const hintButton = useRef<HTMLButtonElement | null>(null);
   const [store, setStore] = useState<StoreSettings | null>(null);
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
@@ -81,13 +109,9 @@ export function BuildRingPage() {
 
   if (parts.error || parts.loading) {
     return (
-      <Layout>
-        <main className="container-page pb-16 pt-4">
-          {parts.error ? (
-            <ErrorState message={parts.error} onRetry={parts.retry} />
-          ) : (
-            <p className="py-16 text-center text-sm text-stone">Loading your ring…</p>
-          )}
+      <Layout hideBackLink>
+        <main className="container-page pb-16 pt-2">
+          <BuildWaiting parts={parts} />
         </main>
       </Layout>
     );
@@ -96,8 +120,9 @@ export function BuildRingPage() {
   if (!product || !setting || !stone || stoneCents === null || !stoneFits(product, stone)) {
     const wrongStone = product && stone;
     return (
-      <Layout>
-        <main className="container-page pb-16 pt-4">
+      <Layout hideBackLink>
+        <main className="container-page pb-16 pt-2">
+          <Crumbs trail={[{ label: "Settings", to: "/rings?setting=true" }]} here="Your ring" />
           <BuildSteps current={2} parts={parts} />
           <div className="mt-8">
             <EmptyState
@@ -146,7 +171,13 @@ export function BuildRingPage() {
   const tagged = real.filter((image) => image.metal === setting.metal);
   const photo = (tagged[0] ?? real[0])?.url ?? product.onHandImageUrl;
   const measured = stoneSizeMm(stone.shape, parseCarat(stone.carat));
-  const otherStone = product.shape !== null && product.shape !== stone.shape;
+  const metal = setting.metal ?? product.metal;
+  const weight = parseCarat(stone.carat) ?? 2;
+  const ring = ringPicture(stone.shape, metal, weight);
+  const shapeName = labelForShape(stone.shape).toLowerCase();
+  const article = /^[aeio]/.test(shapeName) ? "an" : "a";
+  const title = `${product.name.replace(/ (lab.grown )?(diamond )?(engagement )?ring$/i, "")} set with ${article} ${shapeName} ${stoneTypeLabel(stone.type).toLowerCase()}`;
+  const stoneList = `/build/stone?type=${stone.type}&shape=${stone.shape}`;
 
   function addRing(): boolean {
     if (!product || !setting || !stone || soldOut || text.invalid) return false;
@@ -183,111 +214,156 @@ export function BuildRingPage() {
   }
 
   return (
-    <Layout>
-      <main className="container-page pb-16 pt-4">
+    <Layout hideBackLink>
+      <main className="container-page pb-16 pt-2">
+        <Crumbs trail={[{ label: "Stones", to: stoneList }]} here="Your ring" />
         <BuildSteps current={2} parts={parts} />
-        <div className="mt-6 grid gap-6 lg:mt-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
-          <div className="self-start lg:sticky lg:top-24">
-            <div className="grid grid-cols-2 gap-2">
-              <div className="aspect-square bg-mist">
-                {photo ? (
-                  <ResponsiveImage
-                    src={photo}
-                    alt={product.name}
-                    width={900}
-                    height={900}
-                    sizes="(min-width: 1024px) 30vw, 50vw"
-                    className="h-full w-full object-cover"
-                  />
-                ) : null}
-              </div>
-              <div className="flex aspect-square flex-col items-center justify-center overflow-hidden bg-mist text-blue [--mm:9] sm:[--mm:18]">
-                {measured ? (
-                  <StoneDrawing shape={stone.shape} size={measured} pxPerMm="var(--mm)" />
-                ) : null}
-              </div>
+        <div className="mt-6 grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
+          <div className="grid grid-cols-3 gap-2 self-start sm:grid-cols-2 sm:gap-3 lg:sticky lg:top-24">
+            <figure className={`${TILE} col-span-3 aspect-square sm:col-span-1`}>
+              <img
+                src={ring.url}
+                alt={`${article === "an" ? "An" : "A"} ${shapeName} stone on a ${labelForMetal(metal).toLowerCase()} band`}
+                width={640}
+                height={640}
+                className="h-full w-full object-cover"
+              />
+              <figcaption className={NOTE}>Shown with {ring.carat} ct</figcaption>
+            </figure>
+            <div className={`${TILE}`}>
+              <StonePhoto
+                shape={stone.shape}
+                carat={stone.carat}
+                colour={stone.colour}
+                alt={stoneName(stone)}
+              />
+              <span className={`${NOTE} ${SMALL}`}>Your {weight} ct stone</span>
             </div>
-            <p className="mt-3 text-[13px] leading-5 text-stone">
-              {otherStone
-                ? `The photo shows this setting with ${/^[aeio]/i.test(labelForShape(product.shape)) ? "an" : "a"} ${labelForShape(product.shape).toLowerCase()} stone. Yours will be made with the stone drawn beside it.`
-                : "The photo shows this setting. The stone in yours may be larger or smaller; it is drawn beside it."}
+            <figure className={`${TILE} aspect-square`}>
+              {photo ? (
+                <ResponsiveImage
+                  src={photo}
+                  alt={product.name}
+                  width={900}
+                  height={900}
+                  sizes="(min-width: 1024px) 30vw, 50vw"
+                  className="h-full w-full object-cover"
+                />
+              ) : null}
+              <figcaption className={`${NOTE} ${SMALL}`}>Your setting</figcaption>
+            </figure>
+            {measured ? (
+              <figure className={`${TILE} aspect-square`}>
+                <HandPhoto
+                  shape={stone.shape}
+                  stone={measured}
+                  inside={diameterForSize(Number(size?.ringSize ?? 7))}
+                  metal={metal}
+                  label={`A ${stoneName(stone)} on a ring finger, to scale.`}
+                />
+                <figcaption className={`${NOTE} ${SMALL}`}>
+                  On a size {size ? Number(size.ringSize) : 7} finger
+                </figcaption>
+              </figure>
+            ) : null}
+            <p className="col-span-full text-[13px] leading-5 text-stone">
+              The ring and loose stone pictures are computer-made, on a plain band. Your setting is
+              the one in the photo, made to hold your stone.
             </p>
           </div>
 
           <div className="min-w-0">
-            <h1 className="font-display text-[28px] leading-[1.15] text-midnight sm:text-[32px]">
-              Your finished ring
-            </h1>
-            <ul className="mt-4 divide-y divide-line border-y border-line">
+            <div className="flex items-start justify-between gap-4">
+              <h1 className="min-w-0 font-display text-[28px] leading-[1.15] text-midnight sm:text-[32px]">
+                {title}
+              </h1>
+              <button
+                ref={hintButton}
+                type="button"
+                onClick={() => setHintOpen(true)}
+                className="flex min-h-[44px] shrink-0 flex-col items-center gap-1 text-xs font-medium text-midnight hover:text-blue"
+              >
+                <svg
+                  width="30"
+                  height="30"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.2"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M3 9.5 12 3l9 6.5V20H3V9.5Zm0 0 9 6 9-6M9.5 9l2.5 3 2.5-3-1-1.5h-3L9.5 9Z" />
+                </svg>
+                Drop a hint
+              </button>
+            </div>
+
+            <ul className="mt-5 space-y-2">
               <Part
+                icon={<StyleIcon style={product.style} className="h-11 w-11" />}
                 title={product.name}
-                detail={`Setting${metalText ? `, ${metalText}` : ""}`}
+                detail={metalText.replace(/^./, (letter) => letter.toUpperCase())}
                 cents={settingCents}
-                to={buildRingDetailHref(product.slug, { metal: setting.metal })}
+                change={`/rings?setting=true&shape=${stone.shape}`}
+                view={buildRingDetailHref(product.slug, { metal: setting.metal })}
               />
               <Part
+                icon={<ShapeIcon shape={stone.shape} className="h-11 w-11" />}
                 title={stoneName(stone).replace(/^./, (letter) => letter.toUpperCase())}
                 detail={stoneGradeText(stone) || "Centre stone"}
                 cents={stoneCents}
-                to="/build/stone"
+                change={stoneList}
+                view={stoneHref(stone)}
               />
             </ul>
 
-            <div className="mt-5">
-              <SizePicker
-                variants={sizes}
-                selectedId={sizeId}
-                onSelect={(id) => {
-                  setSizeId(id);
-                  setMessage(null);
-                }}
-                guide={
-                  <Link
-                    to="/ring-size-guide"
-                    className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue underline decoration-blue/50 underline-offset-4 hover:text-midnight"
-                  >
-                    Find your size
-                  </Link>
-                }
-              />
-            </div>
-
-            <div className="mt-5">
-              <label htmlFor="ring-engraving" className="label">
-                Engraving (optional)
-                {store?.engravingPriceCents
-                  ? ` +${formatPriceCents(store.engravingPriceCents)}`
-                  : ""}
-              </label>
-              <input
-                id="ring-engraving"
-                type="text"
+            <div className="mt-2">
+              <EngravingBox
                 value={engraving}
-                maxLength={ENGRAVING_MAX_LENGTH}
-                placeholder="A & J 2026"
-                autoComplete="off"
-                aria-invalid={text.invalid}
-                aria-describedby="ring-engraving-help"
-                onChange={(event) => {
-                  setEngraving(event.target.value);
+                onChange={(value) => {
+                  updateBuild({ engraving: value });
                   setMessage(null);
                 }}
-                className="input-base mt-2"
+                priceCents={store?.engravingPriceCents ?? 0}
+                metal={metal}
               />
-              <p
-                id="ring-engraving-help"
-                className={`mt-2 text-[13px] leading-5 ${text.invalid ? "text-danger" : "text-stone"}`}
-              >
-                {text.invalid
-                  ? "Use letters, numbers, spaces and basic punctuation only."
-                  : `Up to ${ENGRAVING_MAX_LENGTH} characters.`}
-              </p>
-              {text.normalized && !text.invalid ? (
-                <EngravingPreview text={text.trimmed} metal={setting.metal ?? product.metal} />
-              ) : null}
             </div>
 
-            <dl className="mt-5 space-y-1.5 border-t border-line pt-4 text-[15px] text-midnight">
+            <div className="mt-5 flex items-end gap-4">
+              <div className="min-w-0 flex-1">
+                <label htmlFor="build-size" className="label">
+                  Ring size (US)
+                </label>
+                <select
+                  id="build-size"
+                  value={sizeId ?? ""}
+                  onChange={(event) => {
+                    setSizeId(event.target.value ? Number(event.target.value) : null);
+                    setMessage(null);
+                  }}
+                  className="input-base mt-1.5 w-full !bg-white"
+                >
+                  <option value="">I will confirm it later</option>
+                  {sizes.map((variant) => (
+                    <option key={variant.id} value={variant.id} disabled={variant.stock <= 0}>
+                      {Number(variant.ringSize)}
+                      {variant.stock <= 0 ? " (out of stock)" : ""}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <button
+                ref={guideButton}
+                type="button"
+                onClick={() => setGuideOpen(true)}
+                className="min-h-[48px] shrink-0 text-sm font-medium text-blue underline decoration-blue/50 underline-offset-4 hover:text-midnight"
+              >
+                Find my ring size
+              </button>
+            </div>
+
+            <dl className="mt-6 border-t border-line pt-5 text-[15px] text-midnight">
               {sizeCents !== 0 ? (
                 <div className="flex justify-between gap-4">
                   <dt>Size {size?.ringSize}</dt>
@@ -300,43 +376,38 @@ export function BuildRingPage() {
                   <dd className="tabular-nums">{formatPriceCents(engravingCents)}</dd>
                 </div>
               ) : null}
-              <div className="flex items-baseline justify-between gap-4">
-                <dt className="font-medium">Total</dt>
-                <dd className="font-display text-3xl tabular-nums" aria-live="polite">
+              <div className="mt-1 text-center">
+                <dt className="font-medium">Total price</dt>
+                <dd className="mt-1 font-display text-4xl tabular-nums" aria-live="polite">
                   {formatPriceCents(total)}
                 </dd>
               </div>
             </dl>
-            <p className="mt-1 text-[13px] leading-5 text-stone">
-              Shipping and import duty are shown at checkout.
-            </p>
 
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              <button
-                type="button"
-                disabled={soldOut || text.invalid}
-                onClick={(event) => {
-                  if (addRing()) flyToBag(event.currentTarget, photo ?? undefined);
-                }}
-                className="btn-primary w-full"
-              >
-                {soldOut ? "Out of stock" : "Add to bag"}
-              </button>
-              <button
-                type="button"
-                disabled={soldOut || text.invalid}
-                onClick={() => {
-                  if (addRing()) navigate("/checkout");
-                }}
-                className="btn-secondary w-full"
-              >
-                Buy now
-              </button>
-            </div>
+            <button
+              type="button"
+              disabled={soldOut || text.invalid}
+              onClick={(event) => {
+                if (addRing()) flyToBag(event.currentTarget, ring.url);
+              }}
+              className="btn-primary mt-4 min-h-[56px] w-full !rounded-full text-base"
+            >
+              {soldOut ? "Out of stock" : "Add to bag"}
+            </button>
+            <button
+              type="button"
+              disabled={soldOut || text.invalid}
+              onClick={() => {
+                if (addRing()) navigate("/checkout");
+              }}
+              className="btn-secondary mt-2 min-h-[52px] w-full !rounded-full"
+            >
+              Buy now
+            </button>
             {message ? (
               <div
                 role="status"
-                className="mt-4 border border-l-2 border-line border-l-blue bg-mist px-4 py-2 text-sm text-midnight"
+                className="mt-4 rounded-lg bg-mist px-4 py-2 text-sm text-midnight"
               >
                 <p className="py-1.5">{message.text}</p>
                 {message.ok ? (
@@ -358,9 +429,24 @@ export function BuildRingPage() {
                 ) : null}
               </div>
             ) : null}
+            <p className="mt-4 text-center text-[13px] leading-5 text-stone">
+              Shipping and import duty are shown at checkout.
+            </p>
           </div>
         </div>
       </main>
+      <RingSizeGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        returnFocusRef={guideButton}
+      />
+      <DropHintDialog
+        open={hintOpen}
+        onClose={() => setHintOpen(false)}
+        productName={title}
+        url={`${window.location.origin}/rings/${product.slug}`}
+        returnFocusRef={hintButton}
+      />
     </Layout>
   );
 }

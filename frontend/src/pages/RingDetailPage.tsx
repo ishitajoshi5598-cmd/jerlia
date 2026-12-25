@@ -3,6 +3,9 @@ import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { BackLink } from "../components/BackLink";
 import { BuildSteps } from "../components/BuildSteps";
+import { Crumbs } from "../components/Crumbs";
+import { DropHintDialog } from "../components/DropHintDialog";
+import { RingSizeGuideModal } from "../components/RingSizeGuideModal";
 import { SaveRingButton } from "../components/SaveRingButton";
 import { StoneTypeDialog } from "../components/StoneTypeDialog";
 import { TrustIcon as TrustLineIcon } from "../components/graphics/TrustIcons";
@@ -18,14 +21,16 @@ import {
   CaratPicker,
   MetalPicker,
   PurityPicker,
+  ShapeTiles,
   SizePicker,
 } from "../components/RingOptionPickers";
 import { PairCards } from "../components/PairCard";
 import { BuyerQuestions } from "../components/BuyerQuestions";
 import { formatStoneSize, parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
+import { EngravingBox } from "../components/EngravingBox";
 import { EngravingPreview } from "../components/EngravingPreview";
 import { TrueSizeSection } from "../components/TrueSizeSection";
-import { circumferenceForSize, readSavedSize } from "../lib/ringSize";
+import { readSavedSize } from "../lib/ringSize";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { useStickyPanel } from "../lib/useStickyPanel";
 import { defaultSelections, fitPurity, puritiesForMetal, sortCarats } from "../lib/ringOptions";
@@ -33,13 +38,13 @@ import { absoluteUrl, productJsonLd } from "../lib/seo";
 import { fromPriceCents } from "../lib/productPrice";
 import { JsonLd } from "../components/JsonLd";
 import { API_BASE } from "../lib/apiBase";
-import { settingPriceCents, stoneFits, updateBuild } from "../lib/ringBuild";
+import { settingPriceCents, shapesForSetting, stoneFits, updateBuild } from "../lib/ringBuild";
+import { ringPicture } from "../lib/stonePictures";
 import { useBuildParts } from "../lib/useBuildParts";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { formatPriceCents } from "../lib/format";
 import {
   METAL_OPTIONS,
-  SIZE_OPTIONS,
   formatEnumLabel,
   formatMetal,
   formatShape,
@@ -74,330 +79,6 @@ function findGroup(product: Product, kind: ProductOptionGroup["kind"]): ProductO
   return group ?? null;
 }
 
-async function copyText(text: string): Promise<boolean> {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Fall through to the legacy copy path.
-  }
-  try {
-    const textarea = document.createElement("textarea");
-    textarea.value = text;
-    textarea.setAttribute("readonly", "");
-    textarea.style.position = "fixed";
-    textarea.style.opacity = "0";
-    document.body.appendChild(textarea);
-    textarea.select();
-    const ok = document.execCommand("copy");
-    textarea.remove();
-    return ok;
-  } catch {
-    return false;
-  }
-}
-
-function RingSizeGuideModal({
-  open,
-  onClose,
-  returnFocusRef,
-}: {
-  open: boolean;
-  onClose: () => void;
-  returnFocusRef: React.RefObject<HTMLButtonElement | null>;
-}) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-      // basic focus trap
-      if (e.key === "Tab") {
-        const root = document.getElementById("size-guide-modal");
-        if (!root) return;
-        const focusables = Array.from(
-          root.querySelectorAll<HTMLElement>(
-            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
-          ),
-        ).filter((el) => !el.hasAttribute("disabled"));
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !open) {
-      returnFocusRef.current?.focus();
-    }
-    wasOpen.current = open;
-  }, [open, returnFocusRef]);
-
-  if (!open) return null;
-
-  const rows = SIZE_OPTIONS.map((size) => ({
-    size,
-    mm: `${circumferenceForSize(Number(size)).toFixed(1)} mm`,
-  }));
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="size-guide-title"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-midnight/65"
-        aria-label="Close ring size guide"
-        onClick={onClose}
-      />
-      <div
-        id="size-guide-modal"
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto border border-line bg-paper p-6 md:p-8"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id="size-guide-title" className="font-display text-3xl text-midnight">
-              Ring size guide
-            </h2>
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center text-midnight hover:text-stone"
-            aria-label="Close ring size guide"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </div>
-        <p className="mt-4 text-sm leading-7 text-midnight">
-          Measure a ring you already own that fits the intended finger, or measure your finger at
-          the end of the day when it is warm. If you are between sizes, we generally recommend
-          choosing the larger size for comfort.
-        </p>
-        <div className="mt-6 overflow-x-auto">
-          <table className="w-full border-collapse text-sm">
-            <caption className="sr-only">US ring sizes and inside circumference</caption>
-            <thead>
-              <tr className="border-b border-line text-left">
-                <th scope="col" className="py-3 pr-4 font-medium text-midnight">
-                  US size
-                </th>
-                <th scope="col" className="py-3 font-medium text-midnight">
-                  Inside circumference
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.size} className="border-b border-line">
-                  <td className="py-3 pr-4 text-midnight">{r.size}</td>
-                  <td className="py-3 text-stone">{r.mm}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        <Link to="/ring-size-guide" className="btn-secondary mt-6 w-full">
-          Measure a ring on this screen
-        </Link>
-      </div>
-    </div>
-  );
-}
-
-function DropHintDialog({
-  open,
-  onClose,
-  productName,
-  url,
-  returnFocusRef,
-}: {
-  open: boolean;
-  onClose: () => void;
-  productName: string;
-  url: string;
-  returnFocusRef: React.RefObject<HTMLButtonElement | null>;
-}) {
-  const closeRef = useRef<HTMLButtonElement | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    setStatus(null);
-    closeRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        onClose();
-      }
-      if (e.key === "Tab") {
-        const root = document.getElementById("drop-hint-dialog");
-        if (!root) return;
-        const focusables = Array.from(
-          root.querySelectorAll<HTMLElement>(
-            "button, [href], input, select, textarea, [tabindex]:not([tabindex='-1'])",
-          ),
-        ).filter((el) => !el.hasAttribute("disabled"));
-        if (focusables.length === 0) return;
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        if (e.shiftKey && document.activeElement === first) {
-          e.preventDefault();
-          last.focus();
-        } else if (!e.shiftKey && document.activeElement === last) {
-          e.preventDefault();
-          first.focus();
-        }
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
-  const wasOpen = useRef(false);
-  useEffect(() => {
-    if (wasOpen.current && !open) {
-      returnFocusRef.current?.focus();
-    }
-    wasOpen.current = open;
-  }, [open, returnFocusRef]);
-
-  if (!open) return null;
-
-  async function handleCopy() {
-    const ok = await copyText(url);
-    setStatus(ok ? "Link copied." : "Couldn't copy the link. Please copy it manually.");
-  }
-
-  async function handleShare() {
-    if (typeof navigator.share === "function") {
-      try {
-        await navigator.share({
-          title: productName,
-          text: `I thought you might love this ring: ${productName}`,
-          url,
-        });
-        setStatus("Shared.");
-      } catch (err) {
-        if ((err as { name?: string } | null)?.name !== "AbortError") {
-          const ok = await copyText(url);
-          setStatus(ok ? "Link copied." : "Unable to share. Please copy the link manually.");
-        }
-      }
-      return;
-    }
-    const ok = await copyText(url);
-    setStatus(
-      ok
-        ? "This device cannot share directly, so the link was copied instead."
-        : "Sharing isn't supported on this device.",
-    );
-  }
-
-  const subject = `A ring from Jerlia: ${productName}`;
-  const body = `I thought you might love this ring: ${url}`;
-  const mailtoHref = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-
-  return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="drop-hint-title"
-    >
-      <button
-        type="button"
-        className="absolute inset-0 bg-midnight/65"
-        aria-label="Close drop a hint"
-        onClick={onClose}
-      />
-      <div
-        id="drop-hint-dialog"
-        className="relative max-h-[90vh] w-full max-w-md overflow-y-auto border border-line bg-paper p-6 md:p-8"
-      >
-        <div className="flex items-start justify-between gap-4">
-          <div>
-            <h2 id="drop-hint-title" className="font-display text-3xl text-midnight">
-              Drop a hint
-            </h2>
-          </div>
-          <button
-            ref={closeRef}
-            type="button"
-            onClick={onClose}
-            className="inline-flex h-11 w-11 items-center justify-center text-midnight hover:text-stone"
-            aria-label="Close drop a hint"
-          >
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
-        </div>
-        <p className="mt-3 text-sm leading-7 text-midnight">
-          Send this ring to someone who might be listening.
-        </p>
-        <p className="mt-4 break-all border border-line bg-white px-3 py-3 text-sm text-midnight">
-          {url}
-        </p>
-        <div className="mt-5 grid gap-3">
-          <button type="button" onClick={() => void handleCopy()} className="btn-primary w-full">
-            Copy link
-          </button>
-          <button type="button" onClick={() => void handleShare()} className="btn-secondary w-full">
-            Share
-          </button>
-          <a href={mailtoHref} className="btn-secondary w-full">
-            Email
-          </a>
-        </div>
-        <p className="mt-3 min-h-[1.25rem] text-xs text-stone" role="status" aria-live="polite">
-          {status}
-        </p>
-      </div>
-    </div>
-  );
-}
-
 export function RingDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -418,6 +99,7 @@ export function RingDetailPage() {
   const [stoneOpen, setStoneOpen] = useState(false);
   const build = useBuildParts();
   const [engravingText, setEngravingText] = useState("");
+  const [shapeChoice, setShapeChoice] = useState<string | null>(null);
   const [engravingOpen, setEngravingOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
@@ -619,11 +301,41 @@ export function RingDetailPage() {
     selectedMetalValue ??
     (requestedMetal && product?.metal === requestedMetal ? requestedMetal : null);
 
-  const images = useMemo(() => {
+  const photos = useMemo(() => {
     if (!metalImageValue) return baseImages;
     const tagged = baseImages.filter((img) => img.metal === metalImageValue);
     return tagged.length > 0 ? tagged : baseImages;
   }, [baseImages, metalImageValue]);
+
+  // A setting is made for the cut the customer wants: theirs, the link's, or its stone's.
+  const settingShapes = useMemo(
+    () => (product?.isSetting ? shapesForSetting(product) : []),
+    [product],
+  );
+  const settingShape =
+    [
+      shapeChoice,
+      searchParams.get("shape"),
+      build.setting?.slug === product?.slug ? build.setting?.shape : null,
+      build.stone?.shape,
+      product?.shape,
+    ].find((shape) => shape && settingShapes.includes(shape)) ??
+    settingShapes[0] ??
+    null;
+
+  // Our own picture leads when the photos show the setting with another cut.
+  const pictureFirst = settingShape !== product?.shape;
+  const images = useMemo(() => {
+    if (!settingShape) return photos;
+    const picture = ringPicture(settingShape, metalImageValue);
+    const shown = {
+      url: picture.url,
+      altText: `${formatShape(settingShape)} stone on a plain band, computer-made picture`,
+      sortOrder: 0,
+      metal: null,
+    };
+    return pictureFirst ? [shown, ...photos] : [...photos.slice(0, 1), shown, ...photos.slice(1)];
+  }, [photos, settingShape, metalImageValue, pictureFirst]);
 
   // Says so when the chosen colour has no photos of its own.
   const photoMetal = images.find((img) => img.metal)?.metal ?? null;
@@ -713,6 +425,13 @@ export function RingDetailPage() {
     if (result.message) setConfirmation({ ok: result.ok, text: result.message });
   }
 
+  const stoneWaiting =
+    product !== null &&
+    build.stone !== null &&
+    build.stoneCents !== null &&
+    build.stone.shape === settingShape &&
+    stoneFits(product, build.stone);
+
   /** Keeps this setting, then asks for a stone unless one that fits is waiting. */
   function chooseStone() {
     if (!product) return;
@@ -721,14 +440,15 @@ export function RingDetailPage() {
         slug: product.slug,
         metal: selectedMetalOption?.value ?? null,
         purity: selectedPurityOption?.value ?? null,
+        shape: settingShape,
       },
     });
-    if (build.stone && build.stoneCents !== null && stoneFits(product, build.stone)) {
+    if (stoneWaiting) {
       navigate("/build/ring");
     } else if (build.prices?.length) {
       setStoneOpen(true);
     } else {
-      navigate("/build/stone");
+      navigate(`/build/stone${settingShape ? `?shape=${settingShape}` : ""}`);
     }
   }
 
@@ -935,12 +655,16 @@ export function RingDetailPage() {
         <div className="container-page pt-4">
           {isSetting ? (
             <div className="mb-6 lg:mb-5">
+              <Crumbs
+                trail={[{ label: "Settings", to: "/rings?setting=true" }]}
+                here={product.name}
+              />
               <BuildSteps current={0} parts={build} />
             </div>
           ) : null}
           <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
             <div className="min-w-0">
-              <div className="-mt-3 mb-1 lg:hidden">
+              <div className={isSetting ? "hidden" : "-mt-3 mb-1 lg:hidden"}>
                 <BackLink />
               </div>
               <RingGallery
@@ -948,6 +672,14 @@ export function RingDetailPage() {
                 shape={product.shape}
                 name={product.name}
                 videoUrl={product.videoUrl}
+                note={
+                  settingShape
+                    ? {
+                        index: pictureFirst || photos.length === 0 ? 0 : 1,
+                        text: "Computer-made, shown with 2 ct",
+                      }
+                    : null
+                }
                 onOpen={openZoom}
               />
             </div>
@@ -959,7 +691,11 @@ export function RingDetailPage() {
               className="min-w-0 lg:sticky lg:self-start"
               aria-label="Ring details and options"
             >
-              <div className="-mt-3 hidden items-center justify-between gap-4 lg:flex">
+              <div
+                className={
+                  isSetting ? "hidden" : "-mt-3 hidden items-center justify-between gap-4 lg:flex"
+                }
+              >
                 <BackLink />
                 <nav aria-label="Breadcrumb" className="text-[13px] text-stone">
                   <ol className="flex flex-wrap items-start gap-1 sm:items-center">
@@ -1015,6 +751,16 @@ export function RingDetailPage() {
               </div>
 
               <div className="mt-5 space-y-5 lg:mt-4 lg:space-y-4">
+                {settingShape ? (
+                  <ShapeTiles
+                    shapes={settingShapes}
+                    selected={settingShape}
+                    onSelect={(shape) => {
+                      setShapeChoice(shape);
+                      setSelectedImage(0);
+                    }}
+                  />
+                ) : null}
                 <MetalPicker
                   options={metalGroup?.options ?? [ringMetal]}
                   selected={selectedMetalOption?.value ?? ringMetal.value}
@@ -1163,6 +909,17 @@ export function RingDetailPage() {
                   )}
                 </div>
 
+                {isSetting ? (
+                  <div className="mt-5 lg:col-span-2 lg:mt-3">
+                    <EngravingBox
+                      value={build.engraving}
+                      onChange={(engraving) => updateBuild({ engraving })}
+                      priceCents={settings?.engravingPriceCents ?? 0}
+                      metal={selectedMetalOption?.value ?? product.metal}
+                    />
+                  </div>
+                ) : null}
+
                 <div className="mt-1 lg:mt-0">
                   <button
                     ref={hintBtnRef}
@@ -1198,12 +955,14 @@ export function RingDetailPage() {
                       type="button"
                       onClick={chooseStone}
                       disabled={soldOut}
-                      className="btn-primary w-full"
+                      className="btn-primary min-h-[56px] w-full !rounded-full text-base"
                     >
-                      Add a centre stone
+                      {stoneWaiting ? "Complete your ring" : "Add a centre stone"}
                     </button>
-                    <p className="text-[13px] leading-5 text-stone">
-                      Next you choose the stone, then your ring size and engraving.
+                    <p className="text-center text-[13px] leading-5 text-stone">
+                      {stoneWaiting
+                        ? "Your stone is ready. Next you see them together and pick your size."
+                        : "Next you choose the stone, then your ring size."}
                     </p>
                   </>
                 ) : (
@@ -1295,7 +1054,7 @@ export function RingDetailPage() {
         </div>
 
         <TrueSizeSection
-          shape={product.shape}
+          shape={settingShape ?? product.shape}
           stone={product.stone}
           carats={caratGroup?.options ?? []}
           selected={selectedCaratOption}
@@ -1474,7 +1233,11 @@ export function RingDetailPage() {
               disabled={soldOut}
               className="btn-primary min-h-[48px] shrink-0 px-6 text-sm"
             >
-              {soldOut ? "Out of stock" : "Add a centre stone"}
+              {soldOut
+                ? "Out of stock"
+                : stoneWaiting
+                  ? "Complete your ring"
+                  : "Add a centre stone"}
             </button>
           ) : (
             <button
@@ -1492,8 +1255,7 @@ export function RingDetailPage() {
       {stoneOpen && build.prices ? (
         <StoneTypeDialog
           prices={build.prices}
-          shape={product.shape}
-          carat={selectedCaratOption?.value}
+          shape={settingShape}
           onClose={() => setStoneOpen(false)}
         />
       ) : null}

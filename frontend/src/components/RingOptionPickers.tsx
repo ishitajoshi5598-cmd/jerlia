@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
+import { labelForShape } from "../lib/catalog";
 import { parseCarat, stonePaths, stoneSizeMm } from "../lib/stoneGeometry";
 import type { ProductOption, ProductVariant } from "../lib/types";
+import { ShapeIcon } from "./ShapeIcon";
 
 const chosen = "border-blue bg-blue text-paper";
 const open = "border-field bg-white text-midnight hover:border-blue";
@@ -60,6 +62,48 @@ export function MetalPicker({
             />
           );
         })}
+      </div>
+    </div>
+  );
+}
+
+/** The cuts a setting can be made for, each with its outline. */
+export function ShapeTiles({
+  shapes,
+  selected,
+  onSelect,
+}: {
+  shapes: string[];
+  selected: string;
+  onSelect: (shape: string) => void;
+}) {
+  return (
+    <div>
+      <PickerLabel name="Centre stone shape" value={labelForShape(selected)} />
+      <div
+        className={`mt-2 ${grid}`}
+        style={columns(shapes.length, 4, 6)}
+        role="group"
+        aria-label="Centre stone shape"
+      >
+        {shapes.map((shape) => (
+          <button
+            key={shape}
+            type="button"
+            onClick={() => onSelect(shape)}
+            aria-pressed={shape === selected}
+            className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-md border px-0.5 text-midnight transition-colors ${
+              shape === selected
+                ? "border-midnight bg-white shadow-[inset_0_0_0_1px_rgb(var(--color-midnight))]"
+                : "border-line bg-white hover:border-midnight"
+            }`}
+          >
+            <ShapeIcon shape={shape} className="h-8 w-8" />
+            <span className="text-center text-xs font-medium leading-tight">
+              {labelForShape(shape)}
+            </span>
+          </button>
+        ))}
       </div>
     </div>
   );

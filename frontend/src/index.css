@@ -620,6 +620,17 @@
   box-shadow: var(--shadow-near);
 }
 
+/* One step of the ring builder: a box that ends in a point. */
+.step-arrow {
+  --tip: 12px;
+  clip-path: polygon(0 0, calc(100% - var(--tip)) 0, 100% 50%, calc(100% - var(--tip)) 100%, 0 100%);
+}
+@media (min-width: 640px) {
+  .step-arrow {
+    --tip: 18px;
+  }
+}
+
 .no-scrollbar {
   scrollbar-width: none;
 }

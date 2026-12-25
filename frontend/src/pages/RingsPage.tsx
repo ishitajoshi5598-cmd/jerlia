@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { GalleryProductCard } from "../components/GalleryProductCard";
 import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
@@ -10,13 +10,14 @@ import { BuildSteps } from "../components/BuildSteps";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { LineFigure } from "../components/graphics/LineFigure";
-import { StoneDrawing } from "../components/graphics/StoneDrawing";
-import { ResponsiveImage } from "../components/ResponsiveImage";
-import { isPlaceholderRingImage } from "../lib/responsiveImage";
+import { Crumbs } from "../components/Crumbs";
+import { ShapeRow } from "../components/ShapeRow";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
-import { parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
+import { parseCarat } from "../lib/stoneGeometry";
+import { shapesForSetting } from "../lib/ringBuild";
+import { STONE_SHAPES } from "../lib/stones";
 import {
   CARAT_OPTIONS,
   METAL_OPTIONS,
@@ -89,7 +90,9 @@ function ringsBannerTitle(filters: {
   carat: string;
 }): string {
   if (filters.setting) {
-    return filters.shape ? `${labelForShape(filters.shape)} settings` : "Choose a setting";
+    return filters.shape
+      ? `Select your ${labelForShape(filters.shape).toLowerCase()} setting`
+      : "Select your setting";
   }
   if (filters.shape) return `${labelForShape(filters.shape)} rings`;
   if (filters.style) return `${labelForStyle(filters.style)} rings`;
@@ -98,14 +101,6 @@ function ringsBannerTitle(filters: {
   if (filters.carat) return `${parseCarat(filters.carat)} carat rings`;
   return "Rings";
 }
-
-const QUICK_STONE_CHIPS = [
-  { value: "DIAMOND", label: "Diamond" },
-  { value: "SAPPHIRE", label: "Sapphire" },
-  { value: "EMERALD", label: "Emerald" },
-  { value: "RUBY", label: "Ruby" },
-  { value: "NONE", label: "None" },
-] as const;
 
 function parsePositiveInt(value: string | null): number | null {
   if (!value || !/^\d+$/.test(value)) return null;
@@ -553,7 +548,7 @@ export function RingsPage() {
   const [params, setParams] = useSearchParams();
   const onHandView = useOnHandView();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const filtersButtonRef = useRef<HTMLButtonElement | null>(null);
+  const filtersOpener = useRef<HTMLElement | null>(null);
   const closeDrawerRef = useRef<HTMLButtonElement | null>(null);
   const drawerWasOpen = useRef(false);
 
@@ -638,24 +633,8 @@ export function RingsPage() {
   );
 
   const clearAll = useCallback(() => {
-    setParams(new URLSearchParams());
-  }, [setParams]);
-
-  function updateFiltersFromPanel(patch: Partial<FiltersState>) {
-    const updates: Record<string, string | null> = {};
-    for (const [key, rawValue] of Object.entries(patch)) {
-      if (rawValue === undefined) continue;
-      const value = String(rawValue);
-      if (key === "sort") {
-        updates.sort = value === "newest" ? null : value;
-      } else if (key === "search") {
-        updates.search = value.trim() || null;
-      } else {
-        updates[key] = value || null;
-      }
-    }
-    updateParams(updates);
-  }
+    setParams(new URLSearchParams(setting ? { setting } : {}));
+  }, [setParams, setting]);
 
   // Catalog facets (available metals and price bounds) come from active products.
   const [catalog, setCatalog] = useState<Product[]>([]);
@@ -688,8 +667,9 @@ export function RingsPage() {
 
   const availableMetals = useMemo(
     () =>
-      METAL_OPTIONS.filter((option) =>
-        catalog.some((product) => productMatchesMetal(product, option.value)),
+      METAL_OPTIONS.filter(
+        (option) =>
+          !catalog.length || catalog.some((product) => productMatchesMetal(product, option.value)),
       ),
     [catalog],
   );
@@ -718,22 +698,22 @@ export function RingsPage() {
 
   const build = useBuildParts();
 
-  // Style tiles (image, name, ring count) from the active catalogue.
-  const styleTiles = useMemo(
+  // The styles and cuts that lead somewhere; all of them until we know.
+  const stylesOnSale = useMemo(
     () =>
-      STYLE_OPTIONS.map((option) => {
-        const products = catalog.filter(
-          (product) => product.style === option.value && (!setting || product.isSetting),
-        );
-        const imageUrl =
-          products
-            .flatMap((product) => product.images)
-            .find((image) => !isPlaceholderRingImage(image.url))?.url ??
-          products.find((product) => product.onHandImageUrl)?.onHandImageUrl ??
-          null;
-        return { value: option.value, label: option.label, count: products.length, imageUrl };
-      }).filter((tile) => tile.count > 0 && tile.imageUrl),
-    [catalog, setting],
+      STYLE_OPTIONS.filter(
+        (option) => !catalog.length || catalog.some((ring) => ring.style === option.value),
+      ),
+    [catalog],
+  );
+  const settingShapes = useMemo(
+    () =>
+      STONE_SHAPES.filter(
+        (value) =>
+          !catalog.length ||
+          catalog.some((ring) => ring.isSetting && shapesForSetting(ring).includes(value)),
+      ),
+    [catalog],
   );
 
   // Editorial gallery tiles from Admin > Home page.
@@ -814,6 +794,7 @@ export function RingsPage() {
   const total = data?.total ?? 0;
 
   function openFilters() {
+    filtersOpener.current = document.activeElement as HTMLElement | null;
     setDraft(urlFilters);
     setPreviewCount(total);
     setFiltersOpen(true);
@@ -868,7 +849,7 @@ export function RingsPage() {
     if (filtersOpen) {
       requestAnimationFrame(() => closeDrawerRef.current?.focus());
     } else if (drawerWasOpen.current) {
-      filtersButtonRef.current?.focus();
+      filtersOpener.current?.focus();
     }
     drawerWasOpen.current = filtersOpen;
   }, [filtersOpen]);
@@ -960,13 +941,6 @@ export function RingsPage() {
       onRemove: () => updateParams({ size: null }),
     });
   }
-  if (setting) {
-    activeFilters.push({
-      key: "setting",
-      label: "Settings only",
-      onRemove: () => updateParams({ setting: null }),
-    });
-  }
   if (madeToOrder) {
     activeFilters.push({
       key: "madeToOrder",
@@ -989,7 +963,6 @@ export function RingsPage() {
     });
   }
 
-  const desktopHasActiveFilters = hasActiveFilterValue(urlFilters);
   const draftHasActiveFilters = hasActiveFilterValue(draft);
 
   const totalPages = data?.totalPages ?? 1;
@@ -1002,7 +975,7 @@ export function RingsPage() {
     items.forEach((product, index) => {
       cells.push({ kind: "product", product });
       const position = index + 1;
-      if (position % 9 === 0 && galleryTiles.length > 0) {
+      if (position % 9 === 0 && galleryTiles.length > 0 && !setting) {
         const slot = Math.floor(position / 9) - 1;
         cells.push({
           kind: "tile",
@@ -1012,123 +985,130 @@ export function RingsPage() {
       }
     });
     return cells;
-  }, [items, galleryTiles]);
+  }, [items, galleryTiles, setting]);
 
   const applyButtonCount = previewCount ?? total;
 
-  // The shape being browsed, drawn in the banner at its real proportions.
-  const bannerCarat = parseCarat(carat) ?? 1;
-  const bannerStone = shape ? stoneSizeMm(shape, bannerCarat) : null;
+  const pills: {
+    key: "metal" | "shape" | "carat" | "stone";
+    label: string;
+    value: string;
+    options: readonly { value: string; label: string }[];
+  }[] = [
+    { key: "metal", label: "Metal", value: metal, options: availableMetals },
+    ...(setting
+      ? []
+      : [
+          { key: "shape" as const, label: "Shape", value: shape, options: availableShapes },
+          {
+            key: "carat" as const,
+            label: "Carat",
+            value: carat,
+            options: availableCarats.map((value) => ({ value, label: value })),
+          },
+          { key: "stone" as const, label: "Stone", value: stone, options: STONE_OPTIONS },
+        ]),
+  ];
 
   return (
     <Layout hideBackLink>
       <main className="pb-16">
-        {/* Banner: breadcrumb, short title, one line of text */}
-        <section
-          className="border-b border-line bg-mist py-6 md:py-10"
-          aria-labelledby="rings-heading"
-        >
-          <div className="container-page flex items-end justify-between gap-6">
-            <div className="min-w-0">
-              <nav aria-label="Breadcrumb" className="text-[13px] text-stone">
-                <ol className="flex flex-wrap items-center gap-1">
-                  <li>
-                    <Link
-                      to="/"
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center px-1 transition-colors hover:text-blue"
-                    >
-                      Home
-                    </Link>
-                  </li>
-                  <li aria-hidden="true">/</li>
-                  <li className="px-1 text-midnight" aria-current="page">
-                    Rings
-                  </li>
-                </ol>
-              </nav>
-              <h1
-                id="rings-heading"
-                className="font-display text-4xl leading-[1.04] text-midnight md:text-6xl"
-              >
-                {ringsBannerTitle(urlFilters)}
-              </h1>
-              <p className="mt-3 max-w-xl text-[15px] leading-7 text-stone md:text-base">
-                {setting
-                  ? "Each setting has its own price. You choose the centre stone next."
-                  : "Rings in gold, platinum and silver with diamonds and coloured stones."}
-              </p>
-            </div>
-            {bannerStone ? (
-              <figure className="hidden shrink-0 flex-col items-center text-blue sm:flex">
-                <StoneDrawing shape={shape} size={bannerStone} pxPerMm={11} />
-                <figcaption
-                  className="dim mt-3"
-                  style={{ width: `${Math.max(bannerStone.width * 11, 150)}px` }}
-                >
-                  {bannerStone.width.toFixed(1)} mm at {bannerCarat} carat
-                </figcaption>
-              </figure>
-            ) : null}
-          </div>
-        </section>
-
-        <div className="container-page mt-6">
+        <div className="container-page pt-2">
+          <Crumbs trail={[]} here={setting ? "Settings" : "Rings"} />
           <BuildSteps current={0} parts={build} />
-        </div>
+          <div className="mx-auto mt-8 max-w-2xl text-center">
+            <h1
+              id="rings-heading"
+              className="font-display text-[32px] leading-[1.08] text-midnight md:text-[44px]"
+            >
+              {ringsBannerTitle(urlFilters)}
+            </h1>
+            <p className="mt-2 text-[15px] leading-6 text-stone md:text-base">
+              {setting
+                ? "Each setting has its own price. You choose the centre stone next."
+                : "Rings in gold, platinum and silver with diamonds and coloured stones."}
+            </p>
+          </div>
 
-        {/* Shop by style */}
-        {styleTiles.length > 0 ? (
-          <section aria-labelledby="rings-style-heading" className="container-page mt-6 md:mt-8">
-            <h2 id="rings-style-heading" className="sr-only">
-              Shop by style
-            </h2>
-            <ul className="no-scrollbar -mx-5 flex gap-3 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:grid lg:grid-cols-5 lg:px-0">
-              {styleTiles.map((tile) => {
-                const active = style === tile.value;
-                return (
-                  <li key={tile.value} className="min-w-[176px] shrink-0 lg:min-w-0">
-                    <Link
-                      to={`/rings?${new URLSearchParams({
-                        ...(setting ? { setting } : {}),
-                        ...(active ? {} : { style: tile.value }),
-                      })}`}
-                      aria-current={active ? "true" : undefined}
-                      className={`group flex items-center gap-3 border bg-white pr-3 transition-colors focus-visible:outline-offset-2 ${
-                        active ? "border-blue" : "border-line hover:border-blue"
-                      }`}
-                    >
-                      <span className="block h-[72px] w-[72px] shrink-0 bg-mist">
-                        <ResponsiveImage
-                          src={tile.imageUrl ?? ""}
-                          alt=""
-                          width={160}
-                          height={160}
-                          sizes="72px"
-                          className="h-full w-full object-cover"
-                        />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="block font-display text-lg leading-tight text-midnight">
-                          {tile.label}
+          {/* One row of drawings: the cut for a setting, the style for a ring */}
+          <div className="mt-6 min-h-[100px]">
+            {setting ? (
+              <ShapeRow
+                shapes={settingShapes}
+                selected={shape}
+                onSelect={(value) => updateParams({ shape: value === shape ? null : value })}
+              />
+            ) : (
+              <div className="no-scrollbar -mx-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
+                <div
+                  role="group"
+                  aria-label="Ring style"
+                  className="mx-auto flex w-max gap-1.5 py-1"
+                >
+                  {stylesOnSale.map((option) => {
+                    const active = style === option.value;
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        aria-pressed={active}
+                        onClick={() => updateParams({ style: active ? null : option.value })}
+                        className={`flex min-h-[92px] w-[104px] flex-col items-center justify-center gap-2 rounded-lg border px-1 text-midnight transition-colors lg:w-[132px] ${
+                          active
+                            ? "border-midnight bg-white shadow-[inset_0_0_0_1px_rgb(var(--color-midnight))]"
+                            : "border-transparent hover:bg-mist"
+                        }`}
+                      >
+                        <StyleIcon style={option.value} className="h-11 w-11" />
+                        <span className="text-[13px] font-medium leading-tight">
+                          {option.label}
                         </span>
-                        <span className="mt-0.5 block text-[13px] text-stone">
-                          {tile.count} {tile.count === 1 ? "ring" : "rings"}
-                        </span>
-                      </span>
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
 
         <div className="container-page">
           {/* Result count and sort sit at the top of the grid */}
-          <div className="mt-6 border-y border-line py-2.5">
+          <div className="mt-5 border-t border-line pt-4">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-              <p className="shrink-0 text-sm font-medium text-midnight" aria-live="polite">
-                {loading ? "Loading rings…" : `${total} ${total === 1 ? "ring" : "rings"}`}
+              <div className="hidden flex-wrap items-center gap-2 lg:flex">
+                {pills.map((pill) => (
+                  <select
+                    key={pill.key}
+                    aria-label={`Filter by ${pill.label.toLowerCase()}`}
+                    value={pill.value}
+                    onChange={(event) => updateParams({ [pill.key]: event.target.value || null })}
+                    className={`min-h-[44px] rounded-full border bg-white px-4 text-sm text-midnight hover:border-midnight ${
+                      pill.value ? "border-midnight font-medium" : "border-field"
+                    }`}
+                  >
+                    <option value="">{pill.label}</option>
+                    {pill.options.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                ))}
+                <button
+                  type="button"
+                  onClick={openFilters}
+                  aria-expanded={filtersOpen}
+                  aria-controls="mobile-filters-panel"
+                  className="min-h-[44px] rounded-full border border-field bg-white px-4 text-sm text-midnight transition-colors hover:border-midnight"
+                >
+                  Price and more
+                </button>
+              </div>
+              <p className="shrink-0 text-sm text-stone" aria-live="polite">
+                {loading
+                  ? "Loading rings…"
+                  : `${total} ${setting ? "setting" : "ring"}${total === 1 ? "" : "s"}`}
               </p>
 
               <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
@@ -1143,7 +1123,7 @@ export function RingsPage() {
                       sort: event.target.value === "newest" ? null : event.target.value,
                     })
                   }
-                  className="min-h-[44px] min-w-0 flex-1 border border-field bg-white px-3 text-sm text-midnight focus-visible:border-blue sm:flex-none"
+                  className="min-h-[44px] min-w-0 flex-1 rounded-full border border-field bg-white px-4 text-sm text-midnight focus-visible:border-blue sm:flex-none"
                 >
                   {SORT_OPTIONS.map((option) => (
                     <option key={option.value} value={option.value}>
@@ -1152,68 +1132,43 @@ export function RingsPage() {
                   ))}
                 </select>
 
-                <button
-                  type="button"
-                  aria-pressed={onHandView}
-                  onClick={() => setOnHandView(!onHandView)}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 border border-field px-3 text-sm text-midnight transition-colors hover:border-blue"
-                >
-                  <span
-                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
-                      onHandView ? "border-blue bg-blue" : "border-stone bg-paper"
-                    }`}
-                    aria-hidden="true"
+                {setting ? null : (
+                  <button
+                    type="button"
+                    aria-pressed={onHandView}
+                    onClick={() => setOnHandView(!onHandView)}
+                    className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-full border border-field bg-white px-4 text-sm text-midnight transition-colors hover:border-blue"
                   >
                     <span
-                      className={`block h-3.5 w-3.5 rounded-full transition-transform ${
-                        onHandView ? "translate-x-[18px] bg-paper" : "translate-x-[3px] bg-stone"
+                      className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors ${
+                        onHandView ? "border-blue bg-blue" : "border-stone bg-paper"
                       }`}
-                    />
-                  </span>
-                  On-hand
-                </button>
+                      aria-hidden="true"
+                    >
+                      <span
+                        className={`block h-3.5 w-3.5 rounded-full transition-transform ${
+                          onHandView ? "translate-x-[18px] bg-paper" : "translate-x-[3px] bg-stone"
+                        }`}
+                      />
+                    </span>
+                    On-hand
+                  </button>
+                )}
 
                 <button
-                  ref={filtersButtonRef}
                   type="button"
                   onClick={openFilters}
                   aria-expanded={filtersOpen}
                   aria-controls="mobile-filters-panel"
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 border border-field px-3 text-sm text-midnight transition-colors hover:border-blue lg:hidden"
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 rounded-full border border-field bg-white px-4 text-sm text-midnight transition-colors hover:border-blue lg:hidden"
                 >
                   Filters
-                  {desktopHasActiveFilters ? (
+                  {activeFilters.length > 0 ? (
                     <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-blue px-1 text-xs leading-none text-white">
                       {activeFilters.length}
                     </span>
                   ) : null}
                 </button>
-              </div>
-
-              <div
-                className="no-scrollbar -mx-5 mt-2 flex w-[calc(100%+2.5rem)] items-center gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:w-full lg:px-0"
-                role="group"
-                style={setting ? { display: "none" } : undefined}
-                aria-label="Quick stone filters"
-              >
-                {QUICK_STONE_CHIPS.map((chip) => {
-                  const active = stone === chip.value;
-                  return (
-                    <button
-                      key={chip.value}
-                      type="button"
-                      aria-pressed={active}
-                      onClick={() => updateParams({ stone: active ? null : chip.value })}
-                      className={`inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap rounded-full border px-4 text-xs font-medium transition-colors ${
-                        active
-                          ? "border-blue bg-blue text-paper"
-                          : "border-field bg-paper text-midnight hover:border-blue"
-                      }`}
-                    >
-                      {chip.label}
-                    </button>
-                  );
-                })}
               </div>
             </div>
           </div>
@@ -1248,30 +1203,12 @@ export function RingsPage() {
             Ring results
           </h2>
 
-          <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-8">
-            <aside
-              id="rings-sidebar"
-              aria-label="Filters"
-              className="hidden lg:block lg:self-start"
-            >
-              <FilterPanel
-                idPrefix="desktop"
-                value={urlFilters}
-                onChange={updateFiltersFromPanel}
-                onClearAll={clearAll}
-                availableMetals={availableMetals}
-                availableCarats={availableCarats}
-                availableShapes={availableShapes}
-                priceBounds={priceBounds}
-                hasActiveFilters={desktopHasActiveFilters}
-              />
-            </aside>
-
+          <div>
             <div className="min-w-0">
               <div>
                 {loading && (
                   <div
-                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3"
+                    className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-4 md:grid-cols-3 lg:grid-cols-4"
                     aria-label="Loading rings"
                   >
                     {Array.from({ length: 12 }).map((_, index) => (
@@ -1306,7 +1243,7 @@ export function RingsPage() {
                 )}
 
                 {!loading && !error && !pageOutOfRange && items.length > 0 && (
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-6 lg:grid-cols-3 grid-flow-row-dense">
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-4 md:grid-cols-3 lg:grid-cols-4 grid-flow-row-dense">
                     {gridCells.map((cell) =>
                       cell.kind === "product" ? (
                         <GalleryProductCard
@@ -1314,6 +1251,7 @@ export function RingsPage() {
                           product={cell.product}
                           carat={carat || null}
                           metal={metal || null}
+                          shape={shape || null}
                           variant="catalog"
                         />
                       ) : (
@@ -1360,9 +1298,9 @@ export function RingsPage() {
           </div>
         </section>
 
-        {/* Phone filters: bottom sheet with a live result count */}
+        {/* All filters: a sheet on phones, a side panel on computers */}
         {filtersOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden">
+          <div className="fixed inset-0 z-50">
             <button
               type="button"
               tabIndex={-1}
@@ -1372,14 +1310,14 @@ export function RingsPage() {
             />
             <div
               id="mobile-filters-panel"
-              className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col bg-white shadow-float"
+              className="absolute inset-x-0 bottom-0 flex max-h-[88vh] flex-col bg-white shadow-float lg:inset-y-0 lg:left-0 lg:right-auto lg:max-h-none lg:w-[400px]"
               role="dialog"
               aria-modal="true"
               aria-label="Filters"
             >
               <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-5 py-2.5">
                 <div className="flex items-center gap-3">
-                  <span aria-hidden="true" className="h-1 w-8 rounded-full bg-line" />
+                  <span aria-hidden="true" className="h-1 w-8 rounded-full bg-line lg:hidden" />
                   <h2 className="text-sm font-medium text-midnight">Filters</h2>
                 </div>
                 <button

@@ -16,13 +16,11 @@ const FIGURES: Record<StoneType, ReactNode> = {
 export function StoneTypeDialog({
   prices,
   shape,
-  carat,
   onClose,
 }: {
   prices: StonePrice[];
   /** The cut chosen with the setting. */
   shape?: string | null;
-  carat?: string | null;
   onClose: () => void;
 }) {
   const types = STONE_TYPES.map((type) => {
@@ -40,7 +38,7 @@ export function StoneTypeDialog({
         {types.map((type) => (
           <li key={type.value}>
             <Link
-              to={`/build/stone?type=${type.value}${shape ? `&shape=${shape}` : ""}${carat ? `&carat=${carat}` : ""}`}
+              to={`/build/stone?type=${type.value}${shape ? `&shape=${shape}` : ""}`}
               onClick={onClose}
               className="flex h-full items-center gap-4 border border-line bg-white p-4 transition-colors hover:border-blue hover:bg-mist sm:flex-col sm:px-3 sm:pb-5 sm:pt-6 sm:text-center"
             >

@@ -128,6 +128,29 @@ export function stoneGradeText(stone: StoneGrade): string {
   return stone.colour ? `${stone.colour} colour, ${stone.clarity} clarity` : "";
 }
 
+/** "1.5 carat D-F VS oval lab diamond" */
+export function stoneTitle(stone: ChosenStone): string {
+  const weight = `${parseFloat(stone.carat)} carat${stone.type === "MOISSANITE" ? " size" : ""}`;
+  return [
+    weight,
+    stone.colour,
+    stone.clarity,
+    labelForShape(stone.shape).toLowerCase(),
+    stoneTypeLabel(stone.type).toLowerCase(),
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
+/** The stone's own page. */
+export function stoneHref(stone: ChosenStone): string {
+  const { type, shape, carat, colour, clarity } = stone;
+  const query = new URLSearchParams({ type, shape, carat });
+  if (colour) query.set("colour", colour);
+  if (clarity) query.set("clarity", clarity);
+  return `/build/stone/view?${query}`;
+}
+
 let cached: Promise<StonePrice[]> | null = null;
 
 export function fetchStonePrices(): Promise<StonePrice[]> {

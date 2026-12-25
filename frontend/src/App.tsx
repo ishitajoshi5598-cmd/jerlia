@@ -22,6 +22,9 @@ const SavedRingsPage = lazy(() =>
 const BuildStonePage = lazy(() =>
   import("./pages/BuildStonePage").then((m) => ({ default: m.BuildStonePage }))
 );
+const StoneViewPage = lazy(() =>
+  import("./pages/StoneViewPage").then((m) => ({ default: m.StoneViewPage }))
+);
 const BuildRingPage = lazy(() =>
   import("./pages/BuildRingPage").then((m) => ({ default: m.BuildRingPage }))
 );
@@ -109,6 +112,7 @@ export default function App() {
         <Route path="/rings" element={<RingsPage />} />
         <Route path="/rings/:slug" element={<RingDetailPage />} />
         <Route path="/build/stone" element={<BuildStonePage />} />
+        <Route path="/build/stone/view" element={<StoneViewPage />} />
         <Route path="/build/ring" element={<BuildRingPage />} />
         <Route path="/saved" element={<SavedRingsPage />} />
         <Route path="/shapes" element={<ShapesPage />} />

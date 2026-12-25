@@ -68,6 +68,11 @@ export function stoneSizeMm(
   return { width, length: width * cut.ratio };
 }
 
+/** Approximate height of the stone, from its flat top to its point. */
+export function stoneDepthMm(shape: string, size: StoneSize): number {
+  return size.width * (CUTS[shape]?.depth ?? 0.62);
+}
+
 /** "8.0 × 5.7 mm", or "6.4 mm" when the stone is as long as it is wide. */
 export function formatStoneSize(size: StoneSize): string {
   const width = size.width.toFixed(1);

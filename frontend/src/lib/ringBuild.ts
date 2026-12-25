@@ -1,13 +1,25 @@
 import { useSyncExternalStore } from "react";
+import { ENGRAVING_MAX_LENGTH } from "./engraving.ts";
 import { readStone, type ChosenStone } from "./stones.ts";
 import type { Product } from "./types.ts";
 
 /** The setting a customer has put aside while they choose a stone. */
-export type BuildSetting = { slug: string; metal: string | null; purity: string | null };
-export type RingBuild = { setting: BuildSetting | null; stone: ChosenStone | null };
+export type BuildSetting = {
+  slug: string;
+  metal: string | null;
+  purity: string | null;
+  /** The cut the customer wants this setting made for. */
+  shape: string | null;
+};
+export type RingBuild = {
+  setting: BuildSetting | null;
+  stone: ChosenStone | null;
+  /** As typed; checked again before it goes in the bag. */
+  engraving: string;
+};
 
 const STORAGE_KEY = "jerlia_ring_build";
-const EMPTY: RingBuild = { setting: null, stone: null };
+const EMPTY: RingBuild = { setting: null, stone: null, engraving: "" };
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; build: RingBuild } = { raw: null, build: EMPTY };
 
@@ -20,9 +32,15 @@ export function parseBuild(raw: string | null): RingBuild {
     return {
       setting:
         setting && typeof setting.slug === "string" && /^[a-z0-9-]{1,200}$/.test(setting.slug)
-          ? { slug: setting.slug, metal: text(setting.metal), purity: text(setting.purity) }
+          ? {
+              slug: setting.slug,
+              metal: text(setting.metal),
+              purity: text(setting.purity),
+              shape: text(setting.shape),
+            }
           : null,
       stone: readStone(parsed.stone),
+      engraving: (text(parsed.engraving) ?? "").slice(0, ENGRAVING_MAX_LENGTH),
     };
   } catch {
     return EMPTY;

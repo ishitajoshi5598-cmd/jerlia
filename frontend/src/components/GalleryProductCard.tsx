@@ -4,6 +4,7 @@ import { formatPriceCents } from "../lib/format";
 import { labelForMetal, labelForShape } from "../lib/catalog";
 import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
 import { buildRingDetailHref } from "../lib/productFilterRules";
+import { ringPicture } from "../lib/stonePictures";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { ShapeIcon } from "./ShapeIcon";
@@ -20,6 +21,8 @@ type Props = {
   className?: string;
   carat?: string | null;
   metal?: string | null;
+  /** The cut being browsed: a setting is shown made for it. */
+  shape?: string | null;
   /** Kept for callers that switch to a denser card on phones. */
   compact?: boolean;
   /** Rings-page grid keeps the same card, with a two-line name. */
@@ -36,6 +39,7 @@ export function GalleryProductCard({
   className = "",
   carat = null,
   metal = null,
+  shape = null,
   compact = false,
   variant = "default",
 }: Props) {
@@ -44,7 +48,12 @@ export function GalleryProductCard({
   const ringDetailPath = buildRingDetailHref(product.slug, {
     metal: activeMetal,
     carat,
+    shape: product.isSetting ? shape : null,
   });
+  const otherCut =
+    product.isSetting && shape && shape !== product.shape
+      ? ringPicture(shape, activeMetal).url
+      : null;
   const realImages = product.images.filter((image) => !isPlaceholderRingImage(image.url));
   const baseImage = realImages[0] ?? null;
   const taggedImage =
@@ -52,13 +61,14 @@ export function GalleryProductCard({
       ? (realImages.find((image) => image.metal === activeMetal) ?? null)
       : null;
   const primaryImage = taggedImage ?? baseImage;
-  const primaryUrl = primaryImage?.url ?? product.onHandImageUrl ?? null;
+  const photoUrl = primaryImage?.url ?? product.onHandImageUrl ?? null;
+  const primaryUrl = photoUrl ?? otherCut;
 
   const hoverCandidate =
     product.onHandImageUrl && product.onHandImageUrl !== primaryUrl
       ? { url: product.onHandImageUrl, altText: "" }
       : (realImages.find((image) => image.url !== primaryUrl) ?? null);
-  const hoverUrl = hoverCandidate?.url ?? null;
+  const hoverUrl = otherCut ?? hoverCandidate?.url ?? null;
 
   const badgeLabel = product.badge
     ? BADGE_LABELS[product.badge]
@@ -81,7 +91,9 @@ export function GalleryProductCard({
   const activeMetalLabel =
     metalGroup?.options.find((option) => option.value === activeMetal)?.label ??
     labelForMetal(activeMetal);
-  const shapeLabel = labelForShape(product.shape);
+  const shapeLabel = otherCut
+    ? `made for ${labelForShape(shape).toLowerCase()} stones too`
+    : labelForShape(product.shape);
   const metaLine = [activeMetalLabel, shapeLabel].filter(Boolean).join(", ");
 
   const accessibleLabel = `View ${product.name}${badgeLabel ? `, ${badgeLabel}` : ""}, ${priceLabel}${
@@ -94,8 +106,8 @@ export function GalleryProductCard({
         <Link
           to={ringDetailPath}
           className={`gallery-card-well relative block overflow-hidden bg-mist focus-visible:outline-offset-[-2px] ${
-            compact ? "aspect-square sm:aspect-square" : "aspect-square"
-          }`}
+            variant === "catalog" ? "!rounded-lg" : ""
+          } ${compact ? "aspect-square sm:aspect-square" : "aspect-square"}`}
           aria-label={accessibleLabel}
         >
           {primaryUrl ? (

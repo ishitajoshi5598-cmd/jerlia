@@ -7,11 +7,12 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFileSync(join(root, relativePath), "utf8");
 
-test("/rings has a desktop filter column, a phone bottom sheet and a 3-column card grid", () => {
+test("/rings has filter pills, one filter panel and a 4-column card grid", () => {
   const page = read("src/pages/RingsPage.tsx");
 
-  // Left column on desktop with the shape illustrations as filter buttons.
-  assert.match(page, /lg:grid-cols-\[240px_minmax\(0,1fr\)\]/);
+  // Pills above the grid; the panel behind them has every filter.
+  assert.match(page, /pills\.map/);
+  assert.match(page, /Price and more/);
   assert.match(page, /aria-label="Shape"/);
   assert.match(page, /<ShapeIcon/);
   assert.match(page, /availableMetals\.map/);
@@ -27,12 +28,12 @@ test("/rings has a desktop filter column, a phone bottom sheet and a 3-column ca
   assert.match(page, /absolute inset-x-0 bottom-0/);
   assert.match(page, /Show \{applyButtonCount\}/);
 
-  // Three columns on desktop, two on phones, editorial tile every 9 products.
-  assert.match(page, /grid-cols-2[^"]*lg:grid-cols-3/);
+  // Four columns on desktop, two on phones, editorial tile every 9 products.
+  assert.match(page, /grid-cols-2[^"]*lg:grid-cols-4/);
   assert.match(page, /position % 9 === 0/);
 
-  // Style tiles only render when a ring in that style has a real photo.
-  assert.match(page, /filter\(\(tile\) => tile\.count > 0 && tile\.imageUrl\)/);
+  // The style row lists only styles that have a ring.
+  assert.match(page, /catalog\.some\(\(ring\) => ring\.style === option\.value\)/);
 });
 
 test("ring page keeps the product gallery and offers the new buy box", () => {
