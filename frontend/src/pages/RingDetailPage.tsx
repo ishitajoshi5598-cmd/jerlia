@@ -1297,7 +1297,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={() => setZoomed((z) => !z)}
-                className="min-h-[44px] border border-paper/40 px-3 py-2 text-sm font-medium text-paper transition-colors hover:border-serenity hover:text-serenity"
+                className="min-h-[44px] border border-paper/40 px-3 py-2 text-sm font-medium text-paper transition-colors hover:border-aqua hover:text-aqua"
                 aria-pressed={zoomed}
                 aria-label={zoomed ? "Zoom out" : "Zoom in"}
               >
@@ -1306,7 +1306,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={closeZoom}
-                className="inline-flex h-11 w-11 items-center justify-center text-paper transition-colors hover:text-serenity"
+                className="inline-flex h-11 w-11 items-center justify-center text-paper transition-colors hover:text-aqua"
                 aria-label="Close zoom"
                 autoFocus
               >
@@ -1358,7 +1358,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={prevImage}
-                className="min-h-[44px] border border-paper/40 px-4 py-3 text-sm font-medium text-paper transition-colors hover:border-serenity hover:text-serenity"
+                className="min-h-[44px] border border-paper/40 px-4 py-3 text-sm font-medium text-paper transition-colors hover:border-aqua hover:text-aqua"
                 aria-label="Previous image"
               >
                 Previous
@@ -1366,7 +1366,7 @@ export function RingDetailPage() {
               <button
                 type="button"
                 onClick={nextImage}
-                className="min-h-[44px] border border-paper/40 px-4 py-3 text-sm font-medium text-paper transition-colors hover:border-serenity hover:text-serenity"
+                className="min-h-[44px] border border-paper/40 px-4 py-3 text-sm font-medium text-paper transition-colors hover:border-aqua hover:text-aqua"
                 aria-label="Next image"
               >
                 Next

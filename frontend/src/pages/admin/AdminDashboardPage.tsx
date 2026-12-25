@@ -195,7 +195,7 @@ function Sparkline({ points }: { points: number[] }) {
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-      <circle cx={last.x} cy={last.y} r="2.5" fill="rgb(var(--color-serenity))" stroke="rgb(var(--color-blue))" strokeWidth="1" />
+      <circle cx={last.x} cy={last.y} r="2.5" fill="rgb(var(--color-aqua))" stroke="rgb(var(--color-blue))" strokeWidth="1" />
     </svg>
   );
 }

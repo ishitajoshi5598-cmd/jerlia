@@ -478,7 +478,7 @@ export function AdminOrdersPage() {
               <span>{chip.label}</span>
               {count !== null && (
                 <span
-                  className={`tabular-nums ${active ? "text-serenity" : "text-blue"}`}
+                  className={`tabular-nums ${active ? "text-aqua" : "text-blue"}`}
                   aria-label={`${count} ${count === 1 ? "order" : "orders"}`}
                 >
                   {count}

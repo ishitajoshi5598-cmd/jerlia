@@ -19,7 +19,7 @@ function readToken(name) {
 const tokens = {
   blue: readToken("blue"),
   midnight: readToken("midnight"),
-  serenity: readToken("serenity"),
+  aqua: readToken("aqua"),
   mist: readToken("mist"),
   champagne: readToken("champagne"),
   paper: readToken("paper"),
@@ -55,8 +55,8 @@ const AA = 4.5;
 test("Jerlia Blue palette values match the brief in CSS and Tailwind", () => {
   assert.deepEqual(tokens.blue, [15, 76, 129]); // Pantone Classic Blue 19-4052
   assert.deepEqual(tokens.midnight, [19, 41, 75]); // Pantone 2767 C
-  assert.deepEqual(tokens.serenity, [146, 168, 209]); // Pantone 15-3919
-  assert.deepEqual(tokens.mist, [220, 230, 242]); // Pantone 657 C
+  assert.deepEqual(tokens.aqua, [133, 206, 209]); // Pantone 14-4812 Aqua Splash
+  assert.deepEqual(tokens.mist, [222, 240, 240]); // pale tint of Aqua Splash
   assert.deepEqual(tokens.champagne, [212, 188, 141]); // Pantone 7502 C
   assert.deepEqual(tokens.paper, [244, 245, 240]); // Pantone 11-0601
   assert.deepEqual(tokens.white, [255, 255, 255]);
@@ -66,7 +66,7 @@ test("Jerlia Blue palette values match the brief in CSS and Tailwind", () => {
   for (const name of [
     "blue",
     "midnight",
-    "serenity",
+    "aqua",
     "mist",
     "champagne",
     "paper",
@@ -100,10 +100,10 @@ test("every text/background token pair used on the storefront meets WCAG AA", ()
     ["paper", "blue", AA],
     // Midnight surfaces
     ["paper", "midnight", AA],
-    ["serenity", "midnight", AA],
+    ["aqua", "midnight", AA],
     ["champagne", "midnight", AA],
-    // Serenity chips and selected states
-    ["midnight", "serenity", AA],
+    // Aqua chips and selected states
+    ["midnight", "aqua", AA],
   ];
 
   for (const [fgName, bgName, min] of usedPairs) {
@@ -121,7 +121,7 @@ test("form borders and focus rings can be seen on every ground they sit on", () 
     assert.ok(contrast(tokens.blue, tokens[ground]) >= 3, `focus ring on ${ground}`);
   }
   for (const ground of ["midnight", "blue"]) {
-    assert.ok(contrast(tokens.serenity, tokens[ground]) >= 3, `focus ring on ${ground}`);
+    assert.ok(contrast(tokens.aqua, tokens[ground]) >= 3, `focus ring on ${ground}`);
   }
 });
 
@@ -130,20 +130,20 @@ test("translucent text and chip overlays stay legible", () => {
   assert.ok(contrast(overlay(tokens.paper, 0.85, tokens.midnight), tokens.midnight) >= AA);
   // Newsletter helper text uses paper/75 on midnight.
   assert.ok(contrast(overlay(tokens.paper, 0.75, tokens.midnight), tokens.midnight) >= AA);
-  // Selected quick-strip chip: serenity/40 over paper with midnight text.
-  const chipBg = overlay(tokens.serenity, 0.4, tokens.paper);
+  // Selected quick-strip chip: aqua/40 over paper with midnight text.
+  const chipBg = overlay(tokens.aqua, 0.4, tokens.paper);
   assert.ok(contrast(tokens.midnight, chipBg) >= AA);
-  // Selected shape filter: serenity/40 over paper.
+  // Selected shape filter: aqua/40 over paper.
   assert.ok(contrast(tokens.blue, chipBg) >= AA);
   // Product badges are blue on a near-white pill.
   assert.ok(contrast(tokens.blue, tokens.white) >= AA);
 });
 
-test("champagne and serenity are accents, never body text on light surfaces", () => {
+test("champagne and aqua are accents, never body text on light surfaces", () => {
   // Both fail AA as small text on paper, which is why the brief limits them
   // to rules, icons and selected-state fills.
   assert.ok(contrast(tokens.champagne, tokens.paper) < AA);
-  assert.ok(contrast(tokens.serenity, tokens.paper) < AA);
+  assert.ok(contrast(tokens.aqua, tokens.paper) < AA);
   assert.ok(contrast(tokens.champagne, tokens.white) < AA);
 
   // Champagne is used for the hero underline and short price rules.

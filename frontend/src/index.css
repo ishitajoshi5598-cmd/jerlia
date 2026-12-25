@@ -10,8 +10,8 @@
   /* Jerlia Blue palette */
   --color-blue: 15 76 129; /* Pantone Classic Blue 19-4052 #0F4C81 */
   --color-midnight: 19 41 75; /* Pantone 2767 C #13294B */
-  --color-serenity: 146 168 209; /* Pantone 15-3919 #92A8D1 */
-  --color-mist: 220 230 242; /* Pantone 657 C #DCE6F2 */
+  --color-aqua: 133 206 209; /* Pantone 14-4812 Aqua Splash #85CED1 */
+  --color-mist: 222 240 240; /* a pale tint of Aqua Splash #DEF0F0 */
   --color-champagne: 212 188 141; /* Pantone 7502 C #D4BC8D */
   --color-paper: 244 245 240; /* Pantone 11-0601 #F4F5F0 */
   --color-white: 255 255 255;
@@ -50,7 +50,7 @@
   --color-focus: var(--color-blue);
 
   /* Admin status tints (WCAG AA with their matching text colours) */
-  --color-admin-paid-bg: 220 230 242; /* mist */
+  --color-admin-paid-bg: 222 240 240; /* mist */
   --color-admin-paid-fg: 15 76 129; /* blue */
   --color-admin-danger-bg: 243 222 216; /* #F3DED8 */
   --color-admin-danger-fg: 138 46 31; /* #8A2E1F */
@@ -75,7 +75,7 @@
     color-scheme: light;
     background: rgb(var(--color-paper));
     overflow-x: clip;
-    scrollbar-color: rgb(var(--color-serenity)) transparent;
+    scrollbar-color: rgb(var(--color-aqua)) transparent;
     accent-color: rgb(var(--color-blue));
     /* Castoro has one weight: never let the browser fake a bold one. */
     font-synthesis: none;
@@ -113,7 +113,7 @@
     border-radius: 1px;
   }
   ::selection {
-    background: rgb(var(--color-serenity));
+    background: rgb(var(--color-aqua));
     color: rgb(var(--color-midnight));
   }
 }
@@ -214,7 +214,7 @@
   }
   .btn-primary:hover,
   .btn-primary:focus-visible {
-    @apply border-midnight bg-midnight text-paper;
+    @apply border-aqua bg-aqua text-midnight;
   }
 
   .btn-secondary {
@@ -231,7 +231,7 @@
   }
   .btn-primary.btn-quiet:hover,
   .btn-primary.btn-quiet:focus-visible {
-    @apply border-blue bg-blue;
+    @apply border-aqua bg-aqua text-midnight;
   }
   .btn-secondary.btn-quiet {
     @apply border-midnight text-midnight;
@@ -246,7 +246,7 @@
   }
   .btn-on-dark:hover,
   .btn-on-dark:focus-visible {
-    @apply border-serenity bg-serenity text-midnight;
+    @apply border-aqua bg-aqua text-midnight;
   }
 
   .btn-outline-dark {
@@ -262,7 +262,7 @@
   }
   .btn-on-brass:hover,
   .btn-on-brass:focus-visible {
-    @apply border-serenity bg-serenity text-midnight;
+    @apply border-aqua bg-aqua text-midnight;
   }
 
   .btn-primary:active:not(:disabled),
@@ -373,7 +373,7 @@
     color: rgb(var(--color-admin-neutral-fg));
   }
   .admin-badge-placed {
-    background: rgb(var(--color-serenity) / 0.45);
+    background: rgb(var(--color-aqua) / 0.45);
     color: rgb(var(--color-midnight));
   }
   .admin-badge-progress {
@@ -450,7 +450,7 @@
    stay outside the layers above: inside one, Tailwind copies them for every
    variant in use and an empty ::before appears in each dark section. */
 :where(.on-dark, .bg-midnight, .bg-blue) > * {
-  --color-focus: var(--color-serenity);
+  --color-focus: var(--color-aqua);
 }
 :where(.bg-white, .bg-paper, .bg-mist) > * {
   --color-focus: var(--color-blue);
@@ -460,7 +460,7 @@
 .bg-blue .label,
 .on-dark .dim,
 .bg-midnight .dim {
-  color: rgb(var(--color-serenity));
+  color: rgb(var(--color-aqua));
 }
 .on-dark .section-title,
 .bg-midnight .section-title {

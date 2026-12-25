@@ -183,7 +183,7 @@ function TrackingResult({
           </div>
           <div className="text-left sm:text-right">
             <p className="text-[13px] font-medium text-blue">Current status</p>
-            <p className="mt-2 inline-block border border-blue/50 bg-serenity/70 px-3 py-1.5 text-[13px] font-medium text-midnight">
+            <p className="mt-2 inline-block border border-blue/50 bg-aqua/70 px-3 py-1.5 text-[13px] font-medium text-midnight">
               {order.currentStatusLabel}
             </p>
           </div>
@@ -240,7 +240,7 @@ function TrackingResult({
                     aria-hidden="true"
                     className={`absolute -left-[7px] top-1 flex h-3.5 w-3.5 rotate-45 items-center justify-center border ${
                       isCurrent
-                        ? "border-blue bg-serenity ring-2 ring-blue/40"
+                        ? "border-blue bg-aqua ring-2 ring-blue/40"
                         : isPast
                           ? "border-midnight bg-midnight"
                           : "border-line bg-mist"
@@ -254,7 +254,7 @@ function TrackingResult({
                     >
                       {entry.label}
                       {isCurrent && (
-                        <span className="ml-2 inline-block border border-blue/50 bg-serenity/70 px-2 py-0.5 font-sans text-[13px] font-medium text-midnight align-middle">
+                        <span className="ml-2 inline-block border border-blue/50 bg-aqua/70 px-2 py-0.5 font-sans text-[13px] font-medium text-midnight align-middle">
                           Current
                         </span>
                       )}
@@ -301,7 +301,7 @@ function TrackingResult({
                 {photo.caption && (
                   <p className="mt-3 break-words text-[15px] leading-6">{photo.caption}</p>
                 )}
-                <p className="mt-1 text-[13px] text-serenity">
+                <p className="mt-1 text-[13px] text-aqua">
                   <time dateTime={photo.date}>{formatPlacedDate(photo.date)}</time>
                 </p>
               </li>

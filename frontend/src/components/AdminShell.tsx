@@ -417,24 +417,24 @@ export function AdminShell() {
                 } ${collapsed ? "justify-center px-0" : ""}`}
               >
                 {active ? (
-                  <span aria-hidden="true" className="absolute inset-y-1 left-0 w-0.5 bg-serenity" />
+                  <span aria-hidden="true" className="absolute inset-y-1 left-0 w-0.5 bg-aqua" />
                 ) : null}
                 <AdminIcon
                   name={item.icon}
-                  className={`h-5 w-5 shrink-0 ${active ? "text-serenity" : "text-paper/80 group-hover:text-paper"}`}
+                  className={`h-5 w-5 shrink-0 ${active ? "text-aqua" : "text-paper/80 group-hover:text-paper"}`}
                 />
                 {collapsed ? null : (
                   <>
                     <span className="min-w-0 flex-1 truncate">{item.label}</span>
                     {item.label === "Orders" && toAccept ? (
-                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-serenity px-1 text-[10px] font-semibold text-midnight">
+                      <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-aqua px-1 text-[10px] font-semibold text-midnight">
                         {toAccept}
                       </span>
                     ) : null}
                     {item.sub ? (
                       <AdminIcon
                         name="chevron"
-                        className={`h-4 w-4 transition-transform ${active ? "rotate-180 text-serenity" : "text-paper/50"}`}
+                        className={`h-4 w-4 transition-transform ${active ? "rotate-180 text-aqua" : "text-paper/50"}`}
                       />
                     ) : null}
                   </>
@@ -449,7 +449,7 @@ export function AdminShell() {
                         end
                         className={({ isActive }) =>
                           `flex min-h-[44px] items-center text-[13px] transition-colors ${
-                            isActive ? "text-serenity" : "text-paper/70 hover:text-serenity"
+                            isActive ? "text-aqua" : "text-paper/70 hover:text-aqua"
                           }`
                         }
                       >
@@ -467,12 +467,12 @@ export function AdminShell() {
   );
 
   const sidebarFooter = (
-    <div className="border-t border-serenity/15 px-4 py-4">
+    <div className="border-t border-aqua/15 px-4 py-4">
       <p className="truncate text-xs text-paper/80">{admin?.email}</p>
       <button
         type="button"
         onClick={() => void handleLogout()}
-        className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-serenity px-3 text-sm font-medium text-midnight transition-colors hover:bg-serenity/85"
+        className="mt-2 inline-flex min-h-[44px] w-full items-center justify-center gap-2 bg-aqua px-3 text-sm font-medium text-midnight transition-colors hover:bg-aqua/85"
       >
         <AdminIcon name="logout" className="h-4 w-4" />
         Log out
@@ -492,9 +492,9 @@ export function AdminShell() {
   const wordmark = (
     <Link to="/admin" className="block" aria-label="Jerlia admin home">
       <span className="flex items-center gap-2.5">
-        <JerliaMark className="h-7 w-7 text-serenity" />
+        <JerliaMark className="h-7 w-7 text-aqua" />
         <span className="font-display text-xl leading-none text-paper">Jerlia</span>
-        <span className="text-xs font-medium text-serenity">
+        <span className="text-xs font-medium text-aqua">
           admin
         </span>
       </span>
@@ -519,9 +519,9 @@ export function AdminShell() {
           {location.pathname !== "/admin" ? <BackControl where="bar" /> : null}
         </div>
         <Link to="/admin" className="flex shrink-0 items-center gap-2">
-          <JerliaMark className="h-6 w-6 text-serenity" />
+          <JerliaMark className="h-6 w-6 text-aqua" />
           <span className="font-display text-base leading-none text-paper">Jerlia</span>
-          <span className="text-xs font-medium text-serenity">admin</span>
+          <span className="text-xs font-medium text-aqua">admin</span>
         </Link>
         <button
           type="button"
@@ -556,7 +556,7 @@ export function AdminShell() {
                   onClick={() => setCollapsed((value) => !value)}
                   aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
                   aria-expanded={!collapsed}
-                  className="inline-flex h-8 w-8 items-center justify-center text-paper/70 transition-colors hover:text-serenity"
+                  className="inline-flex h-8 w-8 items-center justify-center text-paper/70 transition-colors hover:text-aqua"
                 >
                   <AdminIcon name="chevron" className={`h-4 w-4 transition-transform ${collapsed ? "-rotate-90" : "rotate-90"}`} />
                 </button>
@@ -565,11 +565,11 @@ export function AdminShell() {
                 <button
                   type="button"
                   onClick={() => setPaletteOpen(true)}
-                  className="mt-3 flex min-h-[44px] w-full items-center gap-2 border border-serenity/25 bg-midnight/40 px-3 text-left text-sm text-paper/70 transition-colors hover:border-serenity/50 hover:text-paper"
+                  className="mt-3 flex min-h-[44px] w-full items-center gap-2 border border-aqua/25 bg-midnight/40 px-3 text-left text-sm text-paper/70 transition-colors hover:border-aqua/50 hover:text-paper"
                 >
                   <AdminIcon name="search" className="h-4 w-4" />
                   <span className="flex-1">Search</span>
-                  <kbd className="border border-serenity/25 px-1.5 py-0.5 text-[10px] text-paper/60">Ctrl K</kbd>
+                  <kbd className="border border-aqua/25 px-1.5 py-0.5 text-[10px] text-paper/60">Ctrl K</kbd>
                 </button>
               )}
             </div>
@@ -611,7 +611,7 @@ export function AdminShell() {
                     setDrawerOpen(false);
                     setPaletteOpen(true);
                   }}
-                  className="mx-5 mt-3 flex min-h-[44px] items-center gap-2 border border-serenity/25 bg-midnight/40 px-3 text-left text-sm text-paper/70"
+                  className="mx-5 mt-3 flex min-h-[44px] items-center gap-2 border border-aqua/25 bg-midnight/40 px-3 text-left text-sm text-paper/70"
                 >
                   <AdminIcon name="search" className="h-4 w-4" />
                   Search

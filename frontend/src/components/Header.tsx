@@ -74,7 +74,7 @@ function CountBadge({ count, tone = "light" }: { count?: number; tone?: "light" 
   return (
     <span
       className={`shrink-0 text-xs tabular-nums ${
-        tone === "dark" ? "text-serenity" : "text-stone"
+        tone === "dark" ? "text-aqua" : "text-stone"
       }`}
     >
       {count}
@@ -150,7 +150,7 @@ const megaSubLinkClass =
 const quickLinkClass = (active: boolean) =>
   `inline-flex min-h-[44px] shrink-0 items-center whitespace-nowrap px-3 text-[13px] transition-colors ${
     active
-      ? "bg-serenity/40 font-medium text-midnight"
+      ? "bg-aqua/40 font-medium text-midnight"
       : "text-stone hover:text-midnight"
   }`;
 
@@ -1129,7 +1129,7 @@ export function Header() {
                 <span className="font-display text-xl leading-tight text-paper">All rings</span>
                 <span
                   aria-hidden="true"
-                  className="text-sm text-serenity"
+                  className="text-sm text-aqua"
                 >
                   Shop the gift guide
                 </span>

@@ -261,7 +261,7 @@ function FilterPanel({
                   onClick={() => onChange({ shape: active ? "" : shapeOption.value })}
                   className={`flex min-h-[84px] flex-col items-center justify-center gap-1 border px-1 py-2 text-center text-xs leading-tight transition-colors ${
                     active
-                      ? "border-blue bg-serenity/40 text-midnight"
+                      ? "border-blue bg-aqua/40 text-midnight"
                       : "border-line bg-white text-stone hover:border-blue"
                   }`}
                 >

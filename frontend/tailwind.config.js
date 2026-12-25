@@ -8,7 +8,7 @@ export default {
         // storefront and admin can be re-themed from one place.
         blue: "rgb(var(--color-blue) / <alpha-value>)",
         midnight: "rgb(var(--color-midnight) / <alpha-value>)",
-        serenity: "rgb(var(--color-serenity) / <alpha-value>)",
+        aqua: "rgb(var(--color-aqua) / <alpha-value>)",
         mist: "rgb(var(--color-mist) / <alpha-value>)",
         champagne: "rgb(var(--color-champagne) / <alpha-value>)",
         paper: "rgb(var(--color-paper) / <alpha-value>)",

@@ -91,7 +91,7 @@ export function AnnouncementBar({ messages }: { messages: AnnouncementMessage[] 
           <button
             type="button"
             onClick={() => setIndex((value) => value + 1)}
-            className="-mr-2 inline-flex min-h-[44px] shrink-0 items-center px-2 text-[13px] tabular-nums text-serenity md:hidden"
+            className="-mr-2 inline-flex min-h-[44px] shrink-0 items-center px-2 text-[13px] tabular-nums text-aqua md:hidden"
             aria-label={`Show the next message. Now showing ${current + 1} of ${count}.`}
           >
             Next

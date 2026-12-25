@@ -192,9 +192,9 @@ test("/track page is noindex and renders only safe customer-facing fields", () =
   assert.match(page, /normalizeOrderNumber\(orderNumber\)/);
   assert.match(page, /role="alert"/);
 
-  // Vertical timeline with midnight line, blue/serenity current step, customer notes.
+  // Vertical timeline with midnight line, blue/aqua current step, customer notes.
   assert.match(page, /border-l border-midnight\/30/);
-  assert.match(page, /border-blue bg-serenity/);
+  assert.match(page, /border-blue bg-aqua/);
   assert.match(page, /aria-current=\{isCurrent \? "step" : undefined\}/);
   assert.match(page, /formatPlacedDate\(entry\.date\)/);
   assert.match(page, /entry\.note/);

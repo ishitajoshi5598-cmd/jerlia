@@ -489,7 +489,7 @@ export function AdminProductsPage() {
               const hasLow = product.variants.some((variant) => variant.stock <= 1);
               const thumb = product.images.find((image) => !isPlaceholderRingImage(image.url)) ?? null;
               return (
-                <tr key={product.id} className={`transition-colors hover:bg-champagne/20 ${selected.includes(product.id) ? "bg-serenity/20" : ""}`}>
+                <tr key={product.id} className={`transition-colors hover:bg-champagne/20 ${selected.includes(product.id) ? "bg-aqua/20" : ""}`}>
                   <td className="px-3 py-3">
                     <input type="checkbox" aria-label={`Select ${product.name}`} checked={selected.includes(product.id)} onChange={() => toggleSelected(product.id)} />
                   </td>

@@ -104,7 +104,7 @@ export function NewsletterForm({ className = "" }: { className?: string }) {
           className={
             failed
               ? "mt-3 inline-block bg-paper px-3 py-2 text-sm text-midnight"
-              : "mt-3 text-sm font-medium text-serenity"
+              : "mt-3 text-sm font-medium text-aqua"
           }
         >
           {message}

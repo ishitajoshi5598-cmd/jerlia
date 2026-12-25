@@ -86,7 +86,7 @@ export function PromiseSection({
   const hasBoxItems = promise.boxItems.length > 0;
   const frameClass = embedded
     ? ""
-    : "-mx-5 bg-white px-5 py-14 sm:-mx-8 sm:px-8 md:py-20 lg:mx-0 lg:p-0";
+    : "-mx-5 bg-aqua px-5 py-14 sm:-mx-8 sm:px-8 md:py-20 lg:mx-0 lg:p-0";
 
   return (
     <section className={frameClass} aria-labelledby="ring-promise-heading">
@@ -111,7 +111,7 @@ export function PromiseSection({
             </MediaFrame>
             {promise.caption ? (
               <figcaption
-                className={`mt-3 text-[13px] text-stone ${embedded ? "" : "lg:px-5 lg:pb-3"}`}
+                className={`mt-3 text-[13px] text-midnight ${embedded ? "" : "lg:px-5 lg:pb-3"}`}
               >
                 {promise.caption}
               </figcaption>
@@ -125,21 +125,21 @@ export function PromiseSection({
           <h2 id="ring-promise-heading" className="section-title max-w-xl">
             {promise.heading}
           </h2>
-          <p className="mt-5 max-w-lg text-base leading-7 text-stone">{promise.text}</p>
+          <p className="mt-5 max-w-lg text-base leading-7 text-midnight">{promise.text}</p>
           {promise.label ? (
-            <p className="mt-3 text-[15px] font-medium text-blue">{plainCase(promise.label)}</p>
+            <p className="mt-3 text-[15px] font-medium text-midnight">{plainCase(promise.label)}</p>
           ) : null}
 
           {hasBoxItems ? (
             <>
               <h3 className="mt-9 font-display text-xl leading-tight text-midnight">In the box</h3>
-              <ul className="mt-3 max-w-lg border-t border-field/50">
+              <ul className="mt-3 max-w-lg border-t border-midnight/30">
                 {promise.boxItems.map((item) => (
                   <li
                     key={item.icon}
-                    className="flex min-h-[52px] items-center gap-4 border-b border-field/50 text-[15px] text-midnight"
+                    className="flex min-h-[52px] items-center gap-4 border-b border-midnight/30 text-[15px] text-midnight"
                   >
-                    <BoxIcon icon={item.icon} className="h-7 w-7 shrink-0 text-blue" />
+                    <BoxIcon icon={item.icon} className="h-7 w-7 shrink-0 text-midnight" />
                     {item.label}
                   </li>
                 ))}

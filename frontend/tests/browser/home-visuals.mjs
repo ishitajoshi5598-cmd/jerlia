@@ -185,7 +185,7 @@ async function run() {
         `${tag} product card well is square`,
         data.cardWell
       );
-      check(data.cardWellBg === "220,230,242", `${tag} product card well is mist`, data.cardWellBg);
+      check(data.cardWellBg === "222,240,240", `${tag} product card well is mist`, data.cardWellBg);
       check(data.cardHoverImage, `${tag} product card has a hover image`);
       check(data.cardBadgeBorder === "15,76,129", `${tag} product badge is outlined in blue`, data.cardBadgeBorder);
       check(data.footerBg === "19,41,75", `${tag} footer is midnight`, data.footerBg);

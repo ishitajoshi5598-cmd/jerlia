@@ -26,7 +26,7 @@ export function StonePhoto({
   const share = size && largest ? size.length / largest.length : 1;
   return (
     <span
-      className={`flex aspect-square h-full w-full items-center justify-center bg-gradient-to-br from-serenity/45 to-mist ${className}`}
+      className={`flex aspect-square h-full w-full items-center justify-center bg-gradient-to-br from-aqua/45 to-mist ${className}`}
     >
       <img
         src={stonePicture(shape)}

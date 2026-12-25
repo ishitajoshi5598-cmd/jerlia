@@ -110,7 +110,7 @@ function FulfilmentStepper({ order }: { order: AdminOrderDetail }) {
           {steps.map((step, index) => {
           const circleClass =
             step.state === "current"
-              ? "border-blue bg-serenity text-midnight ring-2 ring-blue/40"
+              ? "border-blue bg-aqua text-midnight ring-2 ring-blue/40"
               : step.state === "done"
                 ? "border-midnight bg-midnight text-paper"
                 : "border-line bg-paper text-stone";
@@ -402,7 +402,7 @@ export function AdminOrderDetailPage() {
       {notice && (
         <p
           role="status"
-          className="mt-5 border border-serenity bg-blue/10 px-4 py-3 text-sm text-midnight"
+          className="mt-5 border border-aqua bg-blue/10 px-4 py-3 text-sm text-midnight"
         >
           {notice}
         </p>
@@ -567,7 +567,7 @@ export function AdminOrderDetailPage() {
                     </div>
                   )}
                   {event.customerNote && (
-                    <div className="mt-2 border-l-2 border-serenity bg-mist px-3 py-2 text-xs leading-5 text-midnight">
+                    <div className="mt-2 border-l-2 border-aqua bg-mist px-3 py-2 text-xs leading-5 text-midnight">
                       <span className="label mr-2">Customer note</span>
                       <span className="whitespace-pre-wrap break-words">{event.customerNote}</span>
                     </div>

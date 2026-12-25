@@ -151,7 +151,7 @@ export function RingApart({ apart, part, onPick, className = "" }: Props) {
       aria-label={`Line drawing of a ring taken apart: the stone above, the setting below it, and the band. Drawn to scale: a ${RING_APART_CARAT} carat round, ${STONE_MM.toFixed(1)} mm across, on a US size ${RING_APART_SIZE} band, ${INSIDE_MM.toFixed(1)} mm across inside.`}
       onPointerLeave={() => onPick?.(null)}
     >
-      <g className="fill-midnight stroke-serenity/45">
+      <g className="fill-midnight stroke-aqua/45">
         <path d={d.block} />
         <path d={d.blockTop} fill="none" />
       </g>
@@ -159,7 +159,7 @@ export function RingApart({ apart, part, onPick, className = "" }: Props) {
         d={d.axis}
         fill="none"
         strokeDasharray="2 5"
-        className={`stroke-serenity/70 ${move} ${apart ? "opacity-100" : "opacity-0"}`}
+        className={`stroke-aqua/70 ${move} ${apart ? "opacity-100" : "opacity-0"}`}
       />
 
       <g className={`${metal("band")} ${move}`} onPointerEnter={() => onPick?.("band")}>
@@ -169,7 +169,7 @@ export function RingApart({ apart, part, onPick, className = "" }: Props) {
         <path d={d.farWall} fill="none" opacity={0.55} />
       </g>
       <g
-        className={`fill-serenity stroke-serenity ${move} ${
+        className={`fill-aqua stroke-aqua ${move} ${
           apart && (!part || part === "band") ? "opacity-100" : "opacity-0"
         }`}
         aria-hidden="true"
@@ -207,7 +207,7 @@ export function RingApart({ apart, part, onPick, className = "" }: Props) {
         <path d={d.girdle} fill="none" />
         <path d={d.table} fill="none" />
         <g
-          className={`fill-serenity stroke-serenity ${move} ${
+          className={`fill-aqua stroke-aqua ${move} ${
             apart && (!part || part === "stone") ? "opacity-100" : "opacity-0"
           }`}
           aria-hidden="true"
