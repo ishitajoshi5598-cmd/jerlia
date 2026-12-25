@@ -45,7 +45,7 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   assert.doesNotMatch(page, /\{product\.name\}\s*<\/li>\s*<\/ol>/);
 
   // Name and price hierarchy.
-  assert.match(page, /text-\[28px\][^"]*sm:text-\[32px\]/);
+  assert.match(page, /text-\[36px\][^"]*sm:text-\[44px\]/);
   assert.match(page, /aria-live="polite"/);
 
   // Options are full-width button grids with thumb-sized targets.
@@ -62,7 +62,7 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   // Buy actions.
   assert.match(page, /Add to bag/);
   assert.match(page, /Buy now/);
-  assert.match(page, /className="btn-secondary w-full"/);
+  assert.match(page, /className="btn-secondary btn-quiet[^"]*w-full/);
 
   // Two facts with line icons.
   // No arrival or dispatch estimate beside the buy buttons.

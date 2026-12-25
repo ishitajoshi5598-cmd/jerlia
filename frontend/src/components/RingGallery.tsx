@@ -17,7 +17,7 @@ type Props = {
 
 function Note({ text }: { text: string }) {
   return (
-    <span className="pointer-events-none absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-[13px] font-medium text-midnight">
+    <span className="pointer-events-none absolute left-3 top-3 bg-paper/90 px-3 py-1 text-[13px] text-midnight">
       {text}
     </span>
   );
@@ -44,7 +44,7 @@ export function RingGallery({ images, shape, name, videoUrl, note, onOpen }: Pro
 
   if (images.length === 0) {
     return (
-      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-4 bg-mist text-blue lg:aspect-square">
+      <div className="flex aspect-[4/3] w-full flex-col items-center justify-center gap-4 bg-white text-midnight lg:aspect-square">
         <ShapeIcon shape={shape ?? ""} className="h-20 w-20 lg:h-28 lg:w-28" />
         <p className="text-sm text-stone">Photo coming soon</p>
       </div>
@@ -64,7 +64,7 @@ export function RingGallery({ images, shape, name, videoUrl, note, onOpen }: Pro
             const { scrollLeft, clientWidth } = event.currentTarget;
             if (clientWidth > 0) setCurrent(Math.round(scrollLeft / clientWidth));
           }}
-          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-mist"
+          className="no-scrollbar flex snap-x snap-mandatory overflow-x-auto overscroll-x-contain bg-white"
         >
           {images.map((image, index) => (
             <Fragment key={`${image.url}-${index}`}>
@@ -95,15 +95,15 @@ export function RingGallery({ images, shape, name, videoUrl, note, onOpen }: Pro
         </div>
         {slides > 1 ? (
           <>
-            <span className="pointer-events-none absolute bottom-4 right-4 bg-midnight/85 px-2.5 py-1 text-[13px] font-medium tabular-nums text-paper">
+            <span className="pointer-events-none absolute bottom-4 right-4 bg-paper/90 px-2.5 py-1 text-[13px] tabular-nums text-midnight">
               {current + 1} / {slides}
             </span>
             <div className="flex gap-1 px-5 pt-2 sm:px-8" aria-hidden="true">
               {Array.from({ length: slides }, (_, index) => (
                 <span
                   key={index}
-                  className={`h-[3px] flex-1 transition-colors ${
-                    index === current ? "bg-blue" : "bg-line"
+                  className={`h-px flex-1 transition-colors ${
+                    index === current ? "bg-midnight" : "bg-line"
                   }`}
                 />
               ))}
@@ -127,7 +127,7 @@ export function RingGallery({ images, shape, name, videoUrl, note, onOpen }: Pro
                 type="button"
                 onClick={() => onOpen(index)}
                 aria-label={`Enlarge photo ${index + 1}: ${image.altText}`}
-                className={`detail-zoom relative block cursor-zoom-in overflow-hidden bg-mist ${
+                className={`detail-zoom relative block cursor-zoom-in overflow-hidden bg-white ${
                   wide ? "col-span-2 aspect-square" : "aspect-[4/5]"
                 }`}
               >

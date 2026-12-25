@@ -225,6 +225,22 @@
     @apply bg-blue text-paper;
   }
 
+  /* Midnight buttons for the ring page, where the ring is the colour. */
+  .btn-primary.btn-quiet {
+    @apply border-midnight bg-midnight text-paper;
+  }
+  .btn-primary.btn-quiet:hover,
+  .btn-primary.btn-quiet:focus-visible {
+    @apply border-blue bg-blue;
+  }
+  .btn-secondary.btn-quiet {
+    @apply border-midnight text-midnight;
+  }
+  .btn-secondary.btn-quiet:hover,
+  .btn-secondary.btn-quiet:focus-visible {
+    @apply bg-midnight text-paper;
+  }
+
   .btn-on-dark {
     @apply border-paper bg-paper text-midnight;
   }
@@ -463,6 +479,9 @@
 .gallery-card-well {
   background: rgb(var(--color-mist));
   border-radius: 0;
+}
+.gallery-card-quiet .gallery-card-well {
+  background: rgb(var(--color-white));
 }
 .gallery-card-img,
 .gallery-card-img-hover {

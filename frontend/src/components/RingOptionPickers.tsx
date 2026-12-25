@@ -4,8 +4,10 @@ import { parseCarat, stonePaths, stoneSizeMm } from "../lib/stoneGeometry";
 import type { ProductOption, ProductVariant } from "../lib/types";
 import { ShapeIcon } from "./ShapeIcon";
 
-const chosen = "border-blue bg-blue text-paper";
-const open = "border-field bg-white text-midnight hover:border-blue";
+// Fine lines, no filled boxes: the chosen one is drawn in midnight.
+const chosen =
+  "border-midnight bg-white text-midnight shadow-[inset_0_0_0_1px_rgb(var(--color-midnight))]";
+const open = "border-line bg-transparent text-midnight hover:border-midnight";
 
 const grid =
   "grid grid-cols-[repeat(var(--cols),minmax(0,1fr))] gap-2 lg:grid-cols-[repeat(var(--cols-lg),minmax(0,1fr))]";
@@ -42,7 +44,7 @@ export function MetalPicker({
   return (
     <div>
       <PickerLabel name="Colour" value={current?.label} />
-      <div className="mt-2 flex flex-wrap gap-3" role="group" aria-label="Metal colour">
+      <div className="-ml-1.5 mt-1 flex flex-wrap gap-1" role="group" aria-label="Metal colour">
         {options.map((option) => {
           const isSelected = option.value === selected;
           return (
@@ -53,13 +55,18 @@ export function MetalPicker({
               aria-pressed={isSelected}
               aria-label={describe(option)}
               title={option.label}
-              className={`h-11 w-11 rounded-full border border-midnight/20 transition-shadow ${
-                isSelected
-                  ? "shadow-[0_0_0_3px_rgb(var(--color-paper)),0_0_0_5px_rgb(var(--color-blue))]"
-                  : "hover:shadow-[0_0_0_3px_rgb(var(--color-paper)),0_0_0_4px_rgb(var(--color-serenity))]"
-              }`}
-              style={{ background: swatch(option) }}
-            />
+              className="group/metal flex h-11 w-11 items-center justify-center rounded-full"
+            >
+              <span
+                aria-hidden="true"
+                className={`h-7 w-7 rounded-full border border-midnight/15 transition-shadow duration-300 ${
+                  isSelected
+                    ? "shadow-[0_0_0_4px_rgb(var(--color-paper)),0_0_0_5px_rgb(var(--color-midnight))]"
+                    : "group-hover/metal:shadow-[0_0_0_4px_rgb(var(--color-paper)),0_0_0_5px_rgb(var(--color-field))]"
+                }`}
+                style={{ background: swatch(option) }}
+              />
+            </button>
           );
         })}
       </div>
@@ -82,7 +89,7 @@ export function ShapeTiles({
       <PickerLabel name="Centre stone shape" value={labelForShape(selected)} />
       <div
         className={`mt-2 ${grid}`}
-        style={columns(shapes.length, 4, 6)}
+        style={columns(shapes.length, shapes.length === 5 ? 5 : 4, 6)}
         role="group"
         aria-label="Centre stone shape"
       >
@@ -92,10 +99,10 @@ export function ShapeTiles({
             type="button"
             onClick={() => onSelect(shape)}
             aria-pressed={shape === selected}
-            className={`flex min-h-[76px] flex-col items-center justify-center gap-1.5 rounded-md border px-0.5 text-midnight transition-colors ${
+            className={`flex min-h-[80px] flex-col items-center justify-center gap-2 border-b px-0.5 transition-colors duration-300 ${
               shape === selected
-                ? "border-midnight bg-white shadow-[inset_0_0_0_1px_rgb(var(--color-midnight))]"
-                : "border-line bg-white hover:border-midnight"
+                ? "border-midnight text-midnight shadow-[inset_0_-1px_0_rgb(var(--color-midnight))]"
+                : "border-line text-stone hover:border-midnight hover:text-midnight"
             }`}
           >
             <ShapeIcon shape={shape} className="h-8 w-8" />
@@ -126,7 +133,7 @@ export function PurityPicker({
       <PickerLabel name="Purity" />
       <div
         className={`mt-2 ${grid}`}
-        style={columns(options.length)}
+        style={columns(Math.max(options.length, 3))}
         role="group"
         aria-label="Purity"
       >
@@ -139,10 +146,8 @@ export function PurityPicker({
               onClick={() => onSelect(option.value)}
               aria-pressed={isSelected}
               aria-label={describe(option)}
-              className={`min-h-[48px] border px-2 text-[15px] font-medium text-midnight transition-colors ${
-                isSelected
-                  ? "border-blue bg-mist shadow-[inset_0_0_0_1px_rgb(var(--color-blue))]"
-                  : "border-line bg-white hover:border-blue"
+              className={`min-h-[48px] border px-2 text-[15px] transition-colors duration-300 ${
+                isSelected ? chosen : open
               }`}
             >
               {option.label}
@@ -198,11 +203,7 @@ export function CaratPicker({
               aria-label={describe(option)}
               className={`flex flex-col items-center border px-1 text-[13px] font-medium leading-tight transition-colors ${
                 paths ? "min-h-[72px] justify-end pb-2 pt-2" : "min-h-[48px] justify-center"
-              } ${
-                isSelected
-                  ? "border-blue bg-mist text-midnight shadow-[inset_0_0_0_1px_rgb(var(--color-blue))]"
-                  : "border-line bg-white text-midnight hover:border-blue"
-              }`}
+              } ${isSelected ? chosen : open}`}
             >
               {paths ? (
                 <span className="flex flex-1 items-center" aria-hidden="true">
@@ -212,7 +213,7 @@ export function CaratPicker({
                     viewBox="-9 -8 18 16"
                     fill="none"
                     strokeLinejoin="round"
-                    className="overflow-visible stroke-blue"
+                    className="overflow-visible stroke-midnight"
                   >
                     <path d={paths.outline} strokeWidth={0.55} className="fill-white" />
                     <path d={paths.facets} strokeWidth={0.25} opacity={0.6} />

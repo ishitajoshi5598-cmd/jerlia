@@ -86,7 +86,7 @@ export function PromiseSection({
   const hasBoxItems = promise.boxItems.length > 0;
   const frameClass = embedded
     ? ""
-    : "-mx-5 mt-8 border-y border-line bg-mist px-5 py-12 sm:-mx-8 sm:mt-20 sm:px-8 md:py-16 lg:mx-0 lg:mt-0 lg:border-y-0 lg:p-0";
+    : "-mx-5 bg-white px-5 py-14 sm:-mx-8 sm:px-8 md:py-20 lg:mx-0 lg:p-0";
 
   return (
     <section className={frameClass} aria-labelledby="ring-promise-heading">
@@ -192,9 +192,7 @@ export function TimelineSection({
   const steps = resolveSteps(timeline, madeToOrder, dispatchDays);
   const contactLine = madeToOrder ? timeline.contactLine : timeline.readyContactLine;
   const contactIndex = contactLine.indexOf("Contact us");
-  const frameClass = embedded
-    ? ""
-    : "mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 md:pt-16 lg:mt-16 lg:border-t-0 lg:pt-0";
+  const frameClass = embedded ? "" : "py-16 md:py-24 lg:py-32";
 
   return (
     <section className={frameClass} aria-labelledby="ring-timeline-heading">
@@ -240,7 +238,7 @@ export function TimelineSection({
 export function PairItWithSection({ products }: { products: Product[] }) {
   return (
     <section
-      className="mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 lg:mt-16"
+      className="border-t border-line py-14 md:py-20 lg:py-24"
       aria-labelledby="pair-it-with-heading"
     >
       <h2 id="pair-it-with-heading" className="section-title">
@@ -251,7 +249,7 @@ export function PairItWithSection({ products }: { products: Product[] }) {
       </p>
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-x-6">
         {products.slice(0, 4).map((product) => (
-          <GalleryProductCard key={product.id} product={product} className="h-full" compact />
+          <GalleryProductCard key={product.id} product={product} className="h-full" compact quiet />
         ))}
       </div>
     </section>

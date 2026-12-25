@@ -8,15 +8,18 @@ export function EngravingBox({
   onChange,
   priceCents,
   metal,
+  plain = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   priceCents: number;
   metal: string;
+  /** A line in the panel, without the tinted box. */
+  plain?: boolean;
 }) {
   const text = validateEngravingInput(value);
   return (
-    <div className="rounded-lg bg-mist p-4">
+    <div className={plain ? "border-y border-line py-4" : "rounded-lg bg-mist p-4"}>
       <div className="flex items-center gap-4">
         <label htmlFor="build-engraving" className="min-w-0 flex-1">
           <span className="block text-[15px] font-medium leading-6 text-midnight">
@@ -36,7 +39,9 @@ export function EngravingBox({
           aria-invalid={text.invalid}
           aria-describedby="build-engraving-help"
           onChange={(event) => onChange(event.target.value)}
-          className="input-base w-[52%] shrink-0 !bg-white"
+          className={`input-base w-[52%] shrink-0 ${
+            plain ? "!border-0 !border-b !bg-transparent !px-0" : "!bg-white"
+          }`}
         />
       </div>
       <p

@@ -57,11 +57,8 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
   const photo = canPhoto && !drawn;
 
   return (
-    <section
-      aria-labelledby="true-size-heading"
-      className="mt-12 border-y border-line bg-mist sm:mt-16 md:mt-20 lg:mt-14"
-    >
-      <div className="container-page grid gap-9 py-12 md:py-16 lg:grid-cols-12 lg:py-10 lg:items-center lg:gap-12">
+    <section aria-labelledby="true-size-heading" className="mt-14 bg-white sm:mt-20 lg:mt-28">
+      <div className="container-page grid gap-10 py-14 md:py-20 lg:grid-cols-12 lg:py-20 lg:items-center lg:gap-12">
         <div className="lg:col-span-5">
           <h2 id="true-size-heading" className="section-title">
             How it sits on your hand
@@ -86,10 +83,10 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
                       type="button"
                       aria-pressed={active}
                       onClick={() => onSelect(option.value)}
-                      className={`min-h-[44px] min-w-[56px] border px-3 text-sm font-medium transition-colors ${
+                      className={`min-h-[44px] min-w-[44px] border-b px-2 text-[15px] tabular-nums transition-colors duration-300 ${
                         active
-                          ? "border-blue bg-blue text-paper"
-                          : "border-field bg-white text-midnight hover:border-blue"
+                          ? "border-midnight text-midnight shadow-[inset_0_-1px_0_rgb(var(--color-midnight))]"
+                          : "border-line text-stone hover:border-midnight hover:text-midnight"
                       }`}
                     >
                       {option.label}
@@ -110,10 +107,10 @@ export function TrueSizeSection({ shape, stone, carats, selected, onSelect, size
                   type="button"
                   aria-pressed={drawn === view.value}
                   onClick={() => setDrawn(view.value)}
-                  className={`min-h-[44px] border px-5 text-sm font-medium transition-colors ${
+                  className={`min-h-[44px] border-b px-2 text-[15px] transition-colors duration-300 ${
                     drawn === view.value
-                      ? "border-blue bg-blue text-paper"
-                      : "border-field bg-white text-midnight hover:border-blue"
+                      ? "border-midnight text-midnight shadow-[inset_0_-1px_0_rgb(var(--color-midnight))]"
+                      : "border-line text-stone hover:border-midnight hover:text-midnight"
                   }`}
                 >
                   {view.label}

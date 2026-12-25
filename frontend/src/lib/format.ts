@@ -5,6 +5,11 @@ export function formatPriceCents(cents: number): string {
   }).format(cents / 100);
 }
 
+/** Shop-window price: "$1,355", but "$1,355.50" when there are cents. Totals keep both. */
+export function formatPriceShort(cents: number): string {
+  return formatPriceCents(cents).replace(/\.00$/, "");
+}
+
 export function centsToDollarInput(cents: number): string {
   const sign = cents < 0 ? "-" : "";
   const absolute = Math.abs(cents);

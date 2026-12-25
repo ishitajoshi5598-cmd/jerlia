@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Product, ProductBadge } from "../lib/types";
-import { formatPriceCents } from "../lib/format";
+import { formatPriceCents, formatPriceShort } from "../lib/format";
+import { splitRingName } from "../lib/ringName";
 import { labelForMetal, labelForShape } from "../lib/catalog";
 import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
 import { buildRingDetailHref } from "../lib/productFilterRules";
@@ -27,6 +28,8 @@ type Props = {
   compact?: boolean;
   /** Rings-page grid keeps the same card, with a two-line name. */
   variant?: "default" | "catalog";
+  /** Photo, the ring's own name and its price: no badge or small print. */
+  quiet?: boolean;
 };
 
 /**
@@ -42,6 +45,7 @@ export function GalleryProductCard({
   shape = null,
   compact = false,
   variant = "default",
+  quiet = false,
 }: Props) {
   const activeMetal = metal ?? product.metal;
 
@@ -70,6 +74,8 @@ export function GalleryProductCard({
       : (realImages.find((image) => image.url !== primaryUrl) ?? null);
   const hoverUrl = otherCut ?? hoverCandidate?.url ?? null;
 
+  const formatPrice = quiet ? formatPriceShort : formatPriceCents;
+  const { title, detail } = splitRingName(product.name);
   const badgeLabel = product.badge
     ? BADGE_LABELS[product.badge]
     : product.madeToOrder
@@ -78,10 +84,10 @@ export function GalleryProductCard({
   const lowestPrice = fromPriceCents(product);
   const hasPriceRange = productHasPriceRange(product);
   const priceLabel = product.isSetting
-    ? `Setting from ${formatPriceCents(lowestPrice)}`
+    ? `Setting from ${formatPrice(lowestPrice)}`
     : variant === "catalog" && !hasPriceRange
-      ? formatPriceCents(lowestPrice)
-      : `from ${formatPriceCents(lowestPrice)}`;
+      ? formatPrice(lowestPrice)
+      : `from ${formatPrice(lowestPrice)}`;
   const showCompareAt = product.compareAtPrice !== null && product.compareAtPrice > lowestPrice;
   const compareLabel = showCompareAt ? formatPriceCents(product.compareAtPrice as number) : null;
 
@@ -94,14 +100,16 @@ export function GalleryProductCard({
   const shapeLabel = otherCut
     ? `made for ${labelForShape(shape).toLowerCase()} stones too`
     : labelForShape(product.shape);
-  const metaLine = [activeMetalLabel, shapeLabel].filter(Boolean).join(", ");
+  const metaLine = quiet ? detail : [activeMetalLabel, shapeLabel].filter(Boolean).join(", ");
 
   const accessibleLabel = `View ${product.name}${badgeLabel ? `, ${badgeLabel}` : ""}, ${priceLabel}${
     compareLabel ? `, was ${compareLabel}` : ""
   }`;
 
   return (
-    <article className={`gallery-card group relative flex min-w-0 flex-col ${className}`}>
+    <article
+      className={`gallery-card group relative flex min-w-0 flex-col ${quiet ? "gallery-card-quiet" : ""} ${className}`}
+    >
       <div className="relative">
         <Link
           to={ringDetailPath}
@@ -137,7 +145,7 @@ export function GalleryProductCard({
             />
           ) : null}
 
-          {badgeLabel ? (
+          {badgeLabel && !quiet ? (
             <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-blue bg-white/90 px-2.5 py-1 text-[13px] font-medium text-blue">
               {badgeLabel}
             </span>
@@ -156,11 +164,11 @@ export function GalleryProductCard({
           className="group/name flex flex-col focus-visible:outline-offset-4"
         >
           <h3
-            className={`font-display text-[18px] leading-tight text-midnight transition-colors group-hover/name:text-blue ${
-              variant === "catalog" ? "line-clamp-2" : ""
-            }`}
+            className={`font-display leading-tight text-midnight transition-colors group-hover/name:text-blue ${
+              quiet ? "text-[22px]" : "text-[18px]"
+            } ${variant === "catalog" ? "line-clamp-2" : ""}`}
           >
-            {product.name}
+            {quiet ? title : product.name}
           </h3>
           {metaLine ? <p className="mt-1 text-[13px] leading-5 text-stone">{metaLine}</p> : null}
         </Link>

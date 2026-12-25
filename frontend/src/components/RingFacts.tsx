@@ -15,13 +15,13 @@ export function RingFacts({
   return (
     <section
       aria-labelledby="your-ring-heading"
-      className="grid gap-8 py-12 md:py-16 lg:grid-cols-12 lg:gap-12"
+      className="grid gap-10 py-16 md:py-24 lg:grid-cols-12 lg:gap-16 lg:py-32"
     >
       <div className="lg:col-span-5">
         <h2 id="your-ring-heading" className="section-title">
           Your ring
         </h2>
-        <p className="mt-5 max-w-[60ch] whitespace-pre-line text-base leading-7 text-stone">
+        <p className="mt-6 max-w-[34ch] whitespace-pre-line font-display text-[20px] leading-[1.6] text-midnight md:text-[22px]">
           {description}
         </p>
       </div>
@@ -30,7 +30,7 @@ export function RingFacts({
           {facts.map((fact) => (
             <div
               key={fact.label}
-              className="grid grid-cols-[7rem_minmax(0,1fr)] gap-4 border-b border-line py-3 text-[15px] leading-6 sm:grid-cols-[10rem_minmax(0,1fr)]"
+              className="grid grid-cols-[7rem_minmax(0,1fr)] gap-4 border-b border-line py-4 text-[15px] leading-6 sm:grid-cols-[10rem_minmax(0,1fr)]"
             >
               <dt className="text-stone">{fact.label}</dt>
               <dd className="break-words text-midnight">{fact.value}</dd>
@@ -46,7 +46,7 @@ export function RingFacts({
 export function RingDisclosure({ title, children }: { title: string; children: ReactNode }) {
   return (
     <details className="group border-b border-line">
-      <summary className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-4 text-base font-medium text-midnight [&::-webkit-details-marker]:hidden">
+      <summary className="flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-4 text-base text-midnight [&::-webkit-details-marker]:hidden">
         {title}
         <svg
           width="18"
@@ -54,9 +54,9 @@ export function RingDisclosure({ title, children }: { title: string; children: R
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          strokeWidth="1.5"
+          strokeWidth="1"
           aria-hidden="true"
-          className="shrink-0 text-blue transition-transform group-open:rotate-45"
+          className="shrink-0 text-midnight transition-transform group-open:rotate-45"
         >
           <path d="M12 5v14M5 12h14" />
         </svg>

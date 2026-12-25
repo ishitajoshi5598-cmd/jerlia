@@ -42,7 +42,8 @@ import { settingPriceCents, shapesForSetting, stoneFits, updateBuild } from "../
 import { ringPicture } from "../lib/stonePictures";
 import { useBuildParts } from "../lib/useBuildParts";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
-import { formatPriceCents } from "../lib/format";
+import { formatPriceCents, formatPriceShort } from "../lib/format";
+import { splitRingName } from "../lib/ringName";
 import {
   METAL_OPTIONS,
   formatEnumLabel,
@@ -647,6 +648,8 @@ export function RingDetailPage() {
     priceCents: fromPriceCents(product),
     inStock: product.variants.some((variant) => variant.stock > 0),
   });
+  const ringName = splitRingName(product.name);
+
   return (
     <Layout hideBackLink>
       {/* A setting's price is not the price of a ring, so search engines get none. */}
@@ -657,7 +660,7 @@ export function RingDetailPage() {
             <div className="mb-6 lg:mb-5">
               <Crumbs
                 trail={[{ label: "Settings", to: "/rings?setting=true" }]}
-                here={product.name}
+                here={ringName.title}
               />
               <BuildSteps current={0} parts={build} />
             </div>
@@ -729,19 +732,21 @@ export function RingDetailPage() {
               </div>
 
               <div className="flex items-start justify-between gap-2">
-                <h1 className="min-w-0 font-display text-[28px] leading-[1.15] text-midnight sm:text-[32px] sm:leading-[1.1] lg:mt-1 lg:text-[28px]">
-                  {product.name}
+                <h1 className="min-w-0 font-display text-[36px] leading-[1.1] text-midnight sm:text-[44px]">
+                  {ringName.title}
                 </h1>
                 <SaveRingButton slug={product.slug} name={product.name} className="-mr-2.5" />
               </div>
-              <div className="lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-4">
-                <p
-                  className="mt-2 font-display text-2xl text-midnight sm:text-3xl"
-                  aria-live="polite"
-                >
-                  {formatPriceCents(displayPriceCents)}
+              {ringName.detail ? (
+                <p className="mt-2 max-w-[40ch] text-[15px] leading-6 text-stone">
+                  {ringName.detail}
                 </p>
-                <p className="mt-2 text-[15px] leading-6 text-stone lg:mt-0">
+              ) : null}
+              <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <p className="font-display text-2xl text-midnight" aria-live="polite">
+                  {formatPriceShort(displayPriceCents)}
+                </p>
+                <p className="text-[15px] leading-6 text-stone">
                   {isSetting
                     ? `Setting only, ${metalSummary}`
                     : product.stone === "NONE"
@@ -750,7 +755,7 @@ export function RingDetailPage() {
                 </p>
               </div>
 
-              <div className="mt-5 space-y-5 lg:mt-4 lg:space-y-4">
+              <div className="mt-7 space-y-6 border-t border-line pt-6">
                 {settingShape ? (
                   <ShapeTiles
                     shapes={settingShapes}
@@ -829,12 +834,16 @@ export function RingDetailPage() {
               </div>
 
               {/* Engraving and hint: one line on computers */}
-              <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-8 lg:border-t lg:border-line lg:pt-1">
+              <div
+                className={`lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-8 ${
+                  isSetting ? "" : "lg:border-t lg:border-line lg:pt-1"
+                }`}
+              >
                 <div
                   className={
                     isSetting
                       ? "hidden"
-                      : "mt-3 border-t border-line pt-1 sm:mt-5 lg:mt-0 lg:border-t-0 lg:pt-0"
+                      : "mt-5 border-t border-line pt-1 lg:mt-0 lg:border-t-0 lg:pt-0"
                   }
                 >
                   <button
@@ -844,7 +853,7 @@ export function RingDetailPage() {
                     aria-controls="engraving-panel"
                     className="flex min-h-[44px] w-full items-center justify-between gap-4 py-2 text-left"
                   >
-                    <span className="text-sm font-medium text-midnight">
+                    <span className="text-sm text-midnight">
                       Add engraving (optional)
                       {settings && settings.engravingPriceCents > 0 ? (
                         <span className="ml-2 text-xs font-normal text-stone">
@@ -916,6 +925,7 @@ export function RingDetailPage() {
                       onChange={(engraving) => updateBuild({ engraving })}
                       priceCents={settings?.engravingPriceCents ?? 0}
                       metal={selectedMetalOption?.value ?? product.metal}
+                      plain
                     />
                   </div>
                 ) : null}
@@ -945,17 +955,14 @@ export function RingDetailPage() {
               </div>
 
               {/* Add to bag / Buy it now */}
-              <div
-                ref={mainAddRef}
-                className={`mt-3 space-y-3 lg:mt-2 ${isSetting ? "" : "lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0"}`}
-              >
+              <div ref={mainAddRef} className={"mt-4 space-y-3"}>
                 {isSetting ? (
                   <>
                     <button
                       type="button"
                       onClick={chooseStone}
                       disabled={soldOut}
-                      className="btn-primary min-h-[56px] w-full !rounded-full text-base"
+                      className="btn-primary btn-quiet min-h-[56px] w-full text-base"
                     >
                       {stoneWaiting ? "Complete your ring" : "Add a centre stone"}
                     </button>
@@ -971,7 +978,7 @@ export function RingDetailPage() {
                       type="button"
                       onClick={handleAddToCart}
                       disabled={soldOut || engravingInvalid}
-                      className="w-full gap-2"
+                      className="btn-quiet min-h-[56px] w-full gap-2 text-base"
                     >
                       {justAdded ? (
                         <>
@@ -996,7 +1003,7 @@ export function RingDetailPage() {
                       type="button"
                       onClick={handleBuyNow}
                       disabled={soldOut || engravingInvalid}
-                      className="btn-secondary w-full"
+                      className="btn-secondary btn-quiet min-h-[56px] w-full text-base"
                     >
                       Buy now
                     </button>
@@ -1006,7 +1013,7 @@ export function RingDetailPage() {
 
               {confirmation && (
                 <div
-                  className="mt-4 flex flex-wrap items-center gap-x-1 rounded-sm border border-line border-l-2 border-l-blue bg-mist px-4 py-2 text-sm text-midnight"
+                  className="mt-4 flex flex-wrap items-center gap-x-1 border-y border-line px-1 py-2 text-sm text-midnight"
                   role="status"
                   aria-live="polite"
                 >
@@ -1017,18 +1024,15 @@ export function RingDetailPage() {
                 </div>
               )}
 
-              <ul
-                className="mt-5 space-y-2 border-y border-line py-4 xl:grid xl:grid-cols-2 xl:gap-4 xl:space-y-0"
-                aria-label="Order facts"
-              >
+              <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-2" aria-label="Order facts">
                 <li className="flex items-center gap-2.5">
-                  <TrustLineIcon name="shield" className="h-5 w-5 shrink-0 text-blue" />
+                  <TrustLineIcon name="shield" className="h-5 w-5 shrink-0 text-midnight" />
                   <span className="text-[13px] leading-5 text-stone">
                     Insured shipping to the USA
                   </span>
                 </li>
                 <li className="flex items-center gap-2.5">
-                  <TrustLineIcon name="receipt" className="h-5 w-5 shrink-0 text-blue" />
+                  <TrustLineIcon name="receipt" className="h-5 w-5 shrink-0 text-midnight" />
                   <span className="text-[13px] leading-5 text-stone">Duties shown at checkout</span>
                 </li>
               </ul>
@@ -1162,10 +1166,10 @@ export function RingDetailPage() {
           {/* You may also love */}
           {related.length > 0 && (
             <section
-              className="mt-8 border-t border-line pt-8 sm:mt-20 sm:pt-12 lg:mt-16"
+              className="border-t border-line pt-14 md:pt-20 lg:pt-24"
               aria-labelledby="related-heading"
             >
-              <div className="flex flex-wrap items-end justify-between gap-4 border-b border-line pb-4">
+              <div className="flex flex-wrap items-end justify-between gap-4">
                 <h2
                   id="related-heading"
                   className="font-display text-3xl text-midnight md:text-4xl"
@@ -1179,9 +1183,9 @@ export function RingDetailPage() {
                   View all
                 </Link>
               </div>
-              <div className="mt-8 grid grid-cols-2 gap-3 sm:gap-x-4 sm:gap-y-10 md:grid-cols-4 md:gap-x-6">
+              <div className="mt-8 grid grid-cols-2 gap-x-3 gap-y-10 sm:gap-x-4 md:grid-cols-4 md:gap-x-6">
                 {related.map((p) => (
-                  <GalleryProductCard key={p.id} product={p} className="h-full" compact />
+                  <GalleryProductCard key={p.id} product={p} className="h-full" compact quiet />
                 ))}
               </div>
             </section>
@@ -1191,7 +1195,7 @@ export function RingDetailPage() {
 
       {/* Buy bar: price, what is chosen and the next step */}
       <div
-        className={`fixed inset-x-0 bottom-0 z-30 border-t border-blue/40 bg-paper px-4 pt-3 shadow-float transition-[transform,visibility] duration-200 ${
+        className={`fixed inset-x-0 bottom-0 z-30 border-t border-line bg-paper px-4 pt-3 transition-[transform,visibility] duration-200 ${
           buyButtonsVisible
             ? "invisible translate-y-full"
             : footerVisible
@@ -1204,11 +1208,11 @@ export function RingDetailPage() {
       >
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4 lg:max-w-content lg:px-8">
           <p className="hidden min-w-0 flex-1 truncate font-display text-lg text-midnight lg:block">
-            {product.name}
+            {ringName.title}
           </p>
           <div className="min-w-0 lg:text-right">
             <p className="font-display text-xl leading-tight text-midnight">
-              {formatPriceCents(displayPriceCents)}
+              {formatPriceShort(displayPriceCents)}
             </p>
             <p className="truncate text-[13px] leading-5 text-stone">
               {confirmation?.ok
@@ -1223,7 +1227,7 @@ export function RingDetailPage() {
             </p>
           </div>
           {confirmation?.ok ? (
-            <Link to="/cart" className="btn-primary min-h-[48px] shrink-0 px-6 text-sm">
+            <Link to="/cart" className="btn-primary btn-quiet min-h-[48px] shrink-0 px-6 text-sm">
               View bag
             </Link>
           ) : isSetting ? (
@@ -1231,7 +1235,7 @@ export function RingDetailPage() {
               type="button"
               onClick={chooseStone}
               disabled={soldOut}
-              className="btn-primary min-h-[48px] shrink-0 px-6 text-sm"
+              className="btn-primary btn-quiet min-h-[48px] shrink-0 px-6 text-sm"
             >
               {soldOut
                 ? "Out of stock"
@@ -1244,7 +1248,7 @@ export function RingDetailPage() {
               type="button"
               onClick={handleAddToCart}
               disabled={soldOut || engravingInvalid}
-              className="btn-primary min-h-[48px] shrink-0 px-6 text-sm"
+              className="btn-primary btn-quiet min-h-[48px] shrink-0 px-6 text-sm"
             >
               {soldOut ? "Out of stock" : "Add to bag"}
             </button>
