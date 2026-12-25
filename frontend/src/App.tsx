@@ -16,6 +16,9 @@ const PrivacyPage = lazy(() => import("./pages/PrivacyPage").then((m) => ({ defa
 const RingSizeGuidePage = lazy(() =>
   import("./pages/RingSizeGuidePage").then((m) => ({ default: m.RingSizeGuidePage }))
 );
+const SavedRingsPage = lazy(() =>
+  import("./pages/SavedRingsPage").then((m) => ({ default: m.SavedRingsPage }))
+);
 const CartPage = lazy(() => import("./pages/CartPage").then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage").then((m) => ({ default: m.CheckoutPage })));
 const OrderConfirmationPage = lazy(() =>
@@ -96,6 +99,7 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/rings" element={<RingsPage />} />
         <Route path="/rings/:slug" element={<RingDetailPage />} />
+        <Route path="/saved" element={<SavedRingsPage />} />
         <Route path="/shapes" element={<ShapesPage />} />
         <Route path="/cart" element={<CartPage />} />
         <Route path="/checkout" element={<CheckoutPage />} />

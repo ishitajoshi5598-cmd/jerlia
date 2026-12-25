@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { BackLink } from "../components/BackLink";
+import { RingSteps } from "../components/RingSteps";
+import { SaveRingButton } from "../components/SaveRingButton";
+import { StoneSizeDialog } from "../components/StoneSizeDialog";
 import { TrustIcon as TrustLineIcon } from "../components/graphics/TrustIcons";
 import { Button } from "../components/Button";
 import { LinkButton } from "../components/LinkButton";
@@ -410,6 +413,8 @@ export function RingDetailPage() {
   const [selectedImage, setSelectedImage] = useState(0);
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
+  const [stoneOpen, setStoneOpen] = useState(false);
+  const [stoneChosen, setStoneChosen] = useState(false);
   const [engravingText, setEngravingText] = useState("");
   const [engravingOpen, setEngravingOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -454,6 +459,14 @@ export function RingDetailPage() {
       setSelectedVariantId(savedVariant?.id ?? null);
       setSelectedOptions(
         defaultSelections(json.product, { metal: requestedMetal, carat: requestedCarat }),
+      );
+      setStoneOpen(false);
+      setStoneChosen(
+        json.product.optionGroups.some(
+          (group) =>
+            group.kind === "CARAT" &&
+            group.options.some((option) => option.value === requestedCarat),
+        ),
       );
       setEngravingText("");
       setEngravingOpen(false);
@@ -634,6 +647,7 @@ export function RingDetailPage() {
     if (kind === "METAL_COLOUR") {
       setSelectedImage(0);
     }
+    if (kind === "CARAT") setStoneChosen(true);
     setZoomed(false);
     setConfirmation(null);
   }
@@ -866,6 +880,8 @@ export function RingDetailPage() {
   );
   const describeOption = (option: { label: string; priceAdjustment: number }) =>
     `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
+  // A ring without weights to choose from goes straight to the last step.
+  const stoneReady = stoneChosen || !selectedCaratOption;
   const ringUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/rings/${product.slug}`
@@ -890,7 +906,36 @@ export function RingDetailPage() {
     <Layout hideBackLink>
       <JsonLd id="product-jsonld" data={productLd} />
       <main className="pb-28 md:pb-24 lg:pb-12">
-        <div className="container-page pt-5 md:pt-8">
+        <div className="container-page pt-4">
+          <div className="mb-6 lg:mb-5">
+            <RingSteps
+              current={stoneReady ? 2 : 1}
+              steps={[
+                {
+                  title: "Your ring",
+                  detail: "Change design",
+                  done: true,
+                  to: product.stone === "NONE" ? "/rings" : `/rings?stone=${product.stone}`,
+                },
+                {
+                  title: "Your stone",
+                  detail: stoneReady
+                    ? product.stone === "NONE"
+                      ? "No stone"
+                      : stoneSummary
+                    : "Choose a size",
+                  done: stoneReady,
+                  onClick: selectedCaratOption ? () => setStoneOpen(true) : undefined,
+                },
+                {
+                  title: "Complete",
+                  detail: formatPriceCents(displayPriceCents),
+                  onClick: () =>
+                    mainAddRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
+                },
+              ]}
+            />
+          </div>
           <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
             <div className="min-w-0">
               <div className="-mt-3 mb-1 lg:hidden">
@@ -945,9 +990,12 @@ export function RingDetailPage() {
                 </nav>
               </div>
 
-              <h1 className="font-display text-[28px] leading-[1.15] text-midnight sm:text-[32px] sm:leading-[1.1] lg:mt-1 lg:text-[28px]">
-                {product.name}
-              </h1>
+              <div className="flex items-start justify-between gap-2">
+                <h1 className="min-w-0 font-display text-[28px] leading-[1.15] text-midnight sm:text-[32px] sm:leading-[1.1] lg:mt-1 lg:text-[28px]">
+                  {product.name}
+                </h1>
+                <SaveRingButton slug={product.slug} name={product.name} className="-mr-2.5" />
+              </div>
               <div className="lg:flex lg:flex-wrap lg:items-baseline lg:gap-x-4">
                 <p
                   className="mt-2 font-display text-2xl text-midnight sm:text-3xl"
@@ -1399,6 +1447,23 @@ export function RingDetailPage() {
           )}
         </div>
       </div>
+
+      {stoneOpen && selectedCaratOption ? (
+        <StoneSizeDialog
+          shape={product.shape}
+          stone={product.stone}
+          options={caratOptions}
+          selected={selectedCaratOption.value}
+          priceFor={(option) =>
+            displayPriceCents - selectedCaratOption.priceAdjustment + option.priceAdjustment
+          }
+          onChoose={(value) => {
+            selectOption("CARAT", value);
+            setStoneOpen(false);
+          }}
+          onClose={() => setStoneOpen(false)}
+        />
+      ) : null}
 
       <RingSizeGuideModal
         open={sizeGuideOpen}

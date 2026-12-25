@@ -21,6 +21,8 @@ import { StyleIcon } from "./StyleIcon";
 import { CartDrawer } from "./CartDrawer";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { JerliaMark } from "./graphics/JerliaMark";
+import { HeartIcon } from "./HeartIcon";
+import { useSavedRings } from "../lib/savedRings";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 
 const STYLE_MENU = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
@@ -153,6 +155,7 @@ const quickLinkClass = (active: boolean) =>
   }`;
 
 export function Header() {
+  const savedCount = useSavedRings().length;
   const [megaOpen, setMegaOpen] = useState<MegaMenuId | null>(null);
   const [canHover, setCanHover] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -834,6 +837,17 @@ export function Header() {
                 <circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" />
               </svg>
             </button>
+            <Link
+              to="/saved"
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 text-midnight transition-colors hover:text-blue"
+              aria-label={`Saved rings, ${savedCount}`}
+              onClick={closeMenus}
+            >
+              <HeartIcon filled={savedCount > 0} />
+              {savedCount > 0 ? (
+                <span className="text-xs tabular-nums" aria-hidden="true">{savedCount}</span>
+              ) : null}
+            </Link>
             <button
               ref={cartButtonRef}
               type="button"

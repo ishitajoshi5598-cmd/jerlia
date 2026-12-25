@@ -7,6 +7,7 @@ import { buildRingDetailHref } from "../lib/productFilterRules";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { ShapeIcon } from "./ShapeIcon";
+import { SaveRingButton } from "./SaveRingButton";
 
 const BADGE_LABELS: Record<ProductBadge, string> = {
   NEW: "New",
@@ -48,7 +49,7 @@ export function GalleryProductCard({
   const baseImage = realImages[0] ?? null;
   const taggedImage =
     activeMetal && baseImage
-      ? realImages.find((image) => image.metal === activeMetal) ?? null
+      ? (realImages.find((image) => image.metal === activeMetal) ?? null)
       : null;
   const primaryImage = taggedImage ?? baseImage;
   const primaryUrl = primaryImage?.url ?? product.onHandImageUrl ?? null;
@@ -56,7 +57,7 @@ export function GalleryProductCard({
   const hoverCandidate =
     product.onHandImageUrl && product.onHandImageUrl !== primaryUrl
       ? { url: product.onHandImageUrl, altText: "" }
-      : realImages.find((image) => image.url !== primaryUrl) ?? null;
+      : (realImages.find((image) => image.url !== primaryUrl) ?? null);
   const hoverUrl = hoverCandidate?.url ?? null;
 
   const badgeLabel = product.badge
@@ -70,12 +71,11 @@ export function GalleryProductCard({
     variant === "catalog" && !hasPriceRange
       ? formatPriceCents(lowestPrice)
       : `from ${formatPriceCents(lowestPrice)}`;
-  const showCompareAt =
-    product.compareAtPrice !== null && product.compareAtPrice > lowestPrice;
+  const showCompareAt = product.compareAtPrice !== null && product.compareAtPrice > lowestPrice;
   const compareLabel = showCompareAt ? formatPriceCents(product.compareAtPrice as number) : null;
 
   const metalGroup = product.optionGroups.find(
-    (group) => group.kind === "METAL_COLOUR" && group.options.length > 0
+    (group) => group.kind === "METAL_COLOUR" && group.options.length > 0,
   );
   const activeMetalLabel =
     metalGroup?.options.find((option) => option.value === activeMetal)?.label ??
@@ -89,46 +89,53 @@ export function GalleryProductCard({
 
   return (
     <article className={`gallery-card group relative flex min-w-0 flex-col ${className}`}>
-      <Link
-        to={ringDetailPath}
-        className={`gallery-card-well relative block overflow-hidden bg-mist focus-visible:outline-offset-[-2px] ${
-          compact ? "aspect-square sm:aspect-square" : "aspect-square"
-        }`}
-        aria-label={accessibleLabel}
-      >
-        {primaryUrl ? (
-          <ResponsiveImage
-            src={primaryUrl}
-            alt={primaryImage?.altText || product.name}
-            width={900}
-            height={900}
-            sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
-            className="gallery-card-img h-full w-full object-cover"
-          />
-        ) : (
-          <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-mist text-blue">
-            <ShapeIcon shape={product.shape ?? ""} className="h-10 w-10" />
-            <span className="font-display text-lg text-midnight">{product.name}</span>
-          </span>
-        )}
-        {hoverUrl ? (
-          <ResponsiveImage
-            src={hoverUrl}
-            alt=""
-            width={900}
-            height={900}
-            sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
-            ariaHidden
-            className="gallery-card-img-hover absolute inset-0 h-full w-full object-cover"
-          />
-        ) : null}
+      <div className="relative">
+        <Link
+          to={ringDetailPath}
+          className={`gallery-card-well relative block overflow-hidden bg-mist focus-visible:outline-offset-[-2px] ${
+            compact ? "aspect-square sm:aspect-square" : "aspect-square"
+          }`}
+          aria-label={accessibleLabel}
+        >
+          {primaryUrl ? (
+            <ResponsiveImage
+              src={primaryUrl}
+              alt={primaryImage?.altText || product.name}
+              width={900}
+              height={900}
+              sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+              className="gallery-card-img h-full w-full object-cover"
+            />
+          ) : (
+            <span className="flex h-full w-full flex-col items-center justify-center gap-2 bg-mist text-blue">
+              <ShapeIcon shape={product.shape ?? ""} className="h-10 w-10" />
+              <span className="font-display text-lg text-midnight">{product.name}</span>
+            </span>
+          )}
+          {hoverUrl ? (
+            <ResponsiveImage
+              src={hoverUrl}
+              alt=""
+              width={900}
+              height={900}
+              sizes="(min-width: 1024px) 22vw, (min-width: 640px) 30vw, 45vw"
+              ariaHidden
+              className="gallery-card-img-hover absolute inset-0 h-full w-full object-cover"
+            />
+          ) : null}
 
-        {badgeLabel ? (
-          <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-blue bg-white/90 px-2.5 py-1 text-[13px] font-medium text-blue">
-            {badgeLabel}
-          </span>
-        ) : null}
-      </Link>
+          {badgeLabel ? (
+            <span className="absolute left-3 top-3 inline-flex items-center rounded-full border border-blue bg-white/90 px-2.5 py-1 text-[13px] font-medium text-blue">
+              {badgeLabel}
+            </span>
+          ) : null}
+        </Link>
+        <SaveRingButton
+          slug={product.slug}
+          name={product.name}
+          className="absolute bottom-2 right-2 z-10 rounded-full bg-white/90"
+        />
+      </div>
 
       <div className="flex flex-1 flex-col pt-3">
         <Link

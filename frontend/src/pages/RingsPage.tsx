@@ -6,6 +6,8 @@ import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
 import { EditorialTile, isRenderableGalleryTile } from "../components/EditorialTile";
 import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
+import { RingSteps } from "../components/RingSteps";
+import { StoneTypeDialog } from "../components/StoneTypeDialog";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { LineFigure } from "../components/graphics/LineFigure";
@@ -34,6 +36,7 @@ import {
 } from "../lib/catalog";
 import { productMatchesCarat, productMatchesMetal } from "../lib/productFilterRules";
 import { setOnHandView, useOnHandView } from "../lib/onHandPreference";
+import { rememberStoneAsked, stoneChoices, wasStoneAsked } from "../lib/ringSteps";
 import { fetchHomeContent, type GalleryTileSetting } from "../lib/homeApi";
 import type { Product } from "../lib/types";
 
@@ -691,6 +694,19 @@ export function RingsPage() {
     return { min, max };
   }, [catalog]);
 
+  // The centre stone question opens by itself once per visit, and only when
+  // there is something to choose between.
+  const stonesOnOffer = useMemo(
+    () => stoneChoices(catalog, { shape, style }),
+    [catalog, shape, style],
+  );
+  const [stoneOpen, setStoneOpen] = useState(false);
+  useEffect(() => {
+    if (stone || search || stonesOnOffer.length < 2 || wasStoneAsked()) return;
+    rememberStoneAsked();
+    setStoneOpen(true);
+  }, [stone, search, stonesOnOffer]);
+
   // Style tiles (image, name, ring count) from the active catalogue.
   const styleTiles = useMemo(
     () =>
@@ -1032,6 +1048,33 @@ export function RingsPage() {
             ) : null}
           </div>
         </section>
+
+        <div className="container-page mt-6">
+          <RingSteps
+            current={0}
+            steps={[
+              { title: "Your ring", detail: "Choose a design" },
+              {
+                title: "Your stone",
+                detail: stone ? labelForStone(stone) : "Choose a stone",
+                done: Boolean(stone),
+                onClick: stonesOnOffer.length > 0 ? () => setStoneOpen(true) : undefined,
+              },
+              { title: "Complete", detail: "Metal and size" },
+            ]}
+          />
+        </div>
+        {stoneOpen ? (
+          <StoneTypeDialog
+            choices={stonesOnOffer}
+            selected={stone}
+            onChoose={(value) => {
+              setStoneOpen(false);
+              if (value !== stone) updateParams({ stone: value || null });
+            }}
+            onClose={() => setStoneOpen(false)}
+          />
+        ) : null}
 
         {/* Shop by style */}
         {styleTiles.length > 0 ? (
