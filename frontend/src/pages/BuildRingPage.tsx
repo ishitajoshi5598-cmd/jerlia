@@ -134,9 +134,11 @@ export function BuildRingPage() {
               message={
                 wrongStone
                   ? "Choose another stone and we will show you only the ones that fit."
-                  : product
-                    ? "Choose a stone and you will see the finished ring here."
-                    : "Choose a setting and a stone and you will see them together here."
+                  : parts.withdrawnSetting
+                    ? "The setting you saved is no longer in the collection. Choose another setting and a stone to see your ring here."
+                    : product
+                      ? "Choose a stone and you will see the finished ring here."
+                      : "Choose a setting and a stone and you will see them together here."
               }
               action={
                 <LinkButton to={product ? "/build/stone" : "/rings?setting=true"}>

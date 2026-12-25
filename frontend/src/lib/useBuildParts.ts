@@ -11,6 +11,8 @@ export type BuildParts = RingBuild & {
   stoneCents: number | null;
   loading: boolean;
   error: string | null;
+  /** True when the saved setting is no longer active in the shop. */
+  withdrawnSetting: boolean;
   retry: () => void;
 };
 
@@ -21,6 +23,7 @@ export function useBuildParts(): BuildParts {
   const [product, setProduct] = useState<Product | null>(null);
   const [prices, setPrices] = useState<StonePrice[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [withdrawn, setWithdrawn] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -37,17 +40,23 @@ export function useBuildParts(): BuildParts {
   useEffect(() => {
     if (!slug) return;
     let cancelled = false;
+    setWithdrawn(false);
     fetch(`${API_BASE}/api/products/${encodeURIComponent(slug)}`)
       .then(async (res) => {
-        if (res.status === 404) return null;
+        if (res.status === 404) {
+          if (!cancelled) setWithdrawn(true);
+          return null;
+        }
         if (!res.ok) throw new Error("failed");
         return ((await res.json()) as { product: Product }).product;
       })
       .then((found) => {
         if (cancelled) return;
         // The setting has been withdrawn, or is now sold with its own stone.
-        if (!found?.isSetting) updateBuild({ setting: null });
-        else setProduct(found);
+        if (!found?.isSetting) {
+          setWithdrawn(true);
+          updateBuild({ setting: null });
+        } else setProduct(found);
       })
       .catch(() => !cancelled && setError("Unable to load your setting."));
     return () => {
@@ -63,6 +72,7 @@ export function useBuildParts(): BuildParts {
     stoneCents: build.stone && prices ? priceOfStone(prices, build.stone) : null,
     loading: !error && (prices === null || (slug !== null && !current)),
     error,
+    withdrawnSetting: withdrawn,
     retry: () => setAttempt((count) => count + 1),
   };
 }

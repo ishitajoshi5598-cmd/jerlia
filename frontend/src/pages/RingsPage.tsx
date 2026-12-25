@@ -642,19 +642,31 @@ export function RingsPage() {
     let cancelled = false;
     (async () => {
       try {
-        const all: Product[] = [];
-        let pageNumber = 1;
-        let totalPages = 1;
-        do {
-          const res = await fetch(
-            `${API_BASE}/api/products?limit=24&page=${pageNumber}&sort=newest`,
+        const firstRes = await fetch(`${API_BASE}/api/products?limit=24&page=1&sort=newest`);
+        if (!firstRes.ok) return;
+        const firstJson = (await firstRes.json()) as ProductsResponse;
+        const all: Product[] = Array.isArray(firstJson.items) ? [...firstJson.items] : [];
+        const totalPages = Math.max(1, firstJson.totalPages || 1);
+        // Load remaining catalogue pages a few at a time so filters and counts
+        // cover the whole catalogue without adding requests one after another.
+        for (let start = 2; start <= totalPages; start += 4) {
+          const batch = Array.from(
+            { length: Math.min(4, totalPages - start + 1) },
+            (_, index) => start + index,
           );
-          if (!res.ok) break;
-          const json = (await res.json()) as ProductsResponse;
-          if (Array.isArray(json.items)) all.push(...json.items);
-          totalPages = Math.min(json.totalPages || 1, 10);
-          pageNumber += 1;
-        } while (pageNumber <= totalPages);
+          const responses = await Promise.all(
+            batch.map(async (pageNumber) => {
+              const res = await fetch(
+                `${API_BASE}/api/products?limit=24&page=${pageNumber}&sort=newest`,
+              );
+              return res.ok ? ((await res.json()) as ProductsResponse) : null;
+            }),
+          );
+          if (cancelled) return;
+          for (const json of responses) {
+            if (json && Array.isArray(json.items)) all.push(...json.items);
+          }
+        }
         if (!cancelled) setCatalog(all);
       } catch {
         // Facets are optional; the catalog grid still works without them.

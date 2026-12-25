@@ -66,6 +66,14 @@ export function BuildStonePage() {
       <main className="container-page pb-16 pt-2">
         <Crumbs trail={[{ label: "Settings", to: "/rings?setting=true" }]} here="Stones" />
         <BuildSteps current={1} parts={parts} />
+        {parts.withdrawnSetting ? (
+          <p
+            className="mx-auto mt-6 max-w-xl border border-line bg-mist px-4 py-3 text-center text-sm text-midnight"
+            role="status"
+          >
+            The setting you saved is no longer in the collection. Choose another one to continue.
+          </p>
+        ) : null}
         {parts.error || parts.loading ? (
           <BuildWaiting parts={parts} />
         ) : types.length === 0 ? (

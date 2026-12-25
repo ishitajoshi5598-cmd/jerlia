@@ -153,7 +153,7 @@ export function CartDrawer({
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-3">
                         <div>
-                          {q?.product ? (
+                          {q?.product && !issue ? (
                             <Link
                               to={`/rings/${q.product.slug}`}
                               onClick={onClose}

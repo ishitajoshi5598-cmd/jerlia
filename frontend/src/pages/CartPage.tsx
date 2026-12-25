@@ -160,7 +160,7 @@ export function CartPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-start justify-between gap-4">
                           <div>
-                            {q?.product ? (
+                            {q?.product && !issue ? (
                               <Link
                                 to={`/rings/${q.product.slug}`}
                                 className="inline-flex min-h-[44px] items-center text-sm font-medium text-midnight hover:text-stone"

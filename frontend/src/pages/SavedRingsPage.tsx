@@ -49,6 +49,7 @@ export function SavedRingsPage() {
 
   const shown = slugs.flatMap((slug) => rings[slug] ?? []);
   const loading = missing !== "" && !error;
+  const unavailable = !loading ? slugs.length - shown.length : 0;
 
   return (
     <Layout>
@@ -59,6 +60,15 @@ export function SavedRingsPage() {
         <p className="mt-3 max-w-xl text-base leading-7 text-stone">
           Rings you marked with a heart. They are kept in this browser only.
         </p>
+        {unavailable > 0 ? (
+          <p
+            className="mt-6 border border-line bg-mist px-4 py-3 text-sm text-midnight"
+            role="status"
+          >
+            {unavailable} saved {unavailable === 1 ? "ring is" : "rings are"} no longer in the
+            collection and {unavailable === 1 ? "has" : "have"} been hidden.
+          </p>
+        ) : null}
         <div className="mt-8" aria-busy={loading}>
           {error ? (
             <ErrorState message={error} onRetry={() => setAttempt((count) => count + 1)} />

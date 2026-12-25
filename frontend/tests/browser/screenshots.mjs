@@ -7,8 +7,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const BASE = process.env.BASE_URL || "http://localhost:5173";
+const API = process.env.API_URL || "http://localhost:4000";
 const OUT = process.argv[2] || join(tmpdir(), "jerlia-shots");
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function activeRingSlugs() {
+  try {
+    const data = await (await fetch(`${API}/api/products?limit=2`)).json();
+    return (data.items ?? []).map((item) => item.slug);
+  } catch {
+    return [];
+  }
+}
 
 function resolveChrome() {
   if (process.env.CHROME_PATH) return process.env.CHROME_PATH;
@@ -22,34 +32,24 @@ function resolveChrome() {
   return candidates.find((candidate) => candidate && existsSync(candidate)) || "google-chrome";
 }
 
-const SHOTS = [
+async function shots() {
+  const [firstSlug, secondSlug] = await activeRingSlugs();
+  return [
   ["home-375", "/", 375, 812, true],
   ["home-768", "/", 768, 1024, true],
   ["home-1024", "/", 1024, 768, false],
   ["home-1440", "/", 1440, 1000, false],
   ["rings-1440", "/rings", 1440, 1000, false],
   ["rings-375", "/rings", 375, 812, true],
-  [
-    "ring-1440",
-    "/rings/demo-champagne-celine-oval-bezel-solitaire-lab-grown-diamond-engagement-ring",
-    1440,
-    1000,
-    false,
-  ],
-  [
-    "ring-375",
-    "/rings/demo-champagne-celine-oval-bezel-solitaire-lab-grown-diamond-engagement-ring",
-    375,
-    812,
-    true,
-  ],
-  [
-    "ring-metal-1440",
-    "/rings/demo-camille-oval-solitaire-lab-grown-diamond-engagement-ring",
-    1440,
-    1000,
-    false,
-  ],
+  ...(firstSlug
+    ? [
+        ["ring-1440", `/rings/${firstSlug}`, 1440, 1000, false],
+        ["ring-375", `/rings/${firstSlug}`, 375, 812, true],
+      ]
+    : []),
+  ...(secondSlug
+    ? [["ring-metal-1440", `/rings/${secondSlug}`, 1440, 1000, false]]
+    : []),
   ["track-1440", "/track", 1440, 1000, false],
   ["track-375", "/track", 375, 812, true],
   ["about-1440", "/about", 1440, 1000, false],
@@ -64,9 +64,11 @@ const SHOTS = [
   ["cart-375", "/cart", 375, 812, true],
   ["checkout-1024", "/checkout", 1024, 768, false],
   ["admin-login-1440", "/admin/login", 1440, 1000, false],
-];
+  ];
+}
 
 async function run() {
+  const SHOTS = await shots();
   mkdirSync(OUT, { recursive: true });
   const profile = mkdtempSync(join(tmpdir(), "jerlia-shots-chrome-"));
   const port = 9940 + Math.floor(Math.random() * 15);

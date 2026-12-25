@@ -237,6 +237,11 @@ async function run() {
     ["/about", "About"],
     ["/track", "Track"],
     ["/not-a-real-page", "404"],
+    ...(process.env.EXTRA_PATHS || "")
+      .split(",")
+      .map((part) => part.trim())
+      .filter(Boolean)
+      .map((path) => [path, path]),
   ];
 
   const profile = mkdtempSync(join(tmpdir(), "jerlia-audit-chrome-"));
@@ -331,7 +336,12 @@ async function run() {
       [1440, 1000, false],
     ];
     const results = [];
+    const wantedWidths = (process.env.ONLY_WIDTHS || "")
+      .split(",")
+      .map((part) => Number(part.trim()))
+      .filter(Boolean);
     for (const [width, height, mobile] of widths) {
+      if (wantedWidths.length && !wantedWidths.includes(width)) continue;
       await send("Emulation.setDeviceMetricsOverride", {
         width,
         height,
