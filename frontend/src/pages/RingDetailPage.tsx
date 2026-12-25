@@ -2,9 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { BackLink } from "../components/BackLink";
-import { RingSteps } from "../components/RingSteps";
+import { BuildSteps } from "../components/BuildSteps";
 import { SaveRingButton } from "../components/SaveRingButton";
-import { StoneSizeDialog } from "../components/StoneSizeDialog";
+import { StoneTypeDialog } from "../components/StoneTypeDialog";
 import { TrustIcon as TrustLineIcon } from "../components/graphics/TrustIcons";
 import { Button } from "../components/Button";
 import { LinkButton } from "../components/LinkButton";
@@ -33,6 +33,8 @@ import { absoluteUrl, productJsonLd } from "../lib/seo";
 import { fromPriceCents } from "../lib/productPrice";
 import { JsonLd } from "../components/JsonLd";
 import { API_BASE } from "../lib/apiBase";
+import { settingPriceCents, stoneFits, updateBuild } from "../lib/ringBuild";
+import { useBuildParts } from "../lib/useBuildParts";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { formatPriceCents } from "../lib/format";
 import {
@@ -414,7 +416,7 @@ export function RingDetailPage() {
   const [selectedVariantId, setSelectedVariantId] = useState<number | null>(null);
   const [selectedOptions, setSelectedOptions] = useState<Record<string, string>>({});
   const [stoneOpen, setStoneOpen] = useState(false);
-  const [stoneChosen, setStoneChosen] = useState(false);
+  const build = useBuildParts();
   const [engravingText, setEngravingText] = useState("");
   const [engravingOpen, setEngravingOpen] = useState(false);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
@@ -461,13 +463,6 @@ export function RingDetailPage() {
         defaultSelections(json.product, { metal: requestedMetal, carat: requestedCarat }),
       );
       setStoneOpen(false);
-      setStoneChosen(
-        json.product.optionGroups.some(
-          (group) =>
-            group.kind === "CARAT" &&
-            group.options.some((option) => option.value === requestedCarat),
-        ),
-      );
       setEngravingText("");
       setEngravingOpen(false);
       setSizeGuideOpen(false);
@@ -589,12 +584,18 @@ export function RingDetailPage() {
   const normalizedEngraving = engravingValidation.normalized;
   const engravingPriceCents = normalizedEngraving ? (settings?.engravingPriceCents ?? 0) : 0;
 
-  const displayPriceCents = product
-    ? product.basePrice +
-      (selectedVariant?.priceAdjustment ?? 0) +
-      optionAdjustmentCents +
-      engravingPriceCents
-    : 0;
+  const isSetting = product?.isSetting === true;
+  const displayPriceCents = !product
+    ? 0
+    : isSetting
+      ? settingPriceCents(product, {
+          metal: selectedMetalOption?.value ?? null,
+          purity: selectedPurityOption?.value ?? null,
+        })
+      : product.basePrice +
+        (selectedVariant?.priceAdjustment ?? 0) +
+        optionAdjustmentCents +
+        engravingPriceCents;
 
   const baseImages = useMemo(() => {
     if (!product) return [];
@@ -647,7 +648,6 @@ export function RingDetailPage() {
     if (kind === "METAL_COLOUR") {
       setSelectedImage(0);
     }
-    if (kind === "CARAT") setStoneChosen(true);
     setZoomed(false);
     setConfirmation(null);
   }
@@ -711,6 +711,25 @@ export function RingDetailPage() {
       flyToBag(event.currentTarget, images[0]?.url);
     }
     if (result.message) setConfirmation({ ok: result.ok, text: result.message });
+  }
+
+  /** Keeps this setting, then asks for a stone unless one that fits is waiting. */
+  function chooseStone() {
+    if (!product) return;
+    updateBuild({
+      setting: {
+        slug: product.slug,
+        metal: selectedMetalOption?.value ?? null,
+        purity: selectedPurityOption?.value ?? null,
+      },
+    });
+    if (build.stone && build.stoneCents !== null && stoneFits(product, build.stone)) {
+      navigate("/build/ring");
+    } else if (build.prices?.length) {
+      setStoneOpen(true);
+    } else {
+      navigate("/build/stone");
+    }
   }
 
   function handleBuyNow() {
@@ -859,12 +878,20 @@ export function RingDetailPage() {
     .replace(/^[a-z]/, (letter) => letter.toUpperCase());
   const facts: RingFact[] = [
     { label: "Metal", value: metalSummary },
-    ...(product.stone === "NONE" ? [] : [{ label: "Stone", value: stoneSummary }]),
+    ...(isSetting
+      ? [{ label: "Stone", value: "You choose it next" }]
+      : product.stone === "NONE"
+        ? []
+        : [{ label: "Stone", value: stoneSummary }]),
     { label: "Style", value: formatEnumLabel(product.style) },
-    {
-      label: "Ring size",
-      value: selectedVariant ? `US ${selectedVariant.ringSize}` : "Not chosen yet",
-    },
+    ...(isSetting
+      ? []
+      : [
+          {
+            label: "Ring size",
+            value: selectedVariant ? `US ${selectedVariant.ringSize}` : "Not chosen yet",
+          },
+        ]),
     ...(normalizedEngraving && !engravingInvalid
       ? [{ label: "Engraving", value: normalizedEngraving }]
       : []),
@@ -880,8 +907,6 @@ export function RingDetailPage() {
   );
   const describeOption = (option: { label: string; priceAdjustment: number }) =>
     `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
-  // A ring without weights to choose from goes straight to the last step.
-  const stoneReady = stoneChosen || !selectedCaratOption;
   const ringUrl =
     typeof window !== "undefined"
       ? `${window.location.origin}/rings/${product.slug}`
@@ -904,38 +929,15 @@ export function RingDetailPage() {
   });
   return (
     <Layout hideBackLink>
-      <JsonLd id="product-jsonld" data={productLd} />
+      {/* A setting's price is not the price of a ring, so search engines get none. */}
+      {isSetting ? null : <JsonLd id="product-jsonld" data={productLd} />}
       <main className="pb-28 md:pb-24 lg:pb-12">
         <div className="container-page pt-4">
-          <div className="mb-6 lg:mb-5">
-            <RingSteps
-              current={stoneReady ? 2 : 1}
-              steps={[
-                {
-                  title: "Your ring",
-                  detail: "Change design",
-                  done: true,
-                  to: product.stone === "NONE" ? "/rings" : `/rings?stone=${product.stone}`,
-                },
-                {
-                  title: "Your stone",
-                  detail: stoneReady
-                    ? product.stone === "NONE"
-                      ? "No stone"
-                      : stoneSummary
-                    : "Choose a size",
-                  done: stoneReady,
-                  onClick: selectedCaratOption ? () => setStoneOpen(true) : undefined,
-                },
-                {
-                  title: "Complete",
-                  detail: formatPriceCents(displayPriceCents),
-                  onClick: () =>
-                    mainAddRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }),
-                },
-              ]}
-            />
-          </div>
+          {isSetting ? (
+            <div className="mb-6 lg:mb-5">
+              <BuildSteps current={0} parts={build} />
+            </div>
+          ) : null}
           <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
             <div className="min-w-0">
               <div className="-mt-3 mb-1 lg:hidden">
@@ -1004,7 +1006,11 @@ export function RingDetailPage() {
                   {formatPriceCents(displayPriceCents)}
                 </p>
                 <p className="mt-2 text-[15px] leading-6 text-stone lg:mt-0">
-                  {product.stone === "NONE" ? metalSummary : `${stoneSummary}, ${metalSummary}`}
+                  {isSetting
+                    ? `Setting only, ${metalSummary}`
+                    : product.stone === "NONE"
+                      ? metalSummary
+                      : `${stoneSummary}, ${metalSummary}`}
                 </p>
               </div>
 
@@ -1035,7 +1041,7 @@ export function RingDetailPage() {
                     describe={describeOption}
                   />
                 ) : null}
-                {caratGroup && selectedCaratOption ? (
+                {!isSetting && caratGroup && selectedCaratOption ? (
                   <CaratPicker
                     shape={product.shape}
                     stone={product.stone}
@@ -1046,37 +1052,45 @@ export function RingDetailPage() {
                     describe={describeOption}
                   />
                 ) : null}
-                <div>
-                  <SizePicker
-                    variants={variants}
-                    selectedId={selectedVariantId}
-                    onSelect={(id) => {
-                      setSelectedVariantId(id);
-                      setConfirmation(null);
-                    }}
-                    guide={
-                      <button
-                        ref={sizeGuideBtnRef}
-                        type="button"
-                        onClick={() => setSizeGuideOpen(true)}
-                        className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue underline decoration-blue/50 underline-offset-4 transition-colors hover:text-midnight"
-                      >
-                        Find your size
-                      </button>
-                    }
-                  />
-                  {selectedVariant?.priceAdjustment ? (
-                    <p className="mt-2 text-[13px] text-stone">
-                      Size {selectedVariant.ringSize} includes a{" "}
-                      {adjustmentSuffix(selectedVariant.priceAdjustment).trim()} price adjustment.
-                    </p>
-                  ) : null}
-                </div>
+                {isSetting ? null : (
+                  <div>
+                    <SizePicker
+                      variants={variants}
+                      selectedId={selectedVariantId}
+                      onSelect={(id) => {
+                        setSelectedVariantId(id);
+                        setConfirmation(null);
+                      }}
+                      guide={
+                        <button
+                          ref={sizeGuideBtnRef}
+                          type="button"
+                          onClick={() => setSizeGuideOpen(true)}
+                          className="inline-flex min-h-[44px] items-center text-sm font-medium text-blue underline decoration-blue/50 underline-offset-4 transition-colors hover:text-midnight"
+                        >
+                          Find your size
+                        </button>
+                      }
+                    />
+                    {selectedVariant?.priceAdjustment ? (
+                      <p className="mt-2 text-[13px] text-stone">
+                        Size {selectedVariant.ringSize} includes a{" "}
+                        {adjustmentSuffix(selectedVariant.priceAdjustment).trim()} price adjustment.
+                      </p>
+                    ) : null}
+                  </div>
+                )}
               </div>
 
               {/* Engraving and hint: one line on computers */}
               <div className="lg:mt-4 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-8 lg:border-t lg:border-line lg:pt-1">
-                <div className="mt-3 border-t border-line pt-1 sm:mt-5 lg:mt-0 lg:border-t-0 lg:pt-0">
+                <div
+                  className={
+                    isSetting
+                      ? "hidden"
+                      : "mt-3 border-t border-line pt-1 sm:mt-5 lg:mt-0 lg:border-t-0 lg:pt-0"
+                  }
+                >
                   <button
                     type="button"
                     onClick={() => setEngravingOpen((v) => !v)}
@@ -1176,41 +1190,59 @@ export function RingDetailPage() {
               {/* Add to bag / Buy it now */}
               <div
                 ref={mainAddRef}
-                className="mt-3 space-y-3 lg:mt-2 lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0"
+                className={`mt-3 space-y-3 lg:mt-2 ${isSetting ? "" : "lg:grid lg:grid-cols-2 lg:gap-3 lg:space-y-0"}`}
               >
-                <Button
-                  type="button"
-                  onClick={handleAddToCart}
-                  disabled={soldOut || engravingInvalid}
-                  className="w-full gap-2"
-                >
-                  {justAdded ? (
-                    <>
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.2"
-                        aria-hidden="true"
-                      >
-                        <path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} className="tick-draw" />
-                      </svg>
-                      Added
-                    </>
-                  ) : (
-                    "Add to bag"
-                  )}
-                </Button>
-                <button
-                  type="button"
-                  onClick={handleBuyNow}
-                  disabled={soldOut || engravingInvalid}
-                  className="btn-secondary w-full"
-                >
-                  Buy now
-                </button>
+                {isSetting ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={chooseStone}
+                      disabled={soldOut}
+                      className="btn-primary w-full"
+                    >
+                      Add a centre stone
+                    </button>
+                    <p className="text-[13px] leading-5 text-stone">
+                      Next you choose the stone, then your ring size and engraving.
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <Button
+                      type="button"
+                      onClick={handleAddToCart}
+                      disabled={soldOut || engravingInvalid}
+                      className="w-full gap-2"
+                    >
+                      {justAdded ? (
+                        <>
+                          <svg
+                            width="18"
+                            height="18"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            aria-hidden="true"
+                          >
+                            <path d="m5 12.5 4.5 4.5L19 7.5" pathLength={1} className="tick-draw" />
+                          </svg>
+                          Added
+                        </>
+                      ) : (
+                        "Add to bag"
+                      )}
+                    </Button>
+                    <button
+                      type="button"
+                      onClick={handleBuyNow}
+                      disabled={soldOut || engravingInvalid}
+                      className="btn-secondary w-full"
+                    >
+                      Buy now
+                    </button>
+                  </>
+                )}
               </div>
 
               {confirmation && (
@@ -1409,7 +1441,7 @@ export function RingDetailPage() {
         }`}
         style={{ paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))" }}
         role="region"
-        aria-label="Add to bag"
+        aria-label={isSetting ? "Add a centre stone" : "Add to bag"}
       >
         <div className="mx-auto flex max-w-xl items-center justify-between gap-4 lg:max-w-content lg:px-8">
           <p className="hidden min-w-0 flex-1 truncate font-display text-lg text-midnight lg:block">
@@ -1423,7 +1455,7 @@ export function RingDetailPage() {
               {confirmation?.ok
                 ? "Added to your bag"
                 : [
-                    selectedCaratOption?.label ?? null,
+                    isSetting ? "Setting only" : (selectedCaratOption?.label ?? null),
                     selectedMetalLabel,
                     selectedVariant ? `size ${selectedVariant.ringSize}` : null,
                   ]
@@ -1435,6 +1467,15 @@ export function RingDetailPage() {
             <Link to="/cart" className="btn-primary min-h-[48px] shrink-0 px-6 text-sm">
               View bag
             </Link>
+          ) : isSetting ? (
+            <button
+              type="button"
+              onClick={chooseStone}
+              disabled={soldOut}
+              className="btn-primary min-h-[48px] shrink-0 px-6 text-sm"
+            >
+              {soldOut ? "Out of stock" : "Add a centre stone"}
+            </button>
           ) : (
             <button
               type="button"
@@ -1448,19 +1489,11 @@ export function RingDetailPage() {
         </div>
       </div>
 
-      {stoneOpen && selectedCaratOption ? (
-        <StoneSizeDialog
+      {stoneOpen && build.prices ? (
+        <StoneTypeDialog
+          prices={build.prices}
           shape={product.shape}
-          stone={product.stone}
-          options={caratOptions}
-          selected={selectedCaratOption.value}
-          priceFor={(option) =>
-            displayPriceCents - selectedCaratOption.priceAdjustment + option.priceAdjustment
-          }
-          onChoose={(value) => {
-            selectOption("CARAT", value);
-            setStoneOpen(false);
-          }}
+          carat={selectedCaratOption?.value}
           onClose={() => setStoneOpen(false)}
         />
       ) : null}

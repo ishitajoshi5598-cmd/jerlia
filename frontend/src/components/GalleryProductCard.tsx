@@ -67,8 +67,9 @@ export function GalleryProductCard({
       : null;
   const lowestPrice = fromPriceCents(product);
   const hasPriceRange = productHasPriceRange(product);
-  const priceLabel =
-    variant === "catalog" && !hasPriceRange
+  const priceLabel = product.isSetting
+    ? `Setting from ${formatPriceCents(lowestPrice)}`
+    : variant === "catalog" && !hasPriceRange
       ? formatPriceCents(lowestPrice)
       : `from ${formatPriceCents(lowestPrice)}`;
   const showCompareAt = product.compareAtPrice !== null && product.compareAtPrice > lowestPrice;

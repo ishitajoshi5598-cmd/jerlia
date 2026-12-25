@@ -1,7 +1,9 @@
 import { Router } from "express";
+import type { Shape } from "@prisma/client";
 import { prisma } from "../lib/prisma";
 import { getStoreSettings } from "../lib/storeSettings";
 import { resolvePricedLine } from "../lib/orderLines";
+import { loadStonePrices } from "../lib/stonePrices";
 import { lineSize } from "../lib/sizeToConfirm";
 import { cartQuoteQuerySchema, cartQuoteRequestSchema } from "./orderSchemas";
 
@@ -18,6 +20,9 @@ type LegacyVariant = {
     slug: string;
     basePrice: number;
     isActive: boolean;
+    isSetting: boolean;
+    shape: Shape | null;
+    settingShapes: Shape[];
     images: { url: string; altText: string }[];
     optionGroups: {
       kind: "METAL_COLOUR" | "PURITY" | "CARAT";
@@ -36,6 +41,9 @@ function variantInclude() {
         slug: true,
         basePrice: true,
         isActive: true,
+        isSetting: true,
+        shape: true,
+        settingShapes: true,
         images: {
           select: { url: true, altText: true },
           orderBy: { sortOrder: "asc" as const },
@@ -129,7 +137,7 @@ cartRouter.post("/quote", async (req, res, next) => {
     const { items: requested } = cartQuoteRequestSchema.parse(req.body);
     const variantIds = Array.from(new Set(requested.map((item) => item.variantId)));
 
-    const [variants, settings] = await Promise.all([
+    const [variants, settings, stonePrices] = await Promise.all([
       prisma.productVariant.findMany({
         where: { id: { in: variantIds } },
         select: {
@@ -141,6 +149,7 @@ cartRouter.post("/quote", async (req, res, next) => {
         },
       }),
       getStoreSettings(),
+      loadStonePrices(),
     ]);
 
     const byId = new Map((variants as LegacyVariant[]).map((v) => [v.id, v]));
@@ -188,6 +197,9 @@ cartRouter.post("/quote", async (req, res, next) => {
         selectedOptions: requestedItem.selectedOptions,
         engravingText: requestedItem.engravingText,
         engravingPriceCents: settings.engravingPriceCents,
+        setting: v.product,
+        stone: requestedItem.stone,
+        stonePrices,
       });
 
       if (!priced.ok) {

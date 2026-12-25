@@ -273,6 +273,7 @@ export function CheckoutPage() {
           sizeToConfirm: c.sizeToConfirm,
           quantity: c.quantity,
           selectedOptions: c.selectedOptions,
+          stone: c.stone ?? undefined,
           engravingText: c.engravingText,
         })),
       }),

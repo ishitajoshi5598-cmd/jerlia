@@ -31,6 +31,9 @@ export type Product = {
   onHandImageUrl: string | null;
   videoUrl?: string | null;
   detailBoxes?: { title: string; text: string }[];
+  /** Sold without its centre stone, which the customer chooses separately. */
+  isSetting?: boolean;
+  settingShapes?: string[];
   badge: ProductBadge | null;
   compareAtPrice: number | null;
   isFeatured: boolean;

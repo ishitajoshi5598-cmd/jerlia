@@ -16,6 +16,8 @@ export const publicProductSelect = {
   onHandImageUrl: true,
   videoUrl: true,
   detailBoxes: true,
+  isSetting: true,
+  settingShapes: true,
   badge: true,
   compareAtPrice: true,
   isFeatured: true,

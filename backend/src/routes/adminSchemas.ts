@@ -12,6 +12,8 @@ import { dollarsToCents } from "../lib/money";
 import { MAX_IMPORT_DUTY_RATE_BPS, TRUST_ICON_KEYS } from "../lib/storeSettings";
 import { RING_BOX_ICON_KEYS } from "../lib/ringPageSections";
 
+import { STONE_SHAPES } from "../lib/centreStones";
+
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined || v === null ? undefined : v);
 
 const intFromQuery = (label: string) =>
@@ -224,6 +226,13 @@ const productFields = {
   onHandImageUrl: nullableProductImageUrl.optional(),
   videoUrl: nullableProductVideoUrl.optional(),
   detailBoxes: detailBoxesSchema,
+  isSetting: z.boolean(),
+  settingShapes: z
+    .array(z.enum(STONE_SHAPES))
+    .max(STONE_SHAPES.length)
+    .refine((shapes) => new Set(shapes).size === shapes.length, {
+      message: "Each shape can only be chosen once",
+    }),
   badge: nullableProductBadge.optional(),
   compareAtPriceDollars: nullableDollars("Compare-at price").optional(),
   isFeatured: z.boolean(),
@@ -255,6 +264,8 @@ export const createProductSchema = z.object({
   onHandImageUrl: productFields.onHandImageUrl,
   videoUrl: productFields.videoUrl,
   detailBoxes: productFields.detailBoxes.optional().default([]),
+  isSetting: productFields.isSetting.optional().default(false),
+  settingShapes: productFields.settingShapes.optional().default([]),
   badge: productFields.badge,
   compareAtPriceDollars: productFields.compareAtPriceDollars,
   isFeatured: productFields.isFeatured.optional().default(false),
@@ -283,6 +294,8 @@ export const updateProductSchema = z
     onHandImageUrl: productFields.onHandImageUrl,
     videoUrl: productFields.videoUrl,
     detailBoxes: productFields.detailBoxes.optional(),
+    isSetting: productFields.isSetting.optional(),
+    settingShapes: productFields.settingShapes.optional(),
     badge: productFields.badge,
     compareAtPriceDollars: productFields.compareAtPriceDollars,
     isFeatured: productFields.isFeatured.optional(),

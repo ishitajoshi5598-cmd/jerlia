@@ -1,6 +1,7 @@
 import { API_BASE } from "./apiBase";
 import type { TrustIcon } from "./checkoutApi";
 import type { HomeSettings, StyleTileSetting } from "./homeApi";
+import type { StonePrice } from "./stones";
 import type { AdminRingPageSections } from "./ringPageTypes";
 import type { OrderPhoto } from "./workshopApi";
 import type { CancellationReasonCategory, Carrier, FulfillmentStatus } from "./fulfillment";
@@ -145,6 +146,8 @@ export type AdminProduct = {
   onHandImageUrl: string | null;
   videoUrl: string | null;
   detailBoxes: { title: string; text: string }[];
+  isSetting: boolean;
+  settingShapes: string[];
   badge: "NEW" | "BEST_SELLER" | "LIMITED" | null;
   compareAtPrice: number | null;
   isFeatured: boolean;
@@ -525,6 +528,22 @@ export async function adminListPages(): Promise<AdminCustomPage[]> {
 export async function adminGetPage(id: string): Promise<AdminCustomPage> {
   const path = `/api/admin/pages/${encodeURIComponent(id)}`;
   return (await adminRequest<{ page: AdminCustomPage }>(path)).page;
+}
+
+export async function adminGetStonePrices(): Promise<StonePrice[]> {
+  return (await adminRequest<{ prices: StonePrice[] }>("/api/admin/stones")).prices;
+}
+
+export async function adminSaveStonePrices(
+  prices: StonePrice[],
+  csrfToken: string
+): Promise<StonePrice[]> {
+  const res = await adminRequest<{ prices: StonePrice[] }>("/api/admin/stones", {
+    method: "PUT",
+    csrfToken,
+    body: { prices },
+  });
+  return res.prices;
 }
 
 /** Creates the page when there is no id yet. */

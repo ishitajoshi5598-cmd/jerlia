@@ -31,7 +31,8 @@ export type ProductOptionForPricing = {
 };
 
 export type OrderOptionSnapshot = {
-  kind: ProductOptionGroupKind;
+  // STONE is the centre stone added to a setting.
+  kind: ProductOptionGroupKind | "STONE";
   groupLabel: string;
   value: string;
   label: string;
@@ -159,7 +160,7 @@ export function parseOrderOptionSnapshots(value: unknown): OrderOptionSnapshot[]
       continue;
     }
     snapshots.push({
-      kind: raw.kind as ProductOptionGroupKind,
+      kind: raw.kind as OrderOptionSnapshot["kind"],
       groupLabel: raw.groupLabel,
       value: raw.value,
       label: raw.label,

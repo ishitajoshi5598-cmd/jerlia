@@ -19,6 +19,15 @@ const RingSizeGuidePage = lazy(() =>
 const SavedRingsPage = lazy(() =>
   import("./pages/SavedRingsPage").then((m) => ({ default: m.SavedRingsPage }))
 );
+const BuildStonePage = lazy(() =>
+  import("./pages/BuildStonePage").then((m) => ({ default: m.BuildStonePage }))
+);
+const BuildRingPage = lazy(() =>
+  import("./pages/BuildRingPage").then((m) => ({ default: m.BuildRingPage }))
+);
+const AdminStonePricesPage = lazy(() =>
+  import("./pages/admin/AdminStonePricesPage").then((m) => ({ default: m.AdminStonePricesPage }))
+);
 const CartPage = lazy(() => import("./pages/CartPage").then((m) => ({ default: m.CartPage })));
 const CheckoutPage = lazy(() => import("./pages/CheckoutPage").then((m) => ({ default: m.CheckoutPage })));
 const OrderConfirmationPage = lazy(() =>
@@ -99,6 +108,8 @@ export default function App() {
         <Route path="/" element={<HomePage />} />
         <Route path="/rings" element={<RingsPage />} />
         <Route path="/rings/:slug" element={<RingDetailPage />} />
+        <Route path="/build/stone" element={<BuildStonePage />} />
+        <Route path="/build/ring" element={<BuildRingPage />} />
         <Route path="/saved" element={<SavedRingsPage />} />
         <Route path="/shapes" element={<ShapesPage />} />
         <Route path="/cart" element={<CartPage />} />
@@ -128,6 +139,7 @@ export default function App() {
           <Route element={<AdminShell />}>
             <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
+            <Route path="products/stones" element={<AdminStonePricesPage />} />
             <Route path="products/new" element={<AdminProductFormPage />} />
             <Route path="products/:id/edit" element={<AdminProductFormPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />

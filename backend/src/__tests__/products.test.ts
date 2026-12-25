@@ -77,7 +77,7 @@ describe("Products API", () => {
     expect(res.body.total).toBe(1);
     expect(res.body.rings[0]).toMatchObject({ slug: "alpha-diamond-solitaire" });
     expect(Object.keys(res.body.rings[0]).sort()).toEqual(
-      ["basePrice", "id", "imageUrl", "name", "shape", "slug"]
+      ["basePrice", "id", "imageUrl", "isSetting", "name", "shape", "slug"]
     );
 
     // Delta is the only oval ring and is not on sale.

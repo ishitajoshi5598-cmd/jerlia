@@ -1,3 +1,4 @@
+import { readStone, type ChosenStone } from "./stones.ts";
 import type { ProductOptionGroupKind } from "./types";
 
 export type SelectedOption = {
@@ -11,6 +12,8 @@ export type CartItemInput = {
   sizeToConfirm?: boolean;
   quantity: number;
   selectedOptions?: SelectedOption[];
+  /** The centre stone chosen for a setting. */
+  stone?: ChosenStone | null;
   engravingText?: string | null;
 };
 
@@ -19,6 +22,7 @@ export type CartItem = {
   sizeToConfirm: boolean;
   quantity: number;
   selectedOptions: SelectedOption[];
+  stone: ChosenStone | null;
   engravingText: string | null;
 };
 
@@ -66,18 +70,26 @@ export function normalizeCartItem(item: CartItemInput): CartItem | null {
     sizeToConfirm: item.sizeToConfirm === true,
     quantity: item.quantity,
     selectedOptions: normalizeOptions(item.selectedOptions),
+    stone: readStone(item.stone),
     engravingText: normalizeEngraving(item.engravingText),
   };
 }
 
 export function lineKey(
-  item: Pick<CartItem, "variantId" | "selectedOptions" | "engravingText"> & { sizeToConfirm?: boolean }
+  item: Pick<CartItem, "variantId" | "selectedOptions" | "engravingText"> & {
+    sizeToConfirm?: boolean;
+    stone?: ChosenStone | null;
+  }
 ): string {
   const options = normalizeOptions(item.selectedOptions)
     .map((option) => [option.kind, option.value] as const)
     .sort(([a], [b]) => a.localeCompare(b));
   const size = item.sizeToConfirm ? `${item.variantId}, size to confirm` : item.variantId;
-  return JSON.stringify([size, options, normalizeEngraving(item.engravingText)]);
+  const stone = readStone(item.stone);
+  const parts = [size, options, normalizeEngraving(item.engravingText)];
+  return JSON.stringify(
+    stone ? [...parts, [stone.type, stone.shape, stone.carat, stone.colour, stone.clarity]] : parts
+  );
 }
 
 function isCartItem(value: unknown): value is CartItem {

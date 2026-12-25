@@ -14,6 +14,8 @@ import {
   type AdminProduct,
 } from "../../lib/adminApi";
 import { centsToDollarInput } from "../../lib/format";
+import { STONE_SHAPES } from "../../lib/stones";
+import { labelForShape } from "../../lib/catalog";
 import {
   METAL_OPTIONS,
   SHAPE_OPTIONS,
@@ -204,6 +206,8 @@ export function AdminProductFormPage() {
   const [isFeatured, setIsFeatured] = useState(false);
   const [isActive, setIsActive] = useState(true);
   const [madeToOrder, setMadeToOrder] = useState(false);
+  const [isSetting, setIsSetting] = useState(false);
+  const [settingShapes, setSettingShapes] = useState<string[]>([]);
   const [dispatchDays, setDispatchDays] = useState("3");
   const [images, setImages] = useState<ImageForm[]>([]);
   const [variants, setVariants] = useState<VariantForm[]>(newVariantDefaults);
@@ -225,7 +229,7 @@ export function AdminProductFormPage() {
     {
       name, slug, description, detailBoxes, basePrice, metal, purity, stone, shape, style,
       weightGrams, hsCode, onHandImageUrl, videoUrl, badge, compareAtPrice, isFeatured,
-      isActive, madeToOrder, dispatchDays, images, variants, optionGroups, pairIds,
+      isActive, madeToOrder, isSetting, settingShapes, dispatchDays, images, variants, optionGroups, pairIds,
     },
     !loading
   );
@@ -259,6 +263,8 @@ export function AdminProductFormPage() {
         setIsFeatured(p.isFeatured);
         setIsActive(p.isActive);
         setMadeToOrder(p.madeToOrder);
+        setIsSetting(p.isSetting);
+        setSettingShapes(p.settingShapes);
         setDispatchDays(String(p.dispatchDays));
         setImages(
           p.images.map((img) => ({
@@ -428,6 +434,9 @@ export function AdminProductFormPage() {
     }
     if (!description.trim()) return "Description is required.";
     const unfinished = detailBoxes.findIndex((box) => !box.title.trim() || !box.text.trim());
+    if (isSetting && settingShapes.length === 0) {
+      return "Choose at least one stone shape that fits this setting.";
+    }
     if (unfinished >= 0) return `Box ${unfinished + 1} needs a title and text, or remove it.`;
     if (!/^\d+(\.\d{1,2})?$/.test(basePrice.trim())) {
       return "Base price must be a dollar amount, e.g. 1250.00.";
@@ -535,6 +544,8 @@ export function AdminProductFormPage() {
         isFeatured,
         isActive,
         madeToOrder,
+        isSetting,
+        settingShapes,
         dispatchDays: Number(dispatchDays.trim()),
         images: images.map((img) => ({
           url: img.url,
@@ -753,6 +764,59 @@ export function AdminProductFormPage() {
                 Made to order
               </label>
             </div>
+          </div>
+        </fieldset>
+
+        <fieldset className="min-w-0 border-t border-line pt-8">
+          <legend className="font-serif text-2xl text-midnight px-2">Centre stone</legend>
+          <div className="mt-4 space-y-4">
+            <label className="flex min-h-[44px] items-start gap-3 py-2 text-sm leading-6 text-midnight">
+              <input
+                type="checkbox"
+                checked={isSetting}
+                onChange={(e) => {
+                  setIsSetting(e.target.checked);
+                  if (e.target.checked && settingShapes.length === 0 && STONE_SHAPES.includes(shape)) {
+                    setSettingShapes([shape]);
+                  }
+                }}
+                className="mt-1.5"
+              />
+              <span>
+                Customers choose the centre stone
+                <span className="block text-xs leading-5 text-stone">
+                  The base price must then be for the ring without its centre stone. Stones are priced
+                  in Products, Stone prices.
+                </span>
+              </span>
+            </label>
+            {isSetting ? (
+              <div role="group" aria-label="Stone shapes that fit">
+                <p className={labelClass}>Stone shapes that fit</p>
+                <div className="mt-1 flex flex-wrap gap-x-6">
+                  {STONE_SHAPES.map((value) => (
+                    <label key={value} className="inline-flex min-h-[44px] items-center gap-2 text-sm text-midnight">
+                      <input
+                        type="checkbox"
+                        checked={settingShapes.includes(value)}
+                        onChange={(e) =>
+                          setSettingShapes((current) =>
+                            e.target.checked
+                              ? [...current, value]
+                              : current.filter((entry) => entry !== value)
+                          )
+                        }
+                      />
+                      {labelForShape(value)}
+                    </label>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs leading-5 text-stone">
+                  If you add carat options below, only those stone sizes are offered. Their price
+                  changes are not used.
+                </p>
+              </div>
+            ) : null}
           </div>
         </fieldset>
 

@@ -1,4 +1,12 @@
-import type { ProductOptionGroupKind } from "@prisma/client";
+import type { ProductOptionGroupKind, Shape } from "@prisma/client";
+import {
+  describeStone,
+  gradeKey,
+  settingTakesCarat,
+  shapesForSetting,
+  stoneKey,
+  type ChosenStone,
+} from "./centreStones";
 import {
   calculateUnitPriceCents,
   isValidEngravingText,
@@ -29,11 +37,15 @@ export type ResolvedPricedLine = {
 
 export type ResolvePricedLineResult =
   | { ok: true; line: ResolvedPricedLine }
-  | { ok: false; message: string; field: "options" | "engraving" };
+  | { ok: false; message: string; field: "options" | "engraving" | "stone" };
+
+/** The parts of a product that decide which centre stones it takes. */
+export type SettingInfo = { isSetting: boolean; shape: Shape | null; settingShapes: Shape[] };
 
 /**
  * Server-authoritative price calculation for one cart/order line:
- * base + size adjustment + selected option adjustments + engraving price.
+ * base + size adjustment + selected option adjustments + engraving price,
+ * plus the centre stone when the ring is a setting.
  */
 export function resolvePricedLine(input: {
   basePriceCents: number;
@@ -42,8 +54,32 @@ export function resolvePricedLine(input: {
   selectedOptions: SelectedOptionInput[];
   engravingText: string | null | undefined;
   engravingPriceCents: number;
+  setting: SettingInfo;
+  stone: ChosenStone | undefined;
+  /** Current stone prices by gradeKey. */
+  stonePrices: Map<string, number>;
 }): ResolvePricedLineResult {
-  const optionsResult = resolveSelectedOptions(input.optionGroups, input.selectedOptions);
+  const { setting, stone } = input;
+  let stonePriceCents = 0;
+  if (setting.isSetting) {
+    if (!stone) return { ok: false, message: "Choose a centre stone for this ring", field: "stone" };
+    const price = input.stonePrices.get(gradeKey(stone));
+    const fits =
+      shapesForSetting({ ...setting, optionGroups: input.optionGroups }).includes(stone.shape) &&
+      settingTakesCarat({ ...setting, optionGroups: input.optionGroups }, stone.carat);
+    if (price === undefined || !fits) {
+      return { ok: false, message: "This stone is no longer available for this ring", field: "stone" };
+    }
+    stonePriceCents = price;
+  } else if (stone) {
+    return { ok: false, message: "This ring comes with its own stone", field: "stone" };
+  }
+
+  // A setting's weights only say which stones fit; the stone has its own price.
+  const optionGroups = setting.isSetting
+    ? input.optionGroups.filter((group) => group.kind !== "CARAT")
+    : input.optionGroups;
+  const optionsResult = resolveSelectedOptions(optionGroups, input.selectedOptions);
   if (!optionsResult.ok) {
     return { ok: false, message: optionsResult.message, field: "options" };
   }
@@ -58,10 +94,21 @@ export function resolvePricedLine(input: {
   }
 
   const appliedEngravingPriceCents = engravingText === null ? 0 : input.engravingPriceCents;
+  const snapshots = [...optionsResult.result.snapshots];
+  if (stone) {
+    snapshots.push({
+      kind: "STONE",
+      groupLabel: "Centre stone",
+      value: stoneKey(stone),
+      label: describeStone(stone),
+      priceAdjustmentCents: stonePriceCents,
+    });
+  }
+  const optionAdjustmentCents = optionsResult.result.optionAdjustmentCents + stonePriceCents;
   const unitPriceCents = calculateUnitPriceCents({
     basePriceCents: input.basePriceCents,
     variantAdjustmentCents: input.variantAdjustmentCents,
-    optionAdjustmentCents: optionsResult.result.optionAdjustmentCents,
+    optionAdjustmentCents,
     engravingPriceCents: appliedEngravingPriceCents,
   });
 
@@ -72,8 +119,8 @@ export function resolvePricedLine(input: {
   return {
     ok: true,
     line: {
-      snapshots: optionsResult.result.snapshots,
-      optionAdjustmentCents: optionsResult.result.optionAdjustmentCents,
+      snapshots,
+      optionAdjustmentCents,
       engravingText,
       engravingPriceCents: appliedEngravingPriceCents,
       unitPriceCents,

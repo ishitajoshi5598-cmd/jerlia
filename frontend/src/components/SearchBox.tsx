@@ -186,6 +186,7 @@ export function SearchBox({
                     <Typed text={ring.name} query={typed} />
                   </span>
                   <span className="mt-1 block text-sm text-stone">
+                    {ring.isSetting ? "Setting from " : ""}
                     {formatPriceCents(ring.basePrice)}
                   </span>
                 </span>

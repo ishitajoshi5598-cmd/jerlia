@@ -6,10 +6,12 @@ import type { Product } from "./types";
  * adjustment. Never returns a negative price.
  */
 export function fromPriceCents(
-  product: Pick<Product, "basePrice" | "variants" | "optionGroups">
+  product: Pick<Product, "basePrice" | "variants" | "optionGroups" | "isSetting">
 ): number {
   let total = product.basePrice;
   for (const group of product.optionGroups ?? []) {
+    // On a setting, weights only say which stones fit.
+    if (product.isSetting && group.kind === "CARAT") continue;
     const adjustments = (group.options ?? [])
       .filter((option) => (option as { enabled?: boolean }).enabled !== false)
       .map((option) => option.priceAdjustment ?? 0);
@@ -24,13 +26,13 @@ export function fromPriceCents(
 
 /** Whether a ring can cost more than its lowest price (size or option adjustments). */
 export function productHasPriceRange(
-  product: Pick<Product, "variants" | "optionGroups">
+  product: Pick<Product, "variants" | "optionGroups" | "isSetting">
 ): boolean {
   const variantAdjustment = (product.variants ?? []).some(
     (variant) => (variant.priceAdjustment ?? 0) !== 0
   );
   const optionAdjustment = (product.optionGroups ?? []).some((group) =>
-    (group.options ?? []).some((option) => (option.priceAdjustment ?? 0) !== 0)
+    !(product.isSetting && group.kind === "CARAT") && (group.options ?? []).some((option) => (option.priceAdjustment ?? 0) !== 0)
   );
   return variantAdjustment || optionAdjustment;
 }

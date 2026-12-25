@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { ProductOptionGroupKind } from "@prisma/client";
 import { normalizeUsState, US_COUNTRY_NAME, US_ZIP_PATTERN } from "../lib/usStates";
+import { chosenStoneSchema } from "./stoneSchemas";
 import { ENGRAVING_MAX_LENGTH, isValidEngravingText } from "../lib/productOptions";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined ? undefined : v);
@@ -41,6 +42,7 @@ export const cartQuoteItemSchema = z.object({
   // The customer has not chosen a size; the variant only holds a piece in stock.
   sizeToConfirm: z.boolean().optional().default(false),
   selectedOptions: selectedOptionsSchema,
+  stone: chosenStoneSchema.optional(),
   engravingText: engravingTextInputSchema,
 });
 
@@ -133,6 +135,7 @@ export const createOrderSchema = z.object({
         quantity: z.number().int().min(1).max(10),
         sizeToConfirm: z.boolean().optional().default(false),
         selectedOptions: selectedOptionsSchema,
+        stone: chosenStoneSchema.optional(),
         engravingText: engravingTextInputSchema,
       })
     )

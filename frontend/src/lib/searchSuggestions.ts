@@ -10,6 +10,7 @@ export type SuggestedRing = {
   name: string;
   slug: string;
   basePrice: number;
+  isSetting?: boolean;
   shape: string | null;
   imageUrl: string | null;
 };

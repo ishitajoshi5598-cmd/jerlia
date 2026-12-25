@@ -195,6 +195,12 @@ function adminProductPayload(overrides: Record<string, unknown> = {}) {
   };
 }
 
+const noStone = {
+  setting: { isSetting: false, shape: null, settingShapes: [] },
+  stone: undefined,
+  stonePrices: new Map<string, number>(),
+};
+
 describe("Product options, engraving, configurator settings & snapshots", () => {
   beforeAll(async () => {
     setTestPaymentEnv();
@@ -368,6 +374,7 @@ describe("Product options, engraving, configurator settings & snapshots", () => 
         },
       ];
       const priced = resolvePricedLine({
+        ...noStone,
         basePriceCents: 100000,
         variantAdjustmentCents: -500,
         optionGroups: groups,
@@ -395,6 +402,7 @@ describe("Product options, engraving, configurator settings & snapshots", () => 
       });
 
       const noEngraving = resolvePricedLine({
+        ...noStone,
         basePriceCents: 100000,
         variantAdjustmentCents: 0,
         optionGroups: groups,
@@ -407,6 +415,7 @@ describe("Product options, engraving, configurator settings & snapshots", () => 
       expect(noEngraving.ok && noEngraving.line.unitPriceCents).toBe(220000);
 
       const badEngraving = resolvePricedLine({
+        ...noStone,
         basePriceCents: 100000,
         variantAdjustmentCents: 0,
         optionGroups: [],
@@ -418,6 +427,7 @@ describe("Product options, engraving, configurator settings & snapshots", () => 
       expect(!badEngraving.ok && badEngraving.field).toBe("engraving");
 
       const negative = resolvePricedLine({
+        ...noStone,
         basePriceCents: 10000,
         variantAdjustmentCents: 0,
         optionGroups: [

@@ -41,7 +41,8 @@ export function PairCards({ products }: { products: Product[] }) {
                     {product.name}
                   </span>
                   <span className="mt-1 block text-[13px] text-stone">
-                    from {formatPriceCents(fromPriceCents(product))}
+                    {product.isSetting ? "Setting from" : "from"}{" "}
+                    {formatPriceCents(fromPriceCents(product))}
                   </span>
                 </span>
                 <span className="shrink-0 text-sm font-medium text-blue underline decoration-blue/50 underline-offset-4 group-hover:text-midnight">

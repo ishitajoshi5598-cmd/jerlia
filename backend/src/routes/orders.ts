@@ -14,6 +14,8 @@ import {
   calculateImportDutyCents,
   getStoreSettings,
 } from "../lib/storeSettings";
+import { loadStonePrices } from "../lib/stonePrices";
+import { stoneKey, type ChosenStone } from "../lib/centreStones";
 import { lineSize } from "../lib/sizeToConfirm";
 import { resolvePricedLine } from "../lib/orderLines";
 import { normalizeEngravingText } from "../lib/productOptions";
@@ -221,6 +223,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         quantity: number;
         sizeToConfirm: boolean;
         selectedOptions: { kind: ProductOptionGroupKind; value: string }[];
+        stone: ChosenStone | undefined;
         engravingText: string | null;
       }
     >();
@@ -230,7 +233,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         .map((option) => `${option.kind}:${option.value}`)
         .sort()
         .join(",");
-      const key = `${item.variantId}|${item.sizeToConfirm}|${canonicalOptions}|${engravingText ?? ""}`;
+      const key = `${item.variantId}|${item.sizeToConfirm}|${canonicalOptions}|${stoneKey(item.stone)}|${engravingText ?? ""}`;
       const existingLine = mergedByKey.get(key);
       if (existingLine) {
         existingLine.quantity += item.quantity;
@@ -240,6 +243,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
           quantity: item.quantity,
           sizeToConfirm: item.sizeToConfirm,
           selectedOptions: item.selectedOptions,
+          stone: item.stone,
           engravingText,
         });
       }
@@ -265,6 +269,9 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
             basePrice: true,
             hsCode: true,
             isActive: true,
+            isSetting: true,
+            shape: true,
+            settingShapes: true,
             optionGroups: {
               select: {
                 kind: true,
@@ -306,6 +313,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
     // Compute totals on the server using integer cents, snapshotting the
     // admin-configured shipping fee, import duty rate, selected options and
     // engraving on the order.
+    const stonePrices = await loadStonePrices();
     const orderItemsData = mergedItems.map((item) => {
       const v = byId.get(item.variantId)!;
       const size = lineSize(v, item.sizeToConfirm);
@@ -316,6 +324,9 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         selectedOptions: item.selectedOptions,
         engravingText: item.engravingText,
         engravingPriceCents: settings.engravingPriceCents,
+        setting: v.product,
+        stone: item.stone,
+        stonePrices,
       });
       if (!priced.ok) {
         throw new ApiError(400, priced.message, { variantId: item.variantId, field: priced.field });

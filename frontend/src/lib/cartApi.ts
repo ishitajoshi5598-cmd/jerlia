@@ -1,4 +1,5 @@
 import { lineKey, type CartItem, type SelectedOption } from "./cart";
+import type { ChosenStone } from "./stones";
 import { API_BASE } from "./apiBase";
 
 export type QuoteOptionSnapshot = {
@@ -40,6 +41,7 @@ export type QuoteRequestItem = {
   variantId: number;
   sizeToConfirm: boolean;
   selectedOptions: SelectedOption[];
+  stone?: ChosenStone | null;
   engravingText: string | null;
 };
 
@@ -53,6 +55,7 @@ export async function fetchCartQuote(items: QuoteRequestItem[] | CartItem[]): Pr
         variantId: item.variantId,
         sizeToConfirm: item.sizeToConfirm,
         selectedOptions: item.selectedOptions ?? [],
+        stone: item.stone ?? undefined,
         engravingText: item.engravingText ?? null,
       })),
     }),

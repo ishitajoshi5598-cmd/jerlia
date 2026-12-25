@@ -150,7 +150,10 @@ const NAV: NavItem[] = [
     label: "Products",
     to: "/admin/products",
     icon: "products",
-    sub: [{ label: "Inventory", to: "/admin/products" }],
+    sub: [
+      { label: "Inventory", to: "/admin/products" },
+      { label: "Stone prices", to: "/admin/products/stones" },
+    ],
   },
   { label: "Customers", to: "/admin/customers", icon: "customers" },
   { label: "Analytics", to: "/admin/analytics", icon: "analytics" },

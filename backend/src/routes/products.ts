@@ -17,6 +17,14 @@ productsRouter.get("/", async (req, res, next) => {
     const andClauses: Prisma.ProductWhereInput[] = [];
     if (q.metal) andClauses.push(productMetalWhere(q.metal));
     if (q.carat) andClauses.push(productCaratWhere(q.carat));
+    if (q.setting) andClauses.push({ isSetting: true });
+    if (q.shape) {
+      andClauses.push(
+        q.setting
+          ? { OR: [{ shape: q.shape }, { settingShapes: { has: q.shape } }] }
+          : { shape: q.shape }
+      );
+    }
     if (q.search) {
       const found = matchRings(await loadSearchableRings(), q.search);
       andClauses.push({ id: { in: found.map((ring) => ring.id) } });
@@ -26,7 +34,6 @@ productsRouter.get("/", async (req, res, next) => {
       isActive: true,
       ...(q.category ? { category: { slug: q.category } } : {}),
       ...(q.stone ? { stone: q.stone } : {}),
-      ...(q.shape ? { shape: q.shape } : {}),
       ...(q.style ? { style: q.style } : {}),
       ...(q.madeToOrder !== undefined ? { madeToOrder: q.madeToOrder } : {}),
       ...(q.minPrice !== undefined || q.maxPrice !== undefined
@@ -81,6 +88,7 @@ productsRouter.get("/suggest", async (req, res, next) => {
         name: true,
         slug: true,
         basePrice: true,
+        isSetting: true,
         shape: true,
         images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
       },

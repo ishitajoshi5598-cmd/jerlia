@@ -6,8 +6,7 @@ import { ProductCardSkeleton } from "../components/ProductCardSkeleton";
 import { EditorialTile, isRenderableGalleryTile } from "../components/EditorialTile";
 import { ShapeIcon } from "../components/ShapeIcon";
 import { StyleIcon } from "../components/StyleIcon";
-import { RingSteps } from "../components/RingSteps";
-import { StoneTypeDialog } from "../components/StoneTypeDialog";
+import { BuildSteps } from "../components/BuildSteps";
 import { ErrorState } from "../components/ErrorState";
 import { EmptyState } from "../components/EmptyState";
 import { LineFigure } from "../components/graphics/LineFigure";
@@ -36,7 +35,7 @@ import {
 } from "../lib/catalog";
 import { productMatchesCarat, productMatchesMetal } from "../lib/productFilterRules";
 import { setOnHandView, useOnHandView } from "../lib/onHandPreference";
-import { rememberStoneAsked, stoneChoices, wasStoneAsked } from "../lib/ringSteps";
+import { useBuildParts } from "../lib/useBuildParts";
 import { fetchHomeContent, type GalleryTileSetting } from "../lib/homeApi";
 import type { Product } from "../lib/types";
 
@@ -48,6 +47,8 @@ type ProductsResponse = {
 };
 
 type FiltersState = {
+  /** Only rings that take a stone of the customer's choice. */
+  setting: string;
   metal: string;
   carat: string;
   stone: string;
@@ -62,6 +63,7 @@ type FiltersState = {
 };
 
 const DEFAULT_FILTERS: FiltersState = {
+  setting: "",
   metal: "",
   carat: "",
   stone: "",
@@ -79,12 +81,16 @@ const PAGE_SIZE = 12;
 
 /** Title shown in the rings banner and updated from the active URL filters. */
 function ringsBannerTitle(filters: {
+  setting: string;
   shape: string;
   style: string;
   stone: string;
   metal: string;
   carat: string;
 }): string {
+  if (filters.setting) {
+    return filters.shape ? `${labelForShape(filters.shape)} settings` : "Choose a setting";
+  }
   if (filters.shape) return `${labelForShape(filters.shape)} rings`;
   if (filters.style) return `${labelForStyle(filters.style)} rings`;
   if (filters.stone) return `${labelForStone(filters.stone)} rings`;
@@ -143,6 +149,7 @@ function buildProductsUrl(filters: FiltersState, page: number, limit: number): s
   if (filters.shape) q.set("shape", filters.shape);
   if (filters.style) q.set("style", filters.style);
   if (filters.size) q.set("size", filters.size);
+  if (filters.setting) q.set("setting", filters.setting);
   if (filters.madeToOrder) q.set("madeToOrder", filters.madeToOrder);
   if (filters.search) q.set("search", filters.search);
   const minCents = dollarsToCents(filters.minPrice);
@@ -559,6 +566,7 @@ export function RingsPage() {
   const sortRaw = params.get("sort") || "";
   const caratRaw = params.get("carat") || "";
   const carat = isCaratValue(caratRaw) ? caratRaw : "";
+  const setting = params.get("setting") === "true" ? "true" : "";
   const madeToOrderRaw = params.get("madeToOrder") || "";
   const madeToOrder = madeToOrderRaw === "true" || madeToOrderRaw === "false" ? madeToOrderRaw : "";
 
@@ -587,6 +595,7 @@ export function RingsPage() {
 
   const urlFilters = useMemo<FiltersState>(
     () => ({
+      setting,
       metal,
       carat,
       stone,
@@ -599,7 +608,20 @@ export function RingsPage() {
       maxPrice: maxPriceRaw,
       search,
     }),
-    [metal, carat, stone, shape, style, size, madeToOrder, sort, minPriceRaw, maxPriceRaw, search],
+    [
+      setting,
+      metal,
+      carat,
+      stone,
+      shape,
+      style,
+      size,
+      madeToOrder,
+      sort,
+      minPriceRaw,
+      maxPriceRaw,
+      search,
+    ],
   );
 
   const updateParams = useCallback(
@@ -694,24 +716,15 @@ export function RingsPage() {
     return { min, max };
   }, [catalog]);
 
-  // The centre stone question opens by itself once per visit, and only when
-  // there is something to choose between.
-  const stonesOnOffer = useMemo(
-    () => stoneChoices(catalog, { shape, style }),
-    [catalog, shape, style],
-  );
-  const [stoneOpen, setStoneOpen] = useState(false);
-  useEffect(() => {
-    if (stone || search || stonesOnOffer.length < 2 || wasStoneAsked()) return;
-    rememberStoneAsked();
-    setStoneOpen(true);
-  }, [stone, search, stonesOnOffer]);
+  const build = useBuildParts();
 
   // Style tiles (image, name, ring count) from the active catalogue.
   const styleTiles = useMemo(
     () =>
       STYLE_OPTIONS.map((option) => {
-        const products = catalog.filter((product) => product.style === option.value);
+        const products = catalog.filter(
+          (product) => product.style === option.value && (!setting || product.isSetting),
+        );
         const imageUrl =
           products
             .flatMap((product) => product.images)
@@ -720,7 +733,7 @@ export function RingsPage() {
           null;
         return { value: option.value, label: option.label, count: products.length, imageUrl };
       }).filter((tile) => tile.count > 0 && tile.imageUrl),
-    [catalog],
+    [catalog, setting],
   );
 
   // Editorial gallery tiles from Admin > Home page.
@@ -812,6 +825,7 @@ export function RingsPage() {
       if (!value || value === defaultValue) next.delete(key);
       else next.set(key, value);
     };
+    setOrDelete("setting", draft.setting);
     setOrDelete("metal", draft.metal);
     setOrDelete("carat", draft.carat);
     setOrDelete("stone", draft.stone);
@@ -946,6 +960,13 @@ export function RingsPage() {
       onRemove: () => updateParams({ size: null }),
     });
   }
+  if (setting) {
+    activeFilters.push({
+      key: "setting",
+      label: "Settings only",
+      onRemove: () => updateParams({ setting: null }),
+    });
+  }
   if (madeToOrder) {
     activeFilters.push({
       key: "madeToOrder",
@@ -1032,7 +1053,9 @@ export function RingsPage() {
                 {ringsBannerTitle(urlFilters)}
               </h1>
               <p className="mt-3 max-w-xl text-[15px] leading-7 text-stone md:text-base">
-                Rings in gold, platinum and silver with diamonds and coloured stones.
+                {setting
+                  ? "Each setting has its own price. You choose the centre stone next."
+                  : "Rings in gold, platinum and silver with diamonds and coloured stones."}
               </p>
             </div>
             {bannerStone ? (
@@ -1050,31 +1073,8 @@ export function RingsPage() {
         </section>
 
         <div className="container-page mt-6">
-          <RingSteps
-            current={0}
-            steps={[
-              { title: "Your ring", detail: "Choose a design" },
-              {
-                title: "Your stone",
-                detail: stone ? labelForStone(stone) : "Choose a stone",
-                done: Boolean(stone),
-                onClick: stonesOnOffer.length > 0 ? () => setStoneOpen(true) : undefined,
-              },
-              { title: "Complete", detail: "Metal and size" },
-            ]}
-          />
+          <BuildSteps current={0} parts={build} />
         </div>
-        {stoneOpen ? (
-          <StoneTypeDialog
-            choices={stonesOnOffer}
-            selected={stone}
-            onChoose={(value) => {
-              setStoneOpen(false);
-              if (value !== stone) updateParams({ stone: value || null });
-            }}
-            onClose={() => setStoneOpen(false)}
-          />
-        ) : null}
 
         {/* Shop by style */}
         {styleTiles.length > 0 ? (
@@ -1088,7 +1088,10 @@ export function RingsPage() {
                 return (
                   <li key={tile.value} className="min-w-[176px] shrink-0 lg:min-w-0">
                     <Link
-                      to={active ? "/rings" : `/rings?style=${encodeURIComponent(tile.value)}`}
+                      to={`/rings?${new URLSearchParams({
+                        ...(setting ? { setting } : {}),
+                        ...(active ? {} : { style: tile.value }),
+                      })}`}
                       aria-current={active ? "true" : undefined}
                       className={`group flex items-center gap-3 border bg-white pr-3 transition-colors focus-visible:outline-offset-2 ${
                         active ? "border-blue" : "border-line hover:border-blue"
@@ -1190,6 +1193,7 @@ export function RingsPage() {
               <div
                 className="no-scrollbar -mx-5 mt-2 flex w-[calc(100%+2.5rem)] items-center gap-2 overflow-x-auto px-5 pb-0.5 lg:mx-0 lg:w-full lg:px-0"
                 role="group"
+                style={setting ? { display: "none" } : undefined}
                 aria-label="Quick stone filters"
               >
                 {QUICK_STONE_CHIPS.map((chip) => {

@@ -143,6 +143,10 @@ model Product {
   videoUrl        String?
   // Extra title and text boxes the owner adds, shown on the ring page in order.
   detailBoxes     Json             @default("[]")
+  // A setting is sold without its centre stone: basePrice covers the ring only
+  // and the customer adds a stone from the StonePrice list.
+  isSetting       Boolean          @default(false)
+  settingShapes   Shape[]          @default([])
   badge           ProductBadge?
   compareAtPrice  Int?
   isFeatured      Boolean          @default(false)
@@ -410,6 +414,24 @@ model InvoiceSequence {
 }
 
 /// Pages the owner adds in Settings, shown at /pages/<slug> once published.
+enum StoneType {
+  LAB_DIAMOND
+  NATURAL_DIAMOND
+  MOISSANITE
+}
+
+// The owner's price list for centre stones. A stone without a row is not sold.
+model StonePrice {
+  id         Int       @id @default(autoincrement())
+  type       StoneType
+  carat      String
+  colour     String    @default("")
+  clarity    String    @default("")
+  priceCents Int
+
+  @@unique([type, carat, colour, clarity])
+}
+
 model CustomPage {
   id           Int      @id @default(autoincrement())
   slug         String   @unique

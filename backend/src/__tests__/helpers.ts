@@ -84,6 +84,7 @@ export async function resetAndSeedTestDb() {
   await prisma.invoiceSequence.deleteMany();
   await prisma.policyPage.deleteMany();
   await prisma.customPage.deleteMany();
+  await prisma.stonePrice.deleteMany();
   await prisma.storeSettings.deleteMany();
   await prisma.productVariant.deleteMany();
   await prisma.productImage.deleteMany();

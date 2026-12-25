@@ -27,6 +27,7 @@ import { adminSearchRouter } from "./routes/adminSearch";
 import { adminCustomersRouter } from "./routes/adminCustomers";
 import { trackingRouter } from "./routes/tracking";
 import { visitRouter, adminVisitsRouter } from "./routes/visits";
+import { adminStonesRouter, stonesRouter } from "./routes/stones";
 import { seoRouter } from "./routes/seo";
 import { requireAdmin } from "./lib/adminAuth";
 import { getUploadDir } from "./lib/uploads";
@@ -76,6 +77,7 @@ export function createApp() {
   app.use("/api/track", trackingRouter);
   app.use("/api/home", homeRouter);
   app.use("/api/shapes", shapesRouter);
+  app.use("/api/stones", stonesRouter);
   app.use("/api/about", aboutRouter);
   app.use("/api/newsletter", newsletterRouter);
   app.use("/api/visit", visitRouter);
@@ -87,6 +89,7 @@ export function createApp() {
   app.use("/api/admin/workshop", requireAdmin, adminWorkshopRouter);
   app.use("/api/admin/settings", requireAdmin, adminSettingsRouter);
   app.use("/api/admin/policies", requireAdmin, adminPoliciesRouter);
+  app.use("/api/admin/stones", requireAdmin, adminStonesRouter);
   app.use("/api/admin/pages", requireAdmin, adminCustomPagesRouter);
   app.use("/api/admin/uploads", requireAdmin, adminUploadsRouter);
   app.use("/api/admin/home", requireAdmin, adminHomeRouter);

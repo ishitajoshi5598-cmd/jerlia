@@ -34,6 +34,8 @@ export const productListQuerySchema = z
         .transform((value) => value === "true")
         .optional()
     ),
+    // Only rings that take a centre stone of the customer's choice.
+    setting: z.preprocess(emptyToUndefined, z.literal("true").optional()),
     stone: z.preprocess(emptyToUndefined, z.enum(Stone).optional()),
     shape: z.preprocess(emptyToUndefined, z.enum(Shape).optional()),
     style: z.preprocess(emptyToUndefined, z.enum(Style).optional()),
