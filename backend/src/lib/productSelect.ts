@@ -24,7 +24,7 @@ export const publicProductSelect = {
   madeToOrder: true,
   dispatchDays: true,
   createdAt: true,
-  category: { select: { name: true, slug: true } },
+  category: { select: { name: true, slug: true, sizeType: true } },
   images: {
     select: { url: true, altText: true, metal: true, sortOrder: true },
     orderBy: { sortOrder: "asc" as const },

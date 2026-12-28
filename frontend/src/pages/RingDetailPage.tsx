@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
 import { BackLink } from "../components/BackLink";
 import { BuildSteps } from "../components/BuildSteps";
@@ -19,11 +19,13 @@ import { RingGallery } from "../components/RingGallery";
 import { RingFacts, RingDisclosure, type RingFact } from "../components/RingFacts";
 import {
   CaratPicker,
+  ChainLengthPicker,
   MetalPicker,
   PurityPicker,
   ShapeTiles,
   SizePicker,
 } from "../components/RingOptionPickers";
+import { ChainLengthDrawing } from "../components/ChainLengthDrawing";
 import { PairCards } from "../components/PairCard";
 import { BuyerQuestions } from "../components/BuyerQuestions";
 import { formatStoneSize, parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
@@ -52,6 +54,13 @@ import {
   formatStone,
   metalSwatchBackground,
 } from "../lib/catalog";
+import {
+  CATEGORY_RULES,
+  categoryRules,
+  isCategorySlug,
+  productPath,
+  type CategorySlug,
+} from "../lib/categories";
 import { flyToBag } from "../lib/flyToBag";
 import { addToCart, lineKey, readCart, type SelectedOption } from "../lib/cart";
 import { validateEngravingInput, ENGRAVING_MAX_LENGTH } from "../lib/engraving";
@@ -80,7 +89,39 @@ function findGroup(product: Product, kind: ProductOptionGroup["kind"]): ProductO
   return group ?? null;
 }
 
+const GALLERY_NOUN: Record<CategorySlug, string> = {
+  rings: "Ring",
+  "wedding-rings": "Ring",
+  necklaces: "Necklace",
+  earrings: "Earring",
+};
+
+const FACTS_HEADING: Record<CategorySlug, string> = {
+  rings: "Your ring",
+  "wedding-rings": "Your ring",
+  necklaces: "Your necklace",
+  earrings: "Your earrings",
+};
+
+const PAGE_TITLE_NOUN: Record<CategorySlug, string> = {
+  rings: "Ring",
+  "wedding-rings": "Wedding ring",
+  necklaces: "Necklace",
+  earrings: "Earrings",
+};
+
+/** Rings keep their original entry point. */
 export function RingDetailPage() {
+  return <ProductDetailPage category="rings" />;
+}
+
+/**
+ * Shared product page for rings, wedding rings, necklaces and earrings.
+ * `category` comes from the route; a product opened on the wrong category path
+ * is redirected to its own URL.
+ */
+export function ProductDetailPage({ category }: { category: CategorySlug }) {
+  const routeRules = CATEGORY_RULES[category];
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -132,16 +173,43 @@ export function RingDetailPage() {
         setData(null);
         return;
       }
-      if (!res.ok) throw new Error("Unable to load this ring.");
+      if (!res.ok) throw new Error(`Unable to load this ${routeRules.itemNoun}.`);
       const json = (await res.json()) as DetailResponse;
       setData(json);
       setSelectedImage(0);
-      // Start on the size this visitor saved in the size guide, if we have it.
-      const savedSize = readSavedSize();
-      const savedVariant = savedSize
-        ? json.product.variants.find((v) => Number(v.ringSize) === Number(savedSize) && v.stock > 0)
-        : undefined;
-      setSelectedVariantId(savedVariant?.id ?? null);
+      const loadedRules = categoryRules(json.product.category?.slug);
+      const loadedVariants = [...json.product.variants].sort(
+        (a, b) => Number(a.ringSize) - Number(b.ringSize),
+      );
+      let initialVariantId: number | null = null;
+      if (loadedRules.sizeType === "NONE") {
+        // Earrings have a single size option, chosen for the customer.
+        initialVariantId =
+          loadedVariants.find((variant) => variant.stock > 0)?.id ??
+          loadedVariants[0]?.id ??
+          null;
+      } else if (loadedRules.sizeType === "CHAIN_LENGTH") {
+        // 18 in is the usual chain length, chosen first when it is in stock.
+        const eighteen = loadedVariants.find(
+          (variant) => variant.ringSize === "18" && variant.stock > 0,
+        );
+        const bestStocked = loadedVariants.reduce<(typeof loadedVariants)[number] | null>(
+          (best, variant) =>
+            variant.stock > 0 && variant.stock > (best?.stock ?? 0) ? variant : best,
+          null,
+        );
+        initialVariantId = eighteen?.id ?? bestStocked?.id ?? null;
+      } else {
+        // Start on the size this visitor saved in the size guide, if we have it.
+        const savedSize = readSavedSize();
+        const savedVariant = savedSize
+          ? loadedVariants.find(
+              (variant) => Number(variant.ringSize) === Number(savedSize) && variant.stock > 0,
+            )
+          : undefined;
+        initialVariantId = savedVariant?.id ?? null;
+      }
+      setSelectedVariantId(initialVariantId);
       setSelectedOptions(
         defaultSelections(json.product, { metal: requestedMetal, carat: requestedCarat }),
       );
@@ -154,12 +222,14 @@ export function RingDetailPage() {
       setZoomed(false);
       setConfirmation(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load this ring.");
+      setError(
+        e instanceof Error ? e.message : `Unable to load this ${routeRules.itemNoun}.`,
+      );
       setData(null);
     } finally {
       setLoading(false);
     }
-  }, [slug, requestedCarat, requestedMetal]);
+  }, [slug, requestedCarat, requestedMetal, routeRules.itemNoun]);
 
   useEffect(() => {
     void load();
@@ -186,6 +256,8 @@ export function RingDetailPage() {
   }, []);
 
   const product = data?.product ?? null;
+  const productRules = categoryRules(product?.category?.slug ?? category);
+  const supportsEngraving = productRules.allowsEngraving;
   const panelTop = useStickyPanel(panelRef, product !== null);
 
   // The buy bar steps aside while the real buy buttons are on screen.
@@ -204,18 +276,20 @@ export function RingDetailPage() {
     return () => observer.disconnect();
   }, [product]);
 
+  const pageTitleNoun = PAGE_TITLE_NOUN[routeRules.slug];
+
   useDocumentTitle(
     loading
-      ? "Ring | Jerlia"
+      ? `${pageTitleNoun} | Jerlia`
       : product
         ? `${product.name} | Jerlia`
         : notFound
-          ? "Ring not found | Jerlia"
-          : "Ring | Jerlia",
+          ? `${pageTitleNoun} not found | Jerlia`
+          : `${pageTitleNoun} | Jerlia`,
     {
       description: product?.description,
       noindex: notFound,
-      canonicalPath: product ? `/rings/${product.slug}` : undefined,
+      canonicalPath: product ? productPath(product) : undefined,
       image:
         product?.images.find((image) => !isPlaceholderRingImage(image.url))?.url ??
         product?.onHandImageUrl ??
@@ -263,11 +337,11 @@ export function RingDetailPage() {
 
   const engravingValidation = validateEngravingInput(engravingText);
   const engravingTrimmed = engravingValidation.trimmed;
-  const engravingInvalid = engravingValidation.invalid;
-  const normalizedEngraving = engravingValidation.normalized;
+  const engravingInvalid = supportsEngraving && engravingValidation.invalid;
+  const normalizedEngraving = supportsEngraving ? engravingValidation.normalized : null;
   const engravingPriceCents = normalizedEngraving ? (settings?.engravingPriceCents ?? 0) : 0;
 
-  const isSetting = product?.isSetting === true;
+  const isSetting = product?.isSetting === true && productRules.allowsSetting;
   const displayPriceCents = !product
     ? 0
     : isSetting
@@ -365,13 +439,19 @@ export function RingDetailPage() {
     setConfirmation(null);
   }
 
-  // Without a size, the best-stocked size holds a piece until the size is confirmed.
-  const bagVariant =
-    selectedVariant ??
-    variants.reduce<(typeof variants)[number] | null>(
-      (best, variant) => (variant.stock > (best?.stock ?? 0) ? variant : best),
-      null,
-    );
+  // Rings can be added without a size and confirmed later; necklaces need a
+  // chosen chain length; earrings use their single size option.
+  const bagVariant = productRules.requiresVariantChoice
+    ? selectedVariant && selectedVariant.stock > 0
+      ? selectedVariant
+      : null
+    : selectedVariant ??
+      (productRules.sizeType === "RING"
+        ? variants.reduce<(typeof variants)[number] | null>(
+            (best, variant) => (variant.stock > (best?.stock ?? 0) ? variant : best),
+            null,
+          )
+        : (variants[0] ?? null));
   const canPurchase = Boolean(bagVariant && bagVariant.stock > 0 && !engravingInvalid);
   const soldOut = variants.length > 0 && variants.every((v) => v.stock <= 0);
 
@@ -381,12 +461,13 @@ export function RingDetailPage() {
     if (engravingInvalid) {
       return {
         ok: false,
-        message: "Please fix the engraving text before adding this ring to your bag.",
+        message: `Please fix the engraving text before adding this ${productRules.itemNoun} to your bag.`,
       };
     }
+    const sizeToConfirm = productRules.canConfirmSizeLater && !selectedVariant;
     const input = {
       variantId: bagVariant.id,
-      sizeToConfirm: !selectedVariant,
+      sizeToConfirm,
       quantity: 1,
       selectedOptions: chosenOptions,
       engravingText: normalizedEngraving,
@@ -402,10 +483,17 @@ export function RingDetailPage() {
           "You already have the maximum available quantity for this configuration in your bag.",
       };
     }
+    const variantNote = selectedVariant
+      ? productRules.sizeType === "CHAIN_LENGTH"
+        ? ` (chain length ${selectedVariant.ringSize} in)`
+        : productRules.sizeType === "RING"
+          ? ` (size ${selectedVariant.ringSize})`
+          : ""
+      : "";
     return {
       ok: true,
       message: selectedVariant
-        ? `Added to your bag: ${product.name} (size ${selectedVariant.ringSize}).`
+        ? `Added to your bag: ${product.name}${variantNote}.`
         : `Added to your bag: ${product.name}. We will contact you to confirm the size.`,
     };
   }
@@ -515,11 +603,24 @@ export function RingDetailPage() {
     zoomOpener.current = null;
   }, [zoomOpen]);
 
+  // A product opened on another category's path goes to its own address.
+  const actualCategorySlug =
+    product && isCategorySlug(product.category?.slug) ? product.category.slug : null;
+  if (product && actualCategorySlug && actualCategorySlug !== category) {
+    const search = searchParams.toString();
+    return (
+      <Navigate
+        replace
+        to={`${productPath(actualCategorySlug, product.slug)}${search ? `?${search}` : ""}`}
+      />
+    );
+  }
+
   if (loading) {
     return (
       <Layout>
         <main className="container-page py-10 md:py-16" aria-busy="true">
-          <p className="text-sm text-stone">Loading ring…</p>
+          <p className="text-sm text-stone">Loading {routeRules.itemNoun}…</p>
           <div className="mt-8 grid animate-pulse gap-10 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <div className="aspect-square bg-mist" />
@@ -546,14 +647,14 @@ export function RingDetailPage() {
       <Layout>
         <main className="container-page py-14 md:py-20">
           <h1 className="font-display text-4xl leading-[1.02] text-midnight sm:text-5xl md:text-6xl">
-            We couldn&rsquo;t find that ring
+            We couldn&rsquo;t find that {routeRules.itemNoun}
           </h1>
           <p className="mt-5 max-w-2xl text-base leading-7 text-midnight">
             It may have been moved or is no longer in the collection. Explore the rest of the
             collection to find something you love.
           </p>
           <div className="mt-10">
-            <LinkButton to="/rings">Explore rings</LinkButton>
+            <LinkButton to={routeRules.path}>Explore {routeRules.itemNounPlural}</LinkButton>
           </div>
         </main>
       </Layout>
@@ -565,13 +666,13 @@ export function RingDetailPage() {
       <Layout>
         <main className="container-page py-14 md:py-20">
           <ErrorState
-            title="Unable to load ring"
+            title={`Unable to load ${routeRules.itemNoun}`}
             message={error || "Something went wrong."}
             onRetry={load}
           />
           <div className="mt-8">
-            <Link to="/rings" className="text-link text-sm">
-              Back to rings
+            <Link to={routeRules.path} className="text-link text-sm">
+              Back to {routeRules.itemNounPlural}
             </Link>
           </div>
         </main>
@@ -579,6 +680,8 @@ export function RingDetailPage() {
     );
   }
 
+  const sizeType = product.category?.sizeType ?? productRules.sizeType;
+  const itemNoun = productRules.itemNoun;
   const imageIndex = Math.min(selectedImage, Math.max(0, images.length - 1));
   const currentImage = images[imageIndex] ?? null;
   const related = (data?.product.relatedRings ?? []).slice(0, 4);
@@ -607,18 +710,27 @@ export function RingDetailPage() {
     { label: "Style", value: formatEnumLabel(product.style) },
     ...(isSetting
       ? []
-      : [
-          {
-            label: "Ring size",
-            value: selectedVariant ? `US ${selectedVariant.ringSize}` : "Not chosen yet",
-          },
-        ]),
+      : sizeType === "CHAIN_LENGTH"
+        ? [
+            {
+              label: productRules.sizeLabel ?? "Chain length",
+              value: selectedVariant ? `${selectedVariant.ringSize} in` : "Not chosen yet",
+            },
+          ]
+        : sizeType === "RING"
+          ? [
+              {
+                label: "Ring size",
+                value: selectedVariant ? `US ${selectedVariant.ringSize}` : "Not chosen yet",
+              },
+            ]
+          : []),
     ...(normalizedEngraving && !engravingInvalid
       ? [{ label: "Engraving", value: normalizedEngraving }]
       : []),
     { label: "Weight", value: `About ${product.weightGrams} g` },
   ];
-  // A ring sold in one metal still shows that colour.
+  // An item sold in one metal still shows that colour.
   const ringMetal = { value: product.metal, label: formatMetal(product.metal), priceAdjustment: 0 };
   const pairs = product.pairsWith ?? [];
   const stoneSize = stoneSizeMm(
@@ -628,10 +740,9 @@ export function RingDetailPage() {
   );
   const describeOption = (option: { label: string; priceAdjustment: number }) =>
     `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
+  const ringPath = productPath(product);
   const ringUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/rings/${product.slug}`
-      : `/rings/${product.slug}`;
+    typeof window !== "undefined" ? `${window.location.origin}${ringPath}` : ringPath;
   const productLd = productJsonLd({
     name: product.name,
     description: product.description,
@@ -649,6 +760,26 @@ export function RingDetailPage() {
     inStock: product.variants.some((variant) => variant.stock > 0),
   });
   const ringName = splitRingName(product.name);
+  const showRingBuilder = isSetting;
+  const showTrueSize = productRules.slug === "rings";
+  const showCareForRing = productRules.usesRingSize;
+  const canShowSizeGuide = productRules.usesRingSize;
+  const sizeAdjustmentNote =
+    selectedVariant?.priceAdjustment
+      ? productRules.sizeType === "CHAIN_LENGTH"
+        ? `Length ${selectedVariant.ringSize} in includes a ${adjustmentSuffix(
+            selectedVariant.priceAdjustment,
+          ).trim()} price adjustment.`
+        : `Size ${selectedVariant.ringSize} includes a ${adjustmentSuffix(
+            selectedVariant.priceAdjustment,
+          ).trim()} price adjustment.`
+      : null;
+  const outOfStockLine =
+    sizeType === "CHAIN_LENGTH"
+      ? `Every chain length of this ${itemNoun} is out of stock.`
+      : sizeType === "RING"
+        ? `Every size of this ${itemNoun} is out of stock.`
+        : `This ${itemNoun} is out of stock.`;
 
   return (
     <Layout hideBackLink>
@@ -656,7 +787,7 @@ export function RingDetailPage() {
       {isSetting ? null : <JsonLd id="product-jsonld" data={productLd} />}
       <main className="pb-28 md:pb-24 lg:pb-12">
         <div className="container-page pt-4">
-          {isSetting ? (
+          {showRingBuilder ? (
             <div className="mb-6 lg:mb-5">
               <Crumbs
                 trail={[{ label: "Settings", to: "/rings?setting=true" }]}
@@ -675,6 +806,7 @@ export function RingDetailPage() {
                 shape={product.shape}
                 name={product.name}
                 videoUrl={product.videoUrl}
+                itemNoun={GALLERY_NOUN[productRules.slug]}
                 note={
                   settingShape
                     ? {
@@ -692,7 +824,7 @@ export function RingDetailPage() {
               ref={panelRef}
               style={{ top: panelTop }}
               className="min-w-0 lg:sticky lg:self-start"
-              aria-label="Ring details and options"
+              aria-label="Product details and options"
             >
               <div
                 className={
@@ -713,10 +845,10 @@ export function RingDetailPage() {
                     <li aria-hidden="true">/</li>
                     <li>
                       <Link
-                        to="/rings"
+                        to={productRules.path}
                         className="inline-flex min-h-[44px] min-w-[44px] items-start justify-center px-1 transition-colors hover:text-blue sm:items-center"
                       >
-                        Rings
+                        {productRules.name}
                       </Link>
                     </li>
                     {product.shape ? (
@@ -735,7 +867,12 @@ export function RingDetailPage() {
                 <h1 className="min-w-0 font-display text-[36px] leading-[1.1] text-midnight sm:text-[44px]">
                   {ringName.title}
                 </h1>
-                <SaveRingButton slug={product.slug} name={product.name} className="-mr-2.5" />
+                <SaveRingButton
+                  slug={product.slug}
+                  name={product.name}
+                  itemNoun={itemNoun}
+                  className="-mr-2.5"
+                />
               </div>
               {ringName.detail ? (
                 <p className="mt-2 max-w-[40ch] text-[15px] leading-6 text-stone">
@@ -777,7 +914,7 @@ export function RingDetailPage() {
                 />
                 {photosDiffer && photoMetal ? (
                   <p className="!mt-2 text-sm leading-6 text-stone">
-                    Photos show this ring in {formatMetal(photoMetal).toLowerCase()}.
+                    Photos show this {itemNoun} in {formatMetal(photoMetal).toLowerCase()}.
                   </p>
                 ) : null}
                 {selectedPurityOption ? (
@@ -792,7 +929,7 @@ export function RingDetailPage() {
                     describe={describeOption}
                   />
                 ) : null}
-                {!isSetting && caratGroup && selectedCaratOption ? (
+                {!isSetting && productRules.sizeType === "RING" && caratGroup && selectedCaratOption ? (
                   <CaratPicker
                     shape={product.shape}
                     stone={product.stone}
@@ -803,7 +940,25 @@ export function RingDetailPage() {
                     describe={describeOption}
                   />
                 ) : null}
-                {isSetting ? null : (
+                {isSetting ? null : sizeType === "CHAIN_LENGTH" ? (
+                  <div>
+                    <ChainLengthPicker
+                      variants={variants}
+                      selectedId={selectedVariantId}
+                      onSelect={(id) => {
+                        setSelectedVariantId(id);
+                        setConfirmation(null);
+                      }}
+                    />
+                    <ChainLengthDrawing
+                      selected={selectedVariant?.ringSize ?? null}
+                      className="mt-5"
+                    />
+                    {sizeAdjustmentNote ? (
+                      <p className="mt-2 text-[13px] text-stone">{sizeAdjustmentNote}</p>
+                    ) : null}
+                  </div>
+                ) : sizeType === "RING" ? (
                   <div>
                     <SizePicker
                       variants={variants}
@@ -823,14 +978,11 @@ export function RingDetailPage() {
                         </button>
                       }
                     />
-                    {selectedVariant?.priceAdjustment ? (
-                      <p className="mt-2 text-[13px] text-stone">
-                        Size {selectedVariant.ringSize} includes a{" "}
-                        {adjustmentSuffix(selectedVariant.priceAdjustment).trim()} price adjustment.
-                      </p>
+                    {sizeAdjustmentNote ? (
+                      <p className="mt-2 text-[13px] text-stone">{sizeAdjustmentNote}</p>
                     ) : null}
                   </div>
-                )}
+                ) : null}
               </div>
 
               {/* Engraving and hint: one line on computers */}
@@ -839,84 +991,80 @@ export function RingDetailPage() {
                   isSetting ? "" : "lg:border-t lg:border-line lg:pt-1"
                 }`}
               >
-                <div
-                  className={
-                    isSetting
-                      ? "hidden"
-                      : "mt-5 border-t border-line pt-1 lg:mt-0 lg:border-t-0 lg:pt-0"
-                  }
-                >
-                  <button
-                    type="button"
-                    onClick={() => setEngravingOpen((v) => !v)}
-                    aria-expanded={engravingOpen}
-                    aria-controls="engraving-panel"
-                    className="flex min-h-[44px] w-full items-center justify-between gap-4 py-2 text-left"
-                  >
-                    <span className="text-sm text-midnight">
-                      Add engraving (optional)
-                      {settings && settings.engravingPriceCents > 0 ? (
-                        <span className="ml-2 text-xs font-normal text-stone">
-                          +{formatPriceCents(settings.engravingPriceCents)}
-                        </span>
-                      ) : null}
-                    </span>
-                    <svg
-                      width="18"
-                      height="18"
-                      viewBox="0 0 24 24"
-                      fill="none"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      aria-hidden="true"
-                      className={`shrink-0 transition-transform ${engravingOpen ? "rotate-180" : ""}`}
+                {supportsEngraving && !isSetting ? (
+                  <div className="mt-5 border-t border-line pt-1 lg:mt-0 lg:border-t-0 lg:pt-0">
+                    <button
+                      type="button"
+                      onClick={() => setEngravingOpen((v) => !v)}
+                      aria-expanded={engravingOpen}
+                      aria-controls="engraving-panel"
+                      className="flex min-h-[44px] w-full items-center justify-between gap-4 py-2 text-left"
                     >
-                      <path d="m6 9 6 6 6-6" />
-                    </svg>
-                  </button>
-                  {engravingOpen && (
-                    <div id="engraving-panel" className="mt-2">
-                      <label htmlFor="engraving-text" className="sr-only">
-                        Engraving text (optional, up to 20 characters)
-                      </label>
-                      <input
-                        id="engraving-text"
-                        type="text"
-                        value={engravingText}
-                        onChange={(e) => {
-                          setEngravingText(e.target.value);
-                          setConfirmation(null);
-                        }}
-                        maxLength={ENGRAVING_MAX_LENGTH}
-                        placeholder="e.g. A & J 2026"
-                        autoComplete="off"
-                        aria-invalid={engravingInvalid}
-                        aria-describedby="engraving-help engraving-count"
-                        className="input-base"
-                      />
-                      <div className="mt-2 flex items-start justify-between gap-4">
-                        <p id="engraving-help" className="text-xs leading-5 text-stone">
-                          Up to 20 characters. Letters, numbers and basic punctuation.
-                        </p>
-                        <span
-                          id="engraving-count"
-                          className="shrink-0 text-xs tabular-nums text-stone"
-                        >
-                          {engravingText.length}/{ENGRAVING_MAX_LENGTH}
-                        </span>
+                      <span className="text-sm text-midnight">
+                        Add engraving (optional)
+                        {settings && settings.engravingPriceCents > 0 ? (
+                          <span className="ml-2 text-xs font-normal text-stone">
+                            +{formatPriceCents(settings.engravingPriceCents)}
+                          </span>
+                        ) : null}
+                      </span>
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.5"
+                        aria-hidden="true"
+                        className={`shrink-0 transition-transform ${engravingOpen ? "rotate-180" : ""}`}
+                      >
+                        <path d="m6 9 6 6 6-6" />
+                      </svg>
+                    </button>
+                    {engravingOpen && (
+                      <div id="engraving-panel" className="mt-2">
+                        <label htmlFor="engraving-text" className="sr-only">
+                          Engraving text (optional, up to 20 characters)
+                        </label>
+                        <input
+                          id="engraving-text"
+                          type="text"
+                          value={engravingText}
+                          onChange={(e) => {
+                            setEngravingText(e.target.value);
+                            setConfirmation(null);
+                          }}
+                          maxLength={ENGRAVING_MAX_LENGTH}
+                          placeholder="e.g. A & J 2026"
+                          autoComplete="off"
+                          aria-invalid={engravingInvalid}
+                          aria-describedby="engraving-help engraving-count"
+                          className="input-base"
+                        />
+                        <div className="mt-2 flex items-start justify-between gap-4">
+                          <p id="engraving-help" className="text-xs leading-5 text-stone">
+                            Up to 20 characters. Letters, numbers and basic punctuation.
+                          </p>
+                          <span
+                            id="engraving-count"
+                            className="shrink-0 text-xs tabular-nums text-stone"
+                          >
+                            {engravingText.length}/{ENGRAVING_MAX_LENGTH}
+                          </span>
+                        </div>
+                        {engravingInvalid && (
+                          <p className="mt-1 text-xs text-danger" role="status">
+                            Use letters, numbers, spaces and basic punctuation only.
+                          </p>
+                        )}
+                        <EngravingPreview
+                          text={engravingTrimmed}
+                          metal={selectedMetalOption?.value ?? product.metal}
+                        />
                       </div>
-                      {engravingInvalid && (
-                        <p className="mt-1 text-xs text-danger" role="status">
-                          Use letters, numbers, spaces and basic punctuation only.
-                        </p>
-                      )}
-                      <EngravingPreview
-                        text={engravingTrimmed}
-                        metal={selectedMetalOption?.value ?? product.metal}
-                      />
-                    </div>
-                  )}
-                </div>
+                    )}
+                  </div>
+                ) : null}
 
                 {isSetting ? (
                   <div className="mt-5 lg:col-span-2 lg:mt-3">
@@ -930,7 +1078,7 @@ export function RingDetailPage() {
                   </div>
                 ) : null}
 
-                <div className="mt-1 lg:mt-0">
+                <div className={`mt-1 lg:mt-0 ${!supportsEngraving || isSetting ? "lg:col-start-2" : ""}`}>
                   <button
                     ref={hintBtnRef}
                     type="button"
@@ -977,7 +1125,7 @@ export function RingDetailPage() {
                     <Button
                       type="button"
                       onClick={handleAddToCart}
-                      disabled={soldOut || engravingInvalid}
+                      disabled={soldOut || engravingInvalid || !canPurchase}
                       className="btn-quiet min-h-[56px] w-full gap-2 text-base"
                     >
                       {justAdded ? (
@@ -1002,7 +1150,7 @@ export function RingDetailPage() {
                     <button
                       type="button"
                       onClick={handleBuyNow}
-                      disabled={soldOut || engravingInvalid}
+                      disabled={soldOut || engravingInvalid || !canPurchase}
                       className="btn-secondary btn-quiet min-h-[56px] w-full text-base"
                     >
                       Buy now
@@ -1036,9 +1184,7 @@ export function RingDetailPage() {
                   <span className="text-[13px] leading-5 text-stone">Duties shown at checkout</span>
                 </li>
               </ul>
-              {soldOut && (
-                <p className="mt-3 text-sm text-stone">Every size of this ring is out of stock.</p>
-              )}
+              {soldOut && <p className="mt-3 text-sm text-stone">{outOfStockLine}</p>}
               {engravingInvalid && (
                 <p className="mt-3 text-sm text-danger">Fix the engraving text to continue.</p>
               )}
@@ -1057,33 +1203,51 @@ export function RingDetailPage() {
           </div>
         </div>
 
-        <TrueSizeSection
-          shape={settingShape ?? product.shape}
-          stone={product.stone}
-          carats={caratGroup?.options ?? []}
-          selected={selectedCaratOption}
-          onSelect={(value) => selectOption("CARAT", value)}
-          size={selectedVariant?.ringSize ?? null}
-          metal={selectedMetalOption?.value ?? product.metal}
-        />
+        {showTrueSize ? (
+          <TrueSizeSection
+            shape={settingShape ?? product.shape}
+            stone={product.stone}
+            carats={caratGroup?.options ?? []}
+            selected={selectedCaratOption}
+            onSelect={(value) => selectOption("CARAT", value)}
+            size={selectedVariant?.ringSize ?? null}
+            metal={selectedMetalOption?.value ?? product.metal}
+          />
+        ) : null}
 
         <div className="container-page">
-          <RingFacts description={product.description} facts={facts}>
+          <RingFacts description={product.description} facts={facts} heading={FACTS_HEADING[productRules.slug]}>
             {product.detailBoxes?.map((box, index) => (
               <RingDisclosure key={index} title={box.title}>
                 <p className="whitespace-pre-line break-words">{box.text}</p>
               </RingDisclosure>
             ))}
             <RingDisclosure title="Care">
-              <p>
-                Keep your ring away from harsh chemicals, lotions and perfume, and remove it before
-                swimming, showering or exercising.
-              </p>
-              <p>
-                Store it separately in a soft pouch or box to prevent scratches. Clean gently with a
-                soft, dry cloth. For a deeper clean, use warm water with a drop of mild soap and a
-                soft brush, then dry thoroughly.
-              </p>
+              {showCareForRing ? (
+                <>
+                  <p>
+                    Keep your ring away from harsh chemicals, lotions and perfume, and remove it
+                    before swimming, showering or exercising.
+                  </p>
+                  <p>
+                    Store it separately in a soft pouch or box to prevent scratches. Clean gently
+                    with a soft, dry cloth. For a deeper clean, use warm water with a drop of mild
+                    soap and a soft brush, then dry thoroughly.
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p>
+                    Keep your jewellery away from harsh chemicals, lotions and perfume, and remove
+                    it before swimming, showering or exercising.
+                  </p>
+                  <p>
+                    Store it separately in a soft pouch or box to prevent scratches. Clean gently
+                    with a soft, dry cloth. For a deeper clean, use warm water with a drop of mild
+                    soap and a soft brush, then dry thoroughly.
+                  </p>
+                </>
+              )}
             </RingDisclosure>
             <RingDisclosure title="Shipping and returns">
               {settingsLoading ? (
@@ -1147,14 +1311,15 @@ export function RingDetailPage() {
               madeToOrder={product.madeToOrder}
               engraved={Boolean(normalizedEngraving)}
               onSizeGuide={() => setSizeGuideOpen(true)}
+              category={productRules.slug}
             />
           </RingFacts>
 
-          {/* Editable ring-page sections */}
-          {settings?.ringPageSections?.promise ? (
+          {/* Editable ring-page sections: the ring promise and making timeline */}
+          {showCareForRing && settings?.ringPageSections?.promise ? (
             <PromiseSection promise={settings.ringPageSections.promise} />
           ) : null}
-          {settings?.ringPageSections?.timeline ? (
+          {showCareForRing && settings?.ringPageSections?.timeline ? (
             <TimelineSection
               timeline={settings.ringPageSections.timeline}
               madeToOrder={product.madeToOrder}
@@ -1177,7 +1342,7 @@ export function RingDetailPage() {
                   You may also love
                 </h2>
                 <Link
-                  to="/rings"
+                  to={productRules.path}
                   className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-blue transition-colors hover:text-midnight"
                 >
                   View all
@@ -1220,7 +1385,13 @@ export function RingDetailPage() {
                 : [
                     isSetting ? "Setting only" : (selectedCaratOption?.label ?? null),
                     selectedMetalLabel,
-                    selectedVariant ? `size ${selectedVariant.ringSize}` : null,
+                    selectedVariant
+                      ? sizeType === "CHAIN_LENGTH"
+                        ? `${selectedVariant.ringSize} in`
+                        : sizeType === "RING"
+                          ? `size ${selectedVariant.ringSize}`
+                          : null
+                      : null,
                   ]
                     .filter(Boolean)
                     .join(", ")}
@@ -1247,7 +1418,7 @@ export function RingDetailPage() {
             <button
               type="button"
               onClick={handleAddToCart}
-              disabled={soldOut || engravingInvalid}
+              disabled={soldOut || engravingInvalid || !canPurchase}
               className="btn-primary btn-quiet min-h-[48px] shrink-0 px-6 text-sm"
             >
               {soldOut ? "Out of stock" : "Add to bag"}
@@ -1264,11 +1435,13 @@ export function RingDetailPage() {
         />
       ) : null}
 
-      <RingSizeGuideModal
-        open={sizeGuideOpen}
-        onClose={() => setSizeGuideOpen(false)}
-        returnFocusRef={sizeGuideBtnRef}
-      />
+      {canShowSizeGuide ? (
+        <RingSizeGuideModal
+          open={sizeGuideOpen}
+          onClose={() => setSizeGuideOpen(false)}
+          returnFocusRef={sizeGuideBtnRef}
+        />
+      ) : null}
 
       <DropHintDialog
         open={hintOpen}
@@ -1276,6 +1449,7 @@ export function RingDetailPage() {
         productName={product.name}
         url={ringUrl}
         returnFocusRef={hintBtnRef}
+        itemNoun={itemNoun}
       />
 
       {/* Fullscreen lightbox: swipe, arrow keys, Escape and zoom */}

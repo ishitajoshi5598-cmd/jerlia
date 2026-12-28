@@ -17,6 +17,7 @@ import {
 import { loadStonePrices } from "../lib/stonePrices";
 import { stoneKey, type ChosenStone } from "../lib/centreStones";
 import { lineSize } from "../lib/sizeToConfirm";
+import { describeSize, rulesForSizeType } from "../lib/categories";
 import { resolvePricedLine } from "../lib/orderLines";
 import { normalizeEngravingText } from "../lib/productOptions";
 import { getRazorpayKeys, verifyPaymentSignature } from "../lib/razorpay";
@@ -62,6 +63,7 @@ const orderPublicSelect = {
   items: {
     select: {
       productName: true,
+      sizeType: true,
       ringSize: true,
       unitPriceCents: true,
       quantity: true,
@@ -69,6 +71,7 @@ const orderPublicSelect = {
       selectedOptions: true,
       engravingText: true,
       engravingPriceCents: true,
+      product: { select: { category: { select: { slug: true } } } },
     },
   },
 } as const;
@@ -85,7 +88,15 @@ type InternalOrder = Prisma.OrderGetPayload<{ select: typeof orderInternalSelect
 
 function toPublicOrder(raw: InternalOrder) {
   const { id: _id, razorpayOrderId: _razorpayOrderId, stockReleaseAt: _stockReleaseAt, stockReleasedAt: _stockReleasedAt, ...order } = raw;
-  return order;
+  return {
+    ...order,
+    items: order.items.map(({ product, ...item }) => ({
+      ...item,
+      categorySlug: product.category.slug,
+      sizeLabel: rulesForSizeType(item.sizeType).sizeLabel,
+      sizeText: describeSize(item.sizeType, item.ringSize),
+    })),
+  };
 }
 
 async function findOrderByIdempotencyKey(idempotencyKey: string) {
@@ -272,6 +283,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
             isSetting: true,
             shape: true,
             settingShapes: true,
+            category: { select: { slug: true, sizeType: true } },
             optionGroups: {
               select: {
                 kind: true,
@@ -316,6 +328,17 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
     const stonePrices = await loadStonePrices();
     const orderItemsData = mergedItems.map((item) => {
       const v = byId.get(item.variantId)!;
+      if (item.sizeToConfirm && v.product.category.sizeType !== "RING") {
+        throw new ApiError(400, "Size confirmation is only available for rings", {
+          variantId: item.variantId,
+        });
+      }
+      if (item.engravingText && v.product.category.sizeType !== "RING") {
+        throw new ApiError(400, "Engraving is only available for rings", {
+          variantId: item.variantId,
+          field: "engraving",
+        });
+      }
       const size = lineSize(v, item.sizeToConfirm);
       const priced = resolvePricedLine({
         basePriceCents: v.product.basePrice,
@@ -338,6 +361,7 @@ ordersRouter.post("/", orderRateLimiter, async (req, res, next) => {
         productId: v.productId,
         variantId: v.id,
         productName: v.product.name,
+        sizeType: v.product.category.sizeType,
         ringSize: size.ringSize,
         hsCode: v.product.hsCode,
         unitPriceCents,

@@ -12,7 +12,11 @@ export type OrderPhoto = {
 
 export type WorkshopItem = {
   productName: string;
+  categorySlug: string;
   ringSize: string;
+  sizeType: "RING" | "CHAIN_LENGTH" | "NONE";
+  sizeLabel: string | null;
+  sizeText: string | null;
   quantity: number;
   selectedOptions: unknown;
   engravingText: string | null;

@@ -256,10 +256,10 @@ test("Track your order links exist in the footer and order confirmation page", (
 test("cart and checkout use actionable empty states and mobile-safe form sizing", () => {
   const cart = read("src/pages/CartPage.tsx");
   assert.match(cart, /Your bag is empty/);
-  assert.match(cart, /Browse by shape/);
+  assert.match(cart, /Shop necklaces/);
 
   const checkout = read("src/pages/CheckoutPage.tsx");
-  assert.match(checkout, /Add a ring before checkout/);
+  assert.match(checkout, /Your bag is empty/);
   assert.match(checkout, /View bag/);
 
   const css = read("src/index.css");

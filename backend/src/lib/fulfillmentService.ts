@@ -56,7 +56,7 @@ const TRANSITION_ORDER_SELECT = {
   stockReleasedAt: true,
   totalCents: true,
   cancellationReason: true,
-  items: { select: { variantId: true, quantity: true, ringSize: true } },
+  items: { select: { variantId: true, quantity: true, sizeType: true, ringSize: true } },
   refunds: { select: { id: true, amountCents: true, providerReference: true } },
 } satisfies Prisma.OrderSelect;
 
@@ -291,7 +291,11 @@ export async function performFulfillmentTransition(params: {
     let trackingUrl: string | null = null;
 
     if (toStatus === "SHIPPED") {
-      if (current.items.some((item) => item.ringSize === SIZE_TO_CONFIRM)) {
+      if (
+        current.items.some(
+          (item) => item.sizeType === "RING" && item.ringSize === SIZE_TO_CONFIRM
+        )
+      ) {
         throw new ApiError(409, "Set the ring size before marking this order shipped");
       }
       if (!input.carrier || !input.trackingNumber) {

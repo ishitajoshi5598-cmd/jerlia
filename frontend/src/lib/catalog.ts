@@ -35,6 +35,13 @@ export const STYLE_OPTIONS = [
   { value: "BAND", label: "Band" },
   { value: "VINTAGE", label: "Vintage" },
   { value: "STACKABLE", label: "Stackable" },
+  { value: "PENDANT", label: "Pendant" },
+  { value: "CHAIN", label: "Chain" },
+  { value: "TENNIS", label: "Tennis" },
+  { value: "STUD", label: "Stud" },
+  { value: "HOOP", label: "Hoop" },
+  { value: "HUGGIE", label: "Huggie" },
+  { value: "DROP", label: "Drop" },
 ] as const;
 
 export const SIZE_OPTIONS = ["5", "6", "7", "8", "9"] as const;

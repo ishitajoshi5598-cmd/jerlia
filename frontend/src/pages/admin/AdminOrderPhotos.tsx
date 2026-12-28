@@ -18,7 +18,7 @@ type Props = {
   onChanged: () => void;
 };
 
-/** Photos of the ring being made. The customer sees them on their tracking page. */
+/** Photos of the piece being made. The customer sees them on their tracking page. */
 export function AdminOrderPhotos({ orderNumber, photos, canAdd, onChanged }: Props) {
   const { csrfToken } = useAdminAuth();
   const [file, setFile] = useState<File | null>(null);

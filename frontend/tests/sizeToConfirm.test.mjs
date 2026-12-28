@@ -23,7 +23,7 @@ test("the shop and the server use the same words for an unknown size", () => {
 
 test("both buy buttons work without a size, and checkout says so to the server", () => {
   const page = read("src/pages/RingDetailPage.tsx");
-  assert.match(page, /sizeToConfirm: !selectedVariant/);
+  assert.match(page, /const sizeToConfirm = productRules\.canConfirmSizeLater && !selectedVariant;/);
   assert.doesNotMatch(page, /askForSize|Choose size/);
   assert.match(read("src/pages/CheckoutPage.tsx"), /sizeToConfirm: c\.sizeToConfirm/);
 });

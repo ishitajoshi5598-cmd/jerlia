@@ -284,3 +284,53 @@ export function SizePicker({
     </div>
   );
 }
+
+/** Chain lengths for necklaces, in inches, with one choice required. */
+export function ChainLengthPicker({
+  variants,
+  selectedId,
+  onSelect,
+}: {
+  variants: ProductVariant[];
+  selectedId: number | null;
+  onSelect: (id: number) => void;
+}) {
+  return (
+    <div>
+      <p className="label" id="chain-length-label">
+        Chain length
+      </p>
+      <div
+        id="chain-length"
+        role="group"
+        aria-labelledby="chain-length-label"
+        className="mt-1 flex flex-wrap gap-x-3 gap-y-3"
+      >
+        {variants.map((variant) => {
+          const out = variant.stock <= 0;
+          const isSelected = variant.id === selectedId;
+          return (
+            <button
+              key={variant.id}
+              type="button"
+              disabled={out}
+              onClick={() => onSelect(variant.id)}
+              aria-pressed={isSelected}
+              aria-label={`Chain length ${variant.ringSize} inches${out ? ", out of stock" : ""}`}
+              className={`inline-flex h-12 min-w-[72px] items-center justify-center border px-4 text-[15px] font-medium tabular-nums transition-colors disabled:cursor-not-allowed disabled:border-line disabled:bg-transparent disabled:text-stone disabled:line-through lg:h-11 ${
+                isSelected ? chosen : open
+              }`}
+            >
+              {variant.ringSize} in
+            </button>
+          );
+        })}
+      </div>
+      {selectedId === null && variants.some((variant) => variant.stock > 0) ? (
+        <p className="mt-2 text-[13px] leading-5 text-stone">
+          Choose a chain length to add this necklace to your bag.
+        </p>
+      ) : null}
+    </div>
+  );
+}

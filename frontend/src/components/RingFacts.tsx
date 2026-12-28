@@ -7,10 +7,12 @@ export function RingFacts({
   description,
   facts,
   children,
+  heading = "Your ring",
 }: {
   description: string;
   facts: RingFact[];
   children: ReactNode;
+  heading?: string;
 }) {
   return (
     <section
@@ -19,7 +21,7 @@ export function RingFacts({
     >
       <div className="lg:col-span-5">
         <h2 id="your-ring-heading" className="section-title">
-          Your ring
+          {heading}
         </h2>
         <p className="mt-6 max-w-[34ch] whitespace-pre-line font-display text-[20px] leading-[1.6] text-midnight md:text-[22px]">
           {description}

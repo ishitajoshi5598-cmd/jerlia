@@ -12,6 +12,7 @@ export type SearchableRing = {
   stone: Stone;
   shape: Shape | null;
   style: Style;
+  category?: { name: string; slug: string } | null;
   optionGroups: { options: { value: string }[] }[];
 };
 
@@ -51,7 +52,10 @@ export function matchRings<T extends SearchableRing>(rings: T[], search: string)
     const named: T[] = [];
     const described: T[] = [];
     for (const ring of rings) {
-      const name = [...wordsOf(ring.name), "ring", "rings"];
+      const categoryWords = ring.category
+        ? [...wordsOf(ring.category.name), ...wordsOf(ring.category.slug.replace(/-/g, " "))]
+        : ["ring", "rings"];
+      const name = [...wordsOf(ring.name), ...categoryWords];
       if (matches(typed, name)) named.push(ring);
       else if (
         matches(typed, [...name, ...traitsOf(ring).flatMap((t) => wordsOf(labelOf(t.value)))])
@@ -67,7 +71,9 @@ export function matchRings<T extends SearchableRing>(rings: T[], search: string)
 
 /** Stones, shapes, styles and metals that rings on sale really have. */
 export function matchTerms(rings: SearchableRing[], search: string, limit = 5): SearchTerm[] {
-  const typed = wordsOf(search).filter((word) => !/^rings?$/.test(word));
+  const typed = wordsOf(search).filter(
+    (word) => !/^(rings?|necklaces?|earrings?)$/.test(word)
+  );
   if (typed.length === 0) return [];
   const found = new Map<string, SearchTerm>();
   for (const ring of rings) {
@@ -99,6 +105,7 @@ export function loadSearchableRings(): Promise<SearchableRing[]> {
       stone: true,
       shape: true,
       style: true,
+      category: { select: { name: true, slug: true } },
       optionGroups: {
         where: { kind: "METAL_COLOUR" },
         select: { options: { where: { enabled: true }, select: { value: true } } },

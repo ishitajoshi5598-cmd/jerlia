@@ -4,7 +4,8 @@ import { formatPriceCents, formatPriceShort } from "../lib/format";
 import { splitRingName } from "../lib/ringName";
 import { labelForMetal, labelForShape } from "../lib/catalog";
 import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
-import { buildRingDetailHref } from "../lib/productFilterRules";
+import { productDetailHref } from "../lib/productFilterRules";
+import { categoryRules } from "../lib/categories";
 import { ringPicture } from "../lib/stonePictures";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
@@ -48,8 +49,9 @@ export function GalleryProductCard({
   quiet = false,
 }: Props) {
   const activeMetal = metal ?? product.metal;
+  const rules = categoryRules(product.category?.slug);
 
-  const ringDetailPath = buildRingDetailHref(product.slug, {
+  const ringDetailPath = productDetailHref(product, {
     metal: activeMetal,
     carat,
     shape: product.isSetting ? shape : null,
@@ -154,6 +156,7 @@ export function GalleryProductCard({
         <SaveRingButton
           slug={product.slug}
           name={product.name}
+          itemNoun={rules.itemNoun}
           className="absolute bottom-2 right-2 z-10 rounded-full bg-white/90"
         />
       </div>

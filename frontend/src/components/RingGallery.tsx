@@ -13,6 +13,8 @@ type Props = {
   /** Words on one of the pictures, such as the stone shown in it. */
   note?: { index: number; text: string } | null;
   onOpen: (index: number) => void;
+  /** Singular word for the photos, e.g. "Ring" or "Necklace". */
+  itemNoun?: string;
 };
 
 function Note({ text }: { text: string }) {
@@ -24,7 +26,15 @@ function Note({ text }: { text: string }) {
 }
 
 /** Phones swipe through the photos; computers scroll down through all of them. */
-export function RingGallery({ images, shape, name, videoUrl, note, onOpen }: Props) {
+export function RingGallery({
+  images,
+  shape,
+  name,
+  videoUrl,
+  note,
+  onOpen,
+  itemNoun = "Ring",
+}: Props) {
   const strip = useRef<HTMLDivElement | null>(null);
   const [current, setCurrent] = useState(0);
 
@@ -59,7 +69,7 @@ export function RingGallery({ images, shape, name, videoUrl, note, onOpen }: Pro
           ref={strip}
           role="group"
           tabIndex={0}
-          aria-label={`Ring photos, ${images.length} in total. Swipe to see more.`}
+          aria-label={`${itemNoun} photos, ${images.length} in total. Swipe to see more.`}
           onScroll={(event) => {
             const { scrollLeft, clientWidth } = event.currentTarget;
             if (clientWidth > 0) setCurrent(Math.round(scrollLeft / clientWidth));

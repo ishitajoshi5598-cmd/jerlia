@@ -1,8 +1,63 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import type { HomeSettings } from "../lib/homeApi";
+import type { HomeSettings, PublicCategoryCard } from "../lib/homeApi";
+import { categoryRules } from "../lib/categories";
+import { CategoryDrawing } from "./CategoryDrawing";
 import { MediaPlaceholder } from "./Atelier";
 import { ResponsiveImage } from "./ResponsiveImage";
+
+/**
+ * Shop by category: four tiles, one per category. A real product photo when
+ * the category has one, otherwise a drawn outline in the site's ink colour.
+ */
+export function ShopByCategorySection({ categories }: { categories: PublicCategoryCard[] }) {
+  if (categories.length === 0) return null;
+  return (
+    <section aria-labelledby="shop-by-category-heading" className="bg-white py-14 sm:py-20">
+      <div className="container-page">
+        <h2 id="shop-by-category-heading" className="section-title">
+          Shop by category
+        </h2>
+        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
+          {categories.map((category) => {
+            const rules = categoryRules(category.slug);
+            const name = category.name || rules.name;
+            const countLine =
+              category.count > 0
+                ? `${category.count} ${category.count === 1 ? rules.itemNoun : rules.itemNounPlural}`
+                : rules.emptyMessage;
+            return (
+              <li key={category.slug} className="min-w-0">
+                <Link to={category.path} className="group block">
+                  <span className="relative block aspect-[4/5] w-full overflow-hidden bg-mist">
+                    {category.imageUrl ? (
+                      <ResponsiveImage
+                        src={category.imageUrl}
+                        alt=""
+                        width={800}
+                        height={1000}
+                        sizes="(min-width: 1024px) 23vw, 45vw"
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <span className="absolute inset-0 flex items-center justify-center text-blue">
+                        <CategoryDrawing category={category.slug} className="h-28 w-36" />
+                      </span>
+                    )}
+                  </span>
+                  <span className="mt-4 block font-display text-2xl leading-tight text-midnight underline decoration-transparent decoration-1 underline-offset-[6px] transition-colors group-hover:decoration-midnight/40">
+                    {name}
+                  </span>
+                  <span className="mt-1 block text-[15px] leading-6 text-stone">{countLine}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+    </section>
+  );
+}
 
 const PLACES = [
   "col-span-2 lg:col-span-6 lg:col-start-1 lg:row-span-2 lg:row-start-1",

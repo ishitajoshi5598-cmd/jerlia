@@ -10,6 +10,7 @@ import type {
   ProductTabSource,
   StyleValue,
 } from "../../lib/homeApi";
+import { productPath } from "../../lib/categories";
 import { Field, ImageUploadField, VideoUploadField, inputClass, labelClass } from "./AdminFormFields";
 
 const STYLE_VALUES: { value: StyleValue; label: string }[] = [
@@ -671,7 +672,7 @@ export function MomentsMosaicEditor({
   csrfToken: string | null;
   rings: AdminPairingOption[];
 }) {
-  const ringLinks = new Map(rings.map((ring) => [`/rings/${ring.slug}`, ring.name]));
+  const ringLinks = new Map(rings.map((ring) => [productPath("rings", ring.slug), ring.name]));
   function update(id: string, patch: Partial<MomentPhoto>) {
     onChange(photos.map((photo) => (photo.id === id ? { ...photo, ...patch } : photo)));
   }
@@ -737,7 +738,7 @@ export function MomentsMosaicEditor({
                         <option value={linkValue}>Custom: {linkValue}</option>
                       ) : null}
                       {rings.map((ring) => (
-                        <option key={ring.id} value={`/rings/${ring.slug}`}>
+                        <option key={ring.id} value={productPath("rings", ring.slug)}>
                           {ring.name}
                         </option>
                       ))}

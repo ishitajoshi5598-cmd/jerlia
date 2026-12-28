@@ -2,7 +2,19 @@ import { API_BASE } from "./apiBase";
 import { SHAPE_OPTIONS } from "./catalog";
 import type { Product } from "./types";
 
-export type StyleValue = "SOLITAIRE" | "HALO" | "VINTAGE" | "BAND" | "STACKABLE";
+export type StyleValue =
+  | "SOLITAIRE"
+  | "HALO"
+  | "VINTAGE"
+  | "BAND"
+  | "STACKABLE"
+  | "PENDANT"
+  | "CHAIN"
+  | "TENNIS"
+  | "STUD"
+  | "HOOP"
+  | "HUGGIE"
+  | "DROP";
 
 export type StyleTileSetting = {
   style: StyleValue;
@@ -195,6 +207,15 @@ export type PublicMenuCounts = {
   metals: PublicNavCount[];
 };
 
+export type PublicCategoryCard = {
+  slug: "rings" | "wedding-rings" | "necklaces" | "earrings";
+  name: string;
+  path: string;
+  sizeType: "RING" | "CHAIN_LENGTH" | "NONE";
+  count: number;
+  imageUrl: string | null;
+};
+
 export type HomeContent = {
   settings: HomeSettings;
   reviews: PublicReview[];
@@ -205,6 +226,7 @@ export type HomeContent = {
   menu: PublicMenuCounts;
   productTabs: PublicProductTab[];
   signatureProduct: Product | null;
+  categories: PublicCategoryCard[];
 };
 
 export type AboutPageContent = {
@@ -484,6 +506,7 @@ export const DEFAULT_HOME_CONTENT: HomeContent = {
   },
   productTabs: [],
   signatureProduct: null,
+  categories: [],
 };
 
 export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
@@ -491,7 +514,20 @@ export const DEFAULT_ABOUT_PAGE: AboutPageContent = {
   content: DEFAULT_HOME_SETTINGS.aboutDraft,
 };
 
-const STYLE_VALUES: StyleValue[] = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"];
+const STYLE_VALUES: StyleValue[] = [
+  "SOLITAIRE",
+  "HALO",
+  "VINTAGE",
+  "BAND",
+  "STACKABLE",
+  "PENDANT",
+  "CHAIN",
+  "TENNIS",
+  "STUD",
+  "HOOP",
+  "HUGGIE",
+  "DROP",
+];
 const SHAPE_VALUES = SHAPE_OPTIONS.map((option) => option.value) as string[];
 const HERO_FOCUS_X_VALUES: HeroImageFocusX[] = ["left", "center", "right"];
 const HERO_FOCUS_Y_VALUES: HeroImageFocusY[] = ["top", "center", "bottom"];
@@ -902,7 +938,12 @@ function normalizePublicBudgetTiles(value: unknown): PublicBudgetTile[] {
     const maxPriceCents = item.maxPriceCents;
     if (!id || seen.has(id) || !label) continue;
     if (typeof count !== "number" || !Number.isInteger(count) || count < 1) continue;
-    if (typeof href !== "string" || !href.startsWith("/rings")) continue;
+    if (
+      typeof href !== "string" ||
+      !/^\/(?:rings|wedding-rings|necklaces|earrings)(?:[?/]|$)/.test(href)
+    ) {
+      continue;
+    }
     if (!isValidPriceBound(minPriceCents, true) || !isValidPriceBound(maxPriceCents, false)) continue;
     if (minPriceCents === null && maxPriceCents === null) continue;
     if (minPriceCents !== null && maxPriceCents !== null && minPriceCents >= maxPriceCents) continue;
@@ -943,6 +984,43 @@ function normalizeShapeCounts(value: unknown): PublicShapeCount[] {
     });
   }
   return shapes;
+}
+
+const CATEGORY_CARD_SLUGS = ["rings", "wedding-rings", "necklaces", "earrings"] as const;
+const CATEGORY_CARD_FALLBACK: Record<
+  (typeof CATEGORY_CARD_SLUGS)[number],
+  { name: string; path: string; sizeType: "RING" | "CHAIN_LENGTH" | "NONE" }
+> = {
+  rings: { name: "Rings", path: "/rings", sizeType: "RING" },
+  "wedding-rings": { name: "Wedding rings", path: "/wedding-rings", sizeType: "RING" },
+  necklaces: { name: "Necklaces", path: "/necklaces", sizeType: "CHAIN_LENGTH" },
+  earrings: { name: "Earrings", path: "/earrings", sizeType: "NONE" },
+};
+
+function normalizeCategories(value: unknown): PublicCategoryCard[] {
+  const rows = Array.isArray(value) ? value : [];
+  return CATEGORY_CARD_SLUGS.map((slug) => {
+    const fallback = CATEGORY_CARD_FALLBACK[slug];
+    const row = rows.find(
+      (item): item is Record<string, unknown> => isRecord(item) && item.slug === slug
+    );
+    const name =
+      row && typeof row.name === "string" && row.name.trim() ? row.name.trim() : fallback.name;
+    const path =
+      row && typeof row.path === "string" && row.path.startsWith("/") ? row.path : fallback.path;
+    const count =
+      row && typeof row.count === "number" && Number.isInteger(row.count) && row.count >= 0
+        ? row.count
+        : 0;
+    const imageUrl =
+      row && typeof row.imageUrl === "string" && row.imageUrl.trim() ? row.imageUrl.trim() : null;
+    const sizeType =
+      row &&
+      (row.sizeType === "RING" || row.sizeType === "CHAIN_LENGTH" || row.sizeType === "NONE")
+        ? row.sizeType
+        : fallback.sizeType;
+    return { slug, name, path, sizeType, count, imageUrl };
+  });
 }
 
 function normalizeShapeProducts(value: unknown): Record<string, Product> {
@@ -1053,6 +1131,7 @@ export async function fetchHomeContent(): Promise<HomeContent> {
     menu?: unknown;
     productTabs?: unknown;
     signatureProduct?: unknown;
+    categories?: unknown;
   };
   const reviews = Array.isArray(data.reviews)
     ? (data.reviews as PublicReview[]).filter(
@@ -1074,6 +1153,7 @@ export async function fetchHomeContent(): Promise<HomeContent> {
     menu: normalizeMenuCounts(data.menu),
     productTabs: normalizeResolvedProductTabs(data.productTabs),
     signatureProduct: isProductLike(data.signatureProduct) ? data.signatureProduct : null,
+    categories: normalizeCategories(data.categories),
   };
 }
 

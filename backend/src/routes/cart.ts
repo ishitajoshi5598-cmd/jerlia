@@ -5,6 +5,7 @@ import { getStoreSettings } from "../lib/storeSettings";
 import { resolvePricedLine } from "../lib/orderLines";
 import { loadStonePrices } from "../lib/stonePrices";
 import { lineSize } from "../lib/sizeToConfirm";
+import { rulesForSizeType } from "../lib/categories";
 import { cartQuoteQuerySchema, cartQuoteRequestSchema } from "./orderSchemas";
 
 export const cartRouter = Router();
@@ -23,6 +24,7 @@ type LegacyVariant = {
     isSetting: boolean;
     shape: Shape | null;
     settingShapes: Shape[];
+    category: { slug: string; sizeType: "RING" | "CHAIN_LENGTH" | "NONE" };
     images: { url: string; altText: string }[];
     optionGroups: {
       kind: "METAL_COLOUR" | "PURITY" | "CARAT";
@@ -44,6 +46,7 @@ function variantInclude() {
         isSetting: true,
         shape: true,
         settingShapes: true,
+        category: { select: { slug: true, sizeType: true } },
         images: {
           select: { url: true, altText: true },
           orderBy: { sortOrder: "asc" as const },
@@ -66,9 +69,13 @@ function variantInclude() {
 }
 
 function baseQuoteFields(v: LegacyVariant) {
+  const { sizeLabel } = rulesForSizeType(v.product.category.sizeType);
   return {
     variantId: v.id,
     ringSize: v.ringSize,
+    sizeType: v.product.category.sizeType,
+    sizeLabel,
+    categorySlug: v.product.category.slug,
     stock: v.stock,
     product: {
       id: v.product.id,
@@ -171,6 +178,34 @@ cartRouter.post("/quote", async (req, res, next) => {
           engravingPriceCents: 0,
           unitPriceCents: 0,
           currency: "USD" as const,
+        };
+      }
+
+      if (requestedItem.sizeToConfirm && v.product.category.sizeType !== "RING") {
+        return {
+          ...baseQuoteFields(v),
+          available: false,
+          reason: "invalid_options" as const,
+          reasonMessage: "Size confirmation is only available for rings",
+          selectedOptions: requestedOptionSnapshots(requestedItem.selectedOptions),
+          engravingText: requestedItem.engravingText ?? null,
+          optionAdjustmentCents: 0,
+          engravingPriceCents: 0,
+          unitPriceCents: v.product.basePrice + (v.priceAdjustment ?? 0),
+        };
+      }
+
+      if (requestedItem.engravingText && v.product.category.sizeType !== "RING") {
+        return {
+          ...baseQuoteFields(v),
+          available: false,
+          reason: "invalid_engraving" as const,
+          reasonMessage: "Engraving is only available for rings",
+          selectedOptions: requestedOptionSnapshots(requestedItem.selectedOptions),
+          engravingText: requestedItem.engravingText ?? null,
+          optionAdjustmentCents: 0,
+          engravingPriceCents: 0,
+          unitPriceCents: v.product.basePrice + (v.priceAdjustment ?? 0),
         };
       }
 

@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
+import { CATEGORY_RULES, type CategorySlug } from "../lib/categories";
 import { CART_UPDATED_EVENT, cartCount, lineKey, readCart, removeCartItem, setCartItemQuantity } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, type CartLine } from "../lib/cartApi";
 import {
@@ -137,7 +138,7 @@ function MobileMenuIcon({ name }: { name: string }) {
 }
 
 function navLinkClass(active: boolean): string {
-  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-3 text-sm font-medium transition-colors xl:px-4 ${
+  return `inline-flex min-h-[44px] items-center gap-1.5 whitespace-nowrap px-2.5 text-sm font-medium transition-colors xl:px-4 ${
     active
       ? "text-blue underline decoration-blue decoration-1 underline-offset-[7px]"
       : "text-midnight hover:text-blue"
@@ -376,7 +377,13 @@ export function Header() {
     removeCartItem(key);
   }
 
-  const isRingsActive = pathname === "/rings" || pathname.startsWith("/rings/");
+  const isCategoryActive = (slug: CategorySlug) =>
+    pathname === CATEGORY_RULES[slug].path || pathname.startsWith(`${CATEGORY_RULES[slug].path}/`);
+  const isRingsActive = isCategoryActive("rings");
+  const otherCategories = (["wedding-rings", "necklaces", "earrings"] as const).map((slug) => ({
+    ...CATEGORY_RULES[slug],
+    active: isCategoryActive(slug),
+  }));
   const isShapesActive = pathname === "/shapes";
   const isGiftGuideActive = pathname === "/" && hash === "#gift-guide";
   const isSizeGuideActive = pathname === "/ring-size-guide";
@@ -462,6 +469,12 @@ export function Header() {
     hash?: string;
   }> = [
     { key: "rings", label: "Rings", to: "/rings", active: isRingsActive },
+    ...otherCategories.map((category) => ({
+      key: category.slug,
+      label: category.name,
+      to: category.path,
+      active: category.active,
+    })),
     { key: "shapes", label: "Shop by shape", to: "/shapes", active: isShapesActive },
     {
       key: "gift-guide",
@@ -709,6 +722,18 @@ export function Header() {
                 )}
               </div>
 
+              {otherCategories.map((category) => (
+                <Link
+                  key={category.slug}
+                  to={category.path}
+                  className={navLinkClass(category.active)}
+                  aria-current={category.active ? "page" : undefined}
+                  onClick={closeMenus}
+                >
+                  {category.name}
+                </Link>
+              ))}
+
               <div className="flex h-[72px] items-center" {...megaItemHandlers("shapes")}>
                 <Link
                   ref={shapesTriggerRef}
@@ -840,7 +865,7 @@ export function Header() {
             <Link
               to="/saved"
               className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 text-midnight transition-colors hover:text-blue"
-              aria-label={`Saved rings, ${savedCount}`}
+              aria-label={`Saved pieces, ${savedCount}`}
               onClick={closeMenus}
             >
               <HeartIcon filled={savedCount > 0} />
@@ -970,7 +995,8 @@ export function Header() {
               const open = openGroups[group.id];
               const bodyId = `mobile-group-${group.id}`;
               return (
-                <div key={group.id} className="border-b border-line">
+                <Fragment key={group.id}>
+                <div className="border-b border-line">
                   <button
                     type="button"
                     aria-expanded={open}
@@ -1098,6 +1124,23 @@ export function Header() {
                     </div>
                   </div>
                 </div>
+                {group.id === "rings" ? (
+                  <ul className="border-b border-line">
+                    {otherCategories.map((category) => (
+                      <li key={category.slug}>
+                        <Link
+                          to={category.path}
+                          onClick={() => setMenuOpen(false)}
+                          aria-current={category.active ? "page" : undefined}
+                          className="flex min-h-[60px] items-center font-display text-[22px] leading-none text-midnight"
+                        >
+                          {category.name}
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                </Fragment>
               );
             })}
 

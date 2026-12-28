@@ -4,6 +4,7 @@ import { MailConfigurationError, safeMailError, sendMail } from "./mailer";
 import { formatEngravingLabel, formatOrderOptionLine, parseOrderOptionSnapshots } from "./productOptions";
 import { isValidHttpsUrl } from "./fulfillmentState";
 import { buildTrackingUrl } from "./trackingToken";
+import { describeSize } from "./categories";
 
 export const PAID_ORDER_EMAIL_TYPES: OrderEmailType[] = ["ORDER_RECEIPT", "ADMIN_PAID_ALERT"];
 export const SHIPPED_ORDER_EMAIL_TYPE: OrderEmailType = "ORDER_SHIPPED";
@@ -74,12 +75,24 @@ function orderItemDetailLines(item: OrderWithItems["items"][number]): string[] {
   ];
 }
 
+function sizeSuffix(item: OrderWithItems["items"][number]): string {
+  const described = describeSize(item.sizeType, item.ringSize);
+  return described ? ` (${described})` : "";
+}
+
+function sizeHtml(item: OrderWithItems["items"][number]): string {
+  const described = describeSize(item.sizeType, item.ringSize);
+  return described
+    ? `<br /><span style="font-size:12px;color:#6b6358;">${escapeHtml(described)}</span>`
+    : "";
+}
+
 function itemsText(order: OrderWithItems): string {
   return order.items
     .map((item) => {
       const details = orderItemDetailLines(item);
       const detailsText = details.length > 0 ? ` — ${details.join(", ")}` : "";
-      return `- ${item.productName} (size ${item.ringSize})${detailsText} x ${item.quantity}: ${formatUsd(
+      return `- ${item.productName}${sizeSuffix(item)}${detailsText} x ${item.quantity}: ${formatUsd(
         item.lineTotalCents
       )}`;
     })
@@ -139,7 +152,7 @@ function renderReceipt(order: OrderWithItems): { subject: string; text: string; 
           ? `<br /><span style="font-size:12px;color:#6b6358;">${details.map(escapeHtml).join("<br />")}</span>`
           : "";
       return `<tr>
-        <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;">${escapeHtml(item.productName)}<br /><span style="font-size:12px;color:#6b6358;">Size ${escapeHtml(item.ringSize)}</span>${detailsHtml}</td>
+        <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;">${escapeHtml(item.productName)}${sizeHtml(item)}${detailsHtml}</td>
         <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;text-align:right;">${item.quantity}</td>
         <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;text-align:right;">${formatUsd(item.lineTotalCents)}</td>
       </tr>`;
@@ -196,7 +209,7 @@ function renderAdminPaidAlert(order: OrderWithItems): { subject: string; text: s
           ? `<br /><span style="font-size:12px;color:#6b6358;">${details.map(escapeHtml).join("<br />")}</span>`
           : "";
       return `<tr>
-        <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;">${escapeHtml(item.productName)} (size ${escapeHtml(item.ringSize)})${detailsHtml}</td>
+        <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;">${escapeHtml(item.productName)}${sizeSuffix(item)}${detailsHtml}</td>
         <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;text-align:right;">${item.quantity}</td>
         <td style="padding:8px 6px;border-bottom:1px solid #e7e1d6;text-align:right;">${formatUsd(item.lineTotalCents)}</td>
       </tr>`;
@@ -315,7 +328,7 @@ function renderShipped(order: OrderWithItems, event?: RenderableOrderEvent | nul
         const details = orderItemDetailLines(item);
         const detailsHtml =
           details.length > 0 ? ` — ${details.map(escapeHtml).join(", ")}` : "";
-        return `${escapeHtml(item.productName)} (size ${escapeHtml(item.ringSize)})${detailsHtml} x ${item.quantity}`;
+        return `${escapeHtml(item.productName)}${sizeSuffix(item)}${detailsHtml} x ${item.quantity}`;
       })
       .join("<br />")}</p>
     <p style="margin:0 0 4px;font-size:14px;"><strong>Shipping address</strong></p>

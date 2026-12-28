@@ -15,6 +15,9 @@ export type CartQuoteReason = "unavailable" | "out_of_stock" | "invalid_options"
 export type CartQuoteItem = {
   variantId: number;
   ringSize: string;
+  sizeType: "RING" | "CHAIN_LENGTH" | "NONE";
+  sizeLabel: string | null;
+  categorySlug: string;
   stock: number;
   available: boolean;
   reason: CartQuoteReason | null;
@@ -81,6 +84,8 @@ export function lineIssue(line: CartLine): string | null {
   if (!line.quote) return "This item is no longer available.";
   if (!line.quote.available) {
     if (line.quote.reason === "out_of_stock") {
+      if (line.quote.sizeType === "CHAIN_LENGTH") return "This chain length is out of stock.";
+      if (line.quote.sizeType === "NONE") return "This piece is out of stock.";
       return line.item.sizeToConfirm ? "This ring is out of stock." : "This size is out of stock.";
     }
     if (line.quote.reason === "invalid_options") {

@@ -1,3 +1,5 @@
+import { productPath } from "./categories.ts";
+
 export type FilterableOptionGroup = {
   kind: string;
   options: Array<{ value: string; enabled?: boolean }>;
@@ -31,15 +33,36 @@ export function productMatchesCarat(product: FilterableProduct, carat: string): 
   );
 }
 
-/** Ring detail links carry the active metal and carat filters through. */
-export function buildRingDetailHref(
-  slug: string,
-  filters: { metal?: string | null; carat?: string | null; shape?: string | null } = {}
+/**
+ * Product detail links carry the active metal, carat, shape and size filters
+ * through, on the product's own category path.
+ */
+export function productDetailHref(
+  product: { slug: string; category?: { slug?: string | null } | null },
+  filters: {
+    metal?: string | null;
+    carat?: string | null;
+    shape?: string | null;
+    size?: string | null;
+  } = {},
 ): string {
   const query = new URLSearchParams();
   if (filters.metal) query.set("metal", filters.metal);
   if (filters.carat) query.set("carat", filters.carat);
   if (filters.shape) query.set("shape", filters.shape);
+  if (filters.size) query.set("size", filters.size);
   const search = query.toString();
-  return `/rings/${encodeURIComponent(slug)}${search ? `?${search}` : ""}`;
+  return `${productPath(product)}${search ? `?${search}` : ""}`;
+}
+
+/**
+ * Kept for callers that only know a slug: rings by default, or the category
+ * passed explicitly. New code should use productPath() with the product.
+ */
+export function buildRingDetailHref(
+  slug: string,
+  filters: { metal?: string | null; carat?: string | null; shape?: string | null } = {},
+  categorySlug: string = "rings",
+): string {
+  return productDetailHref({ slug, category: { slug: categorySlug } }, filters);
 }

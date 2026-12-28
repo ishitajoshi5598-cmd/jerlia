@@ -5,9 +5,11 @@ import { AdminAuthProvider } from "./lib/adminAuth";
 import { AdminShell } from "./components/AdminShell";
 import { markInitialPaintDone } from "./lib/pageTransition";
 
-const RingsPage = lazy(() => import("./pages/RingsPage").then((m) => ({ default: m.RingsPage })));
+const CategoryPage = lazy(() => import("./pages/RingsPage").then((m) => ({ default: m.CategoryPage })));
 const ShapesPage = lazy(() => import("./pages/ShapesPage").then((m) => ({ default: m.ShapesPage })));
-const RingDetailPage = lazy(() => import("./pages/RingDetailPage").then((m) => ({ default: m.RingDetailPage })));
+const ProductDetailPage = lazy(() =>
+  import("./pages/RingDetailPage").then((m) => ({ default: m.ProductDetailPage }))
+);
 const ContactPage = lazy(() => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })));
 const ShippingPage = lazy(() => import("./pages/ShippingPage").then((m) => ({ default: m.ShippingPage })));
 const ReturnsPage = lazy(() => import("./pages/ReturnsPage").then((m) => ({ default: m.ReturnsPage })));
@@ -109,8 +111,23 @@ export default function App() {
     <Suspense fallback={<RouteFallback />}>
       <Routes>
         <Route path="/" element={<HomePage />} />
-        <Route path="/rings" element={<RingsPage />} />
-        <Route path="/rings/:slug" element={<RingDetailPage />} />
+        <Route path="/rings" element={<CategoryPage key="rings" category="rings" />} />
+        <Route path="/wedding-rings" element={<CategoryPage key="wedding-rings" category="wedding-rings" />} />
+        <Route path="/necklaces" element={<CategoryPage key="necklaces" category="necklaces" />} />
+        <Route path="/earrings" element={<CategoryPage key="earrings" category="earrings" />} />
+        <Route path="/rings/:slug" element={<ProductDetailPage key="rings-detail" category="rings" />} />
+        <Route
+          path="/wedding-rings/:slug"
+          element={<ProductDetailPage key="wedding-rings-detail" category="wedding-rings" />}
+        />
+        <Route
+          path="/necklaces/:slug"
+          element={<ProductDetailPage key="necklaces-detail" category="necklaces" />}
+        />
+        <Route
+          path="/earrings/:slug"
+          element={<ProductDetailPage key="earrings-detail" category="earrings" />}
+        />
         <Route path="/build/stone" element={<BuildStonePage />} />
         <Route path="/build/stone/view" element={<StoneViewPage />} />
         <Route path="/build/ring" element={<BuildRingPage />} />

@@ -3,7 +3,7 @@ import { useLocation } from "react-router";
 import { Layout } from "../components/Layout";
 import { QuestionsSection } from "../components/QuestionsSection";
 import { RingApartSection } from "../components/RingApartSection";
-import { GiftGuideSection } from "../components/HomeShopSections";
+import { GiftGuideSection, ShopByCategorySection } from "../components/HomeShopSections";
 import {
   AnnouncementBar,
   HeroSlider,
@@ -146,7 +146,10 @@ export function HomePage() {
 
         {belowFoldReady ? (
           <>
-            {/* 2. Shop by shape */}
+            {/* 2. Shop by category */}
+            <ShopByCategorySection categories={content.categories} />
+
+            {/* 3. Shop by shape */}
             <ShapeRow shapes={content.shapes} />
 
             {/* 3. New in */}

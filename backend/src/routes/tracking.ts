@@ -12,6 +12,7 @@ import { consumeTrackingLookupAttempt } from "../lib/trackingRateLimit";
 import { createTrackingToken, getTrackingLinkSecret, verifyTrackingToken } from "../lib/trackingToken";
 import { readOrderPhoto } from "../lib/orderPhotos";
 import { FULFILLMENT_STATUSES } from "../lib/fulfillmentState";
+import { describeSize, rulesForSizeType } from "../lib/categories";
 
 export const trackingRouter = Router();
 
@@ -56,11 +57,13 @@ const safeTrackSelect = {
   items: {
     select: {
       productName: true,
+      sizeType: true,
       ringSize: true,
       selectedOptions: true,
       engravingText: true,
       product: {
         select: {
+          category: { select: { slug: true } },
           onHandImageUrl: true,
           images: {
             select: { url: true },
@@ -129,6 +132,10 @@ function toSafeTrackingOrder(row: SafeTrackRow) {
     currentStatusLabel: FULFILLMENT_STATUS_LABELS[status] ?? status,
     items: row.items.map((item) => ({
       productName: item.productName,
+      categorySlug: item.product.category.slug,
+      sizeType: item.sizeType,
+      sizeLabel: rulesForSizeType(item.sizeType).sizeLabel,
+      sizeText: describeSize(item.sizeType, item.ringSize),
       ringSize: item.ringSize,
       selectedOptions: item.selectedOptions,
       engravingText: item.engravingText,

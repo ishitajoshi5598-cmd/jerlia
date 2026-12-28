@@ -327,7 +327,11 @@ export type AdminOrderDetail = {
     };
     productName: string;
     hsCode: string;
+    categorySlug?: string;
     ringSize: string;
+    sizeType: "RING" | "CHAIN_LENGTH" | "NONE";
+    sizeLabel: string | null;
+    sizeText: string | null;
     unitPriceCents: number;
     quantity: number;
     lineTotalCents: number;

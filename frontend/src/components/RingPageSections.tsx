@@ -245,7 +245,7 @@ export function PairItWithSection({ products }: { products: Product[] }) {
         Pair it with
       </h2>
       <p className="mt-4 max-w-[44ch] text-base leading-7 text-stone">
-        Rings we chose to sit well beside this one.
+        Pieces we chose to sit well beside this one.
       </p>
       <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-x-6">
         {products.slice(0, 4).map((product) => (

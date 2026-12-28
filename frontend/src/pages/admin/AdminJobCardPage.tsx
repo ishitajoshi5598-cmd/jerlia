@@ -4,6 +4,7 @@ import { StoneDrawing } from "../../components/graphics/StoneDrawing";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { adminRequest, type AdminOrderDetail } from "../../lib/adminApi";
 import { formatEnumLabel, formatShape } from "../../lib/catalog";
+import { categoryRules, describeSize } from "../../lib/categories";
 import { parseOrderOptions } from "../../lib/orderOptions";
 import { circumferenceForSize, diameterForSize, isSizeToConfirm } from "../../lib/ringSize";
 import { formatStoneSize, parseCarat, stoneSizeMm } from "../../lib/stoneGeometry";
@@ -11,14 +12,6 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 
 /** CSS defines 96 px as one inch, so this is a true millimetre on paper. */
 const PRINT_PX_PER_MM = 96 / 25.4;
-const CHECKS = [
-  "Metal and purity stamp",
-  "Ring size on the mandrel",
-  "Stone set and tight",
-  "Engraving matches this card",
-  "Polished, no marks",
-  "Photo taken for the customer",
-];
 
 type Item = AdminOrderDetail["items"][number];
 
@@ -37,10 +30,26 @@ function JobCard({ order, item, count }: { order: AdminOrderDetail; item: Item; 
   const chosen = (kind: string) => options.find((option) => option.kind === kind);
   const { shape, stone, metal, purity } = item.product;
   const carat = chosen("CARAT");
+  const sizeType = item.sizeType ?? "RING";
+  const category = categoryRules(item.categorySlug ?? "rings");
+  const isRing = sizeType === "RING";
+  const sizeText = item.sizeText ?? describeSize(sizeType, item.ringSize);
   const size = Number(item.ringSize);
-  const inside = Number.isFinite(size) && size > 0 ? diameterForSize(size) : null;
+  const inside = isRing && Number.isFinite(size) && size > 0 ? diameterForSize(size) : null;
   const stoneSize = stoneSizeMm(shape, parseCarat(carat?.value), stone);
   const known = ["METAL_COLOUR", "PURITY", "CARAT"];
+  const checks = [
+    "Metal and purity stamp",
+    ...(isRing
+      ? ["Ring size on the mandrel"]
+      : sizeType === "CHAIN_LENGTH"
+        ? ["Chain length matches the order"]
+        : []),
+    ...(stone !== "NONE" ? ["Stone set and tight"] : []),
+    ...(item.engravingText ? ["Engraving matches this card"] : []),
+    "Polished, no marks",
+    "Photo taken for the customer",
+  ];
 
   return (
     <article className="mx-auto w-full max-w-[186mm] break-after-page border border-line bg-white p-[8mm] text-[11pt] leading-snug last:break-after-auto print:border-0 print:p-0">
@@ -72,18 +81,22 @@ function JobCard({ order, item, count }: { order: AdminOrderDetail; item: Item; 
         <Row label="Pieces" value={item.quantity > 1 ? `${item.quantity}, all the same` : "1"} />
         <Row label="Metal" value={chosen("METAL_COLOUR")?.label ?? formatEnumLabel(metal)} />
         <Row label="Purity" value={chosen("PURITY")?.label ?? purity} />
+        {isRing ? (
+          <Row
+            label={item.sizeLabel ?? "Ring size"}
+            value={
+              inside
+                ? `US ${item.ringSize}, ${inside.toFixed(1)} mm across, ${circumferenceForSize(size).toFixed(1)} mm around`
+                : isSizeToConfirm(item.ringSize)
+                  ? "Not chosen yet. Ask the customer first."
+                  : `US ${item.ringSize}`
+            }
+          />
+        ) : sizeText ? (
+          <Row label={item.sizeLabel ?? "Size"} value={`${item.ringSize} in`} />
+        ) : null}
         <Row
-          label="Ring size"
-          value={
-            inside
-              ? `US ${item.ringSize}, ${inside.toFixed(1)} mm across, ${circumferenceForSize(size).toFixed(1)} mm around`
-              : isSizeToConfirm(item.ringSize)
-                ? "Not chosen yet. Ask the customer first."
-                : `US ${item.ringSize}`
-          }
-        />
-        <Row
-          label="Centre stone"
+          label={isRing ? "Centre stone" : "Stone"}
           value={
             stone === "NONE"
               ? "None"
@@ -105,7 +118,9 @@ function JobCard({ order, item, count }: { order: AdminOrderDetail; item: Item; 
           .map((option) => (
             <Row key={option.kind} label={option.groupLabel ?? "Option"} value={option.label} />
           ))}
-        <Row label="Engraving" value={item.engravingText ? null : "None"} />
+        {category.allowsEngraving ? (
+          <Row label="Engraving" value={item.engravingText ? null : "None"} />
+        ) : null}
       </dl>
       {item.engravingText ? (
         <div className="mt-[3mm] border-2 border-midnight p-[4mm]">
@@ -147,17 +162,15 @@ function JobCard({ order, item, count }: { order: AdminOrderDetail; item: Item; 
       </div>
 
       <div className="mt-[7mm] grid grid-cols-2 gap-x-[8mm]">
-        {CHECKS.filter((check) => item.engravingText || !check.startsWith("Engraving"))
-          .filter((check) => stone !== "NONE" || !check.startsWith("Stone"))
-          .map((check) => (
-            <p key={check} className="flex items-center gap-[3mm] py-[1.6mm] text-midnight">
-              <span
-                aria-hidden="true"
-                className="h-[4.5mm] w-[4.5mm] shrink-0 border border-midnight"
-              />
-              {check}
-            </p>
-          ))}
+        {checks.map((check) => (
+          <p key={check} className="flex items-center gap-[3mm] py-[1.6mm] text-midnight">
+            <span
+              aria-hidden="true"
+              className="h-[4.5mm] w-[4.5mm] shrink-0 border border-midnight"
+            />
+            {check}
+          </p>
+        ))}
       </div>
       <div className="mt-[9mm] grid grid-cols-3 gap-[6mm] text-[9pt] text-stone">
         {["Made by", "Checked by", "Date"].map((label) => (
@@ -231,7 +244,7 @@ export function AdminJobCardPage() {
               key={index}
               order={order}
               item={item}
-              count={order.items.length > 1 ? `Ring ${index + 1} of ${order.items.length}` : ""}
+              count={order.items.length > 1 ? `Item ${index + 1} of ${order.items.length}` : ""}
             />
           ))}
         </div>

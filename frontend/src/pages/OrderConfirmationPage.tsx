@@ -9,10 +9,15 @@ import { LineOptions } from "../components/LineOptions";
 import { parseOrderOptions } from "../lib/orderOptions";
 import { paymentMethodLabel, paymentStatusLabel } from "../lib/payment";
 import { fulfillmentStatusLabel } from "../lib/fulfillment";
+import { describeSize } from "../lib/categories";
 
 type OrderItem = {
   productName: string;
+  categorySlug?: string;
   ringSize: string;
+  sizeType?: "RING" | "CHAIN_LENGTH" | "NONE";
+  sizeLabel?: string | null;
+  sizeText?: string | null;
   unitPriceCents: number;
   quantity: number;
   lineTotalCents: number;
@@ -146,7 +151,9 @@ export function OrderConfirmationPage() {
         {!loading && error && (
           <div className="mt-8 max-w-2xl">
             <p className="text-base leading-7 text-stone">{error}</p>
-            <Link to="/rings" className="btn-primary mt-6">Browse rings</Link>
+            <Link to="/" className="btn-primary mt-6">
+              Browse the collection
+            </Link>
           </div>
         )}
 
@@ -220,7 +227,12 @@ export function OrderConfirmationPage() {
                   <li key={`${item.productName}-${item.ringSize}-${index}`} className="flex items-start justify-between gap-4 py-4 text-sm">
                     <div>
                       <p className="text-midnight">{item.productName}</p>
-                      <p className="text-stone">Size {item.ringSize}, quantity {item.quantity}</p>
+                      <p className="text-stone">
+                        {item.sizeText ?? describeSize(item.sizeType, item.ringSize)
+                          ? `${item.sizeText ?? describeSize(item.sizeType, item.ringSize)}, `
+                          : ""}
+                        quantity {item.quantity}
+                      </p>
                       <LineOptions
                         options={parseOrderOptions(item.selectedOptions)}
                         engravingText={item.engravingText}
@@ -272,7 +284,7 @@ export function OrderConfirmationPage() {
               <Link to={order.trackingPath || "/track"} className="btn-primary">
                 Track your order
               </Link>
-              <Link to="/rings" className="btn-secondary">
+              <Link to="/" className="btn-secondary">
                 Continue shopping
               </Link>
             </div>

@@ -21,6 +21,7 @@ import {
   type CartLine,
 } from "../lib/cartApi";
 import { formatPriceCents } from "../lib/format";
+import { describeSize, productPath } from "../lib/categories";
 
 export function CartPage() {
   useDocumentTitle("Cart | Jerlia", { noindex: true });
@@ -120,14 +121,21 @@ export function CartPage() {
                 Your bag is empty
               </h2>
               <p className="mt-3 max-w-xl text-base leading-7 text-stone">
-                Browse rings by shape, style or price. Each one ships insured to the USA.
+                Browse rings, wedding rings, necklaces and earrings. Each piece ships insured to
+                the USA.
               </p>
               <div className="mt-7 flex flex-wrap gap-3">
                 <Link to="/rings" className="btn-primary">
                   Shop rings
                 </Link>
-                <Link to="/shapes" className="btn-secondary">
-                  Browse by shape
+                <Link to="/wedding-rings" className="btn-secondary">
+                  Shop wedding rings
+                </Link>
+                <Link to="/necklaces" className="btn-secondary">
+                  Shop necklaces
+                </Link>
+                <Link to="/earrings" className="btn-secondary">
+                  Shop earrings
                 </Link>
               </div>
             </div>
@@ -143,6 +151,9 @@ export function CartPage() {
                   const q = line.quote;
                   const name = q?.product?.name ?? "Unavailable item";
                   const max = q?.stock ?? 0;
+                  const sizeLine = q
+                    ? (describeSize(q.sizeType, q.ringSize) ?? `Variant #${line.variantId}`)
+                    : `Variant #${line.variantId}`;
                   return (
                     <li key={line.key} className="flex gap-5 py-6">
                       <div className="aspect-square w-24 flex-shrink-0 overflow-hidden bg-mist sm:w-32">
@@ -162,7 +173,7 @@ export function CartPage() {
                           <div>
                             {q?.product && !issue ? (
                               <Link
-                                to={`/rings/${q.product.slug}`}
+                                to={productPath(q.categorySlug, q.product.slug)}
                                 className="inline-flex min-h-[44px] items-center text-sm font-medium text-midnight hover:text-stone"
                               >
                                 {name}
@@ -170,12 +181,10 @@ export function CartPage() {
                             ) : (
                               <p className="text-sm font-medium text-midnight">{name}</p>
                             )}
-                            <p className="mt-1 text-sm text-stone">
-                              {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
-                            </p>
-                            {line.item.sizeToConfirm ? (
+                            <p className="mt-1 text-sm text-stone">{sizeLine}</p>
+                            {q?.sizeType === "RING" && line.item.sizeToConfirm ? (
                               <p className="mt-1 text-sm text-stone">
-                                We will contact you to confirm the size.
+                                We will contact you to confirm the ring size.
                               </p>
                             ) : null}
                             <LineOptions

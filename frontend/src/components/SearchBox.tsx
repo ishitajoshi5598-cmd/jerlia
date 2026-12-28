@@ -2,9 +2,12 @@ import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent } from 
 import { Link, useNavigate } from "react-router";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
+import { categoryRules } from "../lib/categories";
 import {
+  categorySuggestions,
   searchHref,
   splitMatch,
+  suggestionHref,
   termHref,
   type SuggestedRing,
   type Suggestions,
@@ -23,12 +26,12 @@ function Typed({ text, query }: { text: string; query: string }) {
   );
 }
 
-function RingPicture({ ring }: { ring: SuggestedRing }) {
+function PiecePicture({ piece }: { piece: SuggestedRing }) {
   return (
     <span className="flex h-16 w-16 shrink-0 items-center justify-center overflow-hidden bg-mist text-blue">
-      {ring.imageUrl ? (
+      {piece.imageUrl ? (
         <ResponsiveImage
-          src={ring.imageUrl}
+          src={piece.imageUrl}
           alt=""
           width={64}
           height={64}
@@ -37,13 +40,13 @@ function RingPicture({ ring }: { ring: SuggestedRing }) {
           className="h-16 w-16 object-cover"
         />
       ) : (
-        <ShapeIcon shape={ring.shape ?? "ROUND"} className="h-8 w-8" />
+        <ShapeIcon shape={piece.shape ?? "ROUND"} className="h-8 w-8" />
       )}
     </span>
   );
 }
 
-/** Search with suggestions: kinds of ring, then rings with photo and price. */
+/** Search with suggestions: categories, kinds of piece, then pieces with photo and price. */
 export function SearchBox({
   id,
   floating = false,
@@ -89,11 +92,13 @@ export function SearchBox({
 
   const data = typed ? result?.data : null;
   const terms = data?.terms ?? [];
-  const rings = data?.rings ?? [];
+  const pieces = data?.rings ?? [];
+  const categories = typed ? categorySuggestions(typed) : [];
   const links = [
+    ...categories.map((category) => category.path),
     ...terms.map(termHref),
-    ...rings.map((ring) => `/rings/${ring.slug}`),
-    ...(rings.length > 0 ? [searchHref(typed)] : []),
+    ...pieces.map(suggestionHref),
+    ...(pieces.length > 0 ? [searchHref(typed)] : []),
   ];
   const optionId = (index: number) => `${id}-option-${index}`;
 
@@ -135,6 +140,10 @@ export function SearchBox({
   });
   const rowClass = (index: number) => (index === active ? "bg-mist" : "");
 
+  const termOffset = categories.length;
+  const pieceOffset = termOffset + terms.length;
+  const totalOffset = pieceOffset + pieces.length;
+
   const results = data ? (
     <div
       ref={listRef}
@@ -143,51 +152,85 @@ export function SearchBox({
       aria-label="Suggestions"
       className={floating && terms.length > 0 ? "lg:grid lg:grid-cols-[15rem_1fr] lg:gap-10" : ""}
     >
-      {terms.length > 0 ? (
-        <div role="group" aria-label="Kinds of ring">
-          {terms.map((term, index) => (
+      {categories.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Categories"
+          className={floating && terms.length > 0 ? "lg:col-start-1 lg:row-start-1" : ""}
+        >
+          {categories.map((category, index) => (
             <Link
-              key={termHref(term)}
-              to={termHref(term)}
+              key={category.slug}
+              to={category.path}
               {...option(index)}
-              className={`-mx-3 flex min-h-[44px] items-center justify-between gap-4 px-3 text-[15px] text-midnight ${rowClass(index)}`}
+              className={`-mx-3 flex min-h-[44px] items-center justify-between gap-4 px-3 text-[15px] font-medium text-midnight ${rowClass(index)}`}
             >
               <span>
-                <Typed text={term.label} query={typed} />{" "}
-                <span className="text-stone">{term.kind}</span>
+                <Typed text={category.name} query={typed} />
               </span>
-              <span className="text-sm text-stone">{term.count}</span>
+              <span className="text-sm font-normal text-stone">Shop all</span>
             </Link>
           ))}
         </div>
       ) : null}
-      {rings.length > 0 ? (
+      {terms.length > 0 ? (
         <div
           role="group"
-          aria-label="Rings"
+          aria-label="Kinds of piece"
+          className={floating && categories.length > 0 ? "lg:col-start-1 lg:row-start-2" : ""}
+        >
+          {terms.map((term, termIndex) => {
+            const index = termOffset + termIndex;
+            return (
+              <Link
+                key={termHref(term)}
+                to={termHref(term)}
+                {...option(index)}
+                className={`-mx-3 flex min-h-[44px] items-center justify-between gap-4 px-3 text-[15px] text-midnight ${rowClass(index)}`}
+              >
+                <span>
+                  <Typed text={term.label} query={typed} />{" "}
+                  <span className="text-stone">{term.kind}</span>
+                </span>
+                <span className="text-sm text-stone">{term.count}</span>
+              </Link>
+            );
+          })}
+        </div>
+      ) : null}
+      {pieces.length > 0 ? (
+        <div
+          role="group"
+          aria-label="Pieces"
           className={
-            terms.length > 0
-              ? `mt-3 border-t border-line pt-3 ${floating ? "lg:mt-0 lg:border-t-0 lg:pt-0" : ""}`
+            terms.length > 0 || categories.length > 0
+              ? `mt-3 border-t border-line pt-3 ${
+                  floating ? "lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0 lg:border-t-0 lg:pt-0" : ""
+                }`
               : ""
           }
         >
-          {rings.map((ring, ringIndex) => {
-            const index = terms.length + ringIndex;
+          {pieces.map((piece, pieceIndex) => {
+            const index = pieceOffset + pieceIndex;
             return (
               <Link
-                key={ring.id}
-                to={`/rings/${ring.slug}`}
+                key={piece.id}
+                to={suggestionHref(piece)}
                 {...option(index)}
                 className={`-mx-3 flex items-center gap-4 px-3 py-2 text-midnight ${rowClass(index)}`}
               >
-                <RingPicture ring={ring} />
+                <PiecePicture piece={piece} />
                 <span className="min-w-0 flex-1">
                   <span className="line-clamp-2 text-[15px] leading-5">
-                    <Typed text={ring.name} query={typed} />
+                    <Typed text={piece.name} query={typed} />
                   </span>
                   <span className="mt-1 block text-sm text-stone">
-                    {ring.isSetting ? "Setting from " : ""}
-                    {formatPriceCents(ring.basePrice)}
+                    {categoryRules(piece.categorySlug).name}
+                    <span aria-hidden="true" className="px-1.5 text-stone/60">
+                      /
+                    </span>
+                    {piece.isSetting ? "Setting from " : ""}
+                    {formatPriceCents(piece.basePrice)}
                   </span>
                 </span>
               </Link>
@@ -195,23 +238,23 @@ export function SearchBox({
           })}
           <Link
             to={searchHref(typed)}
-            {...option(links.length - 1)}
-            className={`-mx-3 flex min-h-[44px] items-center px-3 text-[15px] font-medium text-blue ${rowClass(links.length - 1)}`}
+            {...option(totalOffset)}
+            className={`-mx-3 flex min-h-[44px] items-center px-3 text-[15px] font-medium text-blue ${rowClass(totalOffset)}`}
           >
-            {data.total === 1 ? "See this ring in the shop" : `See all ${data.total} rings`}
+            {data.total === 1 ? "See this piece in the shop" : `See all ${data.total} results`}
           </Link>
         </div>
       ) : null}
     </div>
   ) : null;
 
-  const empty = Boolean(data && links.length === 0);
+  const empty = Boolean(data && categories.length === 0 && terms.length === 0 && pieces.length === 0);
 
   return (
     <div>
       <form onSubmit={onSubmit} className="flex max-w-2xl gap-2" role="search">
         <label htmlFor={id} className="sr-only">
-          Search rings
+          Search the shop
         </label>
         <input
           id={id}
@@ -235,7 +278,7 @@ export function SearchBox({
         </button>
       </form>
       <p className="sr-only" role="status">
-        {data ? `${data.total} rings found` : ""}
+        {data ? `${data.total} results found` : ""}
       </p>
       {data ? (
         <div
@@ -248,7 +291,7 @@ export function SearchBox({
           <div className={floating ? "container-page py-4" : ""}>
             {empty ? (
               <p className="py-3 text-[15px] leading-6 text-stone">
-                No rings match “{typed}”. Try a shape, a stone or a metal.
+                No pieces match "{typed}". Try a category, a shape, a stone or a metal.
               </p>
             ) : (
               results

@@ -1,12 +1,16 @@
+const CATEGORY_PATHS = ["/rings", "/wedding-rings", "/necklaces", "/earrings"] as const;
+
 /**
  * Where the Back link goes when there is no previous page in this site's
  * history (a direct arrival or a fresh tab).
  */
 export function fallbackBackPath(pathname: string): string {
   const path = pathname.length > 1 ? pathname.replace(/\/+$/, "") : "/";
-  if (path.startsWith("/rings/")) return "/rings";
+  for (const category of CATEGORY_PATHS) {
+    if (path.startsWith(`${category}/`)) return category;
+  }
   if (path === "/cart" || path === "/checkout") return "/rings";
-  // Home, rings listing, shapes, policies, about, contact, size guide and
+  // Home, category listings, shapes, policies, about, contact, size guide and
   // order confirmation all fall back to the home page.
   return "/";
 }

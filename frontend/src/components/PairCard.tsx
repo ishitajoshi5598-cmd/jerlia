@@ -4,6 +4,7 @@ import { fromPriceCents } from "../lib/productPrice";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { splitRingName } from "../lib/ringName";
 import type { Product } from "../lib/types";
+import { productPath } from "../lib/categories";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { ShapeIcon } from "./ShapeIcon";
 
@@ -20,7 +21,7 @@ export function PairCards({ products }: { products: Product[] }) {
           const { title, detail } = splitRingName(product.name);
           return (
             <li key={product.id}>
-              <Link to={`/rings/${product.slug}`} className="group flex items-center gap-4">
+              <Link to={productPath(product)} className="group flex items-center gap-4">
                 <span className="flex h-20 w-20 shrink-0 items-center justify-center bg-white text-midnight">
                   {photo ? (
                     <ResponsiveImage

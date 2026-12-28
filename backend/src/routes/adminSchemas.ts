@@ -11,6 +11,11 @@ import {
 import { dollarsToCents } from "../lib/money";
 import { MAX_IMPORT_DUTY_RATE_BPS, TRUST_ICON_KEYS } from "../lib/storeSettings";
 import { RING_BOX_ICON_KEYS } from "../lib/ringPageSections";
+import {
+  CATEGORY_SLUGS,
+  validateCategoryProduct,
+  type CategoryValidationInput,
+} from "../lib/categories";
 
 import { STONE_SHAPES } from "../lib/centreStones";
 
@@ -170,12 +175,8 @@ const nullableDollars = (label: string) =>
 
 const variantSchema = z.object({
   id: z.number().int().positive().optional(),
-  ringSize: z
-    .string()
-    .trim()
-    .min(1, "Ring size is required")
-    .max(10)
-    .regex(/^\d{1,2}(?:\.\d)?$/, "Enter a valid ring size"),
+  // Stored in ringSize for legacy reasons; chains store inches and earrings ONE_SIZE.
+  ringSize: z.string().trim().min(1, "A size value is required").max(10),
   stock: z.number().int().min(0, "Stock must be zero or more").max(100000),
   sku: skuSchema,
   priceAdjustmentDollars: optionalDollars("Price adjustment"),
@@ -186,7 +187,7 @@ const variantsSchema = z
   .min(1, "At least one size is required")
   .max(20)
   .refine((arr) => new Set(arr.map((v) => v.ringSize)).size === arr.length, {
-    message: "Ring sizes must be unique",
+    message: "Sizes must be unique",
   });
 
 const hsCodeSchema = z
@@ -211,7 +212,17 @@ const detailBoxesSchema = z
   )
   .max(10, "Add up to 10 boxes");
 
+function checkCategoryRules(
+  data: CategoryValidationInput,
+  ctx: z.RefinementCtx
+) {
+  for (const issue of validateCategoryProduct(data)) {
+    ctx.addIssue({ code: "custom", path: issue.path, message: issue.message });
+  }
+}
+
 const productFields = {
+  categorySlug: z.enum(CATEGORY_SLUGS),
   name: z.string().trim().min(1, "Name is required").max(200),
   slug: slugSchema,
   description: z.string().trim().min(1, "Description is required").max(5000),
@@ -245,11 +256,13 @@ const productFields = {
     .max(90, "Dispatch days must be 90 or fewer"),
   pairIds: z
     .array(z.number().int().positive())
-    .max(4, "Choose up to 4 rings")
-    .refine((ids) => new Set(ids).size === ids.length, { message: "Each paired ring can only be chosen once" }),
+    .max(4, "Choose up to 4 pieces")
+    .refine((ids) => new Set(ids).size === ids.length, { message: "Each paired piece can only be chosen once" }),
 };
 
-export const createProductSchema = z.object({
+export const createProductSchema = z
+  .object({
+  categorySlug: productFields.categorySlug.optional().default("rings"),
   name: productFields.name,
   slug: productFields.slug,
   description: productFields.description,
@@ -276,10 +289,12 @@ export const createProductSchema = z.object({
   images: z.array(productImageSchema).max(10).optional().default([]),
   variants: variantsSchema,
   optionGroups: optionGroupsSchema.optional().default([]),
-});
+  })
+  .superRefine((data, ctx) => checkCategoryRules(data, ctx));
 
 export const updateProductSchema = z
   .object({
+    categorySlug: productFields.categorySlug.optional(),
     name: productFields.name.optional(),
     slug: productFields.slug.optional(),
     description: productFields.description.optional(),
@@ -314,6 +329,7 @@ export const adminProductParamsSchema = z.object({
 });
 
 export const adminProductListQuerySchema = z.object({
+  category: z.preprocess(emptyToUndefined, z.enum(CATEGORY_SLUGS).optional()),
   search: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(100).optional()),
   shape: z.preprocess(
     emptyToUndefined,
@@ -323,7 +339,7 @@ export const adminProductListQuerySchema = z.object({
       "ASSCHER", "TOI_ET_MOI",
     ]).optional()
   ),
-  style: z.preprocess(emptyToUndefined, z.enum(["SOLITAIRE", "HALO", "BAND", "VINTAGE", "STACKABLE"]).optional()),
+  style: z.preprocess(emptyToUndefined, z.enum(Style).optional()),
   metal: z.preprocess(emptyToUndefined, z.enum(["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD", "PLATINUM", "SILVER"]).optional()),
   stone: z.preprocess(emptyToUndefined, z.enum(["DIAMOND", "RUBY", "EMERALD", "SAPPHIRE", "NONE"]).optional()),
   status: z.preprocess(emptyToUndefined, z.enum(["active", "inactive", "demo"]).optional()),
@@ -386,7 +402,7 @@ export const adminOrderItemParamsSchema = adminOrderParamsSchema.extend({
 });
 
 export const confirmRingSizeSchema = z.object({
-  variantId: z.number({ error: "Choose a ring size" }).int().positive(),
+  variantId: z.number({ error: "Choose a size" }).int().positive(),
   version: z.number({ error: "Order version is required" }).int().positive(),
 });
 

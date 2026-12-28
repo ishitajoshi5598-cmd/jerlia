@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { Metal, Shape, Stone, Style } from "@prisma/client";
+import { CATEGORY_SLUGS } from "../lib/categories";
 
 const emptyToUndefined = (v: unknown) => (v === "" || v === undefined ? undefined : v);
 
@@ -24,7 +25,7 @@ const optionalIntFromQuery = (label: string) =>
 
 export const productListQuerySchema = z
   .object({
-    category: z.preprocess(emptyToUndefined, z.string().trim().min(1).optional()),
+    category: z.preprocess(emptyToUndefined, z.enum(CATEGORY_SLUGS).optional()),
     metal: z.preprocess(emptyToUndefined, z.enum(Metal).optional()),
     carat: z.preprocess(emptyToUndefined, z.string().trim().min(1).max(60).optional()),
     madeToOrder: z.preprocess(

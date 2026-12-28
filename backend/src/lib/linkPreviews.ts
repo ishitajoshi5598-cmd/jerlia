@@ -6,6 +6,7 @@
  * engines, keeps getting the normal SPA shell.
  */
 import { isOriginalImage, variantFilename } from "./imageVariants";
+import { productPath, type CategorySlug } from "./categories";
 
 export const DEFAULT_PREVIEW_TITLE = "Jerlia | Rings Made to Order";
 export const DEFAULT_PREVIEW_DESCRIPTION =
@@ -23,6 +24,7 @@ export type RingPreviewProduct = {
   name: string;
   slug: string;
   description: string;
+  categorySlug?: CategorySlug;
   images: { url: string }[];
 };
 
@@ -78,16 +80,20 @@ export function ringPreviewMeta(product: RingPreviewProduct, base: string): Link
   return {
     title: `${product.name} | Jerlia`,
     description: truncateText(product.description || DEFAULT_PREVIEW_DESCRIPTION),
-    ogUrl: absoluteUrl(`/rings/${encodeURIComponent(product.slug)}`, base),
+    ogUrl: absoluteUrl(productPath(product.categorySlug ?? "rings", product.slug), base),
     ogImage: ogImageUrl(product.images[0]?.url, base),
   };
 }
 
-/** Preview for a ring slug that does not exist (the SPA shows its 404 page). */
-export function missingRingPreviewMeta(slug: string, base: string): LinkPreviewMeta {
+/** Preview for a product slug that does not exist (the SPA shows its 404 page). */
+export function missingRingPreviewMeta(
+  slug: string,
+  base: string,
+  categorySlug: CategorySlug = "rings"
+): LinkPreviewMeta {
   return {
     ...homePreviewMeta(base),
-    ogUrl: absoluteUrl(`/rings/${encodeURIComponent(slug)}`, base),
+    ogUrl: absoluteUrl(productPath(categorySlug, slug), base),
   };
 }
 

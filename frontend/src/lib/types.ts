@@ -40,7 +40,7 @@ export type Product = {
   madeToOrder: boolean;
   dispatchDays: number;
   createdAt: string;
-  category: { name: string; slug: string };
+  category: { name: string; slug: string; sizeType?: "RING" | "CHAIN_LENGTH" | "NONE" };
   images: ProductImage[];
   variants: ProductVariant[];
   optionGroups: ProductOptionGroup[];

@@ -32,6 +32,7 @@ export async function confirmRingSize(params: {
             productName: true,
             variantId: true,
             quantity: true,
+            sizeType: true,
             ringSize: true,
           },
         },
@@ -40,6 +41,9 @@ export async function confirmRingSize(params: {
     const item = order?.items[0];
     if (!order || !item) throw new ApiError(404, "Order item not found");
     if (order.version !== version) throw new ApiError(409, VERSION_CONFLICT_MESSAGE);
+    if (item.sizeType !== "RING") {
+      throw new ApiError(409, "This item does not take a ring size");
+    }
     if (item.ringSize !== SIZE_TO_CONFIRM) {
       throw new ApiError(409, "This ring already has a size");
     }

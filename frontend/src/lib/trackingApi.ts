@@ -2,7 +2,11 @@ import { API_BASE } from "./apiBase";
 
 export type TrackingOrderItem = {
   productName: string;
+  categorySlug: string;
   ringSize: string;
+  sizeType: "RING" | "CHAIN_LENGTH" | "NONE";
+  sizeLabel: string | null;
+  sizeText: string | null;
   selectedOptions?: unknown;
   engravingText?: string | null;
   imageUrl: string | null;

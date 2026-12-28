@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { fulfillmentStatusLabel, type FulfillmentStatus } from "../../lib/fulfillment";
 import { parseOrderOptions } from "../../lib/orderOptions";
+import { describeSize } from "../../lib/categories";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { fetchWorkshop, moveWorkshopOrder, type WorkshopOrder } from "../../lib/workshopApi";
 import { daysUntil, dueLabel } from "../../lib/workshopDates";
@@ -64,10 +65,12 @@ function OrderCard({
               <p className="line-clamp-2 text-sm leading-5 text-midnight">{item.productName}</p>
               <p className="mt-0.5 text-xs leading-5 text-stone">
                 {[
-                  `Size ${item.ringSize}`,
+                  item.sizeText ?? describeSize(item.sizeType, item.ringSize),
                   ...parseOrderOptions(item.selectedOptions).map((option) => option.label),
                   ...(item.quantity > 1 ? [`${item.quantity} pieces`] : []),
-                ].join(", ")}
+                ]
+                  .filter(Boolean)
+                  .join(", ")}
               </p>
               {item.engravingText ? (
                 <p className="break-words text-xs leading-5 text-blue">

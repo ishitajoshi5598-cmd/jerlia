@@ -7,6 +7,7 @@ import { parseOrderOptions } from "../lib/orderOptions";
 import { formatTrackingDate, isValidHttpsUrl, normalizeOrderNumber } from "../lib/fulfillment";
 import { LineFigure } from "../components/graphics/LineFigure";
 import { JerliaMark } from "../components/graphics/JerliaMark";
+import { describeSize } from "../lib/categories";
 import {
   TrackingApiError,
   fetchTrackingOrderByToken,
@@ -201,7 +202,11 @@ function TrackingResult({
                 <TrackItemThumb src={item.imageUrl} alt={item.productName} />
                 <div className="min-w-0 pt-0.5">
                   <p className="font-display text-lg leading-6 text-midnight">{item.productName}</p>
-                  <p className="mt-1 text-xs text-stone">Ring size {item.ringSize}</p>
+                  {item.sizeText ?? describeSize(item.sizeType, item.ringSize) ? (
+                    <p className="mt-1 text-xs text-stone">
+                      {item.sizeText ?? describeSize(item.sizeType, item.ringSize)}
+                    </p>
+                  ) : null}
                   <LineOptions
                     options={parseOrderOptions(item.selectedOptions)}
                     engravingText={item.engravingText}

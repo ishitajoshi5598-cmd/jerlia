@@ -109,7 +109,16 @@ export async function resetAndSeedTestDb() {
   });
 
   const rings = await prisma.category.create({
-    data: { name: "Rings", slug: "rings" },
+    data: { name: "Rings", slug: "rings", sizeType: "RING" },
+  });
+  await prisma.category.create({
+    data: { name: "Wedding rings", slug: "wedding-rings", sizeType: "RING" },
+  });
+  await prisma.category.create({
+    data: { name: "Necklaces", slug: "necklaces", sizeType: "CHAIN_LENGTH" },
+  });
+  await prisma.category.create({
+    data: { name: "Earrings", slug: "earrings", sizeType: "NONE" },
   });
 
   const base = {

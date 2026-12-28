@@ -1,6 +1,13 @@
 import { Router } from "express";
 import { prisma } from "../lib/prisma";
 import { isSiteIndexable } from "../lib/siteIndexable";
+import {
+  CATEGORY_SLUGS,
+  categoryPath,
+  isCategorySlug,
+  productPath,
+  type CategorySlug,
+} from "../lib/categories";
 import { productSlugSchema } from "./productSchemas";
 import {
   homePreviewMeta,
@@ -15,6 +22,9 @@ export const seoRouter = Router();
 export const PUBLIC_PAGE_PATHS = [
   "/",
   "/rings",
+  "/wedding-rings",
+  "/necklaces",
+  "/earrings",
   "/shapes",
   "/about",
   "/contact",
@@ -65,7 +75,11 @@ seoRouter.get("/sitemap.xml", async (_req, res, next) => {
     const [products, customPages] = await Promise.all([
       prisma.product.findMany({
         where: { isActive: true },
-        select: { slug: true, createdAt: true },
+        select: {
+          slug: true,
+          createdAt: true,
+          category: { select: { slug: true } },
+        },
         orderBy: { createdAt: "desc" },
       }),
       prisma.customPage.findMany({
@@ -76,21 +90,34 @@ seoRouter.get("/sitemap.xml", async (_req, res, next) => {
     ]);
 
     const base = siteUrl();
-    const newest = products[0]?.createdAt.toISOString().slice(0, 10);
+    // Empty categories are never listed in the sitemap, so search engines do
+    // not discover a category page that has no pieces yet.
+    const newestByCategory = new Map<CategorySlug, string>();
+    for (const product of products) {
+      if (isCategorySlug(product.category.slug) && !newestByCategory.has(product.category.slug)) {
+        newestByCategory.set(product.category.slug, product.createdAt.toISOString().slice(0, 10));
+      }
+    }
+    const categoryPages = CATEGORY_SLUGS.filter((slug) => newestByCategory.has(slug)).map((slug) => ({
+      loc: `${base}/${slug}`,
+      lastmod: newestByCategory.get(slug),
+    }));
+
     const entries: { loc: string; lastmod?: string }[] = [
-      ...PUBLIC_PAGE_PATHS.map((pagePath) =>
-        pagePath === "/rings" && newest
-          ? { loc: `${base}/rings`, lastmod: newest }
-          : { loc: `${base}${pagePath === "/" ? "/" : pagePath}` }
+      ...PUBLIC_PAGE_PATHS.filter((path) => !(CATEGORY_SLUGS as readonly string[]).includes(path.slice(1))).map(
+        (pagePath) => ({ loc: `${base}${pagePath === "/" ? "/" : pagePath}` })
       ),
+      ...categoryPages,
       ...customPages.map((page) => ({
         loc: `${base}/pages/${encodeURIComponent(page.slug)}`,
         lastmod: page.updatedAt.toISOString().slice(0, 10),
       })),
-      ...products.map((product) => ({
-        loc: `${base}/rings/${encodeURIComponent(product.slug)}`,
-        lastmod: product.createdAt.toISOString().slice(0, 10),
-      })),
+      ...products
+        .filter((product) => isCategorySlug(product.category.slug))
+        .map((product) => ({
+          loc: `${base}${productPath(product.category.slug as CategorySlug, encodeURIComponent(product.slug))}`,
+          lastmod: product.createdAt.toISOString().slice(0, 10),
+        })),
     ];
 
     const body = [
@@ -117,39 +144,44 @@ seoRouter.get("/sitemap.xml", async (_req, res, next) => {
 });
 
 // Server-rendered link previews. Production Nginx sends social preview bots for
-// the home page and ring pages here (see frontend/nginx); the SPA keeps serving
-// everyone else. The tags are the only thing bots without JS can read.
+// the home page and product pages here; the SPA keeps serving everyone else.
 seoRouter.get("/", (_req, res) => {
   res.type("text/html; charset=utf-8");
   res.setHeader("Cache-Control", "public, max-age=300");
   res.send(renderPreviewHtml(homePreviewMeta(siteUrl()), { noindex: !isSiteIndexable() }));
 });
 
-seoRouter.get("/rings/:slug", async (req, res, next) => {
-  try {
-    const parsed = productSlugSchema.safeParse(req.params);
-    const slug = parsed.success ? parsed.data.slug : "";
-    const product = slug
-      ? await prisma.product.findFirst({
-          where: { slug, isActive: true },
-          select: {
-            name: true,
-            slug: true,
-            description: true,
-            images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
-          },
-        })
-      : null;
+// Product detail preview under any of the four category paths.
+for (const categorySlug of CATEGORY_SLUGS) {
+  seoRouter.get(`${categoryPath(categorySlug)}/:slug`, async (req, res, next) => {
+    try {
+      const parsed = productSlugSchema.safeParse(req.params);
+      const slug = parsed.success ? parsed.data.slug : "";
+      const product = slug
+        ? await prisma.product.findFirst({
+            where: { slug, isActive: true, category: { slug: categorySlug } },
+            select: {
+              name: true,
+              slug: true,
+              description: true,
+              category: { select: { slug: true } },
+              images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
+            },
+          })
+        : null;
 
-    const base = siteUrl();
-    const meta = product ? ringPreviewMeta(product, base) : missingRingPreviewMeta(slug || "unknown", base);
-    res.type("text/html; charset=utf-8");
-    res.setHeader("Cache-Control", "public, max-age=300");
-    // Missing and inactive rings are a real 404 and are never indexable.
-    res
-      .status(product ? 200 : 404)
-      .send(renderPreviewHtml(meta, { noindex: !product || !isSiteIndexable() }));
-  } catch (err) {
-    next(err);
-  }
-});
+      const base = siteUrl();
+      const meta = product
+        ? ringPreviewMeta({ ...product, categorySlug }, base)
+        : missingRingPreviewMeta(slug || "unknown", base, categorySlug);
+      res.type("text/html; charset=utf-8");
+      res.setHeader("Cache-Control", "public, max-age=300");
+      // Missing and inactive products are a real 404 and are never indexable.
+      res
+        .status(product ? 200 : 404)
+        .send(renderPreviewHtml(meta, { noindex: !product || !isSiteIndexable() }));
+    } catch (err) {
+      next(err);
+    }
+  });
+}

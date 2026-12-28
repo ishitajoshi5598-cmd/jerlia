@@ -222,7 +222,7 @@ export function AdminOrderRefundForm({ order, onUpdated, onClose, onReload }: Pr
             maxLength={500}
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="e.g. Partial refund for returned ring"
+            placeholder="e.g. Partial refund for returned piece"
             disabled={submitting}
             className={INPUT_CLASS}
           />

@@ -969,11 +969,16 @@ describe("Admin panel API", () => {
           selectedOptions: null,
           engravingText: null,
           engravingPriceCents: 0,
+          sizeType: "RING",
+          sizeLabel: "Ring size",
+          sizeText: "Ring size 5",
+          categorySlug: "rings",
           product: {
             shape: "ROUND",
             stone: "DIAMOND",
             metal: "YELLOW_GOLD",
             purity: "18K",
+            category: { slug: "rings" },
             variants: expect.arrayContaining([
               { id: expect.any(Number), ringSize: "5", stock: expect.any(Number) },
             ]),

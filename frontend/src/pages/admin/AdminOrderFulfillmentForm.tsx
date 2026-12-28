@@ -414,8 +414,8 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
             onChange={(e) => setReason(e.target.value)}
             placeholder={
               toStatus === "ON_HOLD"
-                ? "e.g. Waiting for customer to confirm ring size"
-                : "e.g. Customer asked to return the ring"
+                ? "e.g. Waiting for customer to confirm the size"
+                : "e.g. Customer asked to return the piece"
             }
             required
             disabled={submitting}

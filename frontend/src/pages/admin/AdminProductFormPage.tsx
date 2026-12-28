@@ -25,6 +25,15 @@ import {
   formatEnumLabel,
   formatMetal,
 } from "../../lib/catalog";
+import {
+  CATEGORY_RULES,
+  CATEGORY_SLUGS,
+  CHAIN_LENGTHS,
+  ONE_SIZE,
+  categoryRules,
+  isCategorySlug,
+  type CategorySlug,
+} from "../../lib/categories";
 import type { ProductOptionGroupKind } from "../../lib/types";
 
 type VariantForm = {
@@ -171,13 +180,103 @@ function dollarsToCents(value: string): number | null {
   return Number.isSafeInteger(cents) ? cents : null;
 }
 
-function newVariantDefaults(): VariantForm[] {
-  return SIZE_OPTIONS.map((size) => ({
-    ringSize: size,
-    stock: "0",
-    sku: "",
-    priceAdjustment: "0.00",
-  }));
+const blankVariant = (ringSize: string): VariantForm => ({
+  ringSize,
+  stock: "0",
+  sku: "",
+  priceAdjustment: "0.00",
+});
+
+/** Fresh rows for a category: ring sizes, the five chain lengths, or one earring row. */
+function newVariantDefaults(slug: CategorySlug): VariantForm[] {
+  const sizeType = CATEGORY_RULES[slug].sizeType;
+  if (sizeType === "CHAIN_LENGTH") return CHAIN_LENGTHS.map((length) => blankVariant(length));
+  if (sizeType === "NONE") return [blankVariant(ONE_SIZE)];
+  return SIZE_OPTIONS.map((size) => blankVariant(size));
+}
+
+function variantForm(v: AdminProduct["variants"][number]): VariantForm {
+  return {
+    id: v.id,
+    ringSize: v.ringSize,
+    stock: String(v.stock),
+    sku: v.sku,
+    priceAdjustment: v.priceAdjustment === null ? "0.00" : centsToDollarInput(v.priceAdjustment),
+  };
+}
+
+function categoryOfProduct(product: AdminProduct): CategorySlug {
+  return isCategorySlug(product.category?.slug) ? product.category.slug : "rings";
+}
+
+function variantsFromProduct(product: AdminProduct): VariantForm[] {
+  const slug = categoryOfProduct(product);
+  const sizeType = CATEGORY_RULES[slug].sizeType;
+  const saved = product.variants.map(variantForm);
+  if (sizeType === "CHAIN_LENGTH") {
+    return CHAIN_LENGTHS.map(
+      (length) => saved.find((v) => v.ringSize === length) ?? blankVariant(length)
+    );
+  }
+  if (sizeType === "NONE") return [saved[0] ?? blankVariant(ONE_SIZE)];
+  return saved;
+}
+
+/**
+ * Rows after a category change. Ring and wedding-ring rows are kept; a new
+ * size type starts clean rows so stale values never leak into another category.
+ */
+function variantsForCategorySwitch(
+  from: CategorySlug,
+  to: CategorySlug,
+  current: VariantForm[]
+): VariantForm[] {
+  const fromType = CATEGORY_RULES[from].sizeType;
+  const toType = CATEGORY_RULES[to].sizeType;
+  if (fromType === toType) return current;
+  if (toType === "CHAIN_LENGTH") {
+    return CHAIN_LENGTHS.map((length) => {
+      const match = current.find((v) => v.ringSize === length);
+      return match ? { ...match, id: undefined, ringSize: length } : blankVariant(length);
+    });
+  }
+  if (toType === "NONE") {
+    const match = current.find((v) => v.ringSize === ONE_SIZE);
+    return match ? [{ ...match, id: undefined, ringSize: ONE_SIZE }] : [blankVariant(ONE_SIZE)];
+  }
+  return newVariantDefaults(to);
+}
+
+/** True when switching category would throw away something the admin typed. */
+function categorySwitchLosesWork(
+  from: CategorySlug,
+  to: CategorySlug,
+  state: {
+    variants: VariantForm[];
+    isSetting: boolean;
+    settingShapes: string[];
+    shape: string;
+    optionGroups: OptionGroupForm[];
+  }
+): boolean {
+  const fromRules = CATEGORY_RULES[from];
+  const toRules = CATEGORY_RULES[to];
+  if (
+    fromRules.sizeType !== toRules.sizeType &&
+    state.variants.some(
+      (v) =>
+        (v.stock.trim() !== "" && v.stock.trim() !== "0") ||
+        v.sku.trim() !== "" ||
+        (v.priceAdjustment.trim() !== "" && v.priceAdjustment.trim() !== "0.00")
+    )
+  ) {
+    return true;
+  }
+  if (!toRules.allowsSetting && (state.isSetting || state.settingShapes.length > 0)) return true;
+  if (!toRules.allowsStoneBuilder && state.shape) return true;
+  const carat = state.optionGroups.find((group) => group.kind === "CARAT");
+  if (!toRules.allowsStoneBuilder && carat?.enabled) return true;
+  return false;
 }
 
 export function AdminProductFormPage() {
@@ -187,6 +286,8 @@ export function AdminProductFormPage() {
   const { csrfToken } = useAdminAuth();
   useDocumentTitle(isEdit ? "Edit product | Jerlia Admin" : "New product | Jerlia Admin", { noindex: true });
 
+  const [category, setCategory] = useState<CategorySlug>("rings");
+  const rules = categoryRules(category);
   const [name, setName] = useState("");
   const [slug, setSlug] = useState("");
   const [description, setDescription] = useState("");
@@ -210,7 +311,7 @@ export function AdminProductFormPage() {
   const [settingShapes, setSettingShapes] = useState<string[]>([]);
   const [dispatchDays, setDispatchDays] = useState("3");
   const [images, setImages] = useState<ImageForm[]>([]);
-  const [variants, setVariants] = useState<VariantForm[]>(newVariantDefaults);
+  const [variants, setVariants] = useState<VariantForm[]>(() => newVariantDefaults("rings"));
   const [optionGroups, setOptionGroups] = useState<OptionGroupForm[]>(() => defaultOptionGroups());
   const [pairIds, setPairIds] = useState<number[]>([]);
   const [pairingOptions, setPairingOptions] = useState<AdminPairingOption[]>([]);
@@ -227,7 +328,7 @@ export function AdminProductFormPage() {
   const [onHandUploadError, setOnHandUploadError] = useState<string | null>(null);
   const clearLeaveGuard = useUnsavedChanges(
     {
-      name, slug, description, detailBoxes, basePrice, metal, purity, stone, shape, style,
+      category, name, slug, description, detailBoxes, basePrice, metal, purity, stone, shape, style,
       weightGrams, hsCode, onHandImageUrl, videoUrl, badge, compareAtPrice, isFeatured,
       isActive, madeToOrder, isSetting, settingShapes, dispatchDays, images, variants, optionGroups, pairIds,
     },
@@ -244,6 +345,7 @@ export function AdminProductFormPage() {
         const res = await adminRequest<{ product: AdminProduct }>(`/api/admin/products/${id}`);
         if (cancelled) return;
         const p = res.product;
+        setCategory(categoryOfProduct(p));
         setName(p.name);
         setSlug(p.slug);
         setDescription(p.description);
@@ -274,15 +376,7 @@ export function AdminProductFormPage() {
             metal: img.metal ?? "",
           }))
         );
-        setVariants(
-          p.variants.map((v) => ({
-            id: v.id,
-            ringSize: v.ringSize,
-            stock: String(v.stock),
-            sku: v.sku,
-            priceAdjustment: v.priceAdjustment === null ? "0.00" : centsToDollarInput(v.priceAdjustment),
-          }))
-        );
+        setVariants(variantsFromProduct(p));
         setOptionGroups(optionGroupsFromProduct(p));
         setPairIds(
           p.pairings
@@ -310,7 +404,7 @@ export function AdminProductFormPage() {
         if (!cancelled) setPairingOptions(items);
       })
       .catch((err) => {
-        if (!cancelled) setPairingsError(err instanceof Error ? err.message : "Unable to load active rings.");
+        if (!cancelled) setPairingsError(err instanceof Error ? err.message : "Unable to load active products.");
       })
       .finally(() => {
         if (!cancelled) setPairingsLoading(false);
@@ -333,11 +427,37 @@ export function AdminProductFormPage() {
   }
 
   function addVariant() {
-    setVariants((prev) => [...prev, { ringSize: "", stock: "0", sku: "", priceAdjustment: "0.00" }]);
+    setVariants((prev) => [...prev, blankVariant("")]);
   }
 
   function removeVariant(index: number) {
     setVariants((prev) => prev.filter((_, i) => i !== index));
+  }
+
+  function changeCategory(next: CategorySlug): boolean {
+    if (next === category) return true;
+    const nextRules = CATEGORY_RULES[next];
+    if (categorySwitchLosesWork(category, next, { variants, isSetting, settingShapes, shape, optionGroups })) {
+      const message =
+        `Switching to ${nextRules.name} will clear values that do not apply to this category` +
+        " (sizes or lengths, stock or price rows, shape, centre-stone settings or carat options). Continue?";
+      if (!window.confirm(message)) return false;
+    }
+    const nextVariants = variantsForCategorySwitch(category, next, variants);
+    setCategory(next);
+    setVariants(nextVariants);
+    if (!nextRules.allowedStyles.includes(style)) setStyle(nextRules.allowedStyles[0]);
+    if (!nextRules.allowsSetting) {
+      setIsSetting(false);
+      setSettingShapes([]);
+    }
+    if (!nextRules.allowsStoneBuilder) {
+      setShape("");
+      setOptionGroups((prev) =>
+        prev.map((group) => (group.kind === "CARAT" ? { ...group, enabled: false } : group))
+      );
+    }
+    return true;
   }
 
   function updateImage(index: number, patch: Partial<ImageForm>) {
@@ -434,8 +554,11 @@ export function AdminProductFormPage() {
     }
     if (!description.trim()) return "Description is required.";
     const unfinished = detailBoxes.findIndex((box) => !box.title.trim() || !box.text.trim());
-    if (isSetting && settingShapes.length === 0) {
+    if (isSetting && rules.allowsSetting && settingShapes.length === 0) {
       return "Choose at least one stone shape that fits this setting.";
+    }
+    if (!rules.allowedStyles.includes(style)) {
+      return `Choose a style that fits ${rules.name}.`;
     }
     if (unfinished >= 0) return `Box ${unfinished + 1} needs a title and text, or remove it.`;
     if (!/^\d+(\.\d{1,2})?$/.test(basePrice.trim())) {
@@ -459,26 +582,52 @@ export function AdminProductFormPage() {
     if (!/^\d{1,4}(\.\d{1,2})?$/.test(weightGrams.trim()) || Number(weightGrams) <= 0) {
       return "Weight must be a positive number with up to 2 decimals.";
     }
-    if (variants.length === 0) return "At least one size is required.";
+    if (variants.length === 0) {
+      return rules.sizeType === "NONE" ? "Stock details are required." : "At least one size is required.";
+    }
 
-    for (const v of variants) {
-      const size = v.ringSize.trim() || "?";
-      if (!/^\d{1,2}(?:\.\d)?$/.test(v.ringSize.trim())) {
-        return "Enter a valid ring size for every row.";
+    const suffixFor = (value: string): string => {
+      if (rules.sizeType === "CHAIN_LENGTH") return ` for chain length ${value} in`;
+      if (rules.sizeType === "NONE") return "";
+      return ` for size ${value || "?"}`;
+    };
+
+    if (rules.sizeType === "NONE") {
+      if (variants.length !== 1 || variants[0].ringSize.trim() !== ONE_SIZE) {
+        return "Earrings use a single stock row.";
       }
-      if (!/^\d+$/.test(v.stock.trim())) {
-        return `Stock for size ${size} must be a whole number of zero or more.`;
-      }
-      if (!/^[A-Za-z0-9._-]+$/.test(v.sku.trim())) {
-        return `Enter a valid SKU for size ${size}.`;
-      }
-      if (!/^-?\d+(\.\d{1,2})?$/.test(v.priceAdjustment.trim())) {
-        return `Price adjustment for size ${size} must be a dollar amount, e.g. -5.00.`;
+    }
+    if (rules.sizeType === "CHAIN_LENGTH") {
+      const values = variants.map((v) => v.ringSize.trim());
+      if (
+        values.length !== CHAIN_LENGTHS.length ||
+        CHAIN_LENGTHS.some((length) => !values.includes(length))
+      ) {
+        return "Necklaces need a stock row for each chain length from 16 to 24 in.";
       }
     }
 
-    const sizes = variants.map((v) => v.ringSize.trim());
-    if (new Set(sizes).size !== sizes.length) return "Ring sizes must be unique.";
+    for (const v of variants) {
+      const value = v.ringSize.trim();
+      const suffix = suffixFor(value);
+      if (rules.sizeType === "RING" && !/^\d{1,2}(?:\.\d)?$/.test(value)) {
+        return "Enter a valid ring size for every row.";
+      }
+      if (!/^\d+$/.test(v.stock.trim())) {
+        return `Stock${suffix} must be a whole number of zero or more.`;
+      }
+      if (!/^[A-Za-z0-9._-]+$/.test(v.sku.trim())) {
+        return `Enter a valid SKU${suffix}.`;
+      }
+      if (!/^-?\d+(\.\d{1,2})?$/.test(v.priceAdjustment.trim())) {
+        return `Price adjustment${suffix} must be a dollar amount, e.g. -5.00.`;
+      }
+    }
+
+    if (rules.sizeType === "RING") {
+      const sizes = variants.map((v) => v.ringSize.trim());
+      if (new Set(sizes).size !== sizes.length) return "Ring sizes must be unique.";
+    }
 
     if (!/^\d+$/.test(dispatchDays.trim())) {
       return "Ships in (business days) must be a whole number from 1 to 90.";
@@ -503,8 +652,12 @@ export function AdminProductFormPage() {
       }
     }
 
-    if (pairIds.length > 4) return "Choose up to 4 rings to pair with this ring.";
-    if (id && pairIds.includes(Number(id))) return "A ring cannot be paired with itself.";
+    if (pairIds.length > 4) {
+      return `Choose up to 4 ${rules.itemNounPlural} to pair with this ${rules.itemNoun}.`;
+    }
+    if (id && pairIds.includes(Number(id))) {
+      return `A ${rules.itemNoun} cannot be paired with itself.`;
+    }
 
     return null;
   }
@@ -525,6 +678,7 @@ export function AdminProductFormPage() {
     setFormError(null);
     try {
       const payload = {
+        categorySlug: category,
         name: name.trim(),
         slug: slug.trim(),
         description: description.trim(),
@@ -620,6 +774,29 @@ export function AdminProductFormPage() {
       <form onSubmit={onSubmit} className="mt-8 min-w-0 space-y-10">
         <fieldset className="min-w-0 space-y-5">
           <legend className="font-serif text-2xl text-midnight">Details</legend>
+          <div className="sm:max-w-xs">
+            <label htmlFor="product-category" className={labelClass}>Category</label>
+            <select
+              id="product-category"
+              value={category}
+              onChange={(e) => {
+                const next = e.target.value;
+                if (!isCategorySlug(next)) return;
+                if (!changeCategory(next)) e.target.value = category;
+              }}
+              className={inputClass}
+            >
+              {CATEGORY_SLUGS.map((slug) => (
+                <option key={slug} value={slug}>
+                  {CATEGORY_RULES[slug].name}
+                </option>
+              ))}
+            </select>
+            <p className="mt-1 text-xs text-stone">
+              Products appear on this category&apos;s page in the shop. A product that appears in
+              an order cannot change category.
+            </p>
+          </div>
           <div>
             <label htmlFor="product-name" className={labelClass}>Name</label>
             <input id="product-name" type="text" value={name} onChange={(e) => setName(e.target.value)} className={inputClass} />
@@ -700,24 +877,26 @@ export function AdminProductFormPage() {
             <div>
               <label htmlFor="product-style" className={labelClass}>Style</label>
               <select id="product-style" value={style} onChange={(e) => setStyle(e.target.value)} className={inputClass}>
-                {STYLE_OPTIONS.map((o) => (
+                {STYLE_OPTIONS.filter((o) => rules.allowedStyles.includes(o.value)).map((o) => (
                   <option key={o.value} value={o.value}>{o.label}</option>
                 ))}
               </select>
             </div>
           </div>
-          <div className="sm:max-w-xs">
-            <label htmlFor="product-shape" className={labelClass}>Shape (optional)</label>
-            <select id="product-shape" value={shape} onChange={(e) => setShape(e.target.value)} className={inputClass}>
-              <option value="">Not specified</option>
-              {SHAPE_OPTIONS.map((o) => (
-                <option key={o.value} value={o.value}>{o.label}</option>
-              ))}
-            </select>
-            <p className="mt-1 text-xs text-stone">
-              Diamond cut shown on ring cards, filters and the product page. Leave blank if unknown.
-            </p>
-          </div>
+          {rules.allowsStoneBuilder ? (
+            <div className="sm:max-w-xs">
+              <label htmlFor="product-shape" className={labelClass}>Shape (optional)</label>
+              <select id="product-shape" value={shape} onChange={(e) => setShape(e.target.value)} className={inputClass}>
+                <option value="">Not specified</option>
+                {SHAPE_OPTIONS.map((o) => (
+                  <option key={o.value} value={o.value}>{o.label}</option>
+                ))}
+              </select>
+              <p className="mt-1 text-xs text-stone">
+                Diamond cut shown on ring cards, filters and the product page. Leave blank if unknown.
+              </p>
+            </div>
+          ) : null}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
             <div>
               <label htmlFor="product-weight" className={labelClass}>Weight (g)</label>
@@ -767,6 +946,7 @@ export function AdminProductFormPage() {
           </div>
         </fieldset>
 
+        {rules.allowsSetting ? (
         <fieldset className="min-w-0 border-t border-line pt-8">
           <legend className="font-serif text-2xl text-midnight px-2">Centre stone</legend>
           <div className="mt-4 space-y-4">
@@ -819,102 +999,240 @@ export function AdminProductFormPage() {
             ) : null}
           </div>
         </fieldset>
+        ) : null}
 
         <fieldset className="min-w-0 border-t border-line pt-8">
-          <legend className="font-serif text-2xl text-midnight px-2">Sizes, stock, SKU &amp; price</legend>
+          <legend className="font-serif text-2xl text-midnight px-2">
+            {rules.sizeType === "RING"
+              ? "Sizes, stock, SKU & price"
+              : rules.sizeType === "CHAIN_LENGTH"
+                ? "Chain lengths, stock, SKU & price"
+                : "Stock, SKU & price"}
+          </legend>
           <div className="mt-4 min-w-0">
-            <div
-              className="hidden border-b border-line bg-paper px-3 py-3 text-sm font-medium text-midnight md:grid md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:gap-3"
-              aria-hidden="true"
-            >
-              <span>Ring size</span>
-              <span>Stock</span>
-              <span>SKU</span>
-              <span>Price adjustment (USD)</span>
-              <span>Actions</span>
-            </div>
-            <div className="divide-y divide-line border border-line md:border-t-0">
-              {variants.map((v, index) => (
+            {rules.sizeType === "RING" ? (
+              <>
                 <div
-                  key={v.id ?? `new-${index}`}
-                  className="grid grid-cols-2 gap-3 px-4 py-4 md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:items-end md:gap-3 md:px-3 md:py-3"
+                  className="hidden border-b border-line bg-paper px-3 py-3 text-sm font-medium text-midnight md:grid md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:gap-3"
+                  aria-hidden="true"
                 >
-                  <div className="min-w-0">
-                    <label htmlFor={`variant-size-${index}`} className={cellLabelClass}>
-                      Ring size
-                    </label>
-                    <input
-                      id={`variant-size-${index}`}
-                      type="text"
-                      inputMode="decimal"
-                      value={v.ringSize}
-                      onChange={(e) => updateVariant(index, { ringSize: e.target.value })}
-                      className={cellInputClass}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <label htmlFor={`variant-stock-${index}`} className={cellLabelClass}>
-                      Stock
-                    </label>
-                    <input
-                      id={`variant-stock-${index}`}
-                      type="text"
-                      inputMode="numeric"
-                      value={v.stock}
-                      onChange={(e) => updateVariant(index, { stock: e.target.value })}
-                      className={cellInputClass}
-                    />
-                  </div>
-                  <div className="col-span-2 min-w-0 md:col-span-1">
-                    <label htmlFor={`variant-sku-${index}`} className={cellLabelClass}>
-                      SKU
-                    </label>
-                    <input
-                      id={`variant-sku-${index}`}
-                      type="text"
-                      value={v.sku}
-                      onChange={(e) => updateVariant(index, { sku: e.target.value })}
-                      placeholder="e.g. JER-RING-ABC-5"
-                      className={cellInputClass}
-                    />
-                  </div>
-                  <div className="min-w-0">
-                    <label htmlFor={`variant-adjustment-${index}`} className={cellLabelClass}>
-                      Price adjustment (USD)
-                    </label>
-                    <input
-                      id={`variant-adjustment-${index}`}
-                      type="text"
-                      inputMode="decimal"
-                      value={v.priceAdjustment}
-                      onChange={(e) => updateVariant(index, { priceAdjustment: e.target.value })}
-                      placeholder="0.00"
-                      className={cellInputClass}
-                    />
-                  </div>
-                  <div className="flex items-end md:pb-2">
-                    {v.id === undefined && (
-                      <button
-                        type="button"
-                        onClick={() => removeVariant(index)}
-                        className="text-xs text-danger underline underline-offset-4 md:text-sm"
-                      >
-                        Remove
-                      </button>
-                    )}
-                  </div>
+                  <span>Ring size</span>
+                  <span>Stock</span>
+                  <span>SKU</span>
+                  <span>Price adjustment (USD)</span>
+                  <span>Actions</span>
                 </div>
-              ))}
-            </div>
+                <div className="divide-y divide-line border border-line md:border-t-0">
+                  {variants.map((v, index) => (
+                    <div
+                      key={v.id ?? `new-${index}`}
+                      className="grid grid-cols-2 gap-3 px-4 py-4 md:grid-cols-[5.5rem_5.5rem_minmax(8rem,1fr)_9rem_6rem] md:items-end md:gap-3 md:px-3 md:py-3"
+                    >
+                      <div className="min-w-0">
+                        <label htmlFor={`variant-size-${index}`} className={cellLabelClass}>
+                          Ring size
+                        </label>
+                        <input
+                          id={`variant-size-${index}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={v.ringSize}
+                          onChange={(e) => updateVariant(index, { ringSize: e.target.value })}
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`variant-stock-${index}`} className={cellLabelClass}>
+                          Stock
+                        </label>
+                        <input
+                          id={`variant-stock-${index}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={v.stock}
+                          onChange={(e) => updateVariant(index, { stock: e.target.value })}
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="col-span-2 min-w-0 md:col-span-1">
+                        <label htmlFor={`variant-sku-${index}`} className={cellLabelClass}>
+                          SKU
+                        </label>
+                        <input
+                          id={`variant-sku-${index}`}
+                          type="text"
+                          value={v.sku}
+                          onChange={(e) => updateVariant(index, { sku: e.target.value })}
+                          placeholder="e.g. JER-RING-ABC-5"
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`variant-adjustment-${index}`} className={cellLabelClass}>
+                          Price adjustment (USD)
+                        </label>
+                        <input
+                          id={`variant-adjustment-${index}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={v.priceAdjustment}
+                          onChange={(e) => updateVariant(index, { priceAdjustment: e.target.value })}
+                          placeholder="0.00"
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="flex items-end md:pb-2">
+                        {v.id === undefined && (
+                          <button
+                            type="button"
+                            onClick={() => removeVariant(index)}
+                            className="text-xs text-danger underline underline-offset-4 md:text-sm"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : rules.sizeType === "CHAIN_LENGTH" ? (
+              <>
+                <div
+                  className="hidden border-b border-line bg-paper px-3 py-3 text-sm font-medium text-midnight md:grid md:grid-cols-[6rem_5.5rem_minmax(8rem,1fr)_9rem] md:gap-3"
+                  aria-hidden="true"
+                >
+                  <span>Chain length</span>
+                  <span>Stock</span>
+                  <span>SKU</span>
+                  <span>Price adjustment (USD)</span>
+                </div>
+                <div className="divide-y divide-line border border-line md:border-t-0">
+                  {variants.map((v, index) => (
+                    <div
+                      key={v.ringSize}
+                      className="grid grid-cols-2 gap-3 px-4 py-4 md:grid-cols-[6rem_5.5rem_minmax(8rem,1fr)_9rem] md:items-end md:gap-3 md:px-3 md:py-3"
+                    >
+                      <div className="flex min-w-0 flex-col justify-end">
+                        <span className={`${cellLabelClass} md:sr-only`}>Chain length</span>
+                        <span className="py-2 text-sm text-midnight">{v.ringSize} in</span>
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`variant-stock-${index}`} className={cellLabelClass}>
+                          Stock
+                        </label>
+                        <input
+                          id={`variant-stock-${index}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={v.stock}
+                          onChange={(e) => updateVariant(index, { stock: e.target.value })}
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="col-span-2 min-w-0 md:col-span-1">
+                        <label htmlFor={`variant-sku-${index}`} className={cellLabelClass}>
+                          SKU
+                        </label>
+                        <input
+                          id={`variant-sku-${index}`}
+                          type="text"
+                          value={v.sku}
+                          onChange={(e) => updateVariant(index, { sku: e.target.value })}
+                          placeholder={`e.g. JER-NK-${v.ringSize}`}
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`variant-adjustment-${index}`} className={cellLabelClass}>
+                          Price adjustment (USD)
+                        </label>
+                        <input
+                          id={`variant-adjustment-${index}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={v.priceAdjustment}
+                          onChange={(e) => updateVariant(index, { priceAdjustment: e.target.value })}
+                          placeholder="0.00"
+                          className={cellInputClass}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            ) : (
+              <>
+                <div
+                  className="hidden border-b border-line bg-paper px-3 py-3 text-sm font-medium text-midnight md:grid md:grid-cols-[5.5rem_minmax(8rem,1fr)_9rem] md:gap-3"
+                  aria-hidden="true"
+                >
+                  <span>Stock</span>
+                  <span>SKU</span>
+                  <span>Price adjustment (USD)</span>
+                </div>
+                <div className="divide-y divide-line border border-line md:border-t-0">
+                  {variants.map((v, index) => (
+                    <div
+                      key={v.ringSize}
+                      className="grid grid-cols-2 gap-3 px-4 py-4 md:grid-cols-[5.5rem_minmax(8rem,1fr)_9rem] md:items-end md:gap-3 md:px-3 md:py-3"
+                    >
+                      <div className="min-w-0">
+                        <label htmlFor={`variant-stock-${index}`} className={cellLabelClass}>
+                          Stock
+                        </label>
+                        <input
+                          id={`variant-stock-${index}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={v.stock}
+                          onChange={(e) => updateVariant(index, { stock: e.target.value })}
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="col-span-2 min-w-0 md:col-span-1">
+                        <label htmlFor={`variant-sku-${index}`} className={cellLabelClass}>
+                          SKU
+                        </label>
+                        <input
+                          id={`variant-sku-${index}`}
+                          type="text"
+                          value={v.sku}
+                          onChange={(e) => updateVariant(index, { sku: e.target.value })}
+                          placeholder="e.g. JER-ER-001"
+                          className={cellInputClass}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <label htmlFor={`variant-adjustment-${index}`} className={cellLabelClass}>
+                          Price adjustment (USD)
+                        </label>
+                        <input
+                          id={`variant-adjustment-${index}`}
+                          type="text"
+                          inputMode="decimal"
+                          value={v.priceAdjustment}
+                          onChange={(e) => updateVariant(index, { priceAdjustment: e.target.value })}
+                          placeholder="0.00"
+                          className={cellInputClass}
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-4">
-            <button
-              type="button"
-              onClick={addVariant}
-              className="px-4 py-2 text-sm border border-midnight text-midnight hover:bg-paper"
-            >
-              Add size
-            </button>
+            {rules.sizeType === "RING" ? (
+              <button
+                type="button"
+                onClick={addVariant}
+                className="px-4 py-2 text-sm border border-midnight text-midnight hover:bg-paper"
+              >
+                Add size
+              </button>
+            ) : null}
             <p className="text-xs text-stone">Price adjustments may be negative. Final price = base price + adjustment.</p>
           </div>
         </fieldset>
@@ -922,12 +1240,15 @@ export function AdminProductFormPage() {
         <fieldset className="min-w-0 border-t border-line pt-8">
           <legend className="font-serif text-2xl text-midnight px-2">Product options (optional)</legend>
           <p className="mt-3 text-xs text-stone">
-            Let customers choose metal colour, purity or carat on the product page. Leave a group off
-            for products without options. Price adjustments are in USD, may be negative, and are added
-            to the base price and size adjustment.
+            Let customers choose{" "}
+            {rules.allowsStoneBuilder ? "metal colour, purity or carat" : "metal colour or purity"} on
+            the product page. Leave a group off for products without options. Price adjustments are
+            in USD, may be negative, and are added to the base price and any variant adjustment.
           </p>
           <div className="mt-4 space-y-4">
-            {optionGroups.map((group) => (
+            {optionGroups
+              .filter((group) => group.kind !== "CARAT" || rules.allowsStoneBuilder)
+              .map((group) => (
               <div key={group.kind} className="border border-line bg-white p-4">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <label className="inline-flex min-h-[44px] items-center gap-2 text-sm font-medium text-midnight">
@@ -1001,15 +1322,16 @@ export function AdminProductFormPage() {
         <fieldset className="min-w-0 border-t border-line pt-8">
           <legend className="font-serif text-2xl text-midnight px-2">Pairs well with (optional)</legend>
           <p className="mt-3 text-xs leading-6 text-stone">
-            Choose up to 4 other active rings for the &ldquo;Pair it with&rdquo; row on this ring&apos;s page.
-            Leave none selected to fall back automatically to active BAND or STACKABLE rings in the same metal.
+            Choose up to 4 other active pieces for the &ldquo;Pair it with&rdquo; row on this{" "}
+            {rules.itemNoun}&apos;s page. Leave none selected to use the automatic suggestion of
+            active pieces in the same metal.
           </p>
           {pairingsLoading ? (
-            <p className="mt-4 text-sm text-stone">Loading active rings…</p>
+            <p className="mt-4 text-sm text-stone">Loading active products…</p>
           ) : pairingsError ? (
             <p className="mt-4 text-sm text-danger" role="alert">{pairingsError}</p>
           ) : pairingOptions.length === 0 ? (
-            <p className="mt-4 text-sm text-stone">No other active rings are available to pair.</p>
+            <p className="mt-4 text-sm text-stone">No other active products are available to pair.</p>
           ) : (
             <>
               <div className="mt-4 max-h-80 overflow-y-auto border border-line bg-white">
@@ -1040,7 +1362,7 @@ export function AdminProductFormPage() {
                 })}
               </div>
               <p className="mt-2 text-xs text-stone" role="status">
-                {pairIds.length} of 4 selected. Rings appear in the order you select them.
+                {pairIds.length} of 4 selected. Pieces appear in the order you select them.
               </p>
             </>
           )}
@@ -1217,8 +1539,8 @@ export function AdminProductFormPage() {
                 className="mt-3 block w-full text-sm text-midnight file:mr-4 file:min-h-[44px] file:border file:border-line file:bg-white file:px-4 file:text-midnight"
               />
               <p className="mt-2 text-xs text-stone">
-                JPG, PNG or WebP up to 5 MB. Shown on ring cards when &ldquo;On-hand view&rdquo; is
-                on; cards fall back to the main image when this is empty.
+                JPG, PNG or WebP up to 5 MB. Shown on product cards when &ldquo;On-hand view&rdquo;
+                is on; cards fall back to the main image when this is empty.
               </p>
               {onHandUploading && (
                 <p className="mt-2 text-sm text-midnight" role="status">
@@ -1240,7 +1562,7 @@ export function AdminProductFormPage() {
                   emptyText="No video uploaded yet."
                 />
                 <p className="mt-2 text-xs text-stone">
-                  A short MP4 of the ring turning once. Customers can drag it to turn the ring.
+                  A short MP4 of the piece turning once. Customers can drag it to turn the piece.
                 </p>
               </div>
             </div>
@@ -1262,7 +1584,7 @@ export function AdminProductFormPage() {
                   ))}
                 </select>
                 <p className="mt-1 text-xs text-stone">
-                  Optional small outlined label on ring cards.
+                  Optional small outlined label on product cards.
                 </p>
               </div>
               <div>

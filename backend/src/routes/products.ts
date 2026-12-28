@@ -90,6 +90,7 @@ productsRouter.get("/suggest", async (req, res, next) => {
         basePrice: true,
         isSetting: true,
         shape: true,
+        category: { select: { slug: true, sizeType: true } },
         images: { orderBy: { sortOrder: "asc" }, take: 1, select: { url: true } },
       },
     });
@@ -99,8 +100,15 @@ productsRouter.get("/suggest", async (req, res, next) => {
       rings: ids.flatMap((id) => {
         const ring = byId.get(id);
         if (!ring) return [];
-        const { images, ...rest } = ring;
-        return [{ ...rest, imageUrl: images[0]?.url ?? null }];
+        const { images, category, ...rest } = ring;
+        return [
+          {
+            ...rest,
+            categorySlug: category.slug,
+            sizeType: category.sizeType,
+            imageUrl: images[0]?.url ?? null,
+          },
+        ];
       }),
       total: found.length,
     });
@@ -163,11 +171,12 @@ productsRouter.get("/:slug", async (req, res, next) => {
     });
 
     let pairsWith = explicitPairings.map((pairing) => pairing.pairedProduct);
-    if (pairsWith.length === 0) {
+    if (pairsWith.length === 0 && (product.category.slug === "rings" || product.category.slug === "wedding-rings")) {
       pairsWith = await prisma.product.findMany({
         where: {
           isActive: true,
           id: { not: product.id },
+          category: { slug: product.category.slug },
           metal: product.metal,
           style: { in: [Style.BAND, Style.STACKABLE] },
         },

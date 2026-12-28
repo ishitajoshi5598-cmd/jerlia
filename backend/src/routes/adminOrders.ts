@@ -36,6 +36,7 @@ import {
 } from "../lib/fulfillmentState";
 import { performFulfillmentTransition, recordOrderRefund } from "../lib/fulfillmentService";
 import { confirmRingSize } from "../lib/ringSizeConfirmation";
+import { describeSize, rulesForSizeType } from "../lib/categories";
 import { orderPhotoSelect } from "../lib/orderPhotos";
 import { adminActionRateLimiter } from "../lib/adminActionRateLimit";
 import { z } from "zod";
@@ -143,6 +144,7 @@ const orderDetailSelect = {
       id: true,
       productName: true,
       hsCode: true,
+      sizeType: true,
       ringSize: true,
       unitPriceCents: true,
       quantity: true,
@@ -156,6 +158,7 @@ const orderDetailSelect = {
           stone: true,
           metal: true,
           purity: true,
+          category: { select: { slug: true } },
           variants: { select: { id: true, ringSize: true, stock: true } },
         },
       },
@@ -438,7 +441,7 @@ function renderInvoiceHtml(
           <tr>
             <td>${escapeHtml(item.productName)}${detailsHtml}</td>
             <td>${escapeHtml(item.hsCode)}</td>
-            <td>${escapeHtml(item.ringSize)}</td>
+            <td>${escapeHtml(describeSize(item.sizeType, item.ringSize) ?? "")}</td>
             <td class="num">${item.quantity}</td>
             <td class="num">${formatCents(item.unitPriceCents)}</td>
             <td class="num">${formatCents(item.lineTotalCents)}</td>
@@ -604,6 +607,12 @@ async function buildAdminOrderDetail(order: OrderDetailRow) {
 
   return {
     ...orderResponse,
+    items: order.items.map((item) => ({
+      ...item,
+      categorySlug: item.product.category.slug,
+      sizeLabel: rulesForSizeType(item.sizeType).sizeLabel,
+      sizeText: describeSize(item.sizeType, item.ringSize),
+    })),
     allowedNextStatuses: allowedNextStatuses(order),
     allowedFulfillmentTransitions: order.fulfillmentStatus
       ? allowedFulfillmentTransitions(order.fulfillmentStatus, {

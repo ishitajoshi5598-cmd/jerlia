@@ -12,6 +12,8 @@ import { EmptyState } from "../components/EmptyState";
 import { LineFigure } from "../components/graphics/LineFigure";
 import { Crumbs } from "../components/Crumbs";
 import { ShapeRow } from "../components/ShapeRow";
+import { CategoryDrawing } from "../components/CategoryDrawing";
+import { LinkButton } from "../components/LinkButton";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { formatPriceCents } from "../lib/format";
@@ -34,6 +36,13 @@ import {
   metalSwatchBackground,
   type SortValue,
 } from "../lib/catalog";
+import {
+  CATEGORY_RULES,
+  CHAIN_LENGTHS,
+  categorySupportsFilter,
+  type CategoryRules,
+  type CategorySlug,
+} from "../lib/categories";
 import { productMatchesCarat, productMatchesMetal } from "../lib/productFilterRules";
 import { setOnHandView, useOnHandView } from "../lib/onHandPreference";
 import { useBuildParts } from "../lib/useBuildParts";
@@ -55,6 +64,7 @@ type FiltersState = {
   stone: string;
   shape: string;
   style: string;
+  /** US ring size for rings and wedding rings; chain length in inches for necklaces. */
   size: string;
   madeToOrder: string;
   sort: SortValue;
@@ -80,26 +90,34 @@ const DEFAULT_FILTERS: FiltersState = {
 
 const PAGE_SIZE = 12;
 
-/** Title shown in the rings banner and updated from the active URL filters. */
-function ringsBannerTitle(filters: {
-  setting: string;
-  shape: string;
-  style: string;
-  stone: string;
-  metal: string;
-  carat: string;
-}): string {
-  if (filters.setting) {
-    return filters.shape
-      ? `Select your ${labelForShape(filters.shape).toLowerCase()} setting`
-      : "Select your setting";
+/** Title shown in the category banner and updated from the active URL filters. */
+function categoryBannerTitle(
+  rules: CategoryRules,
+  filters: {
+    setting: string;
+    shape: string;
+    style: string;
+    stone: string;
+    metal: string;
+    carat: string;
+  },
+): string {
+  if (rules.slug === "rings") {
+    if (filters.setting) {
+      return filters.shape
+        ? `Select your ${labelForShape(filters.shape).toLowerCase()} setting`
+        : "Select your setting";
+    }
+    if (filters.shape) return `${labelForShape(filters.shape)} rings`;
+    if (filters.style) return `${labelForStyle(filters.style)} rings`;
+    if (filters.stone) return `${labelForStone(filters.stone)} rings`;
+    if (filters.metal) return `${labelForMetal(filters.metal)} rings`;
+    if (filters.carat) return `${parseCarat(filters.carat)} carat rings`;
+    return "Rings";
   }
-  if (filters.shape) return `${labelForShape(filters.shape)} rings`;
-  if (filters.style) return `${labelForStyle(filters.style)} rings`;
-  if (filters.stone) return `${labelForStone(filters.stone)} rings`;
-  if (filters.metal) return `${labelForMetal(filters.metal)} rings`;
-  if (filters.carat) return `${parseCarat(filters.carat)} carat rings`;
-  return "Rings";
+  if (filters.style) return `${labelForStyle(filters.style)} ${rules.itemNounPlural}`;
+  if (filters.metal) return `${labelForMetal(filters.metal)} ${rules.itemNounPlural}`;
+  return rules.name;
 }
 
 function parsePositiveInt(value: string | null): number | null {
@@ -133,8 +151,14 @@ function formatWholeDollars(value: number): string {
   return `$${value.toLocaleString("en-US")}`;
 }
 
-function buildProductsUrl(filters: FiltersState, page: number, limit: number): string {
+function buildProductsUrl(
+  filters: FiltersState,
+  page: number,
+  limit: number,
+  category: CategorySlug,
+): string {
   const q = new URLSearchParams();
+  q.set("category", category);
   q.set("limit", String(limit));
   q.set("page", String(page));
   q.set("sort", filters.sort);
@@ -162,24 +186,28 @@ function hasActiveFilterValue(filters: FiltersState): boolean {
 
 type FilterPanelProps = {
   idPrefix: string;
+  category: CategorySlug;
   value: FiltersState;
   onChange: (patch: Partial<FiltersState>) => void;
   onClearAll: () => void;
   availableMetals: readonly { value: string; label: string }[];
   availableCarats: readonly string[];
   availableShapes: readonly { value: string; label: string }[];
+  availableStyles: readonly { value: string; label: string }[];
   priceBounds: { min: number; max: number };
   hasActiveFilters: boolean;
 };
 
 function FilterPanel({
   idPrefix,
+  category,
   value,
   onChange,
   onClearAll,
   availableMetals,
   availableCarats,
   availableShapes,
+  availableStyles,
   priceBounds,
   hasActiveFilters,
 }: FilterPanelProps) {
@@ -192,6 +220,11 @@ function FilterPanel({
     setMaxInput(value.maxPrice);
     setPriceError(null);
   }, [value.minPrice, value.maxPrice]);
+
+  const showShape = categorySupportsFilter(category, "shape");
+  const showCarat = categorySupportsFilter(category, "carat");
+  const showRingSize = category === "rings" || category === "wedding-rings";
+  const showChainLength = category === "necklaces";
 
   const boundMin = priceBounds.min;
   const boundMax = priceBounds.max;
@@ -247,7 +280,7 @@ function FilterPanel({
 
   return (
     <div className="space-y-7">
-      {availableShapes.length > 0 ? (
+      {showShape && availableShapes.length > 0 ? (
         <div>
           <p className="label">Shape</p>
           <div className="mt-2 grid grid-cols-3 gap-1.5" role="group" aria-label="Shape">
@@ -317,7 +350,7 @@ function FilterPanel({
         </div>
       </div>
 
-      {availableCarats.length > 0 ? (
+      {showCarat && availableCarats.length > 0 ? (
         <div>
           <p className="label">Carat</p>
           <div className="mt-2.5 flex flex-wrap gap-2" role="group" aria-label="Carat">
@@ -474,59 +507,90 @@ function FilterPanel({
         ) : null}
       </div>
 
-      <div>
-        <p className="label">Style</p>
-        <div className="mt-1.5">
-          {STYLE_OPTIONS.map((option) => {
-            const active = value.style === option.value;
-            return (
-              <button
-                key={option.value}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChange({ style: active ? "" : option.value })}
-                className={`flex min-h-[44px] w-full items-center gap-3 border-b border-line/70 text-left text-sm transition-colors last:border-b-0 ${
-                  active ? "font-medium text-midnight" : "text-stone hover:text-midnight"
-                }`}
-              >
-                <StyleIcon
-                  style={option.value}
-                  className={active ? "text-midnight" : "text-stone"}
-                />
-                <span>{option.label}</span>
-                {active ? (
-                  <span className="ml-auto h-1.5 w-1.5 rounded-full bg-blue" aria-hidden="true" />
-                ) : null}
-              </button>
-            );
-          })}
+      {availableStyles.length > 0 ? (
+        <div>
+          <p className="label">Style</p>
+          <div className="mt-1.5">
+            {availableStyles.map((option) => {
+              const active = value.style === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => onChange({ style: active ? "" : option.value })}
+                  className={`flex min-h-[44px] w-full items-center gap-3 border-b border-line/70 text-left text-sm transition-colors last:border-b-0 ${
+                    active ? "font-medium text-midnight" : "text-stone hover:text-midnight"
+                  }`}
+                >
+                  <StyleIcon
+                    style={option.value}
+                    className={active ? "text-midnight" : "text-stone"}
+                  />
+                  <span>{option.label}</span>
+                  {active ? (
+                    <span className="ml-auto h-1.5 w-1.5 rounded-full bg-blue" aria-hidden="true" />
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      ) : null}
 
-      <div>
-        <p className="label">Size</p>
-        <div className="mt-2.5 grid grid-cols-5 gap-1.5">
-          {SIZE_OPTIONS.map((sizeOption) => {
-            const active = value.size === sizeOption;
-            return (
-              <button
-                key={sizeOption}
-                type="button"
-                aria-pressed={active}
-                aria-label={`US ring size ${sizeOption}`}
-                onClick={() => onChange({ size: active ? "" : sizeOption })}
-                className={`inline-flex min-h-[44px] items-center justify-center border text-sm transition-colors ${
-                  active
-                    ? "border-blue bg-blue text-paper"
-                    : "border-field bg-paper text-midnight hover:border-blue"
-                }`}
-              >
-                {sizeOption}
-              </button>
-            );
-          })}
+      {showRingSize ? (
+        <div>
+          <p className="label">Size</p>
+          <div className="mt-2.5 grid grid-cols-5 gap-1.5">
+            {SIZE_OPTIONS.map((sizeOption) => {
+              const active = value.size === sizeOption;
+              return (
+                <button
+                  key={sizeOption}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`US ring size ${sizeOption}`}
+                  onClick={() => onChange({ size: active ? "" : sizeOption })}
+                  className={`inline-flex min-h-[44px] items-center justify-center border text-sm transition-colors ${
+                    active
+                      ? "border-blue bg-blue text-paper"
+                      : "border-field bg-paper text-midnight hover:border-blue"
+                  }`}
+                >
+                  {sizeOption}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      </div>
+      ) : null}
+
+      {showChainLength ? (
+        <div>
+          <p className="label">Chain length</p>
+          <div className="mt-2.5 grid grid-cols-5 gap-1.5" role="group" aria-label="Chain length">
+            {CHAIN_LENGTHS.map((lengthOption) => {
+              const active = value.size === lengthOption;
+              return (
+                <button
+                  key={lengthOption}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={`Chain length ${lengthOption} inches`}
+                  onClick={() => onChange({ size: active ? "" : lengthOption })}
+                  className={`inline-flex min-h-[44px] items-center justify-center border text-sm tabular-nums transition-colors ${
+                    active
+                      ? "border-blue bg-blue text-paper"
+                      : "border-field bg-paper text-midnight hover:border-blue"
+                  }`}
+                >
+                  {lengthOption} in
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
 
       <button
         type="button"
@@ -543,8 +607,23 @@ function FilterPanel({
 type GalleryCell =
   { kind: "product"; product: Product } | { kind: "tile"; tile: GalleryTileSetting; slot: number };
 
-export function RingsPage() {
-  useDocumentTitle("Rings | Jerlia", { canonicalPath: "/rings" });
+/**
+ * Shared listing page for every category. Rings keep their full filter set,
+ * setting builder row and style row; the other categories only offer the
+ * filters and words that make sense for their pieces.
+ */
+export function CategoryPage({ category }: { category: CategorySlug }) {
+  const rules = CATEGORY_RULES[category];
+  const isRings = category === "rings";
+  const supportsShape = categorySupportsFilter(category, "shape");
+  const supportsCarat = categorySupportsFilter(category, "carat");
+  const supportsRingSize = category === "rings" || category === "wedding-rings";
+  const supportsChainLength = category === "necklaces";
+  const allowedStyles = useMemo(
+    () => STYLE_OPTIONS.filter((option) => rules.allowedStyles.includes(option.value)),
+    [rules],
+  );
+
   const [params, setParams] = useSearchParams();
   const onHandView = useOnHandView();
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -560,26 +639,30 @@ export function RingsPage() {
   const sizeRaw = params.get("size") || "";
   const sortRaw = params.get("sort") || "";
   const caratRaw = params.get("carat") || "";
-  const carat = isCaratValue(caratRaw) ? caratRaw : "";
-  const setting = params.get("setting") === "true" ? "true" : "";
+  const carat = isRings && isCaratValue(caratRaw) ? caratRaw : "";
+  const setting = isRings && params.get("setting") === "true" ? "true" : "";
   const madeToOrderRaw = params.get("madeToOrder") || "";
   const madeToOrder = madeToOrderRaw === "true" || madeToOrderRaw === "false" ? madeToOrderRaw : "";
 
   const metal = METAL_OPTIONS.some((o) => o.value === metalRaw)
     ? (metalRaw as (typeof METAL_OPTIONS)[number]["value"])
     : "";
-  const stone = STONE_OPTIONS.some((o) => o.value === stoneRaw)
+  const stone = isRings && STONE_OPTIONS.some((o) => o.value === stoneRaw)
     ? (stoneRaw as (typeof STONE_OPTIONS)[number]["value"])
     : "";
-  const shape = SHAPE_OPTIONS.some((o) => o.value === shapeRaw)
+  const shape = supportsShape && SHAPE_OPTIONS.some((o) => o.value === shapeRaw)
     ? (shapeRaw as (typeof SHAPE_OPTIONS)[number]["value"])
     : "";
-  const style = STYLE_OPTIONS.some((o) => o.value === styleRaw)
-    ? (styleRaw as (typeof STYLE_OPTIONS)[number]["value"])
-    : "";
-  const size = SIZE_OPTIONS.some((o) => o === sizeRaw)
-    ? (sizeRaw as (typeof SIZE_OPTIONS)[number])
-    : "";
+  const style = allowedStyles.some((o) => o.value === styleRaw) ? styleRaw : "";
+  const size = supportsRingSize
+    ? SIZE_OPTIONS.some((o) => o === sizeRaw)
+      ? (sizeRaw as (typeof SIZE_OPTIONS)[number])
+      : ""
+    : supportsChainLength
+      ? CHAIN_LENGTHS.some((o) => o === sizeRaw)
+        ? sizeRaw
+        : ""
+      : "";
   const sort: SortValue = SORT_OPTIONS.some((o) => o.value === sortRaw)
     ? (sortRaw as SortValue)
     : "newest";
@@ -636,13 +719,17 @@ export function RingsPage() {
     setParams(new URLSearchParams(setting ? { setting } : {}));
   }, [setParams, setting]);
 
-  // Catalog facets (available metals and price bounds) come from active products.
+  // Catalog facets (available metals and price bounds) come from active products
+  // in this category.
   const [catalog, setCatalog] = useState<Product[]>([]);
   useEffect(() => {
     let cancelled = false;
+    setCatalog([]);
     (async () => {
       try {
-        const firstRes = await fetch(`${API_BASE}/api/products?limit=24&page=1&sort=newest`);
+        const firstRes = await fetch(
+          `${API_BASE}/api/products?category=${category}&limit=24&page=1&sort=newest`,
+        );
         if (!firstRes.ok) return;
         const firstJson = (await firstRes.json()) as ProductsResponse;
         const all: Product[] = Array.isArray(firstJson.items) ? [...firstJson.items] : [];
@@ -657,7 +744,7 @@ export function RingsPage() {
           const responses = await Promise.all(
             batch.map(async (pageNumber) => {
               const res = await fetch(
-                `${API_BASE}/api/products?limit=24&page=${pageNumber}&sort=newest`,
+                `${API_BASE}/api/products?category=${category}&limit=24&page=${pageNumber}&sort=newest`,
               );
               return res.ok ? ((await res.json()) as ProductsResponse) : null;
             }),
@@ -675,7 +762,7 @@ export function RingsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [category]);
 
   const availableMetals = useMemo(
     () =>
@@ -688,16 +775,20 @@ export function RingsPage() {
 
   const availableCarats = useMemo(
     () =>
-      CARAT_OPTIONS.filter((caratOption) =>
-        catalog.some((product) => productMatchesCarat(product, caratOption)),
-      ),
-    [catalog],
+      supportsCarat
+        ? CARAT_OPTIONS.filter((caratOption) =>
+            catalog.some((product) => productMatchesCarat(product, caratOption)),
+          )
+        : [],
+    [catalog, supportsCarat],
   );
 
   const availableShapes = useMemo(
     () =>
-      SHAPE_OPTIONS.filter((option) => catalog.some((product) => product.shape === option.value)),
-    [catalog],
+      supportsShape
+        ? SHAPE_OPTIONS.filter((option) => catalog.some((product) => product.shape === option.value))
+        : [],
+    [catalog, supportsShape],
   );
 
   const priceBounds = useMemo(() => {
@@ -710,27 +801,33 @@ export function RingsPage() {
 
   const build = useBuildParts();
 
-  // The styles and cuts that lead somewhere; all of them until we know.
+  // The styles that lead somewhere; all of the category's styles until we know.
   const stylesOnSale = useMemo(
     () =>
-      STYLE_OPTIONS.filter(
+      allowedStyles.filter(
         (option) => !catalog.length || catalog.some((ring) => ring.style === option.value),
       ),
-    [catalog],
+    [allowedStyles, catalog],
   );
   const settingShapes = useMemo(
     () =>
-      STONE_SHAPES.filter(
-        (value) =>
-          !catalog.length ||
-          catalog.some((ring) => ring.isSetting && shapesForSetting(ring).includes(value)),
-      ),
-    [catalog],
+      isRings
+        ? STONE_SHAPES.filter(
+            (value) =>
+              !catalog.length ||
+              catalog.some((ring) => ring.isSetting && shapesForSetting(ring).includes(value)),
+          )
+        : [],
+    [catalog, isRings],
   );
 
-  // Editorial gallery tiles from Admin > Home page.
+  // Editorial gallery tiles from Admin > Home page (rings listing only).
   const [galleryTiles, setGalleryTiles] = useState<GalleryTileSetting[]>([]);
   useEffect(() => {
+    if (!isRings) {
+      setGalleryTiles([]);
+      return;
+    }
     let cancelled = false;
     fetchHomeContent()
       .then((data) => {
@@ -757,13 +854,16 @@ export function RingsPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [isRings]);
 
   const [data, setData] = useState<ProductsResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const apiUrl = useMemo(() => buildProductsUrl(urlFilters, page, PAGE_SIZE), [urlFilters, page]);
+  const apiUrl = useMemo(
+    () => buildProductsUrl(urlFilters, page, PAGE_SIZE, category),
+    [urlFilters, page, category],
+  );
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -772,17 +872,17 @@ export function RingsPage() {
       const res = await fetch(apiUrl);
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.message || "Unable to load rings.");
+        throw new Error(body?.message || `Unable to load ${rules.itemNounPlural}.`);
       }
       const json = (await res.json()) as ProductsResponse;
       setData(json);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Unable to load rings.");
+      setError(e instanceof Error ? e.message : `Unable to load ${rules.itemNounPlural}.`);
       setData(null);
     } finally {
       setLoading(false);
     }
-  }, [apiUrl]);
+  }, [apiUrl, rules.itemNounPlural]);
 
   useEffect(() => {
     void load();
@@ -840,7 +940,9 @@ export function RingsPage() {
     const controller = new AbortController();
     const timer = window.setTimeout(async () => {
       try {
-        const res = await fetch(buildProductsUrl(draft, 1, 1), { signal: controller.signal });
+        const res = await fetch(buildProductsUrl(draft, 1, 1, category), {
+          signal: controller.signal,
+        });
         if (!res.ok) throw new Error("preview failed");
         const json = (await res.json()) as { total?: number };
         if (!controller.signal.aborted) {
@@ -854,7 +956,7 @@ export function RingsPage() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [filtersOpen, draft]);
+  }, [filtersOpen, draft, category]);
 
   // Mobile filters panel: focus on open, trap focus while open, restore focus on close.
   useEffect(() => {
@@ -949,7 +1051,7 @@ export function RingsPage() {
   if (size) {
     activeFilters.push({
       key: "size",
-      label: `Size: US ${size}`,
+      label: supportsChainLength ? `${rules.sizeLabel}: ${size} in` : `Size: US ${size}`,
       onRemove: () => updateParams({ size: null }),
     });
   }
@@ -982,12 +1084,22 @@ export function RingsPage() {
   const displayPage = Math.min(page, totalPages);
   const pageOutOfRange = !!data && !loading && page > totalPages;
 
+  // A category with nothing in it yet gets its own gentle message and noindex,
+  // never sample products.
+  const categoryEmpty =
+    !loading && !error && !pageOutOfRange && items.length === 0 && !hasActiveFilterValue(urlFilters);
+
+  useDocumentTitle(`${rules.name} | Jerlia`, {
+    canonicalPath: rules.path,
+    noindex: categoryEmpty,
+  });
+
   const gridCells = useMemo<GalleryCell[]>(() => {
     const cells: GalleryCell[] = [];
     items.forEach((product, index) => {
       cells.push({ kind: "product", product });
       const position = index + 1;
-      if (position % 9 === 0 && galleryTiles.length > 0 && !setting) {
+      if (isRings && position % 9 === 0 && galleryTiles.length > 0 && !setting) {
         const slot = Math.floor(position / 9) - 1;
         cells.push({
           kind: "tile",
@@ -997,7 +1109,7 @@ export function RingsPage() {
       }
     });
     return cells;
-  }, [items, galleryTiles, setting]);
+  }, [items, galleryTiles, setting, isRings]);
 
   const applyButtonCount = previewCount ?? total;
 
@@ -1008,9 +1120,8 @@ export function RingsPage() {
     options: readonly { value: string; label: string }[];
   }[] = [
     { key: "metal", label: "Metal", value: metal, options: availableMetals },
-    ...(setting
-      ? []
-      : [
+    ...(isRings && !setting
+      ? [
           { key: "shape" as const, label: "Shape", value: shape, options: availableShapes },
           {
             key: "carat" as const,
@@ -1019,30 +1130,34 @@ export function RingsPage() {
             options: availableCarats.map((value) => ({ value, label: value })),
           },
           { key: "stone" as const, label: "Stone", value: stone, options: STONE_OPTIONS },
-        ]),
+        ]
+      : []),
   ];
+
+  const noun = setting ? "setting" : rules.itemNoun;
+  const nounPlural = setting ? "settings" : rules.itemNounPlural;
 
   return (
     <Layout hideBackLink>
       <main className="pb-16">
         <div className="container-page pt-2">
-          <Crumbs trail={[]} here={setting ? "Settings" : "Rings"} />
-          <BuildSteps current={0} parts={build} />
+          <Crumbs trail={[]} here={setting ? "Settings" : rules.name} />
+          {isRings ? <BuildSteps current={0} parts={build} /> : null}
           <div className="mx-auto mt-8 max-w-2xl text-center">
             <h1
               id="rings-heading"
               className="font-display text-[32px] leading-[1.08] text-midnight md:text-[44px]"
             >
-              {ringsBannerTitle(urlFilters)}
+              {categoryBannerTitle(rules, urlFilters)}
             </h1>
             <p className="mt-2 text-[15px] leading-6 text-stone md:text-base">
               {setting
                 ? "Each setting has its own price. You choose the centre stone next."
-                : "Rings in gold, platinum and silver with diamonds and coloured stones."}
+                : rules.intro}
             </p>
           </div>
 
-          {/* One row of drawings: the cut for a setting, the style for a ring */}
+          {/* One row of drawings: the cut for a setting, the style for a piece */}
           <div className="mt-6 min-h-[100px]">
             {setting ? (
               <ShapeRow
@@ -1050,11 +1165,11 @@ export function RingsPage() {
                 selected={shape}
                 onSelect={(value) => updateParams({ shape: value === shape ? null : value })}
               />
-            ) : (
+            ) : stylesOnSale.length > 0 ? (
               <div className="no-scrollbar -mx-5 overflow-x-auto px-5 sm:-mx-8 sm:px-8 lg:mx-0 lg:px-0">
                 <div
                   role="group"
-                  aria-label="Ring style"
+                  aria-label={rules.styleRowLabel}
                   className="mx-auto flex w-max gap-1.5 py-1"
                 >
                   {stylesOnSale.map((option) => {
@@ -1080,7 +1195,7 @@ export function RingsPage() {
                   })}
                 </div>
               </div>
-            )}
+            ) : null}
           </div>
         </div>
 
@@ -1118,14 +1233,12 @@ export function RingsPage() {
                 </button>
               </div>
               <p className="shrink-0 text-sm text-stone" aria-live="polite">
-                {loading
-                  ? "Loading rings…"
-                  : `${total} ${setting ? "setting" : "ring"}${total === 1 ? "" : "s"}`}
+                {loading ? `Loading ${rules.itemNounPlural}…` : `${total} ${noun}${total === 1 ? "" : "s"}`}
               </p>
 
               <div className="flex w-full items-center gap-2 sm:ml-auto sm:w-auto">
                 <label htmlFor="rings-sort" className="sr-only">
-                  Sort rings
+                  Sort {rules.itemNounPlural}
                 </label>
                 <select
                   id="rings-sort"
@@ -1144,7 +1257,7 @@ export function RingsPage() {
                   ))}
                 </select>
 
-                {setting ? null : (
+                {isRings && !setting ? (
                   <button
                     type="button"
                     aria-pressed={onHandView}
@@ -1165,7 +1278,7 @@ export function RingsPage() {
                     </span>
                     On-hand
                   </button>
-                )}
+                ) : null}
 
                 <button
                   type="button"
@@ -1212,7 +1325,7 @@ export function RingsPage() {
 
         <section aria-labelledby="rings-results-heading" className="container-page mt-6">
           <h2 id="rings-results-heading" className="sr-only">
-            Ring results
+            {rules.name} results
           </h2>
 
           <div>
@@ -1221,7 +1334,7 @@ export function RingsPage() {
                 {loading && (
                   <div
                     className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-4 md:grid-cols-3 lg:grid-cols-4"
-                    aria-label="Loading rings"
+                    aria-label={`Loading ${rules.itemNounPlural}`}
                   >
                     {Array.from({ length: 12 }).map((_, index) => (
                       <ProductCardSkeleton key={index} />
@@ -1235,24 +1348,49 @@ export function RingsPage() {
                   </div>
                 )}
 
-                {!loading && !error && !pageOutOfRange && items.length === 0 && (
+                {categoryEmpty && (
                   <EmptyState
-                    title="No rings match all of that"
-                    message="Remove a filter or two and more rings will come through."
+                    title={rules.emptyMessage}
+                    message="Explore our rings for now, or contact us and tell us what you are looking for."
                     figure={
-                      <LineFigure
-                        name="sieve"
-                        label="Line drawing of three test sieves stacked over a pan."
-                        className="max-w-[300px]"
+                      <CategoryDrawing
+                        category={category}
+                        className="h-28 w-40 text-blue"
                       />
                     }
                     action={
-                      <button type="button" onClick={clearAll} className="btn-primary">
-                        Clear all filters
-                      </button>
+                      <div className="flex flex-wrap items-center justify-center gap-3">
+                        <LinkButton to="/rings">Explore rings</LinkButton>
+                        <LinkButton to="/contact" variant="secondary">
+                          Contact us
+                        </LinkButton>
+                      </div>
                     }
                   />
                 )}
+
+                {!loading &&
+                  !error &&
+                  !pageOutOfRange &&
+                  !categoryEmpty &&
+                  items.length === 0 && (
+                    <EmptyState
+                      title={`No ${nounPlural} match all of that`}
+                      message={`Remove a filter or two and more ${nounPlural} will come through.`}
+                      figure={
+                        <LineFigure
+                          name="sieve"
+                          label="Line drawing of three test sieves stacked over a pan."
+                          className="max-w-[300px]"
+                        />
+                      }
+                      action={
+                        <button type="button" onClick={clearAll} className="btn-primary">
+                          Clear all filters
+                        </button>
+                      }
+                    />
+                  )}
 
                 {!loading && !error && !pageOutOfRange && items.length > 0 && (
                   <div className="grid grid-cols-2 gap-x-4 gap-y-8 sm:gap-x-4 md:grid-cols-3 lg:grid-cols-4 grid-flow-row-dense">
@@ -1355,12 +1493,14 @@ export function RingsPage() {
               <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
                 <FilterPanel
                   idPrefix="mobile"
+                  category={category}
                   value={draft}
                   onChange={(patch) => setDraft((prev) => ({ ...prev, ...patch }))}
                   onClearAll={() => setDraft(DEFAULT_FILTERS)}
                   availableMetals={availableMetals}
                   availableCarats={availableCarats}
                   availableShapes={availableShapes}
+                  availableStyles={allowedStyles}
                   priceBounds={priceBounds}
                   hasActiveFilters={draftHasActiveFilters}
                 />
@@ -1377,7 +1517,7 @@ export function RingsPage() {
                   Clear all
                 </button>
                 <button type="button" onClick={applyDraft} className="btn-primary flex-1 px-3">
-                  Show {applyButtonCount} {applyButtonCount === 1 ? "ring" : "rings"}
+                  Show {applyButtonCount} {applyButtonCount === 1 ? noun : nounPlural}
                 </button>
               </div>
             </div>
@@ -1386,4 +1526,8 @@ export function RingsPage() {
       </main>
     </Layout>
   );
+}
+
+export function RingsPage() {
+  return <CategoryPage category="rings" />;
 }

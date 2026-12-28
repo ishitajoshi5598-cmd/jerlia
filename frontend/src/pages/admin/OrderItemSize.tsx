@@ -1,9 +1,13 @@
 import { useState } from "react";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { adminConfirmRingSize, type AdminOrderDetail } from "../../lib/adminApi";
+import { describeSize } from "../../lib/categories";
 import { isSizeToConfirm } from "../../lib/ringSize";
 
-/** The size of an ordered ring, or a way to fill it in when it came without one. */
+/**
+ * The size or length of an ordered piece, or a way to fill in a ring size
+ * when the customer chose to confirm it later. Earrings show nothing.
+ */
 export function OrderItemSize({
   order,
   item,
@@ -18,7 +22,13 @@ export function OrderItemSize({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  if (!isSizeToConfirm(item.ringSize)) return <>{item.ringSize}</>;
+  const sizeType = item.sizeType ?? "RING";
+  const sizeText = item.sizeText ?? describeSize(sizeType, item.ringSize);
+  const sizeLabel = item.sizeLabel ?? (sizeType === "CHAIN_LENGTH" ? "Chain length" : "Ring size");
+
+  if (sizeType !== "RING" || !isSizeToConfirm(item.ringSize)) {
+    return <>{sizeText ?? ""}</>;
+  }
 
   async function save() {
     if (!variantId) return setError("Choose a size.");
@@ -48,12 +58,12 @@ export function OrderItemSize({
       <p className="mt-1 text-xs leading-5">Ask the customer, then set it here.</p>
       <div className="mt-2 flex gap-2">
         <select
-          aria-label={`Ring size for ${item.productName}`}
+          aria-label={`${sizeLabel} for ${item.productName}`}
           value={variantId}
           onChange={(event) => setVariantId(event.target.value)}
           className="min-h-[44px] border border-line bg-white px-2 text-sm text-midnight"
         >
-          <option value="">Size</option>
+          <option value="">{sizeLabel === "Ring size" ? "Size" : sizeLabel}</option>
           {sizes.map((size) => (
             <option key={size.id} value={size.id}>
               {size.ringSize}

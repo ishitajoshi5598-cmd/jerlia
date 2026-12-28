@@ -4,6 +4,11 @@ import { prisma } from "../lib/prisma";
 import { ApiError } from "../middleware/errorHandler";
 import { requireCsrf } from "../lib/adminAuth";
 import {
+  ensureCategories,
+  getCategoryRules,
+  validateCategoryProduct,
+} from "../lib/categories";
+import {
   adminBulkProductsSchema,
   adminPairingOptionsQuerySchema,
   adminProductListQuerySchema,
@@ -155,7 +160,7 @@ function optionGroupCreateData(groups: OptionGroupInput[]) {
 
 async function validatePairIds(pairIds: number[], productId?: number) {
   if (productId !== undefined && pairIds.includes(productId)) {
-    throw new ApiError(400, "A ring cannot be paired with itself");
+    throw new ApiError(400, "A product cannot be paired with itself");
   }
   if (pairIds.length === 0) return;
   const products = await prisma.product.findMany({
@@ -163,7 +168,7 @@ async function validatePairIds(pairIds: number[], productId?: number) {
     select: { id: true, isActive: true },
   });
   if (products.length !== pairIds.length) {
-    throw new ApiError(400, "One or more paired rings could not be found");
+    throw new ApiError(400, "One or more paired products could not be found");
   }
   if (products.some((product) => !product.isActive)) {
     throw new ApiError(400, "Only active rings can be paired");
@@ -203,6 +208,7 @@ adminProductsRouter.get("/", async (req, res, next) => {
         ],
       });
     }
+    if (q.category) conditions.push({ category: { slug: q.category } });
     if (q.shape) conditions.push({ shape: q.shape });
     if (q.style) conditions.push({ style: q.style });
     if (q.metal) conditions.push({ metal: q.metal });
@@ -263,8 +269,12 @@ adminProductsRouter.get("/:id", async (req, res, next) => {
 adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
   try {
     const input = createProductSchema.parse(req.body);
-    const category = await prisma.category.findUnique({ where: { slug: "rings" }, select: { id: true } });
-    if (!category) throw new ApiError(400, "Rings category not found");
+    await ensureCategories();
+    const category = await prisma.category.findUnique({
+      where: { slug: input.categorySlug },
+      select: { id: true },
+    });
+    if (!category) throw new ApiError(400, `${input.categorySlug} category not found`);
 
     validateVariantPrices(input.basePriceDollars, input.variants, input.optionGroups);
     await validatePairIds(input.pairIds);
@@ -339,6 +349,10 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
         id: true,
         basePrice: true,
         compareAtPrice: true,
+        style: true,
+        isSetting: true,
+        category: { select: { slug: true } },
+        orderItems: { take: 1, select: { id: true } },
         variants: { select: { ringSize: true, priceAdjustment: true } },
         optionGroups: {
           select: {
@@ -350,6 +364,31 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
       },
     });
     if (!existing) throw new ApiError(404, "Product not found");
+
+    const nextCategorySlug = input.categorySlug ?? getCategoryRules(existing.category.slug)?.slug ?? "rings";
+    let updateCategoryId: number | undefined;
+    if (input.categorySlug && input.categorySlug !== existing.category.slug) {
+      if (existing.orderItems.length > 0) {
+        throw new ApiError(409, "A product that appears in an order cannot change category");
+      }
+      await ensureCategories();
+      const nextCategory = await prisma.category.findUnique({
+        where: { slug: input.categorySlug },
+        select: { id: true },
+      });
+      if (!nextCategory) throw new ApiError(400, `${input.categorySlug} category not found`);
+      updateCategoryId = nextCategory.id;
+    }
+
+    const categoryIssues = validateCategoryProduct({
+      categorySlug: nextCategorySlug,
+      style: input.style ?? existing.style,
+      isSetting: input.isSetting ?? existing.isSetting,
+      variants: input.variants ?? existing.variants.map((v) => ({ ringSize: v.ringSize })),
+    });
+    if (categoryIssues.length > 0) {
+      throw new ApiError(400, categoryIssues[0].message, { field: categoryIssues[0].path.join(".") });
+    }
 
     const basePrice = input.basePriceDollars ?? existing.basePrice;
     const priceGroups = input.optionGroups ?? existing.optionGroups;
@@ -376,6 +415,7 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     }
 
     const updateData: Prisma.ProductUpdateInput = {};
+    if (updateCategoryId !== undefined) updateData.category = { connect: { id: updateCategoryId } };
     if (input.name !== undefined) updateData.name = input.name;
     if (input.slug !== undefined) updateData.slug = input.slug;
     if (input.description !== undefined) updateData.description = input.description;

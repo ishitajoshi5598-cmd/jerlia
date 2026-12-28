@@ -31,12 +31,14 @@ export function DropHintDialog({
   productName,
   url,
   returnFocusRef,
+  itemNoun = "ring",
 }: {
   open: boolean;
   onClose: () => void;
   productName: string;
   url: string;
   returnFocusRef: React.RefObject<HTMLButtonElement | null>;
+  itemNoun?: string;
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const [status, setStatus] = useState<string | null>(null);
@@ -94,7 +96,7 @@ export function DropHintDialog({
       try {
         await navigator.share({
           title: productName,
-          text: `I thought you might love this ring: ${productName}`,
+          text: `I thought you might love this ${itemNoun}: ${productName}`,
           url,
         });
         setStatus("Shared.");
@@ -114,8 +116,8 @@ export function DropHintDialog({
     );
   }
 
-  const subject = `A ring from Jerlia: ${productName}`;
-  const body = `I thought you might love this ring: ${url}`;
+  const subject = `A ${itemNoun} from Jerlia: ${productName}`;
+  const body = `I thought you might love this ${itemNoun}: ${url}`;
   const mailtoHref = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
   return (
@@ -162,7 +164,7 @@ export function DropHintDialog({
           </button>
         </div>
         <p className="mt-3 text-sm leading-7 text-midnight">
-          Send this ring to someone who might be listening.
+          Send this {itemNoun} to someone who might be listening.
         </p>
         <p className="mt-4 break-all border border-line bg-white px-3 py-3 text-sm text-midnight">
           {url}

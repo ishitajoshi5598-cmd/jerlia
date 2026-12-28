@@ -4,6 +4,7 @@ import { labelForMetal, labelForShape } from "../lib/catalog";
 import { formatPriceCents } from "../lib/format";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
+import { productPath } from "../lib/categories";
 import { ShapeIcon } from "./ShapeIcon";
 
 type Props = {
@@ -21,7 +22,7 @@ export function ProductCard({ product }: Props) {
   return (
     <article className="product-card group">
       <Link
-        to={`/rings/${product.slug}`}
+        to={productPath(product)}
         className="block focus-visible:outline-offset-4"
         aria-label={`View ${product.name}${shapeLabel ? `, ${shapeLabel} shape` : ""}`}
       >

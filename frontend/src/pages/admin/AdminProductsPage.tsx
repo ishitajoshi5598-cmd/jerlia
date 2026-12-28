@@ -7,6 +7,7 @@ import { formatPriceCents } from "../../lib/format";
 import { ResponsiveImage } from "../../components/ResponsiveImage";
 import { isPlaceholderRingImage } from "../../lib/responsiveImage";
 import { labelForMetal, labelForShape, labelForStyle, METAL_OPTIONS, SHAPE_OPTIONS, STONE_OPTIONS, STYLE_OPTIONS } from "../../lib/catalog";
+import { CATEGORY_RULES, CATEGORY_SLUGS, categoryRules, productPath } from "../../lib/categories";
 
 const COLUMNS = [
   { key: "status", label: "Status" },
@@ -66,6 +67,16 @@ function inventoryOf(product: AdminProduct): { stock: number; sizes: number; has
   };
 }
 
+function stockSummary(product: AdminProduct): string {
+  const { stock, sizes } = inventoryOf(product);
+  const slug = categoryRules(product.category?.slug).slug;
+  if (slug === "earrings") return `${stock} in stock`;
+  if (slug === "necklaces") {
+    return `${stock} in stock across ${sizes} ${sizes === 1 ? "length" : "lengths"}`;
+  }
+  return `${stock} in stock for ${sizes} ${sizes === 1 ? "size" : "sizes"}`;
+}
+
 export function AdminProductsPage() {
   useDocumentTitle("Products | Jerlia Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
@@ -73,6 +84,7 @@ export function AdminProductsPage() {
 
   const status = searchParams.get("status") ?? "";
   const search = searchParams.get("q") ?? "";
+  const category = searchParams.get("category") ?? "";
   const shape = searchParams.get("shape") ?? "";
   const style = searchParams.get("style") ?? "";
   const metal = searchParams.get("metal") ?? "";
@@ -120,6 +132,7 @@ export function AdminProductsPage() {
       query.set("page", String(page));
       query.set("limit", "50");
       if (search) query.set("search", search);
+      if (category) query.set("category", category);
       if (shape) query.set("shape", shape);
       if (style) query.set("style", style);
       if (metal) query.set("metal", metal);
@@ -133,7 +146,7 @@ export function AdminProductsPage() {
     } finally {
       setLoading(false);
     }
-  }, [page, search, shape, style, metal, stone, status]);
+  }, [page, search, category, shape, style, metal, stone, status]);
 
   useEffect(() => {
     void load();
@@ -219,6 +232,7 @@ export function AdminProductsPage() {
         query.set("page", String(currentPage));
         query.set("limit", "100");
         if (search) query.set("search", search);
+        if (category) query.set("category", category);
         if (shape) query.set("shape", shape);
         if (style) query.set("style", style);
         if (metal) query.set("metal", metal);
@@ -230,13 +244,14 @@ export function AdminProductsPage() {
         currentPage += 1;
       } while (currentPage <= pages);
 
-      const header = ["Product", "Slug", "Status", "Shape", "Style", "Metal", "Stone", "Price USD", "Created"];
+      const header = ["Product", "Slug", "Category", "Status", "Shape", "Style", "Metal", "Stone", "Price USD", "Created"];
       const lines = [header.map(csvCell).join(",")];
       for (const product of rows) {
         lines.push(
           [
             product.name,
             product.slug,
+            categoryRules(product.category?.slug).name,
             product.isActive ? "Active" : "Inactive",
             product.shape ?? "",
             product.style,
@@ -336,6 +351,12 @@ export function AdminProductsPage() {
           aria-label="Search products"
           className="input-base max-w-xs"
         />
+        <select aria-label="Filter by category" value={category} onChange={(event) => setParam("category", event.target.value)} className="input-base max-w-[150px]">
+          <option value="">Category</option>
+          {CATEGORY_SLUGS.map((slug) => (
+            <option key={slug} value={slug}>{CATEGORY_RULES[slug].name}</option>
+          ))}
+        </select>
         <select aria-label="Filter by shape" value={shape} onChange={(event) => setParam("shape", event.target.value)} className="input-base max-w-[150px]">
           <option value="">Shape</option>
           {SHAPE_OPTIONS.map((option) => (
@@ -413,7 +434,7 @@ export function AdminProductsPage() {
       {/* Table */}
       <ul className="mt-4 space-y-3 md:hidden">
         {items.map((product) => {
-          const { stock, sizes, hasLow } = inventoryOf(product);
+          const { hasLow } = inventoryOf(product);
           const thumb = product.images.find((image) => !isPlaceholderRingImage(image.url)) ?? null;
           return (
             <li key={product.id} className="rounded-[14px] border border-line bg-paper p-4">
@@ -429,8 +450,9 @@ export function AdminProductsPage() {
                     <span className={`admin-badge ${product.isActive ? "admin-badge-paid" : "admin-badge-neutral"}`}>
                       {product.isActive ? "Active" : "Inactive"}
                     </span>
+                    <span className="text-xs text-stone">{categoryRules(product.category?.slug).name}</span>
                     <span className={`text-xs ${hasLow ? "text-[rgb(var(--color-admin-danger-fg))]" : "text-stone"}`}>
-                      {stock} in stock for {sizes} {sizes === 1 ? "size" : "sizes"}
+                      {stockSummary(product)}
                     </span>
                   </div>
                   <p className="mt-2 text-sm text-midnight">from {formatPriceCents(fromPriceCents(product))}</p>
@@ -444,7 +466,7 @@ export function AdminProductsPage() {
                   Edit
                 </Link>
                 <a
-                  href={`/rings/${product.slug}`}
+                  href={productPath(product)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[44px] items-center text-sm text-stone hover:text-midnight"
@@ -471,6 +493,7 @@ export function AdminProductsPage() {
                 />
               </th>
               <th scope="col" className="px-3 py-3 font-semibold">Product</th>
+              <th scope="col" className="px-3 py-3 font-semibold">Category</th>
               {columns.includes("status") ? <th scope="col" className="px-3 py-3 font-semibold">Status</th> : null}
               {columns.includes("inventory") ? <th scope="col" className="px-3 py-3 font-semibold">Inventory</th> : null}
               {columns.includes("shape") ? <th scope="col" className="px-3 py-3 font-semibold">Shape</th> : null}
@@ -484,8 +507,6 @@ export function AdminProductsPage() {
           </thead>
           <tbody className="divide-y divide-line">
             {items.map((product) => {
-              const stock = product.variants.reduce((sum, variant) => sum + Math.max(0, variant.stock), 0);
-              const sizes = product.variants.filter((variant) => variant.stock > 0).length;
               const hasLow = product.variants.some((variant) => variant.stock <= 1);
               const thumb = product.images.find((image) => !isPlaceholderRingImage(image.url)) ?? null;
               return (
@@ -506,6 +527,7 @@ export function AdminProductsPage() {
                       </span>
                     </div>
                   </td>
+                  <td className="px-3 py-3 text-xs text-stone">{categoryRules(product.category?.slug).name}</td>
                   {columns.includes("status") ? (
                     <td className="px-3 py-3">
                       <span className={`admin-badge ${product.isActive ? "admin-badge-paid" : "admin-badge-neutral"}`}>
@@ -515,7 +537,7 @@ export function AdminProductsPage() {
                   ) : null}
                   {columns.includes("inventory") ? (
                     <td className={`px-3 py-3 text-xs ${hasLow ? "text-[rgb(var(--color-admin-danger-fg))]" : "text-stone"}`}>
-                      {stock} in stock for {sizes} {sizes === 1 ? "size" : "sizes"}
+                      {stockSummary(product)}
                     </td>
                   ) : null}
                   {columns.includes("shape") ? <td className="px-3 py-3 text-xs text-stone">{product.shape ? labelForShape(product.shape) : "\u2014"}</td> : null}
@@ -525,7 +547,7 @@ export function AdminProductsPage() {
                   {columns.includes("created") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-stone">{formatDate(product.createdAt)}</td> : null}
                   {columns.includes("updated") ? <td className="px-3 py-3 text-xs text-stone">&mdash;</td> : null}
                   <td className="px-3 py-3">
-                    <a href={`/rings/${product.slug}`} target="_blank" rel="noopener noreferrer" aria-label={`View ${product.name} on the storefront`} className="inline-flex h-11 w-11 items-center justify-center text-blue hover:text-midnight">
+                    <a href={productPath(product)} target="_blank" rel="noopener noreferrer" aria-label={`View ${product.name} on the storefront`} className="inline-flex h-11 w-11 items-center justify-center text-blue hover:text-midnight">
                       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M2 12s3.5-6.5 10-6.5S22 12 22 12s-3.5 6.5-10 6.5S2 12 2 12Z" /><circle cx="12" cy="12" r="3" /></svg>
                     </a>
                   </td>
@@ -534,7 +556,7 @@ export function AdminProductsPage() {
             })}
             {!loading && !error && items.length === 0 ? (
               <tr>
-                <td colSpan={columns.length + 3} className="px-4 py-12 text-center text-sm text-stone">No products match this filter.</td>
+                <td colSpan={columns.length + 4} className="px-4 py-12 text-center text-sm text-stone">No products match this filter.</td>
               </tr>
             ) : null}
           </tbody>

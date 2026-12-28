@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router";
 import { formatPriceCents } from "../lib/format";
+import { describeSize, productPath } from "../lib/categories";
 import type { CartLine } from "../lib/cartApi";
 import { lineIssue, cartSubtotalCents } from "../lib/cartApi";
 import { CartQuantitySelect } from "./CartQuantitySelect";
@@ -123,9 +124,11 @@ export function CartDrawer({
               <p className="font-display text-2xl leading-snug text-midnight">
                 Your bag is empty
               </p>
-              <p className="mt-2 text-sm text-stone">Browse the collection to add a ring.</p>
-              <Link to="/rings" onClick={onClose} className="btn-primary mt-6">
-                Shop rings
+              <p className="mt-2 text-sm text-stone">
+                Browse rings, wedding rings, necklaces and earrings.
+              </p>
+              <Link to="/" onClick={onClose} className="btn-primary mt-6">
+                Shop by category
               </Link>
             </div>
           )}
@@ -136,6 +139,9 @@ export function CartDrawer({
                 const q = line.quote;
                 const name = q?.product?.name ?? "Unavailable item";
                 const max = q?.stock ?? 0;
+                const sizeLine = q
+                  ? (describeSize(q.sizeType, q.ringSize) ?? `Variant #${line.variantId}`)
+                  : `Variant #${line.variantId}`;
                 return (
                   <li key={line.key} className="flex gap-4 py-5">
                     <div className="aspect-square w-20 flex-shrink-0 overflow-hidden bg-mist">
@@ -155,7 +161,7 @@ export function CartDrawer({
                         <div>
                           {q?.product && !issue ? (
                             <Link
-                              to={`/rings/${q.product.slug}`}
+                              to={productPath(q.categorySlug, q.product.slug)}
                               onClick={onClose}
                               className="inline-flex min-h-[44px] items-center text-sm font-medium text-midnight hover:text-stone"
                             >
@@ -164,9 +170,12 @@ export function CartDrawer({
                           ) : (
                             <p className="text-sm font-medium text-midnight">{name}</p>
                           )}
-                          <p className="mt-1 text-xs text-stone">
-                            {q ? `Size ${q.ringSize}` : `Variant #${line.variantId}`}
-                          </p>
+                          <p className="mt-1 text-xs text-stone">{sizeLine}</p>
+                          {q?.sizeType === "RING" && line.item.sizeToConfirm ? (
+                            <p className="mt-1 text-xs text-stone">
+                              We will contact you to confirm the ring size.
+                            </p>
+                          ) : null}
                           <LineOptions
                             options={q?.selectedOptions ?? []}
                             engravingText={q?.engravingText ?? line.item.engravingText}

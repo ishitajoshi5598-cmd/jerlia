@@ -8,7 +8,10 @@ const FOOTER_GROUPS = [
   {
     heading: "Shop",
     links: [
-      { to: "/rings", label: "All rings" },
+      { to: "/rings", label: "Rings" },
+      { to: "/wedding-rings", label: "Wedding rings" },
+      { to: "/necklaces", label: "Necklaces" },
+      { to: "/earrings", label: "Earrings" },
       { to: "/shapes", label: "Shop by shape" },
       { to: "/rings?style=SOLITAIRE", label: "Solitaires" },
       { to: "/rings?metal=YELLOW_GOLD", label: "Yellow gold" },
@@ -62,11 +65,12 @@ export function Footer() {
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-12">
           <div className="lg:col-span-6">
             <p className="max-w-xl font-display text-[clamp(1.75rem,1.2rem+2vw,2.75rem)] leading-[1.12]">
-              Rings made to order in India, and sent insured to the USA.
+              Rings, wedding rings, necklaces and earrings made to order in India, and sent insured
+              to the USA.
             </p>
             <h2 className="mt-10 text-xl leading-tight">The Jerlia letter</h2>
             <p className="mt-2 max-w-md text-[15px] leading-6 text-paper/80">
-              New rings, how they are made and how to look after them. Sent now and then.
+              New pieces, how they are made and how to look after them. Sent now and then.
             </p>
             <NewsletterForm className="mt-4 max-w-md" />
           </div>

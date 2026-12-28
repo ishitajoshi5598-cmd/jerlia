@@ -11,6 +11,7 @@ import { readCart, clearCart } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
 import { cityProblem, phoneDigits, phoneProblem } from "../lib/contactRules";
 import { formatPriceCents } from "../lib/format";
+import { describeSize } from "../lib/categories";
 import { PAYMENT_METHOD } from "../lib/payment";
 import { US_COUNTRY_NAME, US_STATES, US_ZIP_PATTERN } from "../lib/usStates";
 import {
@@ -635,13 +636,17 @@ export function CheckoutPage() {
         {!loadingCart && !cartError && !hasLines && (
           <section className="mt-10 max-w-3xl border border-line bg-mist p-6 md:p-10" aria-labelledby="checkout-empty-heading">
             <h2 id="checkout-empty-heading" className="max-w-xl font-display text-3xl leading-tight text-midnight md:text-4xl">
-              Add a ring before checkout
+              Add a piece before checkout
             </h2>
             <p className="mt-3 max-w-xl text-base leading-7 text-stone">
-              Your bag is empty. Choose a ring, select your details and return here when you are ready.
+              Your bag is empty. Choose a piece, select your details and return here when you are
+              ready.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <Link to="/rings" className="btn-primary">
+              <Link to="/" className="btn-primary">
+                Shop by category
+              </Link>
+              <Link to="/rings" className="btn-secondary">
                 Shop rings
               </Link>
               <Link to="/cart" className="btn-secondary">
@@ -797,13 +802,23 @@ export function CheckoutPage() {
                       <li key={line.key} className="py-4 flex items-start justify-between gap-4 text-sm">
                         <div>
                           <p className="text-midnight">{q?.product?.name ?? "Unavailable item"}</p>
-                          <p className="text-stone">{q?.product ? `Size ${q.ringSize}` : `Variant ${line.variantId}`}, quantity {line.quantity}</p>
+                          <p className="text-stone">
+                            {[
+                              q
+                                ? (describeSize(q.sizeType, q.ringSize) ??
+                                  `Variant ${line.variantId}`)
+                                : `Variant ${line.variantId}`,
+                              `quantity ${line.quantity}`,
+                            ].join(", ")}
+                          </p>
                           <LineOptions
                             options={q?.selectedOptions ?? []}
                             engravingText={q?.engravingText ?? line.item.engravingText}
                           />
-                          {line.item.sizeToConfirm ? (
-                            <p className="mt-1 text-stone">We will contact you to confirm the size.</p>
+                          {q?.sizeType === "RING" && line.item.sizeToConfirm ? (
+                            <p className="mt-1 text-stone">
+                              We will contact you to confirm the ring size.
+                            </p>
                           ) : null}
                           {lineIssue(line) && <p className="mt-1 text-danger">{lineIssue(line)}</p>}
                         </div>

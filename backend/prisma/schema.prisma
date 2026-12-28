@@ -46,6 +46,21 @@ enum Style {
   BAND
   VINTAGE
   STACKABLE
+  PENDANT
+  CHAIN
+  TENNIS
+  STUD
+  HOOP
+  HUGGIE
+  DROP
+}
+
+// Decides how a category's stored variant value is presented and validated.
+// RING = US ring sizes, CHAIN_LENGTH = necklace inches, NONE = no size choice.
+enum SizeType {
+  RING
+  CHAIN_LENGTH
+  NONE
 }
 
 enum ProductBadge {
@@ -119,9 +134,11 @@ enum OrderEventActorType {
 }
 
 model Category {
-  id       Int       @id @default(autoincrement())
+  id       Int      @id @default(autoincrement())
   name     String
-  slug     String    @unique
+  slug     String   @unique
+  // Controls which size choice the shop offers for products in this category.
+  sizeType SizeType @default(RING)
   products Product[]
 }
 
@@ -220,7 +237,10 @@ model ProductOption {
 }
 
 model ProductVariant {
-  id              Int        @id @default(autoincrement())
+  id        Int    @id @default(autoincrement())
+  // Kept as ringSize for historic data. For Necklaces it stores chain length in
+  // inches ("16", "18", "20", "22", "24"); for Earrings there is exactly one
+  // variant with the value "ONE_SIZE".
   ringSize        String
   stock           Int
   sku             String     @unique
@@ -491,6 +511,9 @@ model OrderItem {
   variantId       Int
   variant         ProductVariant @relation(fields: [variantId], references: [id], onDelete: Restrict)
   productName     String
+  // Snapshot of the category's size type at order time so historic orders keep
+  // the right wording ("Ring size", "Chain length", or none).
+  sizeType        SizeType       @default(RING)
   ringSize        String
   hsCode          String         @default("7113")
   unitPriceCents  Int

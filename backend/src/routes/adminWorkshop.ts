@@ -1,5 +1,6 @@
 import { Router } from "express";
 import type { FulfillmentStatus } from "@prisma/client";
+import { describeSize, rulesForSizeType } from "../lib/categories";
 import { prisma } from "../lib/prisma";
 import {
   ACTIVE_PRE_SHIPMENT_STATUSES,
@@ -36,12 +37,14 @@ adminWorkshopRouter.get("/", async (_req, res, next) => {
         items: {
           select: {
             productName: true,
+            sizeType: true,
             ringSize: true,
             quantity: true,
             selectedOptions: true,
             engravingText: true,
             product: {
               select: {
+                category: { select: { slug: true, sizeType: true } },
                 onHandImageUrl: true,
                 images: { select: { url: true }, orderBy: { sortOrder: "asc" }, take: 1 },
               },
@@ -63,6 +66,9 @@ adminWorkshopRouter.get("/", async (_req, res, next) => {
         photoCount: row._count.photos,
         items: row.items.map(({ product, ...item }) => ({
           ...item,
+          categorySlug: product.category.slug,
+          sizeLabel: rulesForSizeType(item.sizeType).sizeLabel,
+          sizeText: describeSize(item.sizeType, item.ringSize),
           imageUrl: product.images[0]?.url ?? product.onHandImageUrl ?? null,
         })),
       }))

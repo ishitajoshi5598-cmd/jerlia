@@ -40,7 +40,7 @@ test("ring page keeps the product gallery and offers the new buy box", () => {
   const page = read("src/pages/RingDetailPage.tsx");
 
   // Breadcrumb is Home / Rings / Shape only.
-  assert.match(page, /<Link to="\/rings"/);
+  assert.match(page, /to=\{productRules\.path\}/);
   assert.match(page, /\{formatShape\(product\.shape\)\}/);
   assert.doesNotMatch(page, /\{product\.name\}\s*<\/li>\s*<\/ol>/);
 

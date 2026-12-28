@@ -16,6 +16,7 @@ import { StyleIcon } from "../components/StyleIcon";
 import { HandPhoto } from "../components/graphics/HandPhoto";
 import { addToCart, lineKey, readCart, type SelectedOption } from "../lib/cart";
 import { labelForMetal, labelForShape } from "../lib/catalog";
+import { productPath } from "../lib/categories";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import { validateEngravingInput } from "../lib/engraving";
 import { flyToBag } from "../lib/flyToBag";
@@ -446,7 +447,7 @@ export function BuildRingPage() {
         open={hintOpen}
         onClose={() => setHintOpen(false)}
         productName={title}
-        url={`${window.location.origin}/rings/${product.slug}`}
+        url={`${window.location.origin}${productPath(product)}`}
         returnFocusRef={hintButton}
       />
     </Layout>
