@@ -9,7 +9,7 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { API_BASE } from "../lib/apiBase";
 import { readCart, clearCart } from "../lib/cart";
 import { fetchCartQuote, mergeCartWithQuote, cartSubtotalCents, lineIssue, type CartLine } from "../lib/cartApi";
-import { cityProblem, phoneDigits, phoneProblem } from "../lib/contactRules";
+import { cityInput, cityProblem, phoneDigits, phoneInput, phoneProblem, zipInput } from "../lib/contactRules";
 import { formatPriceCents } from "../lib/format";
 import { describeSize } from "../lib/categories";
 import { PAYMENT_METHOD } from "../lib/payment";
@@ -562,6 +562,9 @@ export function CheckoutPage() {
       required?: boolean;
       placeholder?: string;
       hint?: string;
+      inputMode?: "numeric";
+      /** Leaves out characters that can never belong in this box. */
+      clean?: (value: string, previous: string) => string;
     }
   ) => {
     const id = `checkout-${key}`;
@@ -580,7 +583,10 @@ export function CheckoutPage() {
           required={required}
           placeholder={opts?.placeholder}
           value={form[key]}
-          onChange={(e) => setField(key, e.target.value)}
+          inputMode={opts?.inputMode}
+          onChange={(e) =>
+            setField(key, opts?.clean ? opts.clean(e.target.value, form[key]) : e.target.value)
+          }
           onBlur={() => onBlur(key)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? `${id}-error` : opts?.hint ? `${id}-hint` : undefined}
@@ -667,8 +673,10 @@ export function CheckoutPage() {
                   {field("phone", "Phone", {
                     type: "tel",
                     autoComplete: "tel",
-                    placeholder: "555 000 0000",
-                    hint: "10-digit US number",
+                    inputMode: "numeric",
+                    clean: phoneInput,
+                    placeholder: "5550000000",
+                    hint: "10-digit US number, numbers only",
                   })}
                 </fieldset>
 
@@ -678,7 +686,11 @@ export function CheckoutPage() {
                   {field("line1", "Address line 1", { autoComplete: "address-line1" })}
                   {field("line2", "Address line 2", { autoComplete: "address-line2", required: false })}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {field("city", "City", { autoComplete: "address-level2" })}
+                    {field("city", "City", {
+                      autoComplete: "address-level2",
+                      clean: cityInput,
+                      hint: "Letters only",
+                    })}
                     <div>
                       <label htmlFor="checkout-state" className="block text-sm text-midnight">
                         State <span className="text-danger">*</span>
@@ -708,7 +720,13 @@ export function CheckoutPage() {
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                    {field("postalCode", "ZIP code", { autoComplete: "postal-code", placeholder: "12345 or 12345-6789" })}
+                    {field("postalCode", "ZIP code", {
+                      autoComplete: "postal-code",
+                      inputMode: "numeric",
+                      clean: zipInput,
+                      placeholder: "12345",
+                      hint: "5 or 9 digits, numbers only",
+                    })}
                     <div>
                       <label htmlFor="checkout-country" className="block text-sm text-midnight">Country</label>
                       <input

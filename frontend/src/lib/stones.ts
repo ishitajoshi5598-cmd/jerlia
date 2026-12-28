@@ -165,3 +165,32 @@ export function fetchStonePrices(): Promise<StonePrice[]> {
     });
   return cached;
 }
+
+/** The cheapest stone of one type and weight, or null when there is none. */
+export function lowestStoneCents(
+  prices: StonePrice[] | null,
+  type: StoneType,
+  carat: string | undefined,
+): number | null {
+  const cents = (prices ?? [])
+    .filter((row) => row.type === type && row.carat === carat)
+    .map((row) => row.priceCents);
+  return cents.length > 0 ? Math.min(...cents) : null;
+}
+
+/** The stone list, already narrowed to the cut and weight the customer picked. */
+export function stoneListHref(wish: {
+  type?: StoneType;
+  shape?: string | null;
+  carat?: string | null;
+}): string {
+  const query = new URLSearchParams();
+  if (wish.type) query.set("type", wish.type);
+  if (wish.shape) query.set("shape", wish.shape);
+  if (wish.carat && STONE_CARATS.includes(wish.carat)) {
+    query.set("from", wish.carat);
+    query.set("to", wish.carat);
+  }
+  const text = query.toString();
+  return `/build/stone${text ? `?${text}` : ""}`;
+}

@@ -30,7 +30,6 @@ import { PairCards } from "../components/PairCard";
 import { BuyerQuestions } from "../components/BuyerQuestions";
 import { formatStoneSize, parseCarat, stoneSizeMm } from "../lib/stoneGeometry";
 import { EngravingBox } from "../components/EngravingBox";
-import { EngravingPreview } from "../components/EngravingPreview";
 import { TrueSizeSection } from "../components/TrueSizeSection";
 import { readSavedSize } from "../lib/ringSize";
 import { useDocumentTitle } from "../lib/useDocumentTitle";
@@ -42,6 +41,7 @@ import { JsonLd } from "../components/JsonLd";
 import { API_BASE } from "../lib/apiBase";
 import { settingPriceCents, shapesForSetting, stoneFits, updateBuild } from "../lib/ringBuild";
 import { pictureFitsStyle, ringPicture } from "../lib/stonePictures";
+import { lowestStoneCents, stoneListHref } from "../lib/stones";
 import { useBuildParts } from "../lib/useBuildParts";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { formatPriceCents, formatPriceShort } from "../lib/format";
@@ -63,7 +63,7 @@ import {
 } from "../lib/categories";
 import { flyToBag } from "../lib/flyToBag";
 import { addToCart, lineKey, readCart, type SelectedOption } from "../lib/cart";
-import { validateEngravingInput, ENGRAVING_MAX_LENGTH } from "../lib/engraving";
+import { validateEngravingInput } from "../lib/engraving";
 import { fetchStoreSettings, type StoreSettings } from "../lib/checkoutApi";
 import type { Product, ProductOptionGroup } from "../lib/types";
 
@@ -144,7 +144,8 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
   const build = useBuildParts();
   const [engravingText, setEngravingText] = useState("");
   const [shapeChoice, setShapeChoice] = useState<string | null>(null);
-  const [engravingOpen, setEngravingOpen] = useState(false);
+  /** The stone weight wanted for a setting, once the customer picks one. */
+  const [caratChoice, setCaratChoice] = useState<string | null>(null);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [hintOpen, setHintOpen] = useState(false);
   const [confirmation, setConfirmation] = useState<{ ok: boolean; text: string } | null>(null);
@@ -217,7 +218,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
       );
       setStoneOpen(false);
       setEngravingText("");
-      setEngravingOpen(false);
+      setCaratChoice(null);
       setSizeGuideOpen(false);
       setHintOpen(false);
       setZoomOpen(false);
@@ -323,8 +324,12 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
       purityGroup.options[0])
     : null;
   const purityOptions = puritiesForMetal(selectedMetalOption?.value, purityGroup?.options ?? []);
+  // A setting starts at the weight in the link, or that of a stone already chosen.
+  const wantedCarat = product?.isSetting
+    ? (caratChoice ?? requestedCarat ?? build.stone?.carat)
+    : selectedOptions.CARAT;
   const selectedCaratOption = caratGroup
-    ? (caratGroup.options.find((o) => o.value === selectedOptions.CARAT) ?? caratGroup.options[0])
+    ? (caratGroup.options.find((o) => o.value === wantedCarat) ?? caratOptions[0])
     : null;
 
   const optionAdjustmentCents = useMemo(() => {
@@ -338,7 +343,6 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
   }, [product, selectedOptions]);
 
   const engravingValidation = validateEngravingInput(engravingText);
-  const engravingTrimmed = engravingValidation.trimmed;
   const engravingInvalid = supportsEngraving && engravingValidation.invalid;
   const normalizedEngraving = supportsEngraving ? engravingValidation.normalized : null;
   const engravingPriceCents = normalizedEngraving ? (settings?.engravingPriceCents ?? 0) : 0;
@@ -435,6 +439,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
     setSelectedOptions((prev) =>
       fitPurity(product?.optionGroups ?? [], { ...prev, [kind]: value }),
     );
+    if (kind === "CARAT") setCaratChoice(value);
     if (kind === "METAL_COLOUR") {
       setSelectedImage(0);
     }
@@ -522,6 +527,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
     build.stone !== null &&
     build.stoneCents !== null &&
     build.stone.shape === settingShape &&
+    (!selectedCaratOption || build.stone.carat === selectedCaratOption.value) &&
     stoneFits(product, build.stone);
 
   /** Keeps this setting, then asks for a stone unless one that fits is waiting. */
@@ -540,7 +546,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
     } else if (build.prices?.length) {
       setStoneOpen(true);
     } else {
-      navigate(`/build/stone${settingShape ? `?shape=${settingShape}` : ""}`);
+      navigate(stoneListHref({ shape: settingShape, carat: selectedCaratOption?.value }));
     }
   }
 
@@ -706,7 +712,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
   const facts: RingFact[] = [
     { label: "Metal", value: metalSummary },
     ...(isSetting
-      ? [{ label: "Stone", value: "You choose it next" }]
+      ? [{ label: "Stone", value: `${[selectedCaratOption?.label, settingShape ? formatShape(settingShape).toLowerCase() : null].filter(Boolean).join(" ")}, you choose it next`.replace(/^, y/, "Y") }]
       : product.stone === "NONE"
         ? []
         : [{ label: "Stone", value: stoneSummary }]),
@@ -742,10 +748,11 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
   const ringMetal = { value: product.metal, label: formatMetal(product.metal), priceAdjustment: 0 };
   const pairs = product.pairsWith ?? [];
   const stoneSize = stoneSizeMm(
-    product.shape,
+    settingShape ?? product.shape,
     parseCarat(selectedCaratOption?.value),
     product.stone,
   );
+  const labFromCents = lowestStoneCents(build.prices, "LAB_DIAMOND", selectedCaratOption?.value);
   const describeOption = (option: { label: string; priceAdjustment: number }) =>
     `${option.label}${adjustmentSuffix(option.priceAdjustment)}`;
   const ringPath = productPath(product);
@@ -943,16 +950,22 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                     describe={describeOption}
                   />
                 ) : null}
-                {!isSetting && productRules.sizeType === "RING" && caratGroup && selectedCaratOption ? (
+                {productRules.sizeType === "RING" && caratGroup && selectedCaratOption ? (
                   <CaratPicker
-                    shape={product.shape}
+                    shape={settingShape ?? product.shape}
                     stone={product.stone}
                     note={stoneSize ? `about ${formatStoneSize(stoneSize)}` : null}
                     options={caratOptions}
                     selected={selectedCaratOption.value}
                     onSelect={(value) => selectOption("CARAT", value)}
-                    describe={describeOption}
+                    describe={isSetting ? (option) => option.label : describeOption}
                   />
+                ) : null}
+                {isSetting && selectedCaratOption && labFromCents !== null ? (
+                  <p className="!mt-2 text-sm leading-6 text-stone">
+                    {selectedCaratOption.label} lab diamonds from {formatPriceShort(labFromCents)}. You
+                    choose the stone next.
+                  </p>
                 ) : null}
                 {isSetting ? null : sizeType === "CHAIN_LENGTH" ? (
                   <div>
@@ -999,92 +1012,20 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                 ) : null}
               </div>
 
-              {/* Engraving and hint: one line on computers */}
+              {/* Engraving, then the hint link */}
               <div
-                className={`lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-8 ${
-                  isSetting ? "" : "lg:border-t lg:border-line lg:pt-1"
-                }`}
+                className="lg:mt-6 lg:grid lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start lg:gap-x-8"
               >
-                {supportsEngraving && !isSetting ? (
-                  <div className="mt-5 border-t border-line pt-1 lg:mt-0 lg:border-t-0 lg:pt-0">
-                    <button
-                      type="button"
-                      onClick={() => setEngravingOpen((v) => !v)}
-                      aria-expanded={engravingOpen}
-                      aria-controls="engraving-panel"
-                      className="flex min-h-[44px] w-full items-center justify-between gap-4 py-2 text-left"
-                    >
-                      <span className="text-sm text-midnight">
-                        Add engraving (optional)
-                        {settings && settings.engravingPriceCents > 0 ? (
-                          <span className="ml-2 text-xs font-normal text-stone">
-                            +{formatPriceCents(settings.engravingPriceCents)}
-                          </span>
-                        ) : null}
-                      </span>
-                      <svg
-                        width="18"
-                        height="18"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="1.5"
-                        aria-hidden="true"
-                        className={`shrink-0 transition-transform ${engravingOpen ? "rotate-180" : ""}`}
-                      >
-                        <path d="m6 9 6 6 6-6" />
-                      </svg>
-                    </button>
-                    {engravingOpen && (
-                      <div id="engraving-panel" className="mt-2">
-                        <label htmlFor="engraving-text" className="sr-only">
-                          Engraving text (optional, up to 20 characters)
-                        </label>
-                        <input
-                          id="engraving-text"
-                          type="text"
-                          value={engravingText}
-                          onChange={(e) => {
-                            setEngravingText(e.target.value);
-                            setConfirmation(null);
-                          }}
-                          maxLength={ENGRAVING_MAX_LENGTH}
-                          placeholder="e.g. A & J 2026"
-                          autoComplete="off"
-                          aria-invalid={engravingInvalid}
-                          aria-describedby="engraving-help engraving-count"
-                          className="input-base"
-                        />
-                        <div className="mt-2 flex items-start justify-between gap-4">
-                          <p id="engraving-help" className="text-xs leading-5 text-stone">
-                            Up to 20 characters. Letters, numbers and basic punctuation.
-                          </p>
-                          <span
-                            id="engraving-count"
-                            className="shrink-0 text-xs tabular-nums text-stone"
-                          >
-                            {engravingText.length}/{ENGRAVING_MAX_LENGTH}
-                          </span>
-                        </div>
-                        {engravingInvalid && (
-                          <p className="mt-1 text-xs text-danger" role="status">
-                            Use letters, numbers, spaces and basic punctuation only.
-                          </p>
-                        )}
-                        <EngravingPreview
-                          text={engravingTrimmed}
-                          metal={selectedMetalOption?.value ?? product.metal}
-                        />
-                      </div>
-                    )}
-                  </div>
-                ) : null}
-
-                {isSetting ? (
+                {supportsEngraving ? (
                   <div className="mt-5 lg:col-span-2 lg:mt-3">
                     <EngravingBox
-                      value={build.engraving}
-                      onChange={(engraving) => updateBuild({ engraving })}
+                      key={product.slug}
+                      value={isSetting ? build.engraving : engravingText}
+                      onChange={(engraving) => {
+                        if (isSetting) updateBuild({ engraving });
+                        else setEngravingText(engraving);
+                        setConfirmation(null);
+                      }}
                       priceCents={settings?.engravingPriceCents ?? 0}
                       metal={selectedMetalOption?.value ?? product.metal}
                       plain
@@ -1092,7 +1033,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                   </div>
                 ) : null}
 
-                <div className={`mt-1 lg:mt-0 ${!supportsEngraving || isSetting ? "lg:col-start-2" : ""}`}>
+                <div className="mt-1 lg:col-start-2 lg:mt-0">
                   <button
                     ref={hintBtnRef}
                     type="button"
@@ -1445,6 +1386,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
         <StoneTypeDialog
           prices={build.prices}
           shape={settingShape}
+          carat={selectedCaratOption?.value}
           onClose={() => setStoneOpen(false)}
         />
       ) : null}

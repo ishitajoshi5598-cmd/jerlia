@@ -106,8 +106,6 @@ export function BuildStonePage() {
                   onClick={() =>
                     change({
                       type: type.value,
-                      from: null,
-                      to: null,
                       min: null,
                       max: null,
                       ...(type.value === "MOISSANITE" ? { colour: null, clarity: null } : {}),

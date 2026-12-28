@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { formatPriceCents } from "../lib/format";
-import { STONE_TYPES, type StonePrice, type StoneType } from "../lib/stones";
+import { STONE_TYPES, stoneListHref, type StonePrice, type StoneType } from "../lib/stones";
 import { ChoiceDialog } from "./ChoiceDialog";
 
 const STONE = <path d="M18 23h12l5 6-11 13-11-13 5-6Zm-5 6h22m-14 0 3 13 3-13" />;
@@ -16,29 +16,34 @@ const FIGURES: Record<StoneType, ReactNode> = {
 export function StoneTypeDialog({
   prices,
   shape,
+  carat,
   onClose,
 }: {
   prices: StonePrice[];
   /** The cut chosen with the setting. */
   shape?: string | null;
+  /** The weight chosen with the setting. */
+  carat?: string;
   onClose: () => void;
 }) {
   const types = STONE_TYPES.map((type) => {
-    const own = prices.filter((price) => price.type === type.value);
+    const own = prices.filter(
+      (price) => price.type === type.value && (!carat || price.carat === carat),
+    );
     return { ...type, from: own.length ? Math.min(...own.map((row) => row.priceCents)) : null };
   }).filter((type) => type.from !== null);
 
   return (
     <ChoiceDialog
       title="What kind of stone would you like?"
-      intro="You choose its size and quality next."
+      intro={carat ? `Prices are for ${carat}. You choose the quality next.` : "You choose its size and quality next."}
       onClose={onClose}
     >
       <ul className="mt-6 grid gap-2 sm:grid-cols-3 sm:gap-3">
         {types.map((type) => (
           <li key={type.value}>
             <Link
-              to={`/build/stone?type=${type.value}${shape ? `&shape=${shape}` : ""}`}
+              to={stoneListHref({ type: type.value, shape, carat })}
               onClick={onClose}
               className="flex h-full items-center gap-4 border border-line bg-white p-4 transition-colors hover:border-blue hover:bg-mist sm:flex-col sm:px-3 sm:pb-5 sm:pt-6 sm:text-center"
             >

@@ -141,7 +141,12 @@ function CaratRange({
             value={high}
             aria-label="Largest stone"
             aria-valuetext={carats[high]}
-            onChange={(event) => setHigh(Math.max(Number(event.target.value), low))}
+            onChange={(event) => {
+              // With both handles on one weight, this one can widen the range either way.
+              const next = Number(event.target.value);
+              if (next < low) setLow(next);
+              setHigh(Math.max(next, low));
+            }}
             style={{ zIndex: 4 }}
           />
         </div>

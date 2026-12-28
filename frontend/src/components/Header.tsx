@@ -40,9 +40,12 @@ const STYLE_MENU = [
 const METAL_MENU = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
 
 type MegaMenuId = "rings" | "shapes";
+/** Time to cross from the link to the panel, or over its neighbours, before anything changes. */
+const MENU_CLOSE_MS = 400;
+const MENU_SWITCH_MS = 150;
 type MobileGroupId = "rings" | "shape" | "style" | "metal" | "budget";
 
-function Caret() {
+function Caret({ open }: { open: boolean }) {
   return (
     <svg
       width="9"
@@ -54,7 +57,7 @@ function Caret() {
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
-      className="mt-px"
+      className={`mt-px transition-transform duration-200 ${open ? "rotate-180" : ""}`}
     >
       <path d="m1.5 3 3.5 4 3.5-4" />
     </svg>
@@ -194,6 +197,7 @@ export function Header() {
   const ringsTriggerRef = useRef<HTMLAnchorElement | null>(null);
   const shapesTriggerRef = useRef<HTMLAnchorElement | null>(null);
   const suppressFocusOpenRef = useRef(false);
+  const megaTimerRef = useRef<number | undefined>(undefined);
   const navigate = useNavigate();
   const location = useLocation();
   const reducedMotion = usePrefersReducedMotion();
@@ -262,8 +266,11 @@ export function Header() {
     };
   }, [menuOpen, navContent.menu.styles, menuImages.featured]);
 
+  useEffect(() => () => window.clearTimeout(megaTimerRef.current), []);
+
   // Close menus whenever the route changes.
   useEffect(() => {
+    window.clearTimeout(megaTimerRef.current);
     setMegaOpen(null);
     setMenuOpen(false);
   }, [locationKey]);
@@ -399,6 +406,7 @@ export function Header() {
   const isSizeGuideActive = pathname === "/ring-size-guide";
 
   function closeMenus() {
+    window.clearTimeout(megaTimerRef.current);
     setMegaOpen(null);
     setMenuOpen(false);
   }
@@ -443,12 +451,20 @@ export function Header() {
   function megaItemHandlers(menu: MegaMenuId) {
     return {
       onMouseEnter: () => {
-        if (canHover) setMegaOpen(menu);
+        if (!canHover) return;
+        window.clearTimeout(megaTimerRef.current);
+        // On the way to an open panel the pointer may brush the other link.
+        const wait = megaOpen && megaOpen !== menu ? MENU_SWITCH_MS : 0;
+        megaTimerRef.current = window.setTimeout(() => setMegaOpen(menu), wait);
       },
       onMouseLeave: () => {
-        if (canHover) setMegaOpen((current) => (current === menu ? null : current));
+        if (!canHover) return;
+        window.clearTimeout(megaTimerRef.current);
+        megaTimerRef.current = window.setTimeout(() => setMegaOpen(null), MENU_CLOSE_MS);
       },
       onBlur: (event: React.FocusEvent<HTMLDivElement>) => {
+        // A click on a blank part of the panel takes focus nowhere; keep it open.
+        if (!event.relatedTarget && event.currentTarget.matches(":hover")) return;
         if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
           setMegaOpen((current) => (current === menu ? null : current));
         }
@@ -610,7 +626,7 @@ export function Header() {
                   onFocus={() => openMegaOnFocus("rings")}
                   onClick={closeMenus}
                 >
-                  Rings <Caret />
+                  Rings <Caret open={megaOpen === "rings"} />
                 </Link>
 
                 {megaOpen === "rings" && (
@@ -756,7 +772,7 @@ export function Header() {
                   onFocus={() => openMegaOnFocus("shapes")}
                   onClick={closeMenus}
                 >
-                  Shapes <Caret />
+                  Shapes <Caret open={megaOpen === "shapes"} />
                 </Link>
 
                 {megaOpen === "shapes" && (
