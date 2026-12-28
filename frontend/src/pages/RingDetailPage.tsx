@@ -41,14 +41,14 @@ import { fromPriceCents } from "../lib/productPrice";
 import { JsonLd } from "../components/JsonLd";
 import { API_BASE } from "../lib/apiBase";
 import { settingPriceCents, shapesForSetting, stoneFits, updateBuild } from "../lib/ringBuild";
-import { ringPicture } from "../lib/stonePictures";
+import { pictureFitsStyle, ringPicture } from "../lib/stonePictures";
 import { useBuildParts } from "../lib/useBuildParts";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { formatPriceCents, formatPriceShort } from "../lib/format";
 import { splitRingName } from "../lib/ringName";
 import {
   METAL_OPTIONS,
-  formatEnumLabel,
+  labelForStyle,
   formatMetal,
   formatShape,
   formatStone,
@@ -109,6 +109,8 @@ const PAGE_TITLE_NOUN: Record<CategorySlug, string> = {
   necklaces: "Necklace",
   earrings: "Earrings",
 };
+
+const withArticle = (word: string) => `${/^[aeio]/.test(word) ? "an" : "a"} ${word}`;
 
 /** Rings keep their original entry point. */
 export function RingDetailPage() {
@@ -399,9 +401,10 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
     null;
 
   // Our own picture leads when the photos show the setting with another cut.
-  const pictureFirst = settingShape !== product?.shape;
+  const hasPicture = Boolean(settingShape && product && pictureFitsStyle(product.style));
+  const pictureFirst = hasPicture && settingShape !== product?.shape;
   const images = useMemo(() => {
-    if (!settingShape) return photos;
+    if (!settingShape || !hasPicture) return photos;
     const picture = ringPicture(settingShape, metalImageValue);
     const shown = {
       url: picture.url,
@@ -410,7 +413,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
       metal: null,
     };
     return pictureFirst ? [shown, ...photos] : [...photos.slice(0, 1), shown, ...photos.slice(1)];
-  }, [photos, settingShape, metalImageValue, pictureFirst]);
+  }, [photos, settingShape, hasPicture, metalImageValue, pictureFirst]);
 
   // Says so when the chosen colour has no photos of its own.
   const photoMetal = images.find((img) => img.metal)?.metal ?? null;
@@ -707,7 +710,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
       : product.stone === "NONE"
         ? []
         : [{ label: "Stone", value: stoneSummary }]),
-    { label: "Style", value: formatEnumLabel(product.style) },
+    { label: "Style", value: labelForStyle(product.style) },
     ...(isSetting
       ? []
       : sizeType === "CHAIN_LENGTH"
@@ -728,7 +731,12 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
     ...(normalizedEngraving && !engravingInvalid
       ? [{ label: "Engraving", value: normalizedEngraving }]
       : []),
-    { label: "Weight", value: `About ${product.weightGrams} g` },
+    ...(product.sideStones ? [{ label: "Side stones", value: product.sideStones }] : []),
+    ...(product.bandWidthMm ? [{ label: "Band width", value: `${Number(product.bandWidthMm)} mm` }] : []),
+    ...(product.settingHeightMm
+      ? [{ label: "Setting height", value: `${Number(product.settingHeightMm)} mm` }]
+      : []),
+    ...(product.weightGrams ? [{ label: "Weight", value: `About ${Number(product.weightGrams)} g` }] : []),
   ];
   // An item sold in one metal still shows that colour.
   const ringMetal = { value: product.metal, label: formatMetal(product.metal), priceAdjustment: 0 };
@@ -808,10 +816,10 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                 videoUrl={product.videoUrl}
                 itemNoun={GALLERY_NOUN[productRules.slug]}
                 note={
-                  settingShape
+                  hasPicture
                     ? {
                         index: pictureFirst || photos.length === 0 ? 0 : 1,
-                        text: "Computer-made, shown with 2 ct",
+                        text: "Computer-made on a plain band, 2 ct",
                       }
                     : null
                 }
@@ -902,6 +910,12 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                       setSelectedImage(0);
                     }}
                   />
+                ) : null}
+                {settingShape && product.shape && settingShape !== product.shape && !hasPicture ? (
+                  <p className="!mt-2 text-sm leading-6 text-stone">
+                    Photos show this ring with {withArticle(formatShape(product.shape).toLowerCase())}{" "}
+                    stone. We make it to hold yours.
+                  </p>
                 ) : null}
                 <MetalPicker
                   options={metalGroup?.options ?? [ringMetal]}

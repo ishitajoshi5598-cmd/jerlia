@@ -6,7 +6,7 @@ import { labelForMetal, labelForShape } from "../lib/catalog";
 import { fromPriceCents, productHasPriceRange } from "../lib/productPrice";
 import { productDetailHref } from "../lib/productFilterRules";
 import { categoryRules } from "../lib/categories";
-import { ringPicture } from "../lib/stonePictures";
+import { pictureFitsStyle, ringPicture } from "../lib/stonePictures";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 import { ShapeIcon } from "./ShapeIcon";
@@ -57,7 +57,7 @@ export function GalleryProductCard({
     shape: product.isSetting ? shape : null,
   });
   const otherCut =
-    product.isSetting && shape && shape !== product.shape
+    product.isSetting && shape && shape !== product.shape && pictureFitsStyle(product.style)
       ? ringPicture(shape, activeMetal).url
       : null;
   const realImages = product.images.filter((image) => !isPlaceholderRingImage(image.url));

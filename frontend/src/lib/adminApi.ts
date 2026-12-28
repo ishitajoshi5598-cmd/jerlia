@@ -141,7 +141,10 @@ export type AdminProduct = {
   stone: string;
   shape: string | null;
   style: string;
-  weightGrams: string;
+  weightGrams: string | null;
+  sideStones: string | null;
+  bandWidthMm: string | null;
+  settingHeightMm: string | null;
   hsCode: string;
   onHandImageUrl: string | null;
   videoUrl: string | null;

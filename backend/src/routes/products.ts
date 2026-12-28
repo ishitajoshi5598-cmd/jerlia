@@ -176,9 +176,17 @@ productsRouter.get("/:slug", async (req, res, next) => {
         where: {
           isActive: true,
           id: { not: product.id },
-          category: { slug: product.category.slug },
-          metal: product.metal,
-          style: { in: [Style.BAND, Style.STACKABLE] },
+          // A ring pairs with a wedding ring or a plain band it can be made to match.
+          OR: [
+            { category: { slug: "wedding-rings" } },
+            { category: { slug: "rings" }, style: { in: [Style.BAND, Style.STACKABLE] } },
+          ],
+          AND: {
+            OR: [
+              { metal: product.metal },
+              { optionGroups: { some: { options: { some: { value: product.metal, enabled: true } } } } },
+            ],
+          },
         },
         orderBy: { createdAt: "desc" },
         take: 4,

@@ -16,6 +16,10 @@ import { Field, ImageUploadField, VideoUploadField, inputClass, labelClass } fro
 const STYLE_VALUES: { value: StyleValue; label: string }[] = [
   { value: "SOLITAIRE", label: "Solitaire" },
   { value: "HALO", label: "Halo" },
+  { value: "THREE_STONE", label: "Three stone" },
+  { value: "SIDE_STONES", label: "Side stones" },
+  { value: "BEZEL", label: "Bezel" },
+  { value: "TWO_STONE", label: "Two stone" },
   { value: "VINTAGE", label: "Vintage" },
   { value: "BAND", label: "Band" },
   { value: "STACKABLE", label: "Stackable" },

@@ -27,7 +27,10 @@ export type Product = {
   stone: string;
   shape: string | null;
   style: string;
-  weightGrams: string;
+  weightGrams: string | null;
+  sideStones: string | null;
+  bandWidthMm: string | null;
+  settingHeightMm: string | null;
   onHandImageUrl: string | null;
   videoUrl?: string | null;
   detailBoxes?: { title: string; text: string }[];

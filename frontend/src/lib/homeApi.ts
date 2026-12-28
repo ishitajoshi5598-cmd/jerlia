@@ -8,6 +8,10 @@ export type StyleValue =
   | "VINTAGE"
   | "BAND"
   | "STACKABLE"
+  | "THREE_STONE"
+  | "SIDE_STONES"
+  | "BEZEL"
+  | "TWO_STONE"
   | "PENDANT"
   | "CHAIN"
   | "TENNIS"
@@ -520,6 +524,10 @@ const STYLE_VALUES: StyleValue[] = [
   "VINTAGE",
   "BAND",
   "STACKABLE",
+  "THREE_STONE",
+  "SIDE_STONES",
+  "BEZEL",
+  "TWO_STONE",
   "PENDANT",
   "CHAIN",
   "TENNIS",
@@ -1041,7 +1049,7 @@ export async function fetchShapes(): Promise<PublicShapeCount[]> {
   return normalizeShapeCounts(data.shapes);
 }
 
-const MENU_STYLE_VALUES = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
+const MENU_STYLE_VALUES = ["SOLITAIRE", "HALO", "THREE_STONE", "SIDE_STONES", "BEZEL", "TWO_STONE", "VINTAGE", "BAND", "STACKABLE"] as const;
 const MENU_METAL_VALUES = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
 
 function normalizeNavCounts(

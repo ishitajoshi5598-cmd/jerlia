@@ -77,11 +77,24 @@ const skuSchema = z
   .max(64)
   .regex(/^[A-Za-z0-9._-]+$/, "SKU may only contain letters, numbers, dots, underscores and hyphens");
 
-const weightSchema = z
-  .union([z.string(), z.number()], { error: "Weight is required" })
-  .transform((v) => String(v).trim())
-  .refine((v) => /^\d{1,4}(\.\d{1,2})?$/.test(v), { message: "Weight must be a number with up to 2 decimals" })
-  .refine((v) => Number(v) > 0, { message: "Weight must be greater than 0" });
+/** An optional measurement: blank is saved as "not known" and never shown. */
+const optionalMeasure = (label: string, max: number) =>
+  z
+    .union([z.string(), z.number(), z.null()])
+    .transform((v) => (v === null || String(v).trim() === "" ? null : String(v).trim()))
+    .refine((v) => v === null || /^\d{1,4}(\.\d{1,2})?$/.test(v), {
+      message: `${label} must be a number with up to 2 decimals`,
+    })
+    .refine((v) => v === null || (Number(v) > 0 && Number(v) <= max), {
+      message: `${label} must be more than 0 and at most ${max}`,
+    });
+
+const sideStonesSchema = z
+  .string()
+  .trim()
+  .max(160, "Side stones must be 160 characters or fewer")
+  .nullable()
+  .transform((v) => v || null);
 
 const productImageSchema = z.object({
   url: z
@@ -232,7 +245,10 @@ const productFields = {
   stone: z.enum(Stone),
   shape: nullableProductShape.optional(),
   style: z.enum(Style),
-  weightGrams: weightSchema,
+  weightGrams: optionalMeasure("Weight", 9999),
+  sideStones: sideStonesSchema,
+  bandWidthMm: optionalMeasure("Band width", 30),
+  settingHeightMm: optionalMeasure("Setting height", 30),
   hsCode: hsCodeSchema,
   onHandImageUrl: nullableProductImageUrl.optional(),
   videoUrl: nullableProductVideoUrl.optional(),
@@ -272,7 +288,10 @@ export const createProductSchema = z
   stone: productFields.stone,
   shape: productFields.shape,
   style: productFields.style,
-  weightGrams: productFields.weightGrams,
+  weightGrams: productFields.weightGrams.optional(),
+  sideStones: productFields.sideStones.optional(),
+  bandWidthMm: productFields.bandWidthMm.optional(),
+  settingHeightMm: productFields.settingHeightMm.optional(),
   hsCode: productFields.hsCode.optional().default("7113"),
   onHandImageUrl: productFields.onHandImageUrl,
   videoUrl: productFields.videoUrl,
@@ -305,6 +324,9 @@ export const updateProductSchema = z
     shape: productFields.shape,
     style: productFields.style.optional(),
     weightGrams: productFields.weightGrams.optional(),
+    sideStones: productFields.sideStones.optional(),
+    bandWidthMm: productFields.bandWidthMm.optional(),
+    settingHeightMm: productFields.settingHeightMm.optional(),
     hsCode: productFields.hsCode.optional(),
     onHandImageUrl: productFields.onHandImageUrl,
     videoUrl: productFields.videoUrl,

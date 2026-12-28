@@ -46,6 +46,10 @@ enum Style {
   BAND
   VINTAGE
   STACKABLE
+  THREE_STONE
+  SIDE_STONES
+  BEZEL
+  TWO_STONE
   PENDANT
   CHAIN
   TENNIS
@@ -153,7 +157,11 @@ model Product {
   stone       Stone
   shape       Shape?
   style       Style
-  weightGrams Decimal          @db.Decimal(6, 2)
+  // Optional facts: an empty one is not shown on the product page.
+  weightGrams Decimal?         @db.Decimal(6, 2)
+  sideStones      String?
+  bandWidthMm     Decimal?         @db.Decimal(4, 2)
+  settingHeightMm Decimal?         @db.Decimal(4, 2)
   hsCode          String           @default("7113")
   onHandImageUrl  String?
   // Optional MP4 of the ring turning once, shown in the ring page gallery.

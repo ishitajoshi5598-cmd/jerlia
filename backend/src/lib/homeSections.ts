@@ -202,7 +202,7 @@ export type PublicMenuCounts = {
   metals: PublicNavCount[];
 };
 
-export const MENU_STYLE_ORDER = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
+export const MENU_STYLE_ORDER = ["SOLITAIRE", "HALO", "THREE_STONE", "SIDE_STONES", "BEZEL", "TWO_STONE", "VINTAGE", "BAND", "STACKABLE"] as const;
 export const MENU_METAL_ORDER = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
 
 export type MenuProductInput = FilterableProductLike & {

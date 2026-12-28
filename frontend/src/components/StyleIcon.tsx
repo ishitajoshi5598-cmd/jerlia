@@ -36,6 +36,43 @@ export function StyleIcon({ style, className = "" }: Props) {
       </svg>
     );
   }
+  if (style === "THREE_STONE") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="15.2" r="5.2" />
+        <circle cx="12" cy="6.6" r="2.6" />
+        <circle cx="6.9" cy="8.2" r="1.6" />
+        <circle cx="17.1" cy="8.2" r="1.6" />
+      </svg>
+    );
+  }
+  if (style === "SIDE_STONES") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="14.8" r="5.4" />
+        <circle cx="12" cy="6.8" r="2.4" />
+        <path d="M8 9.4h.1M6.3 11.6h.1M5.6 14.3h.1M16 9.4h.1M17.7 11.6h.1M18.4 14.3h.1" strokeWidth="2.1" />
+      </svg>
+    );
+  }
+  if (style === "BEZEL") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="15.4" r="5.2" />
+        <circle cx="12" cy="7" r="3.8" />
+        <circle cx="12" cy="7" r="2.3" strokeWidth="0.9" />
+      </svg>
+    );
+  }
+  if (style === "TWO_STONE") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="15.2" r="5.3" />
+        <circle cx="9.3" cy="7.2" r="2.4" />
+        <circle cx="14.7" cy="7.2" r="2.4" />
+      </svg>
+    );
+  }
   if (style === "VINTAGE") {
     return (
       <svg {...common}>

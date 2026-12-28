@@ -11,6 +11,14 @@ export function stonePicture(shape: string): string {
   return `/images/stones/${file(shape)}.webp`;
 }
 
+/**
+ * Our ring pictures show a plain band with claws. A halo, side stones or a rim
+ * would look like a different ring, so only solitaires may use them.
+ */
+export function pictureFitsStyle(style: string): boolean {
+  return style === "SOLITAIRE";
+}
+
 /** The closest picture we have, with the weight that is really in it. */
 export function ringPicture(
   shape: string,

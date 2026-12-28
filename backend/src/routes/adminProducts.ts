@@ -31,6 +31,9 @@ const adminProductSelect = {
   shape: true,
   style: true,
   weightGrams: true,
+  sideStones: true,
+  bandWidthMm: true,
+  settingHeightMm: true,
   hsCode: true,
   onHandImageUrl: true,
   videoUrl: true,
@@ -295,7 +298,10 @@ adminProductsRouter.post("/", requireCsrf, async (req, res, next) => {
         stone: input.stone,
         shape: input.shape ?? null,
         style: input.style,
-        weightGrams: input.weightGrams,
+        weightGrams: input.weightGrams ?? null,
+        sideStones: input.sideStones ?? null,
+        bandWidthMm: input.bandWidthMm ?? null,
+        settingHeightMm: input.settingHeightMm ?? null,
         hsCode: input.hsCode,
         onHandImageUrl: input.onHandImageUrl ?? null,
         videoUrl: input.videoUrl ?? null,
@@ -426,6 +432,9 @@ adminProductsRouter.patch("/:id", requireCsrf, async (req, res, next) => {
     if (input.shape !== undefined) updateData.shape = input.shape;
     if (input.style !== undefined) updateData.style = input.style;
     if (input.weightGrams !== undefined) updateData.weightGrams = input.weightGrams;
+    if (input.sideStones !== undefined) updateData.sideStones = input.sideStones;
+    if (input.bandWidthMm !== undefined) updateData.bandWidthMm = input.bandWidthMm;
+    if (input.settingHeightMm !== undefined) updateData.settingHeightMm = input.settingHeightMm;
     if (input.hsCode !== undefined) updateData.hsCode = input.hsCode;
     if (input.onHandImageUrl !== undefined) updateData.onHandImageUrl = input.onHandImageUrl;
     if (input.videoUrl !== undefined) updateData.videoUrl = input.videoUrl;

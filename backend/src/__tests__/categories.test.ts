@@ -182,4 +182,38 @@ describe("Product categories", () => {
     const rings = await request(app).get("/api/products/suggest?q=ring").expect(200);
     expect(rings.body.rings.some((p: Listed) => p.categorySlug === "necklaces")).toBe(false);
   });
+
+  it("saves optional ring details, and leaves unknown ones empty", async () => {
+    const known = await create("rings", "THREE_STONE", ["6"], {
+      weightGrams: "",
+      sideStones: "Two pear diamonds",
+      bandWidthMm: "1.8",
+    }).expect(201);
+    const { slug, id } = known.body.product;
+    const page = (await request(app).get(`/api/products/${slug}`).expect(200)).body.product;
+    expect(page.sideStones).toBe("Two pear diamonds");
+    expect(Number(page.bandWidthMm)).toBe(1.8);
+    expect(page.weightGrams).toBeNull();
+    expect(page.settingHeightMm).toBeNull();
+    await create("rings", "BEZEL", ["6"], { bandWidthMm: "-2" }).expect(400);
+    await create("rings", "BEZEL", ["6"], { settingHeightMm: "wide" }).expect(400);
+    const cleared = await request(app)
+      .patch(`/api/admin/products/${id}`)
+      .set("Cookie", cookie)
+      .set("X-CSRF-Token", csrf)
+      .send({ sideStones: "", bandWidthMm: "" })
+      .expect(200);
+    expect(cleared.body.product.sideStones).toBeNull();
+    expect(cleared.body.product.bandWidthMm).toBeNull();
+  });
+
+  it("pairs a ring with wedding rings in its metal", async () => {
+    const same = (await create("wedding-rings", "BAND", ["7"]).expect(201)).body.product;
+    const other = (await create("wedding-rings", "BAND", ["7"], { metal: "ROSE_GOLD" }).expect(201))
+      .body.product;
+    const page = await request(app).get("/api/products/alpha-diamond-solitaire").expect(200);
+    const paired = page.body.product.pairsWith.map((p: { slug: string }) => p.slug);
+    expect(paired).toContain(same.slug);
+    expect(paired).not.toContain(other.slug);
+  });
 });

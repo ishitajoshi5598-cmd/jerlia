@@ -32,6 +32,10 @@ export const SHAPE_OPTIONS = [
 export const STYLE_OPTIONS = [
   { value: "SOLITAIRE", label: "Solitaire" },
   { value: "HALO", label: "Halo" },
+  { value: "THREE_STONE", label: "Three stone" },
+  { value: "SIDE_STONES", label: "Side stones" },
+  { value: "BEZEL", label: "Bezel" },
+  { value: "TWO_STONE", label: "Two stone" },
   { value: "BAND", label: "Band" },
   { value: "VINTAGE", label: "Vintage" },
   { value: "STACKABLE", label: "Stackable" },

@@ -26,7 +26,17 @@ import { HeartIcon } from "./HeartIcon";
 import { useSavedRings } from "../lib/savedRings";
 import { isPlaceholderRingImage } from "../lib/responsiveImage";
 
-const STYLE_MENU = ["SOLITAIRE", "HALO", "VINTAGE", "BAND", "STACKABLE"] as const;
+const STYLE_MENU = [
+  "SOLITAIRE",
+  "HALO",
+  "THREE_STONE",
+  "SIDE_STONES",
+  "BEZEL",
+  "TWO_STONE",
+  "VINTAGE",
+  "BAND",
+  "STACKABLE",
+] as const;
 const METAL_MENU = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
 
 type MegaMenuId = "rings" | "shapes";
@@ -449,6 +459,7 @@ export function Header() {
   const styleCounts = new Map(
     navContent.menu.styles.map((item) => [item.value, item.count])
   );
+  const styleMenu = STYLE_MENU.filter((style) => styleCounts.size === 0 || styleCounts.has(style));
   const metalCounts = new Map(
     navContent.menu.metals.map((item) => [item.value, item.count])
   );
@@ -529,7 +540,7 @@ export function Header() {
     {
       id: "style",
       label: "Style",
-      links: STYLE_MENU.map((style) => ({
+      links: styleMenu.map((style) => ({
         key: `style-${style}`,
         label: labelForStyle(style),
         to: `/rings?style=${style}`,
@@ -634,7 +645,7 @@ export function Header() {
                           Style
                         </p>
                         <ul className="mt-3">
-                          {STYLE_MENU.map((style) => (
+                          {styleMenu.map((style) => (
                             <li key={style}>
                               <Link to={`/rings?style=${style}`} className={megaSubLinkClass}>
                                 <span className="flex items-center gap-2.5">

@@ -299,6 +299,9 @@ export function AdminProductFormPage() {
   const [shape, setShape] = useState("");
   const [style, setStyle] = useState<string>(STYLE_OPTIONS[0].value);
   const [weightGrams, setWeightGrams] = useState("");
+  const [sideStones, setSideStones] = useState("");
+  const [bandWidthMm, setBandWidthMm] = useState("");
+  const [settingHeightMm, setSettingHeightMm] = useState("");
   const [hsCode, setHsCode] = useState("7113");
   const [onHandImageUrl, setOnHandImageUrl] = useState<string | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -329,7 +332,7 @@ export function AdminProductFormPage() {
   const clearLeaveGuard = useUnsavedChanges(
     {
       category, name, slug, description, detailBoxes, basePrice, metal, purity, stone, shape, style,
-      weightGrams, hsCode, onHandImageUrl, videoUrl, badge, compareAtPrice, isFeatured,
+      weightGrams, sideStones, bandWidthMm, settingHeightMm, hsCode, onHandImageUrl, videoUrl, badge, compareAtPrice, isFeatured,
       isActive, madeToOrder, isSetting, settingShapes, dispatchDays, images, variants, optionGroups, pairIds,
     },
     !loading
@@ -356,7 +359,10 @@ export function AdminProductFormPage() {
         setStone(p.stone);
         setShape(p.shape ?? "");
         setStyle(p.style);
-        setWeightGrams(p.weightGrams);
+        setWeightGrams(p.weightGrams ?? "");
+        setSideStones(p.sideStones ?? "");
+        setBandWidthMm(p.bandWidthMm ?? "");
+        setSettingHeightMm(p.settingHeightMm ?? "");
         setHsCode(p.hsCode);
         setOnHandImageUrl(p.onHandImageUrl ?? null);
         setVideoUrl(p.videoUrl ?? null);
@@ -579,8 +585,16 @@ export function AdminProductFormPage() {
       return "HS code must be 4 to 10 digits (default 7113 for jewellery).";
     }
     if (!purity.trim()) return "Purity is required.";
-    if (!/^\d{1,4}(\.\d{1,2})?$/.test(weightGrams.trim()) || Number(weightGrams) <= 0) {
-      return "Weight must be a positive number with up to 2 decimals.";
+    for (const [label, value, max] of [
+      ["Weight", weightGrams, 9999],
+      ["Band width", bandWidthMm, 30],
+      ["Setting height", settingHeightMm, 30],
+    ] as const) {
+      const typed = value.trim();
+      if (!typed) continue;
+      if (!/^\d{1,4}(\.\d{1,2})?$/.test(typed) || Number(typed) <= 0 || Number(typed) > max) {
+        return `${label} must be more than 0 and at most ${max}, with up to 2 decimals. Leave it blank if you do not know it.`;
+      }
     }
     if (variants.length === 0) {
       return rules.sizeType === "NONE" ? "Stock details are required." : "At least one size is required.";
@@ -690,6 +704,9 @@ export function AdminProductFormPage() {
         shape: shape || null,
         style,
         weightGrams: weightGrams.trim(),
+        sideStones: sideStones.trim(),
+        bandWidthMm: rules.usesRingSize ? bandWidthMm.trim() : "",
+        settingHeightMm: rules.usesRingSize ? settingHeightMm.trim() : "",
         hsCode: hsCode.trim(),
         onHandImageUrl: onHandImageUrl || null,
         videoUrl,
@@ -897,9 +914,52 @@ export function AdminProductFormPage() {
               </p>
             </div>
           ) : null}
+          <div>
+            <label htmlFor="product-side-stones" className={labelClass}>Side stones (optional)</label>
+            <input
+              id="product-side-stones"
+              type="text"
+              maxLength={160}
+              value={sideStones}
+              onChange={(e) => setSideStones(e.target.value)}
+              placeholder="e.g. Two pear lab diamonds, 0.40 ct in total"
+              className={inputClass}
+            />
+            <p className="mt-1 text-xs text-stone">
+              Side stones and measurements appear on the product page. Blank ones are not shown.
+            </p>
+          </div>
+          {rules.usesRingSize ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+              <div>
+                <label htmlFor="product-band-width" className={labelClass}>Band width in mm (optional)</label>
+                <input
+                  id="product-band-width"
+                  type="text"
+                  inputMode="decimal"
+                  value={bandWidthMm}
+                  onChange={(e) => setBandWidthMm(e.target.value)}
+                  placeholder="e.g. 1.80"
+                  className={inputClass}
+                />
+              </div>
+              <div>
+                <label htmlFor="product-setting-height" className={labelClass}>Setting height in mm (optional)</label>
+                <input
+                  id="product-setting-height"
+                  type="text"
+                  inputMode="decimal"
+                  value={settingHeightMm}
+                  onChange={(e) => setSettingHeightMm(e.target.value)}
+                  placeholder="e.g. 6.50"
+                  className={inputClass}
+                />
+              </div>
+            </div>
+          ) : null}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 items-end">
             <div>
-              <label htmlFor="product-weight" className={labelClass}>Weight (g)</label>
+              <label htmlFor="product-weight" className={labelClass}>Weight in grams (optional)</label>
               <input
                 id="product-weight"
                 type="text"
