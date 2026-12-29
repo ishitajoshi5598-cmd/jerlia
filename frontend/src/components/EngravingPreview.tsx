@@ -15,7 +15,7 @@ export function EngravingPreview({ text, metal }: { text: string; metal: string 
   const band = BANDS[metal] ?? BANDS.YELLOW_GOLD;
   const words = text || "Your words";
   // Long messages get smaller letters, as they would at the bench.
-  const fontSize = Math.min(100, 900 / (words.length * 0.55));
+  const fontSize = Math.min(100, 900 / (words.length * 0.62));
   const line = { fontSize, textAnchor: "middle" as const, dy: fontSize * 0.32 };
   return (
     <figure className="mt-3 lg:mb-3">

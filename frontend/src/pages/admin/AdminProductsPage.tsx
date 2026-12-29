@@ -455,7 +455,7 @@ export function AdminProductsPage() {
                       {stockSummary(product)}
                     </span>
                   </div>
-                  <p className="mt-2 text-sm text-midnight">from {formatPriceCents(fromPriceCents(product))}</p>
+                  <p className="mt-2 text-sm tabular-nums text-midnight">from {formatPriceCents(fromPriceCents(product))}</p>
                 </div>
               </div>
               <div className="mt-3 flex items-center justify-between border-t border-line pt-2">
@@ -543,7 +543,7 @@ export function AdminProductsPage() {
                   {columns.includes("shape") ? <td className="px-3 py-3 text-xs text-stone">{product.shape ? labelForShape(product.shape) : "\u2014"}</td> : null}
                   {columns.includes("style") ? <td className="px-3 py-3 text-xs text-stone">{labelForStyle(product.style)}</td> : null}
                   {columns.includes("metal") ? <td className="px-3 py-3 text-xs text-stone">{labelForMetal(product.metal)}</td> : null}
-                  {columns.includes("price") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-midnight">from {formatPriceCents(fromPriceCents(product))}</td> : null}
+                  {columns.includes("price") ? <td className="whitespace-nowrap px-3 py-3 text-xs tabular-nums text-midnight">from {formatPriceCents(fromPriceCents(product))}</td> : null}
                   {columns.includes("created") ? <td className="whitespace-nowrap px-3 py-3 text-xs text-stone">{formatDate(product.createdAt)}</td> : null}
                   {columns.includes("updated") ? <td className="px-3 py-3 text-xs text-stone">&mdash;</td> : null}
                   <td className="px-3 py-3">

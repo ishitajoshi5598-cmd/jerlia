@@ -85,7 +85,7 @@ export function AdminCustomerDetailPage() {
                     <td className="px-4 py-3 text-stone">
                       {new Date(order.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                     </td>
-                    <td className="px-4 py-3 tabular-nums text-midnight">{formatPriceCents(order.totalCents)}</td>
+                    <td className="px-4 py-3 tabular-nums text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</td>
                     <td className="px-4 py-3">
                       <span className={paymentBadgeClass(order.paymentStatus)}>{order.paymentStatus ?? "Legacy"}</span>
                     </td>

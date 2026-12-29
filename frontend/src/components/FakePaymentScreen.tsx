@@ -56,11 +56,11 @@ export function FakePaymentScreen({
         <dl className="mt-4 space-y-2 border-t border-line pt-4 text-sm">
           <div className="flex items-center justify-between gap-4">
             <dt className="text-stone">Order number</dt>
-            <dd className="text-midnight">{orderNumber}</dd>
+            <dd className="text-midnight tabular-nums">{orderNumber}</dd>
           </div>
           <div className="flex items-center justify-between gap-4">
             <dt className="text-stone">Amount</dt>
-            <dd className="text-midnight">
+            <dd className="text-midnight tabular-nums">
               {formatPriceCents(amountCents)} {currency}
             </dd>
           </div>

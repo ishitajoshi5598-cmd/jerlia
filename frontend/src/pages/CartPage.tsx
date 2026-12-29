@@ -197,7 +197,7 @@ export function CartPage() {
                               </p>
                             )}
                           </div>
-                          <p className="whitespace-nowrap text-sm text-midnight">
+                          <p className="whitespace-nowrap text-sm tabular-nums text-midnight">
                             {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
                           </p>
                         </div>
@@ -244,7 +244,7 @@ export function CartPage() {
                 <dl className="mt-6 space-y-3 text-sm">
                   <div className="flex items-center justify-between">
                     <dt className="text-stone">Subtotal</dt>
-                    <dd className="text-midnight">{formatPriceCents(subtotal)}</dd>
+                    <dd className="text-midnight tabular-nums">{formatPriceCents(subtotal)}</dd>
                   </div>
                   <div className="flex items-center justify-between">
                     <dt className="text-stone">Shipping</dt>
@@ -257,7 +257,7 @@ export function CartPage() {
                 </dl>
                 <div className="mt-6 flex items-center justify-between border-t border-line pt-4">
                   <span className="text-sm text-midnight">Total</span>
-                  <span className="text-base text-midnight">{formatPriceCents(subtotal)}</span>
+                  <span className="text-base text-midnight tabular-nums">{formatPriceCents(subtotal)}</span>
                 </div>
                 <p className="mt-3 text-xs leading-5 text-stone">
                   Shipping and US import duties are calculated at checkout. Payment is online via

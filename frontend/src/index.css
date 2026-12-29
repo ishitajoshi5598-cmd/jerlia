@@ -59,9 +59,9 @@
   --color-admin-up: 42 107 66; /* #2A6B42 */
   --color-admin-down: 163 65 47; /* #A3412F */
 
-  --font-display: "Castoro", Georgia, "Times New Roman", serif;
-  --font-accent: var(--font-display);
   --font-sans: "Hanken Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-display: var(--font-sans);
+  --font-accent: var(--font-display);
   --font-serif: var(--font-display);
 
   --ease-out-soft: cubic-bezier(0.22, 0.61, 0.36, 1);
@@ -77,7 +77,6 @@
     overflow-x: clip;
     scrollbar-color: rgb(var(--color-aqua)) transparent;
     accent-color: rgb(var(--color-blue));
-    /* Castoro has one weight: never let the browser fake a bold one. */
     font-synthesis: none;
   }
   body {
@@ -89,13 +88,23 @@
     text-rendering: optimizeLegibility;
     caret-color: rgb(var(--color-blue));
   }
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+    letter-spacing: inherit;
+  }
+  svg text {
+    font-family: var(--font-sans);
+  }
   h1,
   h2,
   h3,
   h4 {
     font-family: var(--font-display);
-    font-weight: 400;
-    letter-spacing: -0.01em;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
   h1 em,
   h2 em,
@@ -133,7 +142,8 @@
 
   .font-display {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 500;
+    letter-spacing: -0.02em;
   }
 
   .font-accent {
@@ -143,10 +153,10 @@
 
   .section-title {
     font-family: var(--font-display);
-    font-weight: 400;
+    font-weight: 500;
     font-size: clamp(2rem, 1.35rem + 2.6vw, 3.5rem);
     line-height: 1.06;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.02em;
     color: rgb(var(--color-midnight));
   }
 

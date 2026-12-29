@@ -1230,7 +1230,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                   <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                     <div>
                       <dt className="text-stone">Flat shipping fee</dt>
-                      <dd className="mt-1 text-midnight">
+                      <dd className="mt-1 text-midnight tabular-nums">
                         {formatPriceCents(settings.shippingFeeCents)}
                       </dd>
                     </div>

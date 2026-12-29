@@ -1167,7 +1167,7 @@ export function AdminHomePage() {
             <section className={sectionClass}>
               <h2 className={sectionHeadingClass}>Quote band</h2>
               <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
-                Full-width lifestyle photo with a slow parallax and the large italic quote shown
+                Full-width lifestyle photo with a slow parallax and the large quote shown
                 between the collection tabs and Shop by style. Leave the image empty to show a
                 mist placeholder.
               </p>

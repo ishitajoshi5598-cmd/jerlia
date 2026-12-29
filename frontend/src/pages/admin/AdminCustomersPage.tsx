@@ -92,7 +92,7 @@ export function AdminCustomersPage() {
                 </td>
                 <td className="px-4 py-3 text-stone">{customer.email}</td>
                 <td className="px-4 py-3 text-right tabular-nums">{customer.orders}</td>
-                <td className="px-4 py-3 text-right tabular-nums text-midnight">{formatPriceCents(customer.spentCents)}</td>
+                <td className="px-4 py-3 text-right tabular-nums text-midnight tabular-nums">{formatPriceCents(customer.spentCents)}</td>
                 <td className="px-4 py-3 text-stone">
                   {new Date(customer.lastOrderAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                 </td>

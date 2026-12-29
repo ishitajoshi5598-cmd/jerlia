@@ -478,7 +478,7 @@ export function SignatureSpotlightEditor({
             maxLength={300}
             multiline
             rows={3}
-            helperText="Around two short lines (up to 300 characters). Shown in italic serif."
+            helperText="Around two short lines (up to 300 characters)."
           />
         </div>
         <Field

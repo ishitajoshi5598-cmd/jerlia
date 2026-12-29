@@ -529,7 +529,7 @@ export function AdminDashboardPage() {
                     <span className="text-sm text-stone">
                       {order.customerName.split(" ")[0]} {order.customerName.split(" ").slice(-1)[0]?.[0] ?? ""}.
                     </span>
-                    <span className="ml-auto text-sm tabular-nums text-midnight">{formatPriceCents(order.totalCents)}</span>
+                    <span className="ml-auto text-sm tabular-nums text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</span>
                     <span className={`admin-badge ${paymentBadgeClass(order.paymentStatus)}`}>{order.paymentStatus ?? "Legacy"}</span>
                     <span className={`admin-badge ${fulfillmentBadgeClass(order.fulfillmentStatus)}`}>
                       {order.fulfillmentStatus ?? "Placed"}
@@ -569,7 +569,7 @@ export function AdminDashboardPage() {
                   </span>
                   <span className="min-w-0 flex-1 truncate text-sm text-midnight">{ring.name}</span>
                   <span className="shrink-0 whitespace-nowrap text-xs text-stone">{ring.units} sold</span>
-                  <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-midnight">{formatPriceCents(ring.salesCents)}</span>
+                  <span className="shrink-0 whitespace-nowrap text-sm tabular-nums text-midnight tabular-nums">{formatPriceCents(ring.salesCents)}</span>
                 </li>
               ))}
             </ol>

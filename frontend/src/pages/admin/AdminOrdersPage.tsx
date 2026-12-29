@@ -163,7 +163,7 @@ const ORDER_CELLS: Record<OrderColumnKey, (order: AdminOrderListItem) => React.R
     </>
   ),
   items: (order) => `${order.itemCount} ${order.itemCount === 1 ? "item" : "items"}`,
-  total: (order) => <span className="whitespace-nowrap">{formatPriceCents(order.totalCents)}</span>,
+  total: (order) => <span className="whitespace-nowrap tabular-nums">{formatPriceCents(order.totalCents)}</span>,
   payment: (order) => (
     <span className={paymentBadgeClass(order.paymentStatus)}>{paymentStatusLabel(order.paymentStatus)}</span>
   ),
@@ -636,7 +636,7 @@ export function AdminOrdersPage() {
                             {formatDispatchDate(order.dispatchBy)}
                           </dd>
                           <dt className="mt-2 text-xs text-stone">Total</dt>
-                          <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
+                          <dd className="mt-0.5 text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</dd>
                         </div>
                       </dl>
                       <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">

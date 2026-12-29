@@ -181,8 +181,8 @@ export function CartDrawer({
                             engravingText={q?.engravingText ?? line.item.engravingText}
                           />
                         </div>
-                        <p className="whitespace-nowrap text-sm text-midnight">
-                          {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "—"}
+                        <p className="whitespace-nowrap text-sm tabular-nums text-midnight">
+                          {q ? formatPriceCents(q.unitPriceCents * line.quantity) : "-"}
                         </p>
                       </div>
 
@@ -225,7 +225,7 @@ export function CartDrawer({
           <div className="space-y-4 border-t border-line px-5 py-5">
             <div className="flex items-center justify-between text-sm">
               <span className="text-midnight">Subtotal</span>
-              <span className="text-midnight">{formatPriceCents(subtotal)}</span>
+              <span className="text-midnight tabular-nums">{formatPriceCents(subtotal)}</span>
             </div>
             <p className="text-xs text-stone">Shipping and tax are confirmed at checkout.</p>
             {hasIssues && (

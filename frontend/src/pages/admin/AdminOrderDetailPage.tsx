@@ -355,7 +355,7 @@ export function AdminOrderDetailPage() {
             </div>
             <div>
               <dt className="text-xs text-stone">Order total</dt>
-              <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
+              <dd className="mt-0.5 text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</dd>
             </div>
           </dl>
         </div>
@@ -598,7 +598,7 @@ export function AdminOrderDetailPage() {
                 </div>
                 <div>
                   <dt className="text-xs text-stone">Tracking number</dt>
-                  <dd className="mt-1 break-all font-mono text-midnight">
+                  <dd className="mt-1 break-all font-sans tabular-nums text-midnight">
                     {order.trackingNumber ?? "—"}
                   </dd>
                 </div>
@@ -672,11 +672,11 @@ export function AdminOrderDetailPage() {
             <dl className="mt-4 grid grid-cols-1 gap-3 border border-line bg-mist px-4 py-3 text-sm sm:grid-cols-3">
               <div>
                 <dt className="text-xs text-stone">Order total</dt>
-                <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
+                <dd className="mt-0.5 text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-stone">Total refunded</dt>
-                <dd className="mt-0.5 text-midnight">{formatPriceCents(order.refundedCents)}</dd>
+                <dd className="mt-0.5 text-midnight tabular-nums">{formatPriceCents(order.refundedCents)}</dd>
               </div>
               <div>
                 <dt className="text-xs text-stone">Remaining</dt>
@@ -724,7 +724,7 @@ export function AdminOrderDetailPage() {
                     </p>
                     <p className="mt-1 text-xs text-stone">
                       Provider reference:{" "}
-                      <span className="break-all font-mono text-midnight">
+                      <span className="break-all font-sans tabular-nums text-midnight">
                         {refund.providerReference}
                       </span>
                       {refund.createdByEmail ? `, by ${refund.createdByEmail}` : ""}
@@ -779,7 +779,7 @@ export function AdminOrderDetailPage() {
                       <td className="whitespace-nowrap px-4 py-3 text-stone">
                         {formatPriceCents(item.unitPriceCents)}
                       </td>
-                      <td className="whitespace-nowrap px-4 py-3 text-midnight">
+                      <td className="whitespace-nowrap px-4 py-3 text-midnight tabular-nums">
                         {formatPriceCents(item.lineTotalCents)}
                       </td>
                     </tr>
@@ -797,7 +797,7 @@ export function AdminOrderDetailPage() {
             <dl className="ml-auto mt-4 max-w-sm space-y-3 text-sm">
               <div className="flex items-center justify-between">
                 <dt className="text-stone">Subtotal</dt>
-                <dd className="text-midnight">{formatPriceCents(order.subtotalCents)}</dd>
+                <dd className="text-midnight tabular-nums">{formatPriceCents(order.subtotalCents)}</dd>
               </div>
               <div className="flex items-center justify-between">
                 <dt className="text-stone">Shipping</dt>
@@ -817,21 +817,21 @@ export function AdminOrderDetailPage() {
                       </span>
                     )}
                   </dt>
-                  <dd className="whitespace-nowrap text-midnight">
+                  <dd className="whitespace-nowrap text-midnight tabular-nums">
                     {formatPriceCents(order.importDutyCents)}
                   </dd>
                 </div>
               ) : (
                 <div className="flex items-center justify-between">
                   <dt className="text-stone">Tax</dt>
-                  <dd className="text-stone">
+                  <dd className="text-stone tabular-nums">
                     {order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}
                   </dd>
                 </div>
               )}
               <div className="flex items-center justify-between border-t border-line pt-3">
                 <dt className="text-midnight">Total</dt>
-                <dd className="text-midnight">{formatPriceCents(order.totalCents)}</dd>
+                <dd className="text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</dd>
               </div>
             </dl>
             <p className="mt-4 text-xs text-stone">Amounts stored on the order at checkout.</p>

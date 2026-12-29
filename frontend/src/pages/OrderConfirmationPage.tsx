@@ -187,11 +187,11 @@ export function OrderConfirmationPage() {
               <dl className="grid grid-cols-1 gap-4 text-sm sm:grid-cols-2">
                 <div>
                   <dt className="text-stone">Order number</dt>
-                  <dd className="mt-1 font-medium text-midnight">{order.orderNumber}</dd>
+                  <dd className="mt-1 font-medium text-midnight tabular-nums">{order.orderNumber}</dd>
                 </div>
                 <div>
                   <dt className="text-stone">Date</dt>
-                  <dd className="mt-1 text-midnight">{new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</dd>
+                  <dd className="mt-1 text-midnight tabular-nums">{new Date(order.createdAt).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}</dd>
                 </div>
                 <div>
                   <dt className="text-stone">Payment method</dt>
@@ -238,7 +238,7 @@ export function OrderConfirmationPage() {
                         engravingText={item.engravingText}
                       />
                     </div>
-                    <p className="whitespace-nowrap text-midnight">{formatPriceCents(item.lineTotalCents)}</p>
+                    <p className="whitespace-nowrap text-midnight tabular-nums">{formatPriceCents(item.lineTotalCents)}</p>
                   </li>
                 ))}
               </ul>
@@ -246,7 +246,7 @@ export function OrderConfirmationPage() {
               <dl className="ml-auto mt-6 max-w-sm space-y-3 text-sm">
                 <div className="flex items-center justify-between">
                   <dt className="text-stone">Subtotal</dt>
-                  <dd className="text-midnight">{formatPriceCents(order.subtotalCents)}</dd>
+                  <dd className="text-midnight tabular-nums">{formatPriceCents(order.subtotalCents)}</dd>
                 </div>
                 <div className="flex items-center justify-between">
                   <dt className="text-stone">Shipping</dt>
@@ -262,17 +262,17 @@ export function OrderConfirmationPage() {
                         <span className="block text-xs text-stone">{(order.importDutyRateBps / 100).toFixed(2)}% of subtotal</span>
                       )}
                     </dt>
-                    <dd className="whitespace-nowrap text-midnight">{formatPriceCents(order.importDutyCents)}</dd>
+                    <dd className="whitespace-nowrap text-midnight tabular-nums">{formatPriceCents(order.importDutyCents)}</dd>
                   </div>
                 ) : (
                   <div className="flex items-center justify-between">
                     <dt className="text-stone">Tax</dt>
-                    <dd className="text-stone">{order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}</dd>
+                    <dd className="text-stone tabular-nums">{order.taxCents === null ? "To be confirmed" : formatPriceCents(order.taxCents)}</dd>
                   </div>
                 )}
                 <div className="flex items-center justify-between border-t border-line pt-3">
                   <dt className="text-midnight">Total</dt>
-                  <dd className="text-midnight">{formatPriceCents(order.totalCents)}</dd>
+                  <dd className="text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</dd>
                 </div>
               </dl>
               {isLegacyCod && (

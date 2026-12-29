@@ -477,7 +477,7 @@ function renderInvoiceHtml(
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Jerlia Export Invoice ${escapeHtml(invoiceNumber)}</title>
   <style>
-    body { font-family: Georgia, "Times New Roman", serif; color: #1c1a17; margin: 0; padding: 40px; background: #fcfaf6; }
+    body { font-family: 'Hanken Grotesk', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1c1a17; margin: 0; padding: 40px; background: #fcfaf6; }
     .invoice { max-width: 820px; margin: 0 auto; background: #ffffff; border: 1px solid #ddd6c9; padding: 40px; }
     h1 { margin: 0; font-size: 30px; letter-spacing: 0.06em; }
     h2 { font-size: 16px; margin: 24px 0 8px; }

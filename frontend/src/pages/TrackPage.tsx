@@ -102,7 +102,7 @@ function LookupForm({
               spellCheck={false}
               maxLength={40}
               disabled={busy}
-              className="input-base mt-1.5 font-mono"
+              className="input-base mt-1.5 font-sans tabular-nums"
             />
           </div>
           <div>
@@ -337,7 +337,7 @@ function TrackingResult({
             {order.tracking.trackingNumber && (
               <div>
                 <dt className="text-[13px] font-medium text-blue">Tracking number</dt>
-                <dd className="mt-1 break-all font-mono text-midnight">
+                <dd className="mt-1 break-all font-sans tabular-nums text-midnight">
                   {order.tracking.trackingNumber}
                 </dd>
               </div>

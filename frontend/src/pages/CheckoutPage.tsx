@@ -850,7 +850,7 @@ export function CheckoutPage() {
                 <dl className="mt-6 space-y-3 text-sm border-t border-line pt-4">
                   <div className="flex items-center justify-between">
                     <dt className="text-stone">Subtotal</dt>
-                    <dd className="text-midnight">{formatPriceCents(subtotal)}</dd>
+                    <dd className="text-midnight tabular-nums">{formatPriceCents(subtotal)}</dd>
                   </div>
                   {settingsLoading ? (
                     <div className="text-stone">Loading shipping and duties…</div>
@@ -860,18 +860,18 @@ export function CheckoutPage() {
                     <>
                       <div className="flex items-center justify-between gap-4">
                         <dt className="text-stone">Shipping (flat US fee)</dt>
-                        <dd className="text-midnight">{formatPriceCents(shippingCents)}</dd>
+                        <dd className="text-midnight tabular-nums">{formatPriceCents(shippingCents)}</dd>
                       </div>
                       <div className="flex items-start justify-between gap-4">
                         <dt className="text-stone">
                           US import duties included
                           <span className="block text-xs text-stone">{settings.importDutyPercent}% of subtotal</span>
                         </dt>
-                        <dd className="text-midnight whitespace-nowrap">{formatPriceCents(importDutyCents)}</dd>
+                        <dd className="text-midnight whitespace-nowrap tabular-nums">{formatPriceCents(importDutyCents)}</dd>
                       </div>
                       <div className="flex items-center justify-between border-t border-line pt-3">
                         <dt className="text-midnight">Total</dt>
-                        <dd className="text-midnight">{formatPriceCents(totalCents)}</dd>
+                        <dd className="text-midnight tabular-nums">{formatPriceCents(totalCents)}</dd>
                       </div>
                     </>
                   )}

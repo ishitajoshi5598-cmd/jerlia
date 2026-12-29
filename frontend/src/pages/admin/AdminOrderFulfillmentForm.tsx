@@ -432,11 +432,11 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
           <dl className="grid grid-cols-1 gap-2 border border-line bg-mist px-4 py-3 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-xs text-stone">Order total</dt>
-              <dd className="mt-0.5 text-midnight">{formatPriceCents(order.totalCents)}</dd>
+              <dd className="mt-0.5 text-midnight tabular-nums">{formatPriceCents(order.totalCents)}</dd>
             </div>
             <div>
               <dt className="text-xs text-stone">Refunded so far</dt>
-              <dd className="mt-0.5 text-midnight">{formatPriceCents(order.refundedCents)}</dd>
+              <dd className="mt-0.5 text-midnight tabular-nums">{formatPriceCents(order.refundedCents)}</dd>
             </div>
             <div>
               <dt className="text-xs text-stone">Remaining</dt>
@@ -584,7 +584,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
       {needsConfirmation && (
         <div className="mt-5 border border-danger/30 bg-danger-soft p-4">
           <label htmlFor="ff-confirm-order-number" className="block text-sm font-medium text-danger">
-            Type <span className="font-mono break-all">{order.orderNumber}</span> to confirm
+            Type <span className="break-all font-sans tabular-nums">{order.orderNumber}</span> to confirm
             <RequiredMark />
           </label>
           <input
@@ -596,7 +596,7 @@ export function AdminOrderFulfillmentForm({ order, toStatus, onUpdated, onClose,
             spellCheck={false}
             placeholder={order.orderNumber}
             disabled={submitting}
-            className="mt-1.5 min-h-[44px] w-full border border-danger/30 bg-paper px-3 py-2 font-mono text-sm text-midnight placeholder:text-stone focus-visible:border-danger sm:max-w-sm"
+            className="mt-1.5 min-h-[44px] w-full border border-danger/30 bg-paper px-3 py-2 font-sans text-sm tabular-nums text-midnight placeholder:text-stone focus-visible:border-danger sm:max-w-sm"
           />
           <p className="mt-1 text-xs text-danger">
             {confirmationMatches

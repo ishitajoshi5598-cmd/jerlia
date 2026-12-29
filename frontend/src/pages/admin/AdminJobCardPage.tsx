@@ -56,7 +56,7 @@ function JobCard({ order, item, count }: { order: AdminOrderDetail; item: Item; 
       <header className="flex flex-wrap items-end justify-between gap-4 border-b-2 border-midnight pb-[4mm]">
         <div>
           <h1 className="font-display text-[22pt] leading-none text-midnight">Job card</h1>
-          <p className="mt-[2mm] font-mono text-[12pt] text-midnight">{order.orderNumber}</p>
+          <p className="mt-[2mm] font-sans text-[12pt] tabular-nums text-midnight">{order.orderNumber}</p>
         </div>
         <div className="text-right">
           <p className="text-stone">Dispatch by</p>

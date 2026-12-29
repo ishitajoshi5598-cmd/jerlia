@@ -111,7 +111,7 @@ function emailFrame(title: string, bodyHtml: string): string {
   return `<!doctype html>
 <html lang="en">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(title)}</title></head>
-<body style="margin:0;padding:24px;background:#fcfaf6;color:#1c1a17;font-family:Georgia,'Times New Roman',serif;">
+<body style="margin:0;padding:24px;background:#fcfaf6;color:#1c1a17;font-family:'Hanken Grotesk','Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #ddd6c9;padding:32px;">
     <p style="margin:0 0 24px;font-size:22px;letter-spacing:0.08em;">JERLIA</p>
     ${bodyHtml}

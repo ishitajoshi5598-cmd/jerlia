@@ -72,7 +72,7 @@ function Part({
           </Link>
         </p>
       </div>
-      <p className="shrink-0 text-base font-semibold tabular-nums text-midnight">
+      <p className="shrink-0 text-base font-semibold tabular-nums text-midnight tabular-nums">
         {formatPriceCents(cents)}
       </p>
     </li>

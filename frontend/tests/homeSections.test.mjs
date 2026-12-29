@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
@@ -156,24 +156,40 @@ test("home page scrolls to deep-linked sections once editable content mounts", (
   assert.match(page, /behavior: "instant"/);
 });
 
-test("fonts are self-hosted Castoro + Hanken Grotesk via @fontsource only", () => {
+test("fonts use self-hosted Hanken Grotesk only", () => {
   const pkg = JSON.parse(read("package.json"));
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
-  assert.ok(deps["@fontsource/castoro"], "Castoro should be installed");
   assert.ok(deps["@fontsource-variable/hanken-grotesk"], "Hanken Grotesk should be installed");
-  assert.equal(deps["@fontsource-variable/fraunces"], undefined);
-  assert.equal(deps["@fontsource/inter"], undefined);
-  assert.equal(deps["@fontsource/marcellus"], undefined);
-  assert.equal(deps["@fontsource/manrope"], undefined);
-  assert.equal(deps["@fontsource/cormorant-garamond"], undefined);
+  assert.equal(deps["@fontsource/castoro"], undefined);
 
   const main = read("src/main.tsx");
-  assert.match(main, /@fontsource\/castoro/);
   assert.match(main, /@fontsource-variable\/hanken-grotesk/);
+  assert.doesNotMatch(main, /castoro/i);
   const html = read("index.html");
   assert.doesNotMatch(html, /fonts\.googleapis|fonts\.gstatic/);
   const css = read("src/index.css");
-  assert.match(css, /--font-display: "Castoro"/);
-  assert.match(css, /--font-sans: "Hanken Grotesk Variable"/);
-  assert.doesNotMatch(css, /Marcellus|Cormorant|Manrope|Fraunces/);
+  assert.match(css, /--font-sans:\s*"Hanken Grotesk Variable"/);
+  assert.match(css, /--font-display:\s*var\(--font-sans\)/);
+  assert.doesNotMatch(css, /Castoro|Georgia|Marcellus|Cormorant|Manrope|Fraunces/);
+  const frontendSrc = join(root, "src");
+  const backendSrc = join(root, "../backend/src");
+  for (const dir of [frontendSrc, backendSrc]) {
+    const stack = [dir];
+    while (stack.length > 0) {
+      const current = stack.pop();
+      for (const entry of readdirSync(current, { withFileTypes: true })) {
+        const full = join(current, entry.name);
+        if (entry.isDirectory()) {
+          stack.push(full);
+          continue;
+        }
+        if (!/\.(ts|tsx|css|mjs)$/.test(entry.name)) continue;
+        const content = readFileSync(full, "utf8");
+        assert.doesNotMatch(content, /Castoro|castoro/i, `${full} should not reference Castoro`);
+        // "Georgia" is allowed only as a US state name in usStates.ts.
+        if (entry.name === "usStates.ts") continue;
+        assert.doesNotMatch(content, /Georgia/, `${full} should not reference Georgia`);
+      }
+    }
+  }
 });
