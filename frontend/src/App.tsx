@@ -115,6 +115,7 @@ export default function App() {
         <Route path="/wedding-rings" element={<CategoryPage key="wedding-rings" category="wedding-rings" />} />
         <Route path="/necklaces" element={<CategoryPage key="necklaces" category="necklaces" />} />
         <Route path="/earrings" element={<CategoryPage key="earrings" category="earrings" />} />
+        <Route path="/bracelets" element={<CategoryPage key="bracelets" category="bracelets" />} />
         <Route path="/rings/:slug" element={<ProductDetailPage key="rings-detail" category="rings" />} />
         <Route
           path="/wedding-rings/:slug"
@@ -127,6 +128,10 @@ export default function App() {
         <Route
           path="/earrings/:slug"
           element={<ProductDetailPage key="earrings-detail" category="earrings" />}
+        />
+        <Route
+          path="/bracelets/:slug"
+          element={<ProductDetailPage key="bracelets-detail" category="bracelets" />}
         />
         <Route path="/build/stone" element={<BuildStonePage />} />
         <Route path="/build/stone/view" element={<StoneViewPage />} />

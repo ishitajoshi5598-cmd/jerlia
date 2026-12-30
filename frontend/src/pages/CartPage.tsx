@@ -24,7 +24,7 @@ import { formatPriceCents } from "../lib/format";
 import { describeSize, productPath } from "../lib/categories";
 
 export function CartPage() {
-  useDocumentTitle("Cart | Jerlia", { noindex: true });
+  useDocumentTitle("Cart | Aaveri", { noindex: true });
   const [lines, setLines] = useState<CartLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

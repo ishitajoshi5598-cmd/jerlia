@@ -80,7 +80,7 @@ function Part({
 }
 
 export function BuildRingPage() {
-  useDocumentTitle("Your finished ring | Jerlia", { noindex: true });
+  useDocumentTitle("Your finished ring | Aaveri", { noindex: true });
   const navigate = useNavigate();
   const parts = useBuildParts();
   const { product, setting, stone, stoneCents } = parts;

@@ -47,11 +47,11 @@ test("parses the SITE_INDEXABLE flag from the settings payload", () => {
 });
 
 test("og:image sources become absolute URLs", () => {  assert.equal(
-    absoluteUrl("/uploads/a.jpg", "https://jerlia.example"),
-    "https://jerlia.example/uploads/a.jpg"
+    absoluteUrl("/uploads/a.jpg", "https://aaveri.example"),
+    "https://aaveri.example/uploads/a.jpg"
   );
   assert.equal(
-    absoluteUrl("https://cdn.example.com/a.jpg", "https://jerlia.example"),
+    absoluteUrl("https://cdn.example.com/a.jpg", "https://aaveri.example"),
     "https://cdn.example.com/a.jpg"
   );
 });
@@ -60,18 +60,18 @@ test("product JSON-LD carries USD price and availability but no reviews", () => 
   const ld = productJsonLd({
     name: "Aurora Solitaire",
     description: "A hand-set solitaire.",
-    images: ["https://jerlia.example/uploads/aurora.webp"],
-    url: "https://jerlia.example/rings/aurora-solitaire",
+    images: ["https://aaveri.example/uploads/aurora.webp"],
+    url: "https://aaveri.example/rings/aurora-solitaire",
     priceCents: 129900,
     inStock: true,
   });
   assert.equal(ld["@type"], "Product");
   assert.equal(ld.name, "Aurora Solitaire");
-  assert.deepEqual(ld.image, ["https://jerlia.example/uploads/aurora.webp"]);
+  assert.deepEqual(ld.image, ["https://aaveri.example/uploads/aurora.webp"]);
   assert.equal(ld.offers.priceCurrency, "USD");
   assert.equal(ld.offers.price, "1299.00");
   assert.equal(ld.offers.availability, "https://schema.org/InStock");
-  assert.equal(ld.offers.url, "https://jerlia.example/rings/aurora-solitaire");
+  assert.equal(ld.offers.url, "https://aaveri.example/rings/aurora-solitaire");
 
   const json = JSON.stringify(ld);
   assert.equal(json.includes("review"), false);
@@ -82,19 +82,19 @@ test("product JSON-LD carries USD price and availability but no reviews", () => 
     name: "Aurora Solitaire",
     description: "A hand-set solitaire.",
     images: [],
-    url: "https://jerlia.example/rings/aurora-solitaire",
+    url: "https://aaveri.example/rings/aurora-solitaire",
     priceCents: 129900,
     inStock: false,
   });
   assert.equal(soldOut.offers.availability, "https://schema.org/OutOfStock");
 });
 
-test("organization JSON-LD names Jerlia with an absolute url and logo", () => {
-  const ld = organizationJsonLd("https://jerlia.example/");
+test("organization JSON-LD names Aaveri with an absolute url and logo", () => {
+  const ld = organizationJsonLd("https://aaveri.example/");
   assert.equal(ld["@type"], "Organization");
-  assert.equal(ld.name, "Jerlia");
-  assert.equal(ld.url, "https://jerlia.example/");
-  assert.equal(ld.logo, "https://jerlia.example/favicon.svg");
+  assert.equal(ld.name, "Aaveri");
+  assert.equal(ld.url, "https://aaveri.example/");
+  assert.equal(ld.logo, "https://aaveri.example/favicon.svg");
 });
 
 test("the title hook applies the flag and defaults to indexable when the flag is on", () => {

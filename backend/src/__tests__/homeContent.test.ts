@@ -60,7 +60,7 @@ const validSlide = (overrides: Partial<HeroSlide> = {}) => ({
 });
 
 describe("Atelier Brass home content validation", () => {
-  it("keeps defaults for the trust marquee, tabs, FAQ and Jerlia Way", () => {
+  it("keeps defaults for the trust marquee, tabs, FAQ and Aaveri Way", () => {
     expect(DEFAULT_TRUST_ITEMS).toEqual([
       "Insured shipping to the USA",
       "Duties included at checkout",

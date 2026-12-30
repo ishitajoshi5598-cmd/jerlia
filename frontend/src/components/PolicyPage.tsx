@@ -15,7 +15,7 @@ export function PolicyPage({ slug, fallbackTitle }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  useDocumentTitle(`${page?.title ?? fallbackTitle} | Jerlia`, { canonicalPath: `/${slug}` });
+  useDocumentTitle(`${page?.title ?? fallbackTitle} | Aaveri`, { canonicalPath: `/${slug}` });
 
   const load = useCallback(async () => {
     setLoading(true);

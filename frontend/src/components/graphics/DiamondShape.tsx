@@ -1,7 +1,7 @@
 import { stonePaths, stoneSizeMm } from "../../lib/stoneGeometry";
 
 /**
- * Small line icon for every shape Jerlia sells, for menus, filters and rows.
+ * Small line icon for every shape Aaveri sells, for menus, filters and rows.
  * The outlines are the real proportions of each cut (see lib/stoneGeometry),
  * reduced to the table and its spokes so they stay clear at 24 px.
  */

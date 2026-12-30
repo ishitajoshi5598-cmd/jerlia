@@ -32,7 +32,7 @@ describe("SMTP mailer configuration and safe error reporting", () => {
     expect(isMailConfigured()).toBe(false);
 
     process.env.SMTP_PORT = "not-a-port";
-    process.env.MAIL_FROM = "Jerlia <orders@example.test>";
+    process.env.MAIL_FROM = "Aaveri <orders@example.test>";
     expect(isMailConfigured()).toBe(false);
 
     process.env.SMTP_PORT = "70000";

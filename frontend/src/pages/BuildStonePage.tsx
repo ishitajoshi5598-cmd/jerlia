@@ -19,7 +19,7 @@ const PAGE_SIZE = 12;
 
 /** Step two: every stone on the price list, in the cut the customer wants. */
 export function BuildStonePage() {
-  useDocumentTitle("Choose your stone | Jerlia", { canonicalPath: "/build/stone" });
+  useDocumentTitle("Choose your stone | Aaveri", { canonicalPath: "/build/stone" });
   const parts = useBuildParts();
   const { product, prices } = parts;
   const [params, setParams] = useSearchParams();

@@ -9,7 +9,7 @@ import { prisma } from "./prisma";
  * names: for Necklaces the value is chain length in inches ("16"..."24"), and
  * for Earrings there is a single variant with the value "ONE_SIZE".
  */
-export const CATEGORY_SLUGS = ["rings", "wedding-rings", "necklaces", "earrings"] as const;
+export const CATEGORY_SLUGS = ["rings", "wedding-rings", "necklaces", "earrings", "bracelets"] as const;
 export type CategorySlug = (typeof CATEGORY_SLUGS)[number];
 
 export const CHAIN_LENGTHS = ["16", "18", "20", "22", "24"] as const;
@@ -112,6 +112,22 @@ export const CATEGORY_RULES: Record<CategorySlug, CategoryRules> = {
     allowsStoneBuilder: false,
     emptyMessage: "Our first earrings are on their way.",
   },
+  bracelets: {
+    slug: "bracelets",
+    name: "Bracelets",
+    path: "/bracelets",
+    sizeType: "NONE",
+    sizeLabel: null,
+    sizeNoun: null,
+    allowedStyles: ["CHAIN", "TENNIS"],
+    canConfirmSizeLater: false,
+    usesRingSize: false,
+    requiresVariantChoice: false,
+    allowsSetting: false,
+    allowsEngraving: false,
+    allowsStoneBuilder: false,
+    emptyMessage: "Our first bracelets are on their way.",
+  },
 };
 
 export function isCategorySlug(value: unknown): value is CategorySlug {
@@ -158,7 +174,7 @@ export function validateVariantValue(rules: CategoryRules, value: string): strin
     return null;
   }
   if (rules.sizeType === "NONE") {
-    if (value !== ONE_SIZE) return `Earrings must have a single ${ONE_SIZE} variant`;
+    if (value !== ONE_SIZE) return `This category needs a single ${ONE_SIZE} variant`;
     return null;
   }
   if (!/^\d{1,2}(?:\.\d)?$/.test(value)) return "Enter a valid ring size";

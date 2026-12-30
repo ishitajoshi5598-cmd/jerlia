@@ -23,7 +23,7 @@ function formatUpdated(iso: string): string {
 }
 
 export function AdminPoliciesPage() {
-  useDocumentTitle("Policy pages | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Policy pages | Aaveri Admin", { noindex: true });
 
   const [pages, setPages] = useState<AdminPolicyPage[] | null>(null);
   const [loading, setLoading] = useState(true);

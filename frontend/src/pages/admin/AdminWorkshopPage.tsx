@@ -118,7 +118,7 @@ function OrderCard({
 
 /** Every open order by stage, so the day can be planned from one screen. */
 export function AdminWorkshopPage() {
-  useDocumentTitle("Workshop | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Workshop | Aaveri Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
   const [orders, setOrders] = useState<WorkshopOrder[] | null>(null);
   const [error, setError] = useState<string | null>(null);

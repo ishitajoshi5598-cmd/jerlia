@@ -6,7 +6,7 @@ import { circumferenceForSize, diameterForSize, saveSize } from "../lib/ringSize
 import { useDocumentTitle } from "../lib/useDocumentTitle";
 
 export function RingSizeGuidePage() {
-  useDocumentTitle("Ring size guide | Jerlia", { canonicalPath: "/ring-size-guide" });
+  useDocumentTitle("Ring size guide | Aaveri", { canonicalPath: "/ring-size-guide" });
   const saved = useSavedSize();
 
   return (

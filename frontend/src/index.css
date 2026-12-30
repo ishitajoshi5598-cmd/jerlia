@@ -4,20 +4,20 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Jerlia Blue design tokens. The palette is built from Pantone references so
+/* Aaveri Blue design tokens. The palette is built from Pantone references so
    the storefront and the admin share one source of truth. */
 :root {
-  /* Jerlia Blue palette */
-  --color-blue: 15 76 129; /* Pantone Classic Blue 19-4052 #0F4C81 */
-  --color-midnight: 19 41 75; /* Pantone 2767 C #13294B */
-  --color-aqua: 133 206 209; /* Pantone 14-4812 Aqua Splash #85CED1 */
-  --color-mist: 222 240 240; /* a pale tint of Aqua Splash #DEF0F0 */
+  /* Aaveri Blue palette */
+  --color-blue: 40 89 40; /* #285928 */
+  --color-midnight: 16 38 16; /* #102610 */
+  --color-aqua: 157 176 143; /* #9DB08F */
+  --color-mist: 183 201 183; /* #B7C9B7 */
   --color-champagne: 212 188 141; /* Pantone 7502 C #D4BC8D */
-  --color-paper: 244 245 240; /* Pantone 11-0601 #F4F5F0 */
+  --color-paper: 244 246 242; /* #F4F6F2 */
   --color-white: 255 255 255;
-  --color-line: 217 222 230; /* #D9DEE6 */
-  --color-stone: 91 100 114; /* #5B6472 */
-  --color-field: 120 130 148; /* #788294, form borders: 3:1 or more on every light ground */
+  --color-line: 214 223 212; /* #D6DFD4 */
+  --color-stone: 70 82 68; /* #465244 */
+  --color-field: 93 108 84; /* #5D6C54, form borders */
 
   /* Metal swatches: light side, shaded side */
   /* The same metals as flat inks, for drawings. */
@@ -50,8 +50,8 @@
   --color-focus: var(--color-blue);
 
   /* Admin status tints (WCAG AA with their matching text colours) */
-  --color-admin-paid-bg: 222 240 240; /* mist */
-  --color-admin-paid-fg: 15 76 129; /* blue */
+  --color-admin-paid-bg: 183 201 183; /* mist */
+  --color-admin-paid-fg: 40 89 40; /* forest */
   --color-admin-danger-bg: 243 222 216; /* #F3DED8 */
   --color-admin-danger-fg: 138 46 31; /* #8A2E1F */
   --color-admin-neutral-bg: 236 240 246; /* #ECF0F6 */
@@ -749,3 +749,8 @@ h2,
     opacity: 1 !important;
   }
 }
+
+.ring-marquee { animation: ring-marquee 75s linear infinite; }
+.ring-marquee:hover, .ring-marquee:focus-within { animation-play-state: paused; }
+@keyframes ring-marquee { to { transform: translateX(-50%); } }
+@media (prefers-reduced-motion: reduce) { .ring-marquee { animation: none; } }

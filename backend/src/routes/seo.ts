@@ -24,6 +24,7 @@ export const PUBLIC_PAGE_PATHS = [
   "/rings",
   "/wedding-rings",
   "/necklaces",
+  "/bracelets",
   "/earrings",
   "/shapes",
   "/about",

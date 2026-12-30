@@ -5,10 +5,10 @@ import { useDocumentTitle } from "../lib/useDocumentTitle";
 import { DEFAULT_ABOUT_PAGE, fetchAboutPage, type AboutPageContent } from "../lib/homeApi";
 
 export function AboutPage() {
-  useDocumentTitle("About Jerlia", {
+  useDocumentTitle("About Aaveri", {
     canonicalPath: "/about",
     description:
-      "Jerlia makes rings in gold, platinum and silver, set with diamonds and coloured stones. Each ring is made to order in India and shipped insured to the USA.",
+      "Aaveri makes rings in gold, platinum and silver, set with diamonds and coloured stones. Each ring is made to order in India and shipped insured to the USA.",
   });
   const [page, setPage] = useState<AboutPageContent>(DEFAULT_ABOUT_PAGE);
 

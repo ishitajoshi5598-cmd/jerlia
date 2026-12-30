@@ -138,7 +138,7 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   heroPosterUrl: null,
   heroImageFocusX: "center",
   heroImageFocusY: "center",
-  heroLabel: "Jerlia fine rings",
+  heroLabel: "Aaveri fine rings",
   heroHeadline: "Heirlooms, begun today.",
   heroLine:
     "Fine rings in precious metals and considered stones, made to order and kept for a lifetime.",
@@ -151,7 +151,7 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   statementLead: "Jewellery should feel personal,",
   statementItalic: "not performative.",
   statementBody:
-    "Every Jerlia ring is designed with intention — a considered setting, a stone with depth, and a band shaped to be worn every day. Handcrafted in India and made to be kept.",
+    "Every Aaveri ring is designed with intention — a considered setting, a stone with depth, and a band shaped to be worn every day. Handcrafted in India and made to be kept.",
   createRingLabel: "CREATE YOUR RING",
   createRingHeading: "Three choices. One ring that's yours.",
   createRingCtaLabel: "SEE YOUR RINGS",
@@ -181,9 +181,9 @@ export const HOME_SETTINGS_DEFAULTS: HomeSettingsContent = {
   giftGuideLabel: "GIFT GUIDE",
   giftGuideHeading: "A ring for every chapter",
   giftGuideLinks: DEFAULT_GIFT_GUIDE_LINKS,
-  aboutTitle: "About Jerlia",
+  aboutTitle: "About Aaveri",
   aboutDraft:
-    "Jerlia was founded on a simple belief: fine jewellery should feel personal, considered and made to last. Each ring is designed in-house and handcrafted in India by artisans who care about every setting, surface and stone.\n\nWe work in precious metals and thoughtfully chosen stones, making pieces meant for everyday wear and for keeping. Our collections are released slowly, with attention to proportion, comfort and detail.\n\nThis page is a working draft and will be expanded as our story grows.",
+    "Aaveri was founded on a simple belief: fine jewellery should feel personal, considered and made to last. Each ring is designed in-house and handcrafted in India by artisans who care about every setting, surface and stone.\n\nWe work in precious metals and thoughtfully chosen stones, making pieces meant for everyday wear and for keeping. Our collections are released slowly, with attention to proportion, comfort and detail.\n\nThis page is a working draft and will be expanded as our story grows.",
 };
 
 export function parseStyleTiles(value: Prisma.JsonValue): StyleTileSetting[] {

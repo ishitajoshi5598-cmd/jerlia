@@ -232,7 +232,7 @@ export function HeroSlider({
                     ) : item.imageUrl ? (
                       <ResponsiveImage
                         src={item.imageUrl}
-                        alt={index === 0 ? "Jerlia rings" : ""}
+                        alt={index === 0 ? "Aaveri rings" : ""}
                         width={1200}
                         height={900}
                         sizes="(min-width: 1024px) 58vw, 100vw"

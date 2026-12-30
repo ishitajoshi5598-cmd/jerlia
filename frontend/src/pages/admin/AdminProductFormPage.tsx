@@ -284,7 +284,7 @@ export function AdminProductFormPage() {
   const isEdit = Boolean(id);
   const navigate = useNavigate();
   const { csrfToken } = useAdminAuth();
-  useDocumentTitle(isEdit ? "Edit product | Jerlia Admin" : "New product | Jerlia Admin", { noindex: true });
+  useDocumentTitle(isEdit ? "Edit product | Aaveri Admin" : "New product | Aaveri Admin", { noindex: true });
 
   const [category, setCategory] = useState<CategorySlug>("rings");
   const rules = categoryRules(category);

@@ -1,4 +1,4 @@
-const CATEGORY_PATHS = ["/rings", "/wedding-rings", "/necklaces", "/earrings"] as const;
+const CATEGORY_PATHS = ["/rings", "/wedding-rings", "/necklaces", "/earrings", "/bracelets"] as const;
 
 /**
  * Where the Back link goes when there is no previous page in this site's

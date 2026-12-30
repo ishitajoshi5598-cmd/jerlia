@@ -25,7 +25,7 @@ export function AdminPolicyEditPage() {
   const clearLeaveGuard = useUnsavedChanges({ title, description, content }, !loading);
 
   useDocumentTitle(
-    page ? `Edit ${page.title} | Jerlia Admin` : "Edit policy page | Jerlia Admin",
+    page ? `Edit ${page.title} | Aaveri Admin` : "Edit policy page | Aaveri Admin",
     { noindex: true }
   );
 

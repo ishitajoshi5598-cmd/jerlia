@@ -64,7 +64,7 @@ test("stone sizes are close to trade charts and unknown stones give no figure", 
 test("text typed in capitals is set in sentence case and names keep theirs", () => {
   assert.equal(plainCase("WITHIN 24 HOURS"), "Within 24 hours");
   assert.equal(plainCase("SENT TO THE USA"), "Sent to the USA");
-  assert.equal(plainCase("The Jerlia promise"), "The Jerlia promise");
+  assert.equal(plainCase("The Aaveri promise"), "The Aaveri promise");
 });
 
 test("workshop due dates count calendar days", () => {

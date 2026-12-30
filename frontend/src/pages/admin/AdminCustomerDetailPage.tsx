@@ -7,7 +7,7 @@ import { formatPriceCents } from "../../lib/format";
 
 /** Read-only customer view addressed by an opaque id (never an email). */
 export function AdminCustomerDetailPage() {
-  useDocumentTitle("Customer | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Customer | Aaveri Admin", { noindex: true });
   const { id } = useParams();
   const [customer, setCustomer] = useState<AdminCustomerDetail | null>(null);
   const [loading, setLoading] = useState(true);

@@ -1,3 +1,4 @@
+import Wordmark from "./graphics/Wordmark";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, Navigate, Outlet, useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../lib/adminAuth";
@@ -6,7 +7,6 @@ import { adminBackTarget, readAdminStack, recordAdminPath } from "../lib/adminHi
 import { BackIcon } from "./graphics/BackIcon";
 import { AdminLeaveProvider, useAdminLeave } from "../lib/adminLeave";
 import { adminRequest } from "../lib/adminApi";
-import { JerliaMark } from "./graphics/JerliaMark";
 
 const PAYMENT_MODE_LABELS: Record<PaymentMode, string> = {
   fake: "Test payments (fake provider)",
@@ -490,10 +490,9 @@ export function AdminShell() {
   );
 
   const wordmark = (
-    <Link to="/admin" className="block" aria-label="Jerlia admin home">
+    <Link to="/admin" className="block" aria-label="Aaveri admin home">
       <span className="flex items-center gap-2.5">
-        <JerliaMark className="h-7 w-7 text-aqua" />
-        <span className="font-display text-xl leading-none text-paper">Jerlia</span>
+        <Wordmark className="h-6 text-paper" />
         <span className="text-xs font-medium text-aqua">
           admin
         </span>
@@ -519,8 +518,7 @@ export function AdminShell() {
           {location.pathname !== "/admin" ? <BackControl where="bar" /> : null}
         </div>
         <Link to="/admin" className="flex shrink-0 items-center gap-2">
-          <JerliaMark className="h-6 w-6 text-aqua" />
-          <span className="font-display text-base leading-none text-paper">Jerlia</span>
+          <Wordmark className="h-5 text-paper" />
           <span className="text-xs font-medium text-aqua">admin</span>
         </Link>
         <button
@@ -543,7 +541,7 @@ export function AdminShell() {
           <div className={`relative z-10 flex h-full w-full flex-col ${collapsed ? "items-center" : ""}`}>
             <div className={`w-full px-5 pt-6 ${collapsed ? "flex flex-col items-center px-2" : ""}`}>
               {collapsed ? (
-                <Link to="/admin" aria-label="Jerlia admin home" className="font-display text-lg text-paper">
+                <Link to="/admin" aria-label="Aaveri admin home" className="font-display text-lg text-paper">
                   J
                 </Link>
               ) : (

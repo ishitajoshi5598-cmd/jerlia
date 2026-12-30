@@ -54,7 +54,7 @@ services:
       SMTP_PORT: "${SMTP_PORT:-1025}"
       SMTP_USER: "${SMTP_USER:-}"
       SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
-      MAIL_FROM: "${MAIL_FROM:-Jerlia <orders@jerlia.local>}"
+      MAIL_FROM: "${MAIL_FROM:-Aaveri <orders@aaveri.local>}"
       STORE_ALERT_EMAIL: "${STORE_ALERT_EMAIL:-}"
     ports:
       - "4000:4000"

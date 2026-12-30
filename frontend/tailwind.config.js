@@ -4,7 +4,7 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Jerlia Blue palette. Values live in src/index.css so the whole
+        // Aaveri Blue palette. Values live in src/index.css so the whole
         // storefront and admin can be re-themed from one place.
         blue: "rgb(var(--color-blue) / <alpha-value>)",
         midnight: "rgb(var(--color-midnight) / <alpha-value>)",

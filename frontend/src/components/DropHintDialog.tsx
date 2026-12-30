@@ -116,7 +116,7 @@ export function DropHintDialog({
     );
   }
 
-  const subject = `A ${itemNoun} from Jerlia: ${productName}`;
+  const subject = `A ${itemNoun} from Aaveri: ${productName}`;
   const body = `I thought you might love this ${itemNoun}: ${url}`;
   const mailtoHref = `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 

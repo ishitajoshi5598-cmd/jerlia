@@ -52,16 +52,16 @@ function overlay(fg, alpha, bg) {
 
 const AA = 4.5;
 
-test("Jerlia Blue palette values match the brief in CSS and Tailwind", () => {
-  assert.deepEqual(tokens.blue, [15, 76, 129]); // Pantone Classic Blue 19-4052
-  assert.deepEqual(tokens.midnight, [19, 41, 75]); // Pantone 2767 C
-  assert.deepEqual(tokens.aqua, [133, 206, 209]); // Pantone 14-4812 Aqua Splash
-  assert.deepEqual(tokens.mist, [222, 240, 240]); // pale tint of Aqua Splash
+test("Aaveri Blue palette values match the brief in CSS and Tailwind", () => {
+  assert.deepEqual(tokens.blue, [40, 89, 40]);
+  assert.deepEqual(tokens.midnight, [16, 38, 16]);
+  assert.deepEqual(tokens.aqua, [157, 176, 143]);
+  assert.deepEqual(tokens.mist, [183, 201, 183]);
   assert.deepEqual(tokens.champagne, [212, 188, 141]); // Pantone 7502 C
-  assert.deepEqual(tokens.paper, [244, 245, 240]); // Pantone 11-0601
+  assert.deepEqual(tokens.paper, [244, 246, 242]);
   assert.deepEqual(tokens.white, [255, 255, 255]);
-  assert.deepEqual(tokens.line, [217, 222, 230]);
-  assert.deepEqual(tokens.stone, [91, 100, 114]);
+  assert.deepEqual(tokens.line, [214, 223, 212]);
+  assert.deepEqual(tokens.stone, [70, 82, 68]);
 
   for (const name of [
     "blue",

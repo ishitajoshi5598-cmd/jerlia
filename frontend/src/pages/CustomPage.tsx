@@ -62,7 +62,7 @@ export function CustomPage() {
 }
 
 function ReadyPage({ page }: { page: CustomPageData }) {
-  useDocumentTitle(`${page.title} | Jerlia`, {
+  useDocumentTitle(`${page.title} | Aaveri`, {
     description: page.description ?? undefined,
     canonicalPath: `/pages/${page.slug}`,
   });

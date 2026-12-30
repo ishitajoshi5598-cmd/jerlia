@@ -475,7 +475,7 @@ function renderInvoiceHtml(
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Jerlia Export Invoice ${escapeHtml(invoiceNumber)}</title>
+  <title>Aaveri Export Invoice ${escapeHtml(invoiceNumber)}</title>
   <style>
     body { font-family: 'Hanken Grotesk', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1c1a17; margin: 0; padding: 40px; background: #fcfaf6; }
     .invoice { max-width: 820px; margin: 0 auto; background: #ffffff; border: 1px solid #ddd6c9; padding: 40px; }
@@ -504,7 +504,7 @@ function renderInvoiceHtml(
   <div class="invoice">
     <div class="header">
       <div>
-        <h1>JERLIA</h1>
+        <h1>AAVERI</h1>
         <p class="muted">Export invoice · Prices in USD</p>
       </div>
       <div class="meta">

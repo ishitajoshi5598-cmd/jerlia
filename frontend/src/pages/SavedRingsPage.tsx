@@ -19,7 +19,7 @@ async function fetchRing(slug: string): Promise<Product | null> {
 }
 
 export function SavedRingsPage() {
-  useDocumentTitle("Saved pieces | Jerlia", { noindex: true });
+  useDocumentTitle("Saved pieces | Aaveri", { noindex: true });
   const slugs = useSavedRings();
   const [rings, setRings] = useState<Record<string, Product | null>>({});
   const [error, setError] = useState<string | null>(null);

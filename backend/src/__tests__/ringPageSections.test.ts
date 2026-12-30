@@ -118,7 +118,7 @@ describe("Ring page sections and pairing", () => {
   describe("defaults, visibility and timeline helpers", () => {
     it("uses safe defaults with only Ring box on and certificate off", () => {
       const parsed = parseRingPageSections(null);
-      expect(parsed.promise.label).toBe("THE JERLIA PROMISE");
+      expect(parsed.promise.label).toBe("THE AAVERI PROMISE");
       expect(parsed.promise.heading).toBe("Crafted with patience. Made to be kept.");
       expect(parsed.promise.text).toBe("Every ring is checked by hand before it leaves us.");
       expect(parsed.promise.imageUrl).toBeNull();
@@ -240,8 +240,8 @@ describe("Ring page sections and pairing", () => {
       const admin = await loginAsAdmin();
       const sections = cloneSections();
       sections.promise.imageUrl = "/uploads/example-craft.jpg";
-      sections.promise.caption = "Inside the Jerlia box.";
-      sections.promise.label = "THE JERLIA PROMISE";
+      sections.promise.caption = "Inside the Aaveri box.";
+      sections.promise.label = "THE AAVERI PROMISE";
       sections.promise.heading = "Made slowly. Kept forever.";
       sections.promise.text = "Checked by hand before it leaves us.";
       sections.promise.boxItems = [

@@ -11,7 +11,7 @@ const app = createApp();
 const port = Number(process.env.PORT) || 4000;
 
 app.listen(port, "0.0.0.0", () => {
-  console.log(`Jerlia backend listening on http://0.0.0.0:${port}`);
+  console.log(`Aaveri backend listening on http://0.0.0.0:${port}`);
 });
 
 // Release stock held by unpaid orders whose 30-minute reservation has expired.

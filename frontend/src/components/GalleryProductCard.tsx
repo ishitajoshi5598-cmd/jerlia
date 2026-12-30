@@ -34,7 +34,7 @@ type Props = {
 };
 
 /**
- * Jerlia product card: a square mist image well with no border, a second
+ * Aaveri product card: a square mist image well with no border, a second
  * photo on hover, a serif name, metal and shape in stone, a midnight price
  * with a short champagne rule and an outlined blue pill.
  */

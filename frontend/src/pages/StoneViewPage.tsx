@@ -29,7 +29,7 @@ const TILE = "overflow-hidden rounded-lg bg-mist";
 
 /** One stone on its own: how big it is, what its grades mean, and its price. */
 export function StoneViewPage() {
-  useDocumentTitle("Your stone | Jerlia", { noindex: true });
+  useDocumentTitle("Your stone | Aaveri", { noindex: true });
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const parts = useBuildParts();

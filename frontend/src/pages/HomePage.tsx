@@ -1,3 +1,4 @@
+import { RingGallery } from "../components/RingShowcase";
 import { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router";
 import { Layout } from "../components/Layout";
@@ -71,7 +72,7 @@ export function HomePage() {
   // mount once the editable home content has loaded (or failed to load).
   const [belowFoldReady, setBelowFoldReady] = useState(false);
 
-  useDocumentTitle("Jerlia | Rings Made to Order", {
+  useDocumentTitle("Aaveri | Rings Made to Order", {
     canonicalPath: "/",
     image: content.settings.heroSlides[0]?.imageUrl ?? undefined,
   });
@@ -154,6 +155,8 @@ export function HomePage() {
 
             {/* 3. New in */}
             <NewInSection tabs={productTabs} />
+
+            <RingGallery />
 
             {/* 4. The ring taken apart */}
             <RingApartSection />

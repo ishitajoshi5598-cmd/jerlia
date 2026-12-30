@@ -1,5 +1,5 @@
 /** Words that keep their own capitals. */
-const NAMES: Record<string, string> = { jerlia: "Jerlia", usa: "USA", us: "US", india: "India" };
+const NAMES: Record<string, string> = { aaveri: "Aaveri", usa: "USA", us: "US", india: "India" };
 
 /**
  * Store text typed in capitals ("WITHIN 24 HOURS"), set in sentence case.

@@ -1089,7 +1089,7 @@ export function CategoryPage({ category }: { category: CategorySlug }) {
   const categoryEmpty =
     !loading && !error && !pageOutOfRange && items.length === 0 && !hasActiveFilterValue(urlFilters);
 
-  useDocumentTitle(`${rules.name} | Jerlia`, {
+  useDocumentTitle(`${rules.name} | Aaveri`, {
     canonicalPath: rules.path,
     noindex: categoryEmpty,
   });

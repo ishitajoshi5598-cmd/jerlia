@@ -8,7 +8,7 @@
 import { isOriginalImage, variantFilename } from "./imageVariants";
 import { productPath, type CategorySlug } from "./categories";
 
-export const DEFAULT_PREVIEW_TITLE = "Jerlia | Rings Made to Order";
+export const DEFAULT_PREVIEW_TITLE = "Aaveri | Rings Made to Order";
 export const DEFAULT_PREVIEW_DESCRIPTION =
   "Rings made to order in gold, platinum and silver with diamonds and coloured stones. Insured shipping to the USA. Duties shown at checkout.";
 
@@ -78,7 +78,7 @@ export function homePreviewMeta(base: string): LinkPreviewMeta {
 
 export function ringPreviewMeta(product: RingPreviewProduct, base: string): LinkPreviewMeta {
   return {
-    title: `${product.name} | Jerlia`,
+    title: `${product.name} | Aaveri`,
     description: truncateText(product.description || DEFAULT_PREVIEW_DESCRIPTION),
     ogUrl: absoluteUrl(productPath(product.categorySlug ?? "rings", product.slug), base),
     ogImage: ogImageUrl(product.images[0]?.url, base),

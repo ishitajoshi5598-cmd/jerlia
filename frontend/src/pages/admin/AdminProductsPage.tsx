@@ -78,7 +78,7 @@ function stockSummary(product: AdminProduct): string {
 }
 
 export function AdminProductsPage() {
-  useDocumentTitle("Products | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Products | Aaveri Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
   const [searchParams, setSearchParams] = useSearchParams();
 

@@ -427,7 +427,7 @@ export function parseMomentsMosaic(value: unknown): MomentPhoto[] {
       id,
       imageUrl,
       linkUrl: optionalLinkUrl(record.linkUrl),
-      alt: optionalText(record.alt, 120) ?? "Jerlia moment",
+      alt: optionalText(record.alt, 120) ?? "Aaveri moment",
     });
   }
   return photos;

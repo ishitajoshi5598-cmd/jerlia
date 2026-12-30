@@ -205,10 +205,10 @@ export const momentPhotoSchema = z.object({
 });
 
 export const jerliaWayStepSchema = z.object({
-  id: contentId("Jerlia Way step"),
-  title: requiredText("Jerlia Way step title", 80),
-  text: requiredText("Jerlia Way step text", 240),
-  imageUrl: nullableMediaUrl("Jerlia Way step photo"),
+  id: contentId("Aaveri Way step"),
+  title: requiredText("Aaveri Way step title", 80),
+  text: requiredText("Aaveri Way step text", 240),
+  imageUrl: nullableMediaUrl("Aaveri Way step photo"),
 });
 
 export const faqItemSchema = z.object({
@@ -262,9 +262,9 @@ export const updateHomeSettingsSchema = z
       .optional(),
     jerliaWay: z
       .array(jerliaWayStepSchema)
-      .length(4, "The Jerlia Way must have four steps")
+      .length(4, "The Aaveri Way must have four steps")
       .refine((steps) => new Set(steps.map((step) => step.id)).size === steps.length, {
-        message: "Each Jerlia Way step must have a unique id",
+        message: "Each Aaveri Way step must have a unique id",
       })
       .optional(),
     faqs: z

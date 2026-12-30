@@ -94,6 +94,7 @@ const GALLERY_NOUN: Record<CategorySlug, string> = {
   "wedding-rings": "Ring",
   necklaces: "Necklace",
   earrings: "Earring",
+  bracelets: "Bracelet",
 };
 
 const FACTS_HEADING: Record<CategorySlug, string> = {
@@ -101,6 +102,7 @@ const FACTS_HEADING: Record<CategorySlug, string> = {
   "wedding-rings": "Your ring",
   necklaces: "Your necklace",
   earrings: "Your earrings",
+  bracelets: "Your bracelet",
 };
 
 const PAGE_TITLE_NOUN: Record<CategorySlug, string> = {
@@ -108,6 +110,7 @@ const PAGE_TITLE_NOUN: Record<CategorySlug, string> = {
   "wedding-rings": "Wedding ring",
   necklaces: "Necklace",
   earrings: "Earrings",
+  bracelets: "Bracelets",
 };
 
 const withArticle = (word: string) => `${/^[aeio]/.test(word) ? "an" : "a"} ${word}`;
@@ -283,12 +286,12 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
 
   useDocumentTitle(
     loading
-      ? `${pageTitleNoun} | Jerlia`
+      ? `${pageTitleNoun} | Aaveri`
       : product
-        ? `${product.name} | Jerlia`
+        ? `${product.name} | Aaveri`
         : notFound
-          ? `${pageTitleNoun} not found | Jerlia`
-          : `${pageTitleNoun} | Jerlia`,
+          ? `${pageTitleNoun} not found | Aaveri`
+          : `${pageTitleNoun} | Aaveri`,
     {
       description: product?.description,
       noindex: notFound,

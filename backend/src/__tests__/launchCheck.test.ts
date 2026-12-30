@@ -21,10 +21,10 @@ function goodEnv(): LaunchCheckEnv {
     SMTP_HOST: "smtp.example.com",
     SMTP_USER: "mailer-user",
     SMTP_PASSWORD: "smtp-password-value",
-    MAIL_FROM: "Jerlia <orders@jerlia.com>",
-    STORE_ALERT_EMAIL: "alerts@jerlia.com",
+    MAIL_FROM: "Aaveri <orders@aaveri.com>",
+    STORE_ALERT_EMAIL: "alerts@aaveri.com",
     TRACKING_LINK_SECRET: "tracking-secret-value-0123456789abcdef",
-    SITE_URL: "https://jerlia.com",
+    SITE_URL: "https://aaveri.com",
     DEMO_MODE: "false",
     SITE_INDEXABLE: "true",
   };
@@ -36,14 +36,14 @@ function goodDb(): LaunchCheckDbState {
     demoImageUrls: [],
     svgImageProducts: [],
     sellerDetails: {
-      sellerLegalName: "Jerlia Jewels Private Limited",
+      sellerLegalName: "Aaveri Jewels Private Limited",
       sellerAddress: "1 Ring Road, Mumbai 400001, India",
       sellerGstin: "27AAACJ1234K1Z9",
       sellerIec: "AAACJ1234K",
       sellerLutReference: "AD2704231234567",
     },
     policyPages: [
-      { slug: "contact", content: "Write to care@jerlia.com for help." },
+      { slug: "contact", content: "Write to care@aaveri.com for help." },
       { slug: "returns", content: "Returns are accepted within 30 days." },
     ],
   };
@@ -96,7 +96,7 @@ describe("launch check", () => {
   });
 
   it("requires SITE_URL to be https", () => {
-    expect(checkLaunchEnv({ ...goodEnv(), SITE_URL: "http://jerlia.com" }).some((item) => !item.ok)).toBe(true);
+    expect(checkLaunchEnv({ ...goodEnv(), SITE_URL: "http://aaveri.com" }).some((item) => !item.ok)).toBe(true);
     expect(checkLaunchEnv({ ...goodEnv(), SITE_URL: "not a url" }).some((item) => !item.ok)).toBe(true);
     expect(checkLaunchEnv(goodEnv()).some((item) => !item.ok)).toBe(false);
   });
@@ -201,7 +201,7 @@ describe("launch check", () => {
   it("fails while a policy page still has a gap to fill in", () => {
     const items = checkLaunchDbState({
       ...goodDb(),
-      policyPages: [{ slug: "contact", content: "care@jerlia.com\n[ADD: full business address]" }],
+      policyPages: [{ slug: "contact", content: "care@aaveri.com\n[ADD: full business address]" }],
     });
     expect(items.filter((item) => !item.ok).map((item) => item.label)).toEqual([
       "No policy page still has an [ADD: ...] gap",
@@ -213,7 +213,7 @@ describe("launch check", () => {
       ...goodDb(),
       policyPages: [
         { slug: "terms", content: "[DRAFT - REVIEW WITH LAWYER] Terms outline" },
-        { slug: "contact", content: "Contact us at care@jerlia.com." },
+        { slug: "contact", content: "Contact us at care@aaveri.com." },
       ],
     });
     expect(drafts.find((item) => item.label.includes("DRAFT"))?.ok).toBe(false);

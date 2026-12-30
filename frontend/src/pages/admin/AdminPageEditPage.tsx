@@ -40,7 +40,7 @@ export function AdminPageEditPage() {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const clearLeaveGuard = useUnsavedChanges(form, !loading);
 
-  useDocumentTitle(`${id ? "Edit page" : "Add page"} | Jerlia Admin`, { noindex: true });
+  useDocumentTitle(`${id ? "Edit page" : "Add page"} | Aaveri Admin`, { noindex: true });
 
   useEffect(() => {
     if (!id) return;

@@ -63,10 +63,10 @@ export function OrderConfirmationPage() {
 
   useDocumentTitle(
     order
-      ? `Order ${order.orderNumber} | Jerlia`
+      ? `Order ${order.orderNumber} | Aaveri`
       : notFound
-        ? "Order not found | Jerlia"
-        : "Order confirmation | Jerlia",
+        ? "Order not found | Aaveri"
+        : "Order confirmation | Aaveri",
     { noindex: true }
   );
 

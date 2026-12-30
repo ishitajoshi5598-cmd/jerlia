@@ -5,7 +5,7 @@
  * Product variants keep the historic `ringSize` field: for necklaces it holds
  * the chain length in inches ("16".."24"), for earrings the single "ONE_SIZE".
  */
-export const CATEGORY_SLUGS = ["rings", "wedding-rings", "necklaces", "earrings"] as const;
+export const CATEGORY_SLUGS = ["rings", "wedding-rings", "necklaces", "earrings", "bracelets"] as const;
 export type CategorySlug = (typeof CATEGORY_SLUGS)[number];
 export type CategorySizeType = "RING" | "CHAIN_LENGTH" | "NONE";
 
@@ -129,6 +129,26 @@ export const CATEGORY_RULES: Record<CategorySlug, CategoryRules> = {
     intro: "Studs, hoops, huggies and drops in gold, platinum and silver.",
     styleRowLabel: "Earring style",
   },
+  bracelets: {
+    slug: "bracelets",
+    name: "Bracelets",
+    path: "/bracelets",
+    sizeType: "NONE",
+    sizeLabel: null,
+    sizeNoun: null,
+    allowedStyles: ["CHAIN", "TENNIS"],
+    canConfirmSizeLater: false,
+    usesRingSize: false,
+    requiresVariantChoice: false,
+    allowsSetting: false,
+    allowsEngraving: false,
+    allowsStoneBuilder: false,
+    emptyMessage: "Our first bracelets are on their way.",
+    itemNoun: "bracelet",
+    itemNounPlural: "bracelets",
+    intro: "Chain and tennis bracelets in gold, platinum and silver.",
+    styleRowLabel: "Bracelet style",
+  },
 };
 
 export function isCategorySlug(value: unknown): value is CategorySlug {
@@ -188,6 +208,7 @@ export const CATEGORY_FILTERS = {
   "wedding-rings": ["metal", "availability", "price", "style", "size"],
   necklaces: ["metal", "availability", "price", "style", "length"],
   earrings: ["metal", "availability", "price", "style"],
+  bracelets: ["metal", "availability", "price", "style"],
 } as const satisfies Record<CategorySlug, readonly string[]>;
 
 export function categorySupportsFilter(

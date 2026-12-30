@@ -528,7 +528,7 @@ function SubscribersPanel({
 type Tab = "content" | "reviews" | "subscribers";
 
 export function AdminHomePage() {
-  useDocumentTitle("Home page | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Home page | Aaveri Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
 
   const [tab, setTab] = useState<Tab>("content");
@@ -961,7 +961,7 @@ export function AdminHomePage() {
     }
 
     if (form.jerliaWay.length !== 4) {
-      setSaveError("The Jerlia Way must have exactly four steps.");
+      setSaveError("The Aaveri Way must have exactly four steps.");
       return;
     }
     const jerliaWay: JerliaWayStep[] = [];
@@ -970,11 +970,11 @@ export function AdminHomePage() {
       const title = step.title.trim();
       const text = step.text.trim();
       if (!title || title.length > 80) {
-        setSaveError(`Jerlia Way step ${index + 1} needs a title of 80 characters or fewer.`);
+        setSaveError(`Aaveri Way step ${index + 1} needs a title of 80 characters or fewer.`);
         return;
       }
       if (!text || text.length > 240) {
-        setSaveError(`Jerlia Way step ${index + 1} needs text of 240 characters or fewer.`);
+        setSaveError(`Aaveri Way step ${index + 1} needs text of 240 characters or fewer.`);
         return;
       }
       jerliaWay.push({ ...step, title, text });
@@ -1230,7 +1230,7 @@ export function AdminHomePage() {
             </section>
 
             <section className={sectionClass}>
-              <h2 className={sectionHeadingClass}>The Jerlia Way</h2>
+              <h2 className={sectionHeadingClass}>The Aaveri Way</h2>
               <JerliaWayEditor
                 steps={form.jerliaWay}
                 onChange={(next) => setField("jerliaWay", next)}

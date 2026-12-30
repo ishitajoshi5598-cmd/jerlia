@@ -25,7 +25,7 @@ export const POLICY_PAGE_SEEDS: PolicySeed[] = [
 
 ## Where we ship
 
-Jerlia rings are made in India and shipped to addresses in the United States only.
+Aaveri rings are made in India and shipped to addresses in the United States only.
 
 ## Shipping cost and import duty
 
@@ -162,12 +162,12 @@ To see, correct or delete the information we hold about you, email us with "Priv
   {
     slug: "terms",
     title: "Terms and Conditions",
-    description: "The agreement between you and Jerlia when you use this site or buy a ring.",
+    description: "The agreement between you and Aaveri when you use this site or buy a ring.",
     content: `${DRAFT_MARKER}
 
 ## Who we are
 
-This website is run by [ADD: legal business name], [ADD: full business address, India]. "Jerlia", "we" and "us" mean that business. "You" means the person using the site or placing an order.
+This website is run by [ADD: legal business name], [ADD: full business address, India]. "Aaveri", "we" and "us" mean that business. "You" means the person using the site or placing an order.
 
 These terms apply when you use this site or buy from us. Our Shipping, Returns and Privacy pages are part of them.
 
@@ -209,7 +209,7 @@ The Shipping page covers delivery and delays. The Returns page covers cancellati
 
 You may use this site to browse and buy for yourself. Please do not break its security, overload it, copy it in bulk or use it for fraud.
 
-The Jerlia name, text, drawings and photos belong to us or to people who let us use them. Please ask before using them.
+The Aaveri name, text, drawings and photos belong to us or to people who let us use them. Please ask before using them.
 
 ## Our responsibility to you
 

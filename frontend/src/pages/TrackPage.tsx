@@ -399,7 +399,7 @@ export function TrackPage() {
   const [lookupBusy, setLookupBusy] = useState(false);
 
   useDocumentTitle(
-    order ? `Order ${order.orderNumber} tracking | Jerlia` : "Track your order | Jerlia",
+    order ? `Order ${order.orderNumber} tracking | Aaveri` : "Track your order | Aaveri",
     { noindex: true },
   );
 

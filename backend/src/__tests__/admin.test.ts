@@ -1411,7 +1411,7 @@ describe("Admin panel API", () => {
       await prisma.storeSettings.update({
         where: { id: 1 },
         data: {
-          sellerLegalName: "Jerlia Exports Private Limited",
+          sellerLegalName: "Aaveri Exports Private Limited",
           sellerAddress: "12 Marine Drive\nMumbai 400020\nIndia",
           sellerGstin: "27ABCDE1234F1Z5",
           sellerIec: "ABCDE1234F",
@@ -1434,7 +1434,7 @@ describe("Admin panel API", () => {
       const html = res.text;
       expect(html).toContain(`<strong>Invoice number:</strong> ${invoiceNumber}`);
       expect(html).toContain("<strong>Invoice date:</strong>");
-      expect(html).toContain("Jerlia Exports Private Limited");
+      expect(html).toContain("Aaveri Exports Private Limited");
       expect(html).toContain("12 Marine Drive<br />Mumbai 400020<br />India");
       expect(html).toContain("GSTIN: 27ABCDE1234F1Z5");
       expect(html).toContain("IEC: ABCDE1234F");
@@ -1546,7 +1546,7 @@ describe("Admin panel API", () => {
       // Valid save marks settings configured and persists integer cents/bps
       // plus the seller details printed on Indian export invoices.
       const sellerFields = {
-        sellerLegalName: "Jerlia Exports Private Limited",
+        sellerLegalName: "Aaveri Exports Private Limited",
         sellerAddress: "12 Marine Drive\nMumbai 400020\nIndia",
         sellerGstin: "27ABCDE1234F1Z5",
         sellerIec: "ABCDE1234F",
@@ -1582,7 +1582,7 @@ describe("Admin panel API", () => {
         importDutyRateBps: 725,
       });
       const publicJson = JSON.stringify(publicSaved.body);
-      expect(publicJson).not.toContain("Jerlia Exports Private Limited");
+      expect(publicJson).not.toContain("Aaveri Exports Private Limited");
       expect(publicJson).not.toContain("27ABCDE1234F1Z5");
       expect(publicJson).not.toContain("ABCDE1234F");
       expect(publicJson).not.toContain("LUT/2026-27/001");

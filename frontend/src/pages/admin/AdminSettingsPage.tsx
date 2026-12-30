@@ -48,7 +48,7 @@ function cloneRingSections(value: AdminRingPageSections): AdminRingPageSections 
 const DEFAULT_RETURNS_LINE = "See our Returns policy";
 
 export function AdminSettingsPage() {
-  useDocumentTitle("Store settings | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Store settings | Aaveri Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
 
   const [settings, setSettings] = useState<AdminStoreSettings | null>(null);

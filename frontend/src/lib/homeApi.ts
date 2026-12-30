@@ -212,7 +212,7 @@ export type PublicMenuCounts = {
 };
 
 export type PublicCategoryCard = {
-  slug: "rings" | "wedding-rings" | "necklaces" | "earrings";
+  slug: "rings" | "wedding-rings" | "necklaces" | "earrings" | "bracelets";
   name: string;
   path: string;
   sizeType: "RING" | "CHAIN_LENGTH" | "NONE";
@@ -407,7 +407,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   heroPosterUrl: null,
   heroImageFocusX: "center",
   heroImageFocusY: "center",
-  heroLabel: "Jerlia fine rings",
+  heroLabel: "Aaveri fine rings",
   heroHeadline: "Rings made to order.",
   heroLine:
     "Choose your metal, stone and size. We make the ring in about 15 days and ship it insured to the USA.",
@@ -432,7 +432,7 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   statementLead: "Jewellery should feel personal,",
   statementItalic: "not performative.",
   statementBody:
-    "Every Jerlia ring is designed with intention. The setting is considered, the stone has depth, and the band is shaped for everyday wear. Each piece is handcrafted in India.",
+    "Every Aaveri ring is designed with intention. The setting is considered, the stone has depth, and the band is shaped for everyday wear. Each piece is handcrafted in India.",
   createRingLabel: "CREATE YOUR RING",
   createRingHeading: "Three choices. One ring that's yours.",
   createRingCtaLabel: "SEE YOUR RINGS",
@@ -488,9 +488,9 @@ export const DEFAULT_HOME_SETTINGS: HomeSettings = {
   giftGuideLabel: "GIFT GUIDE",
   giftGuideHeading: "A ring for the occasion",
   giftGuideLinks: DEFAULT_GIFT_GUIDE_LINKS,
-  aboutTitle: "About Jerlia",
+  aboutTitle: "About Aaveri",
   aboutDraft:
-    "Jerlia makes rings to order in gold, platinum and silver, set with diamonds and coloured stones. Every ring is made in India and shipped insured to the USA.\n\nYou choose the metal, the stone size and your ring size, and we make the ring for you. Prices are in USD, and shipping and duties are shown at checkout before you pay.\n\nThe collection is small on purpose. If you are unsure about a size or a stone, contact us and we will answer before you order.",
+    "Aaveri makes rings to order in gold, platinum and silver, set with diamonds and coloured stones. Every ring is made in India and shipped insured to the USA.\n\nYou choose the metal, the stone size and your ring size, and we make the ring for you. Prices are in USD, and shipping and duties are shown at checkout before you pay.\n\nThe collection is small on purpose. If you are unsure about a size or a stone, contact us and we will answer before you order.",
 };
 
 export const DEFAULT_HOME_CONTENT: HomeContent = {
@@ -832,7 +832,7 @@ function normalizeMomentsMosaic(value: unknown): MomentPhoto[] {
       id,
       imageUrl: mediaUrlValue(item.imageUrl),
       linkUrl: linkUrlValue(item.linkUrl),
-      alt: optionalTextValue(item.alt, 120) ?? "Jerlia moment",
+      alt: optionalTextValue(item.alt, 120) ?? "Aaveri moment",
     });
   }
   return photos;
@@ -948,7 +948,7 @@ function normalizePublicBudgetTiles(value: unknown): PublicBudgetTile[] {
     if (typeof count !== "number" || !Number.isInteger(count) || count < 1) continue;
     if (
       typeof href !== "string" ||
-      !/^\/(?:rings|wedding-rings|necklaces|earrings)(?:[?/]|$)/.test(href)
+      !/^\/(?:rings|wedding-rings|necklaces|earrings|bracelets)(?:[?/]|$)/.test(href)
     ) {
       continue;
     }

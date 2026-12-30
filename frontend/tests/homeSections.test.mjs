@@ -7,7 +7,7 @@ import { dirname, join } from "node:path";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relativePath) => readFileSync(join(root, relativePath), "utf8");
 
-test("home sections follow the Jerlia Blue editorial brief", () => {
+test("home sections follow the Aaveri Blue editorial brief", () => {
   const sections = read("src/components/HomeSections.tsx");
   const shop = read("src/components/HomeShopSections.tsx");
   const questions = read("src/components/QuestionsSection.tsx");

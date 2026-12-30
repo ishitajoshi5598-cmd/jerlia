@@ -190,7 +190,7 @@ export function AdminJobCardPage() {
   const location = useLocation();
   const [order, setOrder] = useState<AdminOrderDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  useDocumentTitle(`Job card ${orderNumber} | Jerlia Admin`, { noindex: true });
+  useDocumentTitle(`Job card ${orderNumber} | Aaveri Admin`, { noindex: true });
 
   useEffect(() => {
     if (status !== "authenticated") return;

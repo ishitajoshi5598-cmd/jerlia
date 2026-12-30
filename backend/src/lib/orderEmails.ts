@@ -113,9 +113,9 @@ function emailFrame(title: string, bodyHtml: string): string {
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>${escapeHtml(title)}</title></head>
 <body style="margin:0;padding:24px;background:#fcfaf6;color:#1c1a17;font-family:'Hanken Grotesk','Segoe UI',Roboto,Helvetica,Arial,sans-serif;">
   <div style="max-width:640px;margin:0 auto;background:#ffffff;border:1px solid #ddd6c9;padding:32px;">
-    <p style="margin:0 0 24px;font-size:22px;letter-spacing:0.08em;">JERLIA</p>
+    <p style="margin:0 0 24px;font-size:22px;letter-spacing:0.08em;">AAVERI</p>
     ${bodyHtml}
-    <p style="margin:32px 0 0;font-size:12px;color:#6b6358;border-top:1px solid #ddd6c9;padding-top:16px;">Jerlia · Prices in USD</p>
+    <p style="margin:32px 0 0;font-size:12px;color:#6b6358;border-top:1px solid #ddd6c9;padding-top:16px;">Aaveri · Prices in USD</p>
   </div>
 </body>
 </html>`;
@@ -177,7 +177,7 @@ function renderReceipt(order: OrderWithItems): { subject: string; text: string; 
     <p style="margin:20px 0 0;font-size:14px;line-height:1.6;">We will email you again when your order ships.</p>`
   );
 
-  return { subject: `Your Jerlia receipt for order ${order.orderNumber}`, text, html };
+  return { subject: `Your Aaveri receipt for order ${order.orderNumber}`, text, html };
 }
 
 function renderAdminPaidAlert(order: OrderWithItems): { subject: string; text: string; html: string } {
@@ -244,13 +244,13 @@ function refundAmountCents(event: RenderableOrderEvent | null | undefined): numb
 function customerNoteTextLines(event: RenderableOrderEvent | null | undefined): string[] {
   const note = event?.customerNote?.trim();
   if (!note) return [];
-  return ["", `Message from Jerlia: ${note}`];
+  return ["", `Message from Aaveri: ${note}`];
 }
 
 function customerNoteHtml(event: RenderableOrderEvent | null | undefined): string {
   const note = event?.customerNote?.trim();
   if (!note) return "";
-  return `<div style="margin:0 0 16px;padding:12px 14px;border-left:3px solid #7a6937;background:#faf7f0;font-size:14px;line-height:1.6;"><strong>Message from Jerlia</strong><br />${escapeHtml(
+  return `<div style="margin:0 0 16px;padding:12px 14px;border-left:3px solid #7a6937;background:#faf7f0;font-size:14px;line-height:1.6;"><strong>Message from Aaveri</strong><br />${escapeHtml(
     note
   ).replace(/\r?\n/g, "<br />")}</div>`;
 }
@@ -301,7 +301,7 @@ function renderShipped(order: OrderWithItems, event?: RenderableOrderEvent | nul
   const text = [
     `Hello ${order.customerName},`,
     "",
-    `Your Jerlia order ${order.orderNumber} has shipped.`,
+    `Your Aaveri order ${order.orderNumber} has shipped.`,
     trackingText,
     ...customerNoteTextLines(event),
     "",
@@ -318,7 +318,7 @@ function renderShipped(order: OrderWithItems, event?: RenderableOrderEvent | nul
   const html = emailFrame(
     `Your order ${order.orderNumber} has shipped`,
     `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has shipped</h1>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has shipped.</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Aaveri order <strong>${escapeHtml(order.orderNumber)}</strong> has shipped.</p>
     ${trackingHtml ? `<p style="margin:0 0 16px;font-size:14px;line-height:1.6;">${trackingHtml}</p>` : ""}
     ${externalTrackingButtonHtml(order)}
     ${customerNoteHtml(event)}
@@ -336,14 +336,14 @@ function renderShipped(order: OrderWithItems, event?: RenderableOrderEvent | nul
     ${trackOrderButtonHtml(order)}`
   );
 
-  return { subject: `Your Jerlia order ${order.orderNumber} has shipped`, text, html };
+  return { subject: `Your Aaveri order ${order.orderNumber} has shipped`, text, html };
 }
 
 function renderAccepted(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
   const text = [
     `Hello ${order.customerName},`,
     "",
-    `Good news — your Jerlia order ${order.orderNumber} has been accepted and is now being prepared.`,
+    `Good news — your Aaveri order ${order.orderNumber} has been accepted and is now being prepared.`,
     ...customerNoteTextLines(event),
     ...trackOrderTextLines(order),
   ]
@@ -353,19 +353,19 @@ function renderAccepted(order: OrderWithItems, event?: RenderableOrderEvent | nu
   const html = emailFrame(
     `Your order ${order.orderNumber} has been accepted`,
     `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has been accepted</h1>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, good news — your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has been accepted and is now being prepared.</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, good news — your Aaveri order <strong>${escapeHtml(order.orderNumber)}</strong> has been accepted and is now being prepared.</p>
     ${customerNoteHtml(event)}
     ${trackOrderButtonHtml(order)}`
   );
 
-  return { subject: `Your Jerlia order ${order.orderNumber} has been accepted`, text, html };
+  return { subject: `Your Aaveri order ${order.orderNumber} has been accepted`, text, html };
 }
 
 function renderDelivered(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
   const text = [
     `Hello ${order.customerName},`,
     "",
-    `Your Jerlia order ${order.orderNumber} has been delivered.`,
+    `Your Aaveri order ${order.orderNumber} has been delivered.`,
     ...customerNoteTextLines(event),
     ...trackOrderTextLines(order),
   ]
@@ -375,12 +375,12 @@ function renderDelivered(order: OrderWithItems, event?: RenderableOrderEvent | n
   const html = emailFrame(
     `Your order ${order.orderNumber} has been delivered`,
     `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has been delivered</h1>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has been delivered.</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Aaveri order <strong>${escapeHtml(order.orderNumber)}</strong> has been delivered.</p>
     ${customerNoteHtml(event)}
     ${trackOrderButtonHtml(order)}`
   );
 
-  return { subject: `Your Jerlia order ${order.orderNumber} has been delivered`, text, html };
+  return { subject: `Your Aaveri order ${order.orderNumber} has been delivered`, text, html };
 }
 
 function renderCancelled(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
@@ -392,7 +392,7 @@ function renderCancelled(order: OrderWithItems, event?: RenderableOrderEvent | n
   const text = [
     `Hello ${order.customerName},`,
     "",
-    `Your Jerlia order ${order.orderNumber} has been cancelled.`,
+    `Your Aaveri order ${order.orderNumber} has been cancelled.`,
     visibleReason ? `Reason: ${visibleReason}` : "",
     refundLine ?? "",
     ...trackOrderTextLines(order),
@@ -403,7 +403,7 @@ function renderCancelled(order: OrderWithItems, event?: RenderableOrderEvent | n
   const html = emailFrame(
     `Your order ${order.orderNumber} has been cancelled`,
     `<h1 style="margin:0 0 12px;font-size:24px;font-weight:normal;">Your order has been cancelled</h1>
-    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong> has been cancelled.</p>
+    <p style="margin:0 0 16px;font-size:14px;line-height:1.6;">Hello ${escapeHtml(order.customerName)}, your Aaveri order <strong>${escapeHtml(order.orderNumber)}</strong> has been cancelled.</p>
     ${
       visibleReason
         ? `<div style="margin:0 0 16px;padding:12px 14px;border-left:3px solid #7a6937;background:#faf7f0;font-size:14px;line-height:1.6;"><strong>Reason</strong><br />${escapeHtml(
@@ -415,19 +415,19 @@ function renderCancelled(order: OrderWithItems, event?: RenderableOrderEvent | n
     ${trackOrderButtonHtml(order)}`
   );
 
-  return { subject: `Your Jerlia order ${order.orderNumber} has been cancelled`, text, html };
+  return { subject: `Your Aaveri order ${order.orderNumber} has been cancelled`, text, html };
 }
 
 function renderRefundRecorded(order: OrderWithItems, event?: RenderableOrderEvent | null): { subject: string; text: string; html: string } {
   const amountCents = refundAmountCents(event);
   const amountLine =
     amountCents !== null
-      ? `A refund of ${formatUsd(amountCents)} has been recorded for your Jerlia order ${order.orderNumber}.`
-      : `A refund has been recorded for your Jerlia order ${order.orderNumber}.`;
+      ? `A refund of ${formatUsd(amountCents)} has been recorded for your Aaveri order ${order.orderNumber}.`
+      : `A refund has been recorded for your Aaveri order ${order.orderNumber}.`;
   const amountHtml =
     amountCents !== null
-      ? `A refund of <strong>${escapeHtml(formatUsd(amountCents))}</strong> has been recorded for your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong>.`
-      : `A refund has been recorded for your Jerlia order <strong>${escapeHtml(order.orderNumber)}</strong>.`;
+      ? `A refund of <strong>${escapeHtml(formatUsd(amountCents))}</strong> has been recorded for your Aaveri order <strong>${escapeHtml(order.orderNumber)}</strong>.`
+      : `A refund has been recorded for your Aaveri order <strong>${escapeHtml(order.orderNumber)}</strong>.`;
   const text = [
     `Hello ${order.customerName},`,
     "",

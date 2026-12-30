@@ -2,7 +2,7 @@ import { useDocumentTitle } from "../../lib/useDocumentTitle";
 import { OwnPagesList } from "./OwnPagesList";
 
 export function AdminPagesPage() {
-  useDocumentTitle("Pages | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Pages | Aaveri Admin", { noindex: true });
   return (
     <div className="max-w-4xl">
       <h1 className="font-serif text-4xl text-midnight">Pages</h1>

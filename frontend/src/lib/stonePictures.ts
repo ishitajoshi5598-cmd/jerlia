@@ -1,5 +1,5 @@
 /**
- * Jerlia's own computer-made pictures: every cut as a loose stone, and on a
+ * Aaveri's own computer-made pictures: every cut as a loose stone, and on a
  * plain claw setting in each metal. They illustrate a choice; they are not
  * photographs of one particular stone or ring.
  */

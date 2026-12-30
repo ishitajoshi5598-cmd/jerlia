@@ -72,8 +72,8 @@ let razorpay: ReturnType<typeof installMockRazorpayFetch>;
 function configureMail() {
   process.env.SMTP_HOST = "smtp.test.local";
   process.env.SMTP_PORT = "2525";
-  process.env.MAIL_FROM = "Jerlia <orders@jerlia.test>";
-  process.env.STORE_ALERT_EMAIL = "alerts@jerlia.test";
+  process.env.MAIL_FROM = "Aaveri <orders@aaveri.test>";
+  process.env.STORE_ALERT_EMAIL = "alerts@aaveri.test";
 }
 
 async function loginAsAdmin() {

@@ -52,7 +52,7 @@ export function productJsonLd(input: ProductJsonLdInput): Record<string, unknown
     name: input.name,
     description: input.description,
     image: input.images,
-    brand: { "@type": "Brand", name: "Jerlia" },
+    brand: { "@type": "Brand", name: "Aaveri" },
     offers: {
       "@type": "Offer",
       url: input.url,
@@ -69,7 +69,7 @@ export function organizationJsonLd(siteUrl: string): Record<string, unknown> {
   return {
     "@context": "https://schema.org",
     "@type": "Organization",
-    name: "Jerlia",
+    name: "Aaveri",
     url: `${base}/`,
     logo: `${base}/favicon.svg`,
   };

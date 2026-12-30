@@ -7,8 +7,8 @@ const validEnv = {
   POSTGRES_PASSWORD: "a-strong-production-password-123",
   POSTGRES_DB: "jerlia",
   DATABASE_URL: "postgresql://jerlia:a-strong-production-password-123@db:5432/jerlia?schema=public",
-  FRONTEND_URL: "https://shop.jerlia.test",
-  ADMIN_EMAIL: "admin@jerlia.test",
+  FRONTEND_URL: "https://shop.aaveri.test",
+  ADMIN_EMAIL: "admin@aaveri.test",
   ADMIN_PASSWORD: "another-strong-admin-password",
   TRACKING_LINK_SECRET: "production-tracking-signing-key-0123456789abcdef",
 };
@@ -166,7 +166,7 @@ describe("production environment validation", () => {
         SMTP_PORT: "587",
         SMTP_USER: "mailer@example.test",
         SMTP_PASSWORD: "smtp-secret-value-123",
-        MAIL_FROM: "Jerlia <orders@example.test>",
+        MAIL_FROM: "Aaveri <orders@example.test>",
         STORE_ALERT_EMAIL: "alerts@example.test",
       } as NodeJS.ProcessEnv)
     ).toEqual([]);

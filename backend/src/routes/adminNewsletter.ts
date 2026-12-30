@@ -47,7 +47,7 @@ adminNewsletterRouter.get("/export", async (_req, res, next) => {
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
     res.setHeader(
       "Content-Disposition",
-      'attachment; filename="jerlia-newsletter-subscribers.csv"'
+      'attachment; filename="aaveri-newsletter-subscribers.csv"'
     );
     res.setHeader("Cache-Control", "no-store");
     res.send(`${lines.join("\r\n")}\r\n`);

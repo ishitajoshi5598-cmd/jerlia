@@ -42,7 +42,7 @@ const ADMIN_EMAIL = "admin@example.com";
 const ADMIN_PASSWORD = "TestAdminPass123!";
 const ADMIN_PASSWORD_HASH = bcrypt.hashSync(ADMIN_PASSWORD, 4);
 const CUSTOMER_EMAIL = "alice@example.com";
-const ALERT_EMAIL = "alerts@jerlia.test";
+const ALERT_EMAIL = "alerts@aaveri.test";
 
 function cookieHeaderFrom(res: request.Response): string {
   const setCookie = res.headers["set-cookie"];
@@ -171,7 +171,7 @@ function postWebhook(payload: unknown, eventId: string) {
 function configureMail() {
   process.env.SMTP_HOST = "smtp.test.local";
   process.env.SMTP_PORT = "2525";
-  process.env.MAIL_FROM = "Jerlia <orders@jerlia.test>";
+  process.env.MAIL_FROM = "Aaveri <orders@aaveri.test>";
   process.env.STORE_ALERT_EMAIL = ALERT_EMAIL;
 }
 
@@ -232,7 +232,7 @@ describe("Order email outbox", () => {
     expect(receipt).toBeTruthy();
     expect(alert).toBeTruthy();
 
-    expect(receipt!.from).toBe("Jerlia <orders@jerlia.test>");
+    expect(receipt!.from).toBe("Aaveri <orders@aaveri.test>");
     expect(receipt!.subject).toContain(order.orderNumber);
     expect(receipt!.subject).toMatch(/receipt/i);
     expect(receipt!.text).toContain(`Order number: ${order.orderNumber}`);

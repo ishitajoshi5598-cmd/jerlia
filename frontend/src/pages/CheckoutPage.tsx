@@ -136,7 +136,7 @@ class OrderRequestError extends Error {
 }
 
 export function CheckoutPage() {
-  useDocumentTitle("Checkout | Jerlia", { noindex: true });
+  useDocumentTitle("Checkout | Aaveri", { noindex: true });
   const navigate = useNavigate();
   const [form, setForm] = useState<FormData>(emptyForm);
   const [errors, setErrors] = useState<FormErrors>({});
@@ -490,7 +490,7 @@ export function CheckoutPage() {
         key: payment.keyId,
         amount: payment.amountCents,
         currency: payment.currency,
-        name: "Jerlia",
+        name: "Aaveri",
         description: `Order ${orderNumber}`,
         order_id: payment.razorpayOrderId,
         prefill: {
@@ -499,7 +499,7 @@ export function CheckoutPage() {
           contact: `+1${phoneDigits(form.phone)}`,
         },
         notes: { orderNumber },
-        theme: { color: "#0F4C81" },
+        theme: { color: "#285928" },
         retry: { enabled: true },
         handler: (response) => {
           void verifyPayment(orderNumber, response);

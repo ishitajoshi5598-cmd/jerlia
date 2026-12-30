@@ -4,7 +4,7 @@ type Props = {
 };
 
 /**
- * Jerlia monogram: two overlapping ring outlines that read as a J.
+ * Aaveri monogram: two overlapping ring outlines that read as an A.
  * Single-weight ink-blue line work, same geometry at every size.
  */
 export function JerliaMark({ className = "h-8 w-8", title }: Props) {
@@ -21,9 +21,8 @@ export function JerliaMark({ className = "h-8 w-8", title }: Props) {
       aria-hidden={title ? undefined : true}
       aria-label={title}
     >
-      <circle cx="27.25" cy="10" r="4.5" />
-      <path d="M27.25 8v13.5" />
-      <path d="M27.25 21.5a9.5 9.5 0 1 1-19 0" />
+      <path d="M8 34 20 6l12 28" />
+      <circle cx="20" cy="25" r="4.5" />
     </svg>
   );
 }

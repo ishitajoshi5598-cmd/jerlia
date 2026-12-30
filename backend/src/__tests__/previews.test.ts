@@ -10,7 +10,7 @@ import {
 
 let app: import("express").Express;
 
-const TEST_SITE_URL = "https://jerlia.test";
+const TEST_SITE_URL = "https://aaveri.test";
 const previousSiteUrl = process.env.SITE_URL;
 const previousFrontendUrl = process.env.FRONTEND_URL;
 const previousIndexable = process.env.SITE_INDEXABLE;
@@ -32,11 +32,11 @@ describe("link preview helpers", () => {
     expect(jpegPhotoVariant("/uploads/ring-800w.webp")).toBeNull();
     expect(jpegPhotoVariant("/images/rings/ring.svg")).toBeNull();
     expect(jpegPhotoVariant(null)).toBeNull();
-    expect(ogImageUrl("/uploads/ring.webp", "https://jerlia.test")).toBe(
-      "https://jerlia.test/uploads/ring-1200w.jpg"
+    expect(ogImageUrl("/uploads/ring.webp", "https://aaveri.test")).toBe(
+      "https://aaveri.test/uploads/ring-1200w.jpg"
     );
-    expect(ogImageUrl("/images/rings/ring.svg", "https://jerlia.test")).toBe(
-      "https://jerlia.test/og-image.jpg"
+    expect(ogImageUrl("/images/rings/ring.svg", "https://aaveri.test")).toBe(
+      "https://aaveri.test/og-image.jpg"
     );
   });
 
@@ -70,9 +70,9 @@ describe("server-rendered link previews", () => {
     setSiteUrl(TEST_SITE_URL);
     const res = await request(app).get("/").expect(200);
     expect(res.headers["content-type"]).toMatch(/text\/html/);
-    expect(res.text).toContain("<title>Jerlia | Rings Made to Order</title>");
+    expect(res.text).toContain("<title>Aaveri | Rings Made to Order</title>");
     expect(res.text).toMatch(/<meta name="description" content="[^"]+"/);
-    expect(metaContent(res.text, "og:title")).toBe("Jerlia | Rings Made to Order");
+    expect(metaContent(res.text, "og:title")).toBe("Aaveri | Rings Made to Order");
     expect(metaContent(res.text, "og:description")).toMatch(/Duties shown at checkout/);
     expect(metaContent(res.text, "og:url")).toBe(`${TEST_SITE_URL}/`);
     expect(metaContent(res.text, "og:image")).toBe(`${TEST_SITE_URL}/og-image.jpg`);
@@ -81,8 +81,8 @@ describe("server-rendered link previews", () => {
   it("uses the ring name, description and URL for ring pages", async () => {
     setSiteUrl(TEST_SITE_URL);
     const res = await request(app).get("/rings/alpha-diamond-solitaire").expect(200);
-    expect(res.text).toContain("<title>Alpha Diamond Solitaire | Jerlia</title>");
-    expect(metaContent(res.text, "og:title")).toBe("Alpha Diamond Solitaire | Jerlia");
+    expect(res.text).toContain("<title>Alpha Diamond Solitaire | Aaveri</title>");
+    expect(metaContent(res.text, "og:title")).toBe("Alpha Diamond Solitaire | Aaveri");
     expect(metaContent(res.text, "og:description")).toBe("A bright diamond solitaire ring.");
     expect(metaContent(res.text, "og:url")).toBe(`${TEST_SITE_URL}/rings/alpha-diamond-solitaire`);
     // The seeded ring only has SVG placeholders, so the site image is used.
@@ -135,7 +135,7 @@ describe("server-rendered link previews", () => {
   it("answers 404 with the site preview for unknown ring slugs", async () => {
     setSiteUrl(TEST_SITE_URL);
     const res = await request(app).get("/rings/does-not-exist").expect(404);
-    expect(res.text).toContain("<title>Jerlia | Rings Made to Order</title>");
+    expect(res.text).toContain("<title>Aaveri | Rings Made to Order</title>");
     expect(metaContent(res.text, "og:url")).toBe(`${TEST_SITE_URL}/rings/does-not-exist`);
     expect(metaContent(res.text, "og:image")).toBe(`${TEST_SITE_URL}/og-image.jpg`);
   });

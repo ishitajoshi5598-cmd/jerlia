@@ -1,3 +1,5 @@
+import { RingStartCards } from "./RingShowcase";
+import Wordmark from "./graphics/Wordmark";
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { CATEGORY_RULES, type CategorySlug } from "../lib/categories";
@@ -397,7 +399,7 @@ export function Header() {
   const isCategoryActive = (slug: CategorySlug) =>
     pathname === CATEGORY_RULES[slug].path || pathname.startsWith(`${CATEGORY_RULES[slug].path}/`);
   const isRingsActive = isCategoryActive("rings");
-  const otherCategories = (["wedding-rings", "necklaces", "earrings"] as const).map((slug) => ({
+  const otherCategories = (["wedding-rings", "necklaces", "earrings", "bracelets"] as const).map((slug) => ({
     ...CATEGORY_RULES[slug],
     active: isCategoryActive(slug),
   }));
@@ -604,13 +606,10 @@ export function Header() {
             <Link
               to="/"
               className="inline-flex min-h-[44px] shrink-0 items-center gap-2.5 text-midnight"
-              aria-label="Jerlia home"
+              aria-label="Aaveri home"
               onClick={closeMenus}
             >
-              <JerliaMark className="h-7 w-7 text-blue" />
-              <span className="font-display text-[22px] leading-none tracking-[-0.01em]">
-                Jerlia
-              </span>
+              <Wordmark className="h-7 text-blue" />
             </Link>
           </div>
 
@@ -634,6 +633,9 @@ export function Header() {
                     id="mega-rings"
                     className="absolute left-0 right-0 top-[72px] z-50 border-b border-line bg-white shadow-float"
                   >
+                    <div onClick={(event) => { if ((event.target as HTMLElement).closest("a")) setMegaOpen(null); }}>
+                      <RingStartCards />
+                    </div>
                     <div
                       className="container-page grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_220px] gap-6 py-8 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)_minmax(0,0.95fr)_minmax(0,1.05fr)_260px] xl:gap-10 xl:py-10"
                       onClick={(event) => {
@@ -992,8 +994,7 @@ export function Header() {
               className="inline-flex min-h-[44px] items-center gap-2.5 text-midnight"
               onClick={closeMenus}
             >
-              <JerliaMark className="h-7 w-7 text-blue" />
-              <span className="font-display text-[22px] leading-none">Jerlia</span>
+              <Wordmark className="h-6 text-blue" />
             </Link>
             <button
               type="button"

@@ -87,7 +87,7 @@ function PriceTable({
 }
 
 export function AdminStonePricesPage() {
-  useDocumentTitle("Stone prices | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Stone prices | Aaveri Admin", { noindex: true });
   const { csrfToken } = useAdminAuth();
   const [form, setForm] = useState<StonePriceForm | null>(null);
   const [type, setType] = useState<StoneType>("LAB_DIAMOND");

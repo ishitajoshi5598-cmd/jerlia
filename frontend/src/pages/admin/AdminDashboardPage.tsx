@@ -245,7 +245,7 @@ function SalesChart({ series, periodLabel }: { series: number[]; periodLabel: st
 }
 
 export function AdminDashboardPage() {
-  useDocumentTitle("Home | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Home | Aaveri Admin", { noindex: true });
   const [period, setPeriod] = useState<PeriodKey>("30d");
   const [orders, setOrders] = useState<AdminOrderListItem[]>([]);
   const [fulfilment, setFulfilment] = useState<AdminOrderDashboard | null>(null);

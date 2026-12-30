@@ -1,4 +1,4 @@
-// Real-browser check for the Jerlia Blue storefront.
+// Real-browser check for the Aaveri Blue storefront.
 // Drives headless Chrome over the DevTools protocol at 375/768/1024/1440 and
 // checks the shared shell, the six home sections and the product card.
 //

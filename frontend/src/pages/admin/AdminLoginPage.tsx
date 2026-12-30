@@ -1,11 +1,11 @@
+import Wordmark from "../../components/graphics/Wordmark";
 import { useState } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 import { useAdminAuth } from "../../lib/adminAuth";
 import { useDocumentTitle } from "../../lib/useDocumentTitle";
-import { JerliaMark } from "../../components/graphics/JerliaMark";
 
 export function AdminLoginPage() {
-  useDocumentTitle("Admin login | Jerlia", { noindex: true });
+  useDocumentTitle("Admin login | Aaveri", { noindex: true });
   const { status, login } = useAdminAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -47,8 +47,7 @@ export function AdminLoginPage() {
       <main className="flex flex-1 items-center justify-center px-5 py-14">
         <div className="w-full max-w-md">
           <div className="flex flex-col items-center">
-            <JerliaMark className="h-12 w-12 text-blue" />
-            <p className="mt-3 font-display text-2xl leading-none text-midnight">Jerlia</p>
+            <Wordmark className="h-10 text-blue" />
             <p className="mt-1.5 text-xs font-medium text-stone">
               Admin
             </p>

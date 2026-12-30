@@ -1,6 +1,6 @@
-# Jerlia — Jewellery E-commerce
+# Aaveri — Jewellery E-commerce
 
-Jerlia is a fine-ring e-commerce store. Prices are stored as integer cents (USD), the catalog currently covers rings only, and new orders are paid online through Razorpay (test mode only for now). Shipping addresses are accepted in the United States only. Cash on delivery is no longer offered for new orders, but existing legacy COD orders remain readable in the storefront confirmation lookup and the admin panel.
+Aaveri is a fine-ring e-commerce store. Prices are stored as integer cents (USD), the catalog currently covers rings only, and new orders are paid online through Razorpay (test mode only for now). Shipping addresses are accepted in the United States only. Cash on delivery is no longer offered for new orders, but existing legacy COD orders remain readable in the storefront confirmation lookup and the admin panel.
 
 ## Stack
 
@@ -102,7 +102,7 @@ RAZORPAY_WEBHOOK_SECRET=...
 - Local development needs a public HTTPS tunnel to the backend (for example the API on port `4000`) for Razorpay to reach the webhook; browser verification still confirms payments during local testing.
 - New orders reserve stock for 30 minutes while awaiting payment. If payment is not completed in time, the reservation expires and the unpaid order is automatically cancelled (`CANCELLED` with `expiryCancelledAt` recorded and payment status `PAYMENT_FAILED`) instead of staying pending, and the stock is released exactly once (a background sweep runs every minute and also runs on order/admin reads). If a verified payment arrives after expiry, the order is revived to `PENDING`, marked `PAID`, and stock is reserved again when available. A one-time migration cancels older orders whose stock was already released before automatic cancellation existed, without releasing stock a second time.
 - Order states: payment status is `AWAITING_PAYMENT`, `PAID`, or `PAYMENT_FAILED`; fulfilment status remains `PENDING → CONFIRMED → SHIPPED → DELIVERED`, with `CANCELLED` allowed from `PENDING`/`CONFIRMED`. Unpaid orders cannot move into fulfilment. Cancelling a paid order requires recording a refund decision (`REFUND` or `NO_REFUND`, with optional note) in the admin panel; refunds themselves are processed in the Razorpay dashboard.
-- Billing details are collected by Razorpay and may be international; the shipping address form on Jerlia accepts US addresses only (US state dropdown and US ZIP code validation).
+- Billing details are collected by Razorpay and may be international; the shipping address form on Aaveri accepts US addresses only (US state dropdown and US ZIP code validation).
 
 #### Going live with payments
 
@@ -146,11 +146,11 @@ SMTP_HOST=...
 SMTP_PORT=587
 SMTP_USER=...
 SMTP_PASSWORD=...
-MAIL_FROM=Jerlia <orders@your-domain.example>
+MAIL_FROM=Aaveri <orders@your-domain.example>
 STORE_ALERT_EMAIL=orders@your-domain.example
 ```
 
-- In development, `docker-compose.yml` runs **Mailpit** and defaults the backend to `SMTP_HOST=mailpit` and `SMTP_PORT=1025`, with `MAIL_FROM=Jerlia <orders@jerlia.local>`. Every development email is captured in the Mailpit web inbox at **http://localhost:8025**; nothing is actually delivered to customers.
+- In development, `docker-compose.yml` runs **Mailpit** and defaults the backend to `SMTP_HOST=mailpit` and `SMTP_PORT=1025`, with `MAIL_FROM=Aaveri <orders@aaveri.local>`. Every development email is captured in the Mailpit web inbox at **http://localhost:8025**; nothing is actually delivered to customers.
 - Emails are queued in an outbox per order event: a customer receipt when payment is verified, an admin alert for each paid order to `STORE_ALERT_EMAIL`, and a customer shipped email when an admin marks an order shipped.
 - Marking an order shipped requires both a tracking number and a carrier; the shipped email includes them.
 - Each email is sent at most once per order/event, even when Razorpay retries a webhook or the customer reloads the confirmation page. A failed or unconfigured email is recorded on the order in the admin panel with a short safe error reason, and the admin can retry it from the order detail page. Already-sent emails cannot be resent.

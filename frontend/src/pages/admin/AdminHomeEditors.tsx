@@ -379,7 +379,7 @@ export function TrustItemsEditor({
   return (
     <div>
       <p className="mt-1 text-sm leading-6 text-midnight">
-        Short statements shown in the trust row. Use one to six items; keep them factual and specific to Jerlia.
+        Short statements shown in the trust row. Use one to six items; keep them factual and specific to Aaveri.
       </p>
       <div className="mt-4 space-y-3">
         {items.map((item, index) => (
@@ -776,7 +776,7 @@ export function MomentsMosaicEditor({
 }
 
 /* ------------------------------------------------------------------ */
-/* The Jerlia Way (exactly 4 steps)                                    */
+/* The Aaveri Way (exactly 4 steps)                                    */
 /* ------------------------------------------------------------------ */
 
 export function JerliaWayEditor({
@@ -865,7 +865,7 @@ export function FaqEditor({
       <p className="mt-1 max-w-3xl text-sm leading-6 text-midnight">
         One to eight questions in the accordion beside the ring education cards under &ldquo;Know
         before you say yes&rdquo;. Use {"{dispatchDays}"} in an answer to insert the lead time. Keep
-        answers factual and specific to Jerlia; do not invent warranties or return promises.
+        answers factual and specific to Aaveri; do not invent warranties or return promises.
       </p>
       <div className="mt-4 space-y-4">
         {faqs.map((faq, index) => (

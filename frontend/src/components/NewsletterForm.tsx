@@ -92,7 +92,7 @@ export function NewsletterForm({ className = "" }: { className?: string }) {
         </button>
       </div>
       <p id="newsletter-consent" className="mt-3 text-[13px] leading-5 text-paper/75">
-        By subscribing you agree to emails from Jerlia. Unsubscribe whenever you like. See our{" "}
+        By subscribing you agree to emails from Aaveri. Unsubscribe whenever you like. See our{" "}
         <Link to="/privacy" className="text-paper underline decoration-paper/50 underline-offset-4">
           privacy policy
         </Link>

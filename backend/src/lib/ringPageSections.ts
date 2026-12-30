@@ -45,7 +45,7 @@ export const DEFAULT_RING_PAGE_SECTIONS: RingPageSections = {
   promise: {
     imageUrl: null,
     caption: "At the bench, finishing your ring by hand.",
-    label: "THE JERLIA PROMISE",
+    label: "THE AAVERI PROMISE",
     heading: "Crafted with patience. Made to be kept.",
     text: "Every ring is checked by hand before it leaves us.",
     boxItems: [

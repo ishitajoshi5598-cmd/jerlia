@@ -775,7 +775,7 @@ export async function adminDownloadNewsletterCsv(): Promise<void> {
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
-  link.download = "jerlia-newsletter-subscribers.csv";
+  link.download = "aaveri-newsletter-subscribers.csv";
   document.body.appendChild(link);
   link.click();
   link.remove();

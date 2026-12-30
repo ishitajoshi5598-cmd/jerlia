@@ -3,7 +3,7 @@ import { JerliaMark } from "../../components/graphics/JerliaMark";
 
 /** Placeholder for analytics until the reporting endpoints exist. */
 export function AdminAnalyticsPage() {
-  useDocumentTitle("Analytics | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Analytics | Aaveri Admin", { noindex: true });
   return (
     <div>
       <h1 className="font-display text-3xl text-midnight md:text-4xl">Analytics</h1>

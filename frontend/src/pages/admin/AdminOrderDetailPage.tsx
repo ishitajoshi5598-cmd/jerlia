@@ -178,7 +178,7 @@ function UnpaidOrderNote({ order }: { order: AdminOrderDetail }) {
 export function AdminOrderDetailPage() {
   const { orderNumber } = useParams<{ orderNumber: string }>();
   const { csrfToken } = useAdminAuth();
-  useDocumentTitle(orderNumber ? `Order ${orderNumber} | Jerlia Admin` : "Order | Jerlia Admin", {
+  useDocumentTitle(orderNumber ? `Order ${orderNumber} | Aaveri Admin` : "Order | Aaveri Admin", {
     noindex: true,
   });
 

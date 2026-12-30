@@ -1,7 +1,7 @@
-# AGENTS.md — Jerlia Jewellery E-commerce
+# AGENTS.md — Aaveri Jewellery E-commerce
 
 ## Project overview
-- Brand: **Jerlia** (jewellery e-commerce)
+- Brand: **Aaveri** (jewellery e-commerce)
 - Currency: **USD** (prices in dollars)
 - Catalog scope: **rings, wedding rings, necklaces and earrings**. The rules for each category live in `backend/src/lib/categories.ts` and `frontend/src/lib/categories.ts`.
 - No Shopify or any other hosted store platform.

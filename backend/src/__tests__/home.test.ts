@@ -105,7 +105,7 @@ describe("Home page content, reviews and uploads", () => {
     expect(res.body.reviews).toEqual([]);
 
     const about = await request(app).get("/api/about").expect(200);
-    expect(about.body.page.title).toBe("About Jerlia");
+    expect(about.body.page.title).toBe("About Aaveri");
     expect(about.body.page.content.length).toBeGreaterThan(40);
   });
 

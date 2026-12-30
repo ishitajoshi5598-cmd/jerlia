@@ -222,7 +222,7 @@ test("labels and badges cover all fulfilment statuses and new email types", () =
 
   assert.equal(adminEventTypeLabel("TRACKING_UPDATED"), "Tracking updated");
   assert.equal(adminEventTypeLabel("AUTO_CANCELLED"), "Auto-cancelled");
-  assert.equal(adminEventActorLabel("ADMIN", "ops@jerlia.com"), "Admin (ops@jerlia.com)");
+  assert.equal(adminEventActorLabel("ADMIN", "ops@aaveri.com"), "Admin (ops@aaveri.com)");
   assert.equal(adminEventActorLabel("ADMIN", null), "Admin");
   assert.equal(adminEventActorLabel("SYSTEM"), "System");
   assert.equal(adminEventActorLabel("WEBHOOK"), "Payment webhook");

@@ -96,7 +96,7 @@ async function placePaidOrder(slug: string, ringSize: string, idempotencyKey: st
 }
 
 const COMPLETE_SELLER = {
-  sellerLegalName: "Jerlia Exports Private Limited",
+  sellerLegalName: "Aaveri Exports Private Limited",
   sellerAddress: "12 Marine Drive\nMumbai 400020\nIndia",
   sellerGstin: "27ABCDE1234F1Z5",
   sellerIec: "ABCDE1234F",

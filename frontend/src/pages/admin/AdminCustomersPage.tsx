@@ -9,7 +9,7 @@ import { formatPriceCents } from "../../lib/format";
  * addressed by an opaque id, never by email, in URLs.
  */
 export function AdminCustomersPage() {
-  useDocumentTitle("Customers | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Customers | Aaveri Admin", { noindex: true });
   const [customers, setCustomers] = useState<AdminCustomerSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

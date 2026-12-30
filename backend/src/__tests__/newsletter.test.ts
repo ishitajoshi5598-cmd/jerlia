@@ -145,7 +145,7 @@ describe("Newsletter signup and admin export", () => {
       .set("Cookie", cookie)
       .expect(200);
     expect(csv.headers["content-type"]).toContain("text/csv");
-    expect(csv.headers["content-disposition"]).toContain("jerlia-newsletter-subscribers.csv");
+    expect(csv.headers["content-disposition"]).toContain("aaveri-newsletter-subscribers.csv");
     const lines = csv.text.trim().split("\r\n");
     expect(lines).toHaveLength(3);
     expect(lines[0]).toBe('"email","createdAt","consentText"');

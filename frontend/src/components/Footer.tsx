@@ -1,7 +1,7 @@
+import Wordmark from "./graphics/Wordmark";
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router";
 import { fetchFooterPages, type CustomPageLink } from "../lib/customPageApi";
-import { JerliaMark } from "./graphics/JerliaMark";
 import { NewsletterForm } from "./NewsletterForm";
 
 const FOOTER_GROUPS = [
@@ -11,6 +11,7 @@ const FOOTER_GROUPS = [
       { to: "/rings", label: "Rings" },
       { to: "/wedding-rings", label: "Wedding rings" },
       { to: "/necklaces", label: "Necklaces" },
+      { to: "/bracelets", label: "Bracelets" },
       { to: "/earrings", label: "Earrings" },
       { to: "/shapes", label: "Shop by shape" },
       { to: "/rings?style=SOLITAIRE", label: "Solitaires" },
@@ -31,7 +32,7 @@ const FOOTER_GROUPS = [
 ];
 
 const SMALL_LINKS = [
-  { to: "/about", label: "About Jerlia" },
+  { to: "/about", label: "About Aaveri" },
   { to: "/terms", label: "Terms and conditions" },
   { to: "/privacy", label: "Privacy policy" },
 ];
@@ -68,7 +69,7 @@ export function Footer() {
               Rings, wedding rings, necklaces and earrings made to order in India, and sent insured
               to the USA.
             </p>
-            <h2 className="mt-10 text-xl leading-tight">The Jerlia letter</h2>
+            <h2 className="mt-10 text-xl leading-tight">The Aaveri letter</h2>
             <p className="mt-2 max-w-md text-[15px] leading-6 text-paper/80">
               New pieces, how they are made and how to look after them. Sent now and then.
             </p>
@@ -97,10 +98,9 @@ export function Footer() {
           <Link
             to="/"
             className="inline-flex min-h-[44px] items-center gap-2.5 text-paper"
-            aria-label="Jerlia home"
+            aria-label="Aaveri home"
           >
-            <JerliaMark className="h-7 w-7 text-champagne" />
-            <span className="font-display text-xl leading-none">Jerlia</span>
+            <Wordmark className="h-7 text-paper" />
           </Link>
           <ul className="flex flex-wrap gap-x-6 md:ml-auto">
             {smallLinks.map((link) => (
@@ -112,7 +112,7 @@ export function Footer() {
             ))}
           </ul>
           <p className="text-[13px] leading-6 text-paper/75">
-            &copy; {new Date().getFullYear()} Jerlia. Prices in US dollars.
+            &copy; {new Date().getFullYear()} Aaveri. Prices in US dollars.
           </p>
         </div>
       </div>

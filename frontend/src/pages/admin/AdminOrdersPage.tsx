@@ -185,7 +185,7 @@ const ORDER_CELLS: Record<OrderColumnKey, (order: AdminOrderListItem) => React.R
 };
 
 export function AdminOrdersPage() {
-  useDocumentTitle("Orders | Jerlia Admin", { noindex: true });
+  useDocumentTitle("Orders | Aaveri Admin", { noindex: true });
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
 

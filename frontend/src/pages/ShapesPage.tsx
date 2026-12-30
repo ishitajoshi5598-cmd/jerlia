@@ -19,7 +19,7 @@ const SHEET = "[--mm:8] sm:[--mm:9.5]";
 const WELL = "flex h-[136px] items-center justify-center sm:h-[164px]";
 
 export function ShapesPage() {
-  useDocumentTitle("Shop by shape | Jerlia", { canonicalPath: "/shapes" });
+  useDocumentTitle("Shop by shape | Aaveri", { canonicalPath: "/shapes" });
   const [shapes, setShapes] = useState<PublicShapeCount[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
