@@ -1,0 +1,11 @@
+Demo home-page photos from Unsplash (https://unsplash.com/license - free for commercial use, no attribution required).
+Replace with your own photos before launch. Use on the home page only, never as product photos.
+
+hero.jpg - https://unsplash.com/photos/sqWzP97H_bo
+style-solitaire.jpg - https://unsplash.com/photos/f3gcUmrR4eQ
+style-halo.jpg - https://unsplash.com/photos/IYVmfONBrF4
+style-vintage.jpg - https://unsplash.com/photos/bj60QB8xBl8
+style-band.jpg - https://unsplash.com/photos/V_GVvZFKSYE
+style-stackable.jpg - https://unsplash.com/photos/R-Us1TGFioQ
+craft.jpg - https://unsplash.com/photos/B07sbiunrtY
+values.jpg - https://unsplash.com/photos/2lQQkvY9G5k
