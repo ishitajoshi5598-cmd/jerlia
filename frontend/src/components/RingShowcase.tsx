@@ -1,33 +1,5 @@
-import { useEffect, useState } from "react";
+import { DiamondShape } from "./graphics/DiamondShape";
 import { Link } from "react-router";
-import { API_BASE } from "../lib/apiBase";
-import { isPlaceholderRingImage } from "../lib/responsiveImage";
-import type { Product } from "../lib/types";
-
-type Photo = { slug: string; name: string; url: string };
-
-function useRingPhotos() {
-  const [photos, setPhotos] = useState<Photo[]>([]);
-  useEffect(() => {
-    let cancelled = false;
-    fetch(`${API_BASE}/api/products?category=rings&limit=24&page=1&sort=newest`)
-      .then((res) => (res.ok ? (res.json() as Promise<{ items: Product[] }>) : null))
-      .then((json) => {
-        if (cancelled || !json) return;
-        setPhotos(
-          json.items.flatMap((p) => {
-            const image = p.images.find((i) => !isPlaceholderRingImage(i.url));
-            return image ? [{ slug: p.slug, name: p.name, url: image.url }] : [];
-          }),
-        );
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-  return photos;
-}
 
 const CAMPAIGN = [
   { to: "/rings", alt: "Model wearing a cluster ring" },
@@ -46,7 +18,7 @@ const CAMPAIGN = [
 
 /** A slow sliding row of campaign photos. Pauses on hover and focus. */
 export function RingGallery() {
-  const photos = CAMPAIGN.map((item, i) => ({ ...item, url: `/campaign/${i + 1}.webp` }));
+  const photos = CAMPAIGN.map((item, i) => ({ ...item, url: `/images/campaign/${i + 1}.webp` }));
   return (
     <section className="py-14" aria-labelledby="ring-gallery-heading">
       <h2 id="ring-gallery-heading" className="container-page mb-8 text-center font-display text-3xl uppercase tracking-wide text-midnight">
@@ -70,20 +42,20 @@ export function RingGallery() {
   );
 }
 
-/** "Build your own" cards at the top of the Rings menu. */
+/** "Build your own" links at the top of the Rings menu. Drawn in SVG, so they appear at once. */
 export function RingStartCards() {
-  const photos = useRingPhotos();
   const cards = [
-    { to: "/build/ring", label: "Start with a setting" },
-    { to: "/build/stone", label: "Start with a stone" },
-    { to: "/rings", label: "Preset ring collection" },
-    { to: "/contact", label: "Need help choosing?" },
+    { to: "/build/ring", label: "Start with a setting", shape: "OVAL" },
+    { to: "/build/stone", label: "Start with a stone", shape: "ROUND" },
+    { to: "/rings", label: "Preset ring collection", shape: "PEAR" },
+    { to: "/ready-to-ship", label: "Ready to ship", shape: "EMERALD" },
+    { to: "/contact", label: "Need help choosing?", shape: "HEART" },
   ];
   return (
-    <div className="container-page grid grid-cols-4 gap-4 border-b border-line py-5">
-      {cards.map((card, index) => (
-        <Link key={card.to} to={card.to} className="flex h-24 items-center gap-3 overflow-hidden rounded-lg bg-paper px-3 text-midnight hover:underline">
-          {photos[index] ? <img src={photos[index].url} alt="" className="h-20 w-20 rounded object-cover" /> : null}
+    <div className="container-page flex flex-wrap gap-3 border-b border-line py-3">
+      {cards.map((card) => (
+        <Link key={card.to} to={card.to} className="flex h-11 items-center gap-2 rounded-full border border-line bg-white pl-3 pr-5 text-midnight hover:border-blue">
+          <DiamondShape shape={card.shape} className="h-6 w-6 text-blue" />
           <span className="text-sm font-medium">{card.label}</span>
         </Link>
       ))}

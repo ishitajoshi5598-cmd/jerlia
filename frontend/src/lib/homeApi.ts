@@ -994,7 +994,7 @@ function normalizeShapeCounts(value: unknown): PublicShapeCount[] {
   return shapes;
 }
 
-const CATEGORY_CARD_SLUGS = ["rings", "wedding-rings", "necklaces", "earrings"] as const;
+const CATEGORY_CARD_SLUGS = ["rings", "wedding-rings", "necklaces", "earrings", "bracelets"] as const;
 const CATEGORY_CARD_FALLBACK: Record<
   (typeof CATEGORY_CARD_SLUGS)[number],
   { name: string; path: string; sizeType: "RING" | "CHAIN_LENGTH" | "NONE" }
@@ -1003,6 +1003,7 @@ const CATEGORY_CARD_FALLBACK: Record<
   "wedding-rings": { name: "Wedding rings", path: "/wedding-rings", sizeType: "RING" },
   necklaces: { name: "Necklaces", path: "/necklaces", sizeType: "CHAIN_LENGTH" },
   earrings: { name: "Earrings", path: "/earrings", sizeType: "NONE" },
+  bracelets: { name: "Bracelets", path: "/bracelets", sizeType: "NONE" },
 };
 
 function normalizeCategories(value: unknown): PublicCategoryCard[] {

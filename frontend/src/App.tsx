@@ -1,5 +1,6 @@
+import { ProductQuickView } from "./components/ProductQuickView";
 import { lazy, Suspense, useEffect } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { HomePage } from "./pages/HomePage";
 import { AdminAuthProvider } from "./lib/adminAuth";
 import { AdminShell } from "./components/AdminShell";
@@ -10,6 +11,11 @@ const ShapesPage = lazy(() => import("./pages/ShapesPage").then((m) => ({ defaul
 const ProductDetailPage = lazy(() =>
   import("./pages/RingDetailPage").then((m) => ({ default: m.ProductDetailPage }))
 );
+// Fetch the product page code once the browser is idle, so opening a ring feels quick.
+if (typeof window !== "undefined") {
+  window.setTimeout(() => void import("./pages/RingDetailPage").catch(() => {}), 2500);
+}
+const ReadyToShipPage = lazy(() => import("./pages/ReadyToShipPage").then((m) => ({ default: m.ReadyToShipPage })));
 const ContactPage = lazy(() => import("./pages/ContactPage").then((m) => ({ default: m.ContactPage })));
 const ShippingPage = lazy(() => import("./pages/ShippingPage").then((m) => ({ default: m.ShippingPage })));
 const ReturnsPage = lazy(() => import("./pages/ReturnsPage").then((m) => ({ default: m.ReturnsPage })));
@@ -104,13 +110,17 @@ function RouteFallback() {
 }
 
 export default function App() {
+  const location = useLocation();
+  // Set by a product card, so the list stays on screen behind the product box.
+  const background = (location.state as { background?: typeof location } | null)?.background;
   useEffect(() => {
     markInitialPaintDone();
   }, []);
   return (
     <Suspense fallback={<RouteFallback />}>
-      <Routes>
+      <Routes location={background ?? location}>
         <Route path="/" element={<HomePage />} />
+        <Route path="/ready-to-ship" element={<ReadyToShipPage />} />
         <Route path="/rings" element={<CategoryPage key="rings" category="rings" />} />
         <Route path="/wedding-rings" element={<CategoryPage key="wedding-rings" category="wedding-rings" />} />
         <Route path="/necklaces" element={<CategoryPage key="necklaces" category="necklaces" />} />
@@ -187,6 +197,17 @@ export default function App() {
 
         <Route path="*" element={<NotFoundPage />} />
       </Routes>
+      {background ? (
+        <ProductQuickView>
+          <Routes>
+            <Route path="/rings/:slug" element={<ProductDetailPage key="rings-quick" category="rings" />} />
+            <Route path="/wedding-rings/:slug" element={<ProductDetailPage key="wedding-rings-quick" category="wedding-rings" />} />
+            <Route path="/necklaces/:slug" element={<ProductDetailPage key="necklaces-quick" category="necklaces" />} />
+            <Route path="/earrings/:slug" element={<ProductDetailPage key="earrings-quick" category="earrings" />} />
+            <Route path="/bracelets/:slug" element={<ProductDetailPage key="bracelets-quick" category="bracelets" />} />
+          </Routes>
+        </ProductQuickView>
+      ) : null}
     </Suspense>
   );
 }

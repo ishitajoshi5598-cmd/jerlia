@@ -1,3 +1,4 @@
+import "./photoFade.css";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { ResponsiveImage } from "./ResponsiveImage";
 import { RingSpin } from "./RingSpin";
@@ -90,8 +91,8 @@ export function RingGallery({
                   width={1000}
                   height={1000}
                   sizes="100vw"
-                  loading={index === 0 ? "eager" : "lazy"}
-                  className="h-full w-full object-cover"
+                  loading="eager"
+                  className="photo-fade h-full w-full object-cover"
                 />
                 {note?.index === index ? <Note text={note.text} /> : null}
               </button>
@@ -147,9 +148,9 @@ export function RingGallery({
                   width={wide ? 1200 : 800}
                   height={wide ? 1200 : 1000}
                   sizes={wide ? "56vw" : "28vw"}
-                  loading={index < 2 ? "eager" : "lazy"}
+                  loading="eager"
                   fetchPriority={index === 0 ? "high" : undefined}
-                  className="h-full w-full object-cover"
+                  className="photo-fade h-full w-full object-cover"
                 />
                 {note?.index === index ? <Note text={note.text} /> : null}
               </button>

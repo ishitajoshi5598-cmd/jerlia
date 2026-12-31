@@ -1,3 +1,4 @@
+import { useLocation } from "react-router";
 import { Link } from "react-router";
 import type { Product, ProductBadge } from "../lib/types";
 import { formatPriceCents, formatPriceShort } from "../lib/format";
@@ -48,6 +49,7 @@ export function GalleryProductCard({
   variant = "default",
   quiet = false,
 }: Props) {
+  const location = useLocation();
   const activeMetal = metal ?? product.metal;
   const rules = categoryRules(product.category?.slug);
 
@@ -115,6 +117,7 @@ export function GalleryProductCard({
       <div className="relative">
         <Link
           to={ringDetailPath}
+          state={{ background: location }}
           className={`gallery-card-well relative block overflow-hidden bg-mist focus-visible:outline-offset-[-2px] ${
             variant === "catalog" ? "!rounded-lg" : ""
           } ${compact ? "aspect-square sm:aspect-square" : "aspect-square"}`}
@@ -164,6 +167,7 @@ export function GalleryProductCard({
       <div className="flex flex-1 flex-col pt-3">
         <Link
           to={ringDetailPath}
+          state={{ background: location }}
           className="group/name flex flex-col focus-visible:outline-offset-4"
         >
           <h3

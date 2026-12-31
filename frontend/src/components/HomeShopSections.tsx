@@ -10,6 +10,8 @@ import { ResponsiveImage } from "./ResponsiveImage";
  * Shop by category: four tiles, one per category. A real product photo when
  * the category has one, otherwise a drawn outline in the site's ink colour.
  */
+const CATEGORY_SLUGS_WITH_PHOTO: string[] = ["rings", "wedding-rings", "necklaces", "earrings", "bracelets"];
+
 export function ShopByCategorySection({ categories }: { categories: PublicCategoryCard[] }) {
   if (categories.length === 0) return null;
   return (
@@ -18,7 +20,7 @@ export function ShopByCategorySection({ categories }: { categories: PublicCatego
         <h2 id="shop-by-category-heading" className="section-title">
           Shop by category
         </h2>
-        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-4">
+        <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-8 md:gap-x-6 lg:grid-cols-5">
           {categories.map((category) => {
             const rules = categoryRules(category.slug);
             const name = category.name || rules.name;
@@ -30,9 +32,9 @@ export function ShopByCategorySection({ categories }: { categories: PublicCatego
               <li key={category.slug} className="min-w-0">
                 <Link to={category.path} className="group block">
                   <span className="relative block aspect-[4/5] w-full overflow-hidden bg-mist">
-                    {category.imageUrl ? (
+                    {CATEGORY_SLUGS_WITH_PHOTO.includes(category.slug) || category.imageUrl ? (
                       <ResponsiveImage
-                        src={category.imageUrl}
+                        src={CATEGORY_SLUGS_WITH_PHOTO.includes(category.slug) ? `/images/category/${category.slug}.webp` : category.imageUrl!}
                         alt=""
                         width={800}
                         height={1000}

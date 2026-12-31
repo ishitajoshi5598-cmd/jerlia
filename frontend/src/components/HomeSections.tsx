@@ -91,7 +91,7 @@ export function AnnouncementBar({ messages }: { messages: AnnouncementMessage[] 
           <button
             type="button"
             onClick={() => setIndex((value) => value + 1)}
-            className="-mr-2 inline-flex min-h-[44px] shrink-0 items-center px-2 text-[13px] tabular-nums text-aqua md:hidden"
+            className="-mr-2 inline-flex min-h-[44px] shrink-0 items-center px-2 text-xs tabular-nums text-aqua md:hidden"
             aria-label={`Show the next message. Now showing ${current + 1} of ${count}.`}
           >
             Next
@@ -257,14 +257,14 @@ export function HeroSlider({
 
 /** The pair in a toi et moi ring: two half carat stones, one carat together. */
 const PAIR = ["PEAR", "EMERALD"] as const;
-const ROW_HEIGHT = 64;
+const ROW_HEIGHT = 41;
 
 /* 3. Shop by shape: the twelve cuts at one carat, all drawn equally tall. */
 export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
   const countFor = (value: string) => shapes.find((shape) => shape.value === value)?.count ?? 0;
 
   return (
-    <section aria-labelledby="shape-row-heading" className="bg-white py-14 sm:py-20">
+    <section aria-labelledby="shape-row-heading" className="bg-white py-8 sm:py-12">
       <div className="container-page">
         <div className="grid gap-x-12 gap-y-4 lg:grid-cols-12 lg:items-end">
           <h2 id="shape-row-heading" className="section-title lg:col-span-6">
@@ -276,7 +276,7 @@ export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
           </p>
         </div>
 
-        <ul className="no-scrollbar -mx-5 mt-10 flex snap-x snap-proximity items-end overflow-x-auto border-b border-line px-5 sm:mx-0 sm:px-0 xl:grid xl:grid-cols-12 xl:overflow-visible">
+        <ul className="no-scrollbar -mx-5 mt-6 flex snap-x snap-proximity items-end overflow-x-auto border-b border-line px-5 sm:mx-0 sm:px-0 xl:grid xl:grid-cols-12 xl:overflow-visible">
           {SHAPE_OPTIONS.map((shape) => {
             const count = countFor(shape.value);
             const size = stoneSizeMm(shape.value, 1);
@@ -284,12 +284,12 @@ export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
               <li key={shape.value} className="min-w-0 shrink-0 snap-start xl:shrink">
                 <Link
                   to={`/rings?shape=${encodeURIComponent(shape.value)}`}
-                  className="group flex w-[108px] flex-col items-center pb-5 text-center focus-visible:outline-offset-[-3px] xl:w-auto"
+                  className="group flex w-[84px] flex-col items-center pb-3 text-center focus-visible:outline-offset-[-3px] xl:w-auto"
                   aria-label={`Shop ${shape.label} rings, ${count} ${count === 1 ? "ring" : "rings"}${
                     size ? `. One carat is about ${formatStoneSize(size)}` : ""
                   }`}
                 >
-                  <span className="flex h-24 items-end justify-center gap-0.5 text-blue transition-transform duration-300 ease-soft group-hover:-translate-y-1">
+                  <span className="flex h-16 items-end justify-center gap-0.5 text-blue transition-transform duration-300 ease-soft group-hover:-translate-y-1">
                     {size ? (
                       <StoneDrawing
                         shape={shape.value}
@@ -310,13 +310,13 @@ export function ShapeRow({ shapes }: { shapes: PublicShapeCount[] }) {
                       })
                     )}
                   </span>
-                  <span className="mt-4 flex min-h-[2.6em] items-start justify-center text-sm leading-tight text-midnight underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-midnight/50">
+                  <span className="mt-2 flex min-h-[2.6em] items-start justify-center text-[13px] leading-tight text-midnight underline decoration-transparent underline-offset-4 transition-colors group-hover:decoration-midnight/50">
                     {shape.label}
                   </span>
                   <span className="text-[13px] tabular-nums text-blue">
                     {size ? `${size.length.toFixed(1)} mm` : "two stones"}
                   </span>
-                  <span className="mt-0.5 text-[13px] text-stone">
+                  <span className="mt-0.5 text-xs text-stone">
                     {count} {count === 1 ? "ring" : "rings"}
                   </span>
                 </Link>

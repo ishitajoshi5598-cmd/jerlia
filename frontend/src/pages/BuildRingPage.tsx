@@ -101,7 +101,13 @@ export function BuildRingPage() {
 
   // Start on the size this visitor saved in the size guide, if we have it.
   useEffect(() => {
-    const saved = readSavedSize();
+    let chosen: string | null = null;
+    try {
+      chosen = sessionStorage.getItem("aaveri-build-size");
+    } catch {
+      chosen = null;
+    }
+    const saved = chosen ?? readSavedSize();
     const match = product?.variants.find(
       (variant) => saved && Number(variant.ringSize) === Number(saved) && variant.stock > 0,
     );

@@ -1,3 +1,5 @@
+import { addBusinessDays } from "../lib/shipsBy";
+import { InStockChoices } from "../components/InStockChoices";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router";
 import { Layout } from "../components/Layout";
@@ -536,6 +538,13 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
   /** Keeps this setting, then asks for a stone unless one that fits is waiting. */
   function chooseStone() {
     if (!product) return;
+    // Carry the chosen size to the ring builder.
+    const chosen = variants.find((variant) => variant.id === selectedVariantId);
+    try {
+      if (chosen) sessionStorage.setItem("aaveri-build-size", String(chosen.ringSize));
+    } catch {
+      // Without storage the builder simply asks again.
+    }
     updateBuild({
       setting: {
         slug: product.slug,
@@ -779,7 +788,9 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
   });
   const ringName = splitRingName(product.name);
   const showRingBuilder = isSetting;
-  const showTrueSize = productRules.slug === "rings";
+  // A finished ring is sold as it is: no metal or carat choice.
+  const fixed = !product.madeToOrder && productRules.sizeType === "RING";
+  const showTrueSize = productRules.slug === "rings" && !fixed;
   const showCareForRing = productRules.usesRingSize;
   const canShowSizeGuide = productRules.usesRingSize;
   const sizeAdjustmentNote =
@@ -814,6 +825,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
               <BuildSteps current={0} parts={build} />
             </div>
           ) : null}
+          {fixed ? <InStockChoices product={product} onPickCarat={(value) => selectOption("CARAT", value)} /> : null}
           <div className="grid gap-4 sm:gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:gap-12">
             <div className="min-w-0">
               <div className={isSetting ? "hidden" : "-mt-3 mb-1 lg:hidden"}>
@@ -927,6 +939,34 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                     stone. We make it to hold yours.
                   </p>
                 ) : null}
+                {fixed ? (
+                  <>
+                    <dl className="grid grid-cols-2 gap-4 text-sm text-midnight">
+                      <div>
+                        <dt className="text-xs uppercase tracking-wide text-stone">Stone</dt>
+                        <dd className="capitalize">
+                          {[selectedCaratOption?.label, product.shape && formatShape(product.shape), product.stone.toLowerCase().replace(/_/g, " ")].filter(Boolean).join(" · ")}
+                        </dd>
+                      </div>
+                      <div>
+                        <dt className="text-xs uppercase tracking-wide text-stone">Metal</dt>
+                        <dd>{formatMetal(product.metal)}</dd>
+                      </div>
+                    </dl>
+                    {product.dispatchDays ? (
+                      <div className="rounded-md border border-line bg-white p-4 text-midnight">
+                        <p className="flex justify-between gap-3 text-sm">
+                          <span>Ships by</span>
+                          <span className="font-medium">
+                            {addBusinessDays(new Date(), product.dispatchDays).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
+                          </span>
+                        </p>
+                        <p className="text-xs text-stone">Dispatched within {product.dispatchDays} business days</p>
+                      </div>
+                    ) : null}
+                  </>
+                ) : (
+                  <>
                 <MetalPicker
                   options={metalGroup?.options ?? [ringMetal]}
                   selected={selectedMetalOption?.value ?? ringMetal.value}
@@ -964,13 +1004,15 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                     describe={isSetting ? (option) => option.label : describeOption}
                   />
                 ) : null}
+                  </>
+                )}
                 {isSetting && selectedCaratOption && labFromCents !== null ? (
                   <p className="!mt-2 text-sm leading-6 text-stone">
                     {selectedCaratOption.label} lab diamonds from {formatPriceShort(labFromCents)}. You
                     choose the stone next.
                   </p>
                 ) : null}
-                {isSetting ? null : sizeType === "CHAIN_LENGTH" ? (
+                {isSetting && sizeType !== "RING" ? null : sizeType === "CHAIN_LENGTH" ? (
                   <div>
                     <ChainLengthPicker
                       variants={variants}
@@ -1075,7 +1117,7 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                     <p className="text-center text-[13px] leading-5 text-stone">
                       {stoneWaiting
                         ? "Your stone is ready. Next you see them together and pick your size."
-                        : "Next you choose the stone, then your ring size."}
+                        : null}
                     </p>
                   </>
                 ) : (
@@ -1129,6 +1171,17 @@ export function ProductDetailPage({ category }: { category: CategorySlug }) {
                   </Link>
                 </div>
               )}
+
+              {fixed ? (
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <Link to="/contact" className="border border-blue px-4 py-3 text-center text-sm text-midnight">
+                    Book a phone call
+                  </Link>
+                  <Link to="/contact" className="border border-blue px-4 py-3 text-center text-sm text-midnight">
+                    Make an enquiry
+                  </Link>
+                </div>
+              ) : null}
 
               <ul className="mt-6 flex flex-wrap gap-x-8 gap-y-2" aria-label="Order facts">
                 <li className="flex items-center gap-2.5">

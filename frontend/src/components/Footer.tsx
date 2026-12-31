@@ -8,6 +8,7 @@ const FOOTER_GROUPS = [
   {
     heading: "Shop",
     links: [
+      { to: "/ready-to-ship", label: "Ready to ship" },
       { to: "/rings", label: "Rings" },
       { to: "/wedding-rings", label: "Wedding rings" },
       { to: "/necklaces", label: "Necklaces" },

@@ -11,7 +11,7 @@
   --color-blue: 40 89 40; /* #285928 */
   --color-midnight: 16 38 16; /* #102610 */
   --color-aqua: 157 176 143; /* #9DB08F */
-  --color-mist: 183 201 183; /* #B7C9B7 */
+  --color-mist: 237 237 237; /* #EDEDED */
   --color-champagne: 212 188 141; /* Pantone 7502 C #D4BC8D */
   --color-paper: 244 246 242; /* #F4F6F2 */
   --color-white: 255 255 255;
@@ -50,7 +50,7 @@
   --color-focus: var(--color-blue);
 
   /* Admin status tints (WCAG AA with their matching text colours) */
-  --color-admin-paid-bg: 183 201 183; /* mist */
+  --color-admin-paid-bg: 237 237 237; /* mist */
   --color-admin-paid-fg: 40 89 40; /* forest */
   --color-admin-danger-bg: 243 222 216; /* #F3DED8 */
   --color-admin-danger-fg: 138 46 31; /* #8A2E1F */

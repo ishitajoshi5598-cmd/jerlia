@@ -56,7 +56,7 @@ test("Aaveri Blue palette values match the brief in CSS and Tailwind", () => {
   assert.deepEqual(tokens.blue, [40, 89, 40]);
   assert.deepEqual(tokens.midnight, [16, 38, 16]);
   assert.deepEqual(tokens.aqua, [157, 176, 143]);
-  assert.deepEqual(tokens.mist, [183, 201, 183]);
+  assert.deepEqual(tokens.mist, [237, 237, 237]);
   assert.deepEqual(tokens.champagne, [212, 188, 141]); // Pantone 7502 C
   assert.deepEqual(tokens.paper, [244, 246, 242]);
   assert.deepEqual(tokens.white, [255, 255, 255]);

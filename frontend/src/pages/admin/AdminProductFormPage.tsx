@@ -97,7 +97,9 @@ const OPTION_GROUP_PRESETS: {
       { value: "1ct", label: "1ct" },
       { value: "1.5ct", label: "1.5ct" },
       { value: "2ct", label: "2ct" },
+      { value: "2.5ct", label: "2.5ct" },
       { value: "3ct", label: "3ct" },
+      { value: "3.5ct", label: "3.5ct" },
       { value: "4ct", label: "4ct" },
     ],
   },
@@ -503,6 +505,27 @@ export function AdminProductFormPage() {
           : group
       )
     );
+  }
+
+  // Any carat weight can be added, so each product has its own sizes.
+  const [newCarat, setNewCarat] = useState("");
+  function addCarat() {
+    const weight = Number(newCarat.trim().replace(/ct$/i, ""));
+    if (!(weight > 0 && weight <= 30)) return;
+    const value = `${weight}ct`;
+    setOptionGroups((prev) =>
+      prev.map((group) =>
+        group.kind !== "CARAT"
+          ? group
+          : {
+              ...group,
+              options: group.options.some((option) => option.value === value)
+                ? group.options.map((option) => (option.value === value ? { ...option, enabled: true } : option))
+                : [...group.options, { value, label: value, enabled: true, priceAdjustment: "0.00" }],
+            }
+      )
+    );
+    setNewCarat("");
   }
 
   async function onFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -1369,6 +1392,28 @@ export function AdminProductFormPage() {
                         </div>
                       </div>
                     ))}
+                    {group.kind === "CARAT" ? (
+                      <div className="flex gap-2 pt-2">
+                        <input
+                          type="text"
+                          inputMode="decimal"
+                          aria-label="New carat weight"
+                          placeholder="e.g. 3.08"
+                          value={newCarat}
+                          onChange={(e) => setNewCarat(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter") {
+                              e.preventDefault();
+                              addCarat();
+                            }
+                          }}
+                          className={cellInputClass}
+                        />
+                        <button type="button" onClick={addCarat} className="shrink-0 border border-blue px-4 text-sm text-blue">
+                          Add carat
+                        </button>
+                      </div>
+                    ) : null}
                     <p className="pt-1 text-xs text-stone">
                       Price adjustment (USD) for each option. Enter 0.00 for no change.
                     </p>

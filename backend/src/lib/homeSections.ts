@@ -48,7 +48,7 @@ export const DEFAULT_GIFT_GUIDE_LINKS: GiftGuideLink[] = [
   },
 ];
 
-export const BUILDER_CARAT_OPTIONS = ["1ct", "1.5ct", "2ct", "3ct"] as const;
+export const BUILDER_CARAT_OPTIONS = ["1ct", "1.5ct", "2ct", "2.5ct", "3ct", "3.5ct", "4ct"] as const;
 export type BuilderCarat = (typeof BUILDER_CARAT_OPTIONS)[number];
 export const BUILDER_METAL_OPTIONS = ["YELLOW_GOLD", "WHITE_GOLD", "ROSE_GOLD"] as const;
 export type BuilderMetal = (typeof BUILDER_METAL_OPTIONS)[number];

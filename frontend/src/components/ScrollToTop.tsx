@@ -8,11 +8,12 @@ import { useLocation, useNavigationType } from "react-router";
  * target instead of the top.
  */
 export function ScrollToTop() {
-  const { key, pathname, search, hash } = useLocation();
+  const { key, pathname, search, hash, state } = useLocation();
   const navigationType = useNavigationType();
 
   useLayoutEffect(() => {
     if (navigationType === "POP") return;
+    if ((state as { background?: unknown } | null)?.background) return;
 
     if (hash) {
       const id = decodeURIComponent(hash.slice(1));
@@ -24,7 +25,7 @@ export function ScrollToTop() {
     }
 
     window.scrollTo({ top: 0, left: 0, behavior: "instant" });
-  }, [key, pathname, search, hash, navigationType]);
+  }, [key, pathname, search, hash, navigationType, state]);
 
   return null;
 }
